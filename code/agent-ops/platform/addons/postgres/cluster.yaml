@@ -1,0 +1,16 @@
+# The checkpoint store of the agent. CloudNativePG creates the Secret `agent-ops-db-app`. Its key `uri` is the connection string.
+# The agent reads only DATABASE_URI. To use a remote Postgres, put its URI in a Secret and point the agent at it: no code change.
+# Docs: https://cloudnative-pg.io/documentation/current/bootstrap/
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: agent-ops-db
+  namespace: agent-ops
+spec:
+  instances: 1
+  storage:
+    size: 1Gi
+  bootstrap:
+    initdb:
+      database: agentops
+      owner: agentops

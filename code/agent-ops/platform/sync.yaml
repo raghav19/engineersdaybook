@@ -1,0 +1,116 @@
+# The order of the platform. Each Flux Kustomization applies one folder of this repo and waits until its objects are Ready.
+# The paths start at the root of the repo, because the source is a GitRepository.
+# addons-cert-manager has no dependsOn on purpose: when its HelmRelease fails (scenario 1), nothing else stops.
+# The Boutique waits for istiod: a pod that starts before the injection webhook exists starts without its sidecar and nothing reports it.
+# The agent (platform/agent) is not here yet. A later change adds it with its notification Provider and Alert.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: addons-istio
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./code/agent-ops/platform/addons/istio
+  prune: true
+  wait: true
+  timeout: 10m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: addons-observability
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./code/agent-ops/platform/addons/observability
+  prune: true
+  wait: true
+  timeout: 10m
+  dependsOn:
+    - name: addons-istio
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: apps-boutique
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./code/agent-ops/platform/apps/boutique
+  prune: true
+  wait: true
+  timeout: 10m
+  dependsOn:
+    - name: addons-istio
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: addons-cert-manager
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./code/agent-ops/platform/addons/cert-manager
+  prune: true
+  wait: true
+  timeout: 10m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: addons-cnpg
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./code/agent-ops/platform/addons/cnpg
+  prune: true
+  wait: true
+  timeout: 10m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+---
+# The Cluster CRD comes from the operator, so the database waits for it.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: addons-postgres
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./code/agent-ops/platform/addons/postgres
+  prune: true
+  wait: true
+  timeout: 10m
+  dependsOn:
+    - name: addons-cnpg
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: addons-mcp
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./code/agent-ops/platform/addons/mcp
+  prune: true
+  wait: true
+  timeout: 10m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
