@@ -8,3 +8,16 @@ check:
       kustomize build "$d" | flux-schema validate --schema-location default --schema-location ecosystem --verbose
     done
     flux-schema validate clusters/k3s --schema-location default --schema-location ecosystem --verbose
+
+# Run the unit tests of the agent.
+[working-directory: 'agent']
+test:
+    uv run python -m unittest discover -s tests
+
+# ruff and ty for the agent. The prek hook of ty skips this folder: the dependencies are not at the repo root.
+# `ty check .` limits the check to this folder. Without the path, ty checks the whole repo (the root ty.toml sets its root).
+[working-directory: 'agent']
+lint:
+    ruff check .
+    ruff format --check .
+    ty check --python .venv .
