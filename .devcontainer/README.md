@@ -219,6 +219,16 @@ Herdr loads two plugins. `agent/Dockerfile` pins each one to a commit. Neither p
 
 The review pane keeps your comments only while it is open. Its PR tab needs `gh`, and the image has no `gh`.
 
+### Claude Code plugins
+
+`agent/Dockerfile` installs the plugin and pins it to a tag. `configs/managed-settings.json` enables it.
+
+| Plugin | What it does | How to use it |
+|---|---|---|
+| Mermaid render (`mermaid-render`, v0.4.0) | Draws each closed `mermaid` fence of a reply as a text card in the terminal. It runs inside Claude Code and needs no image protocol. | Nothing to do. Open `/plugin`, select `mermaid-render` and choose Configure to change the theme. |
+
+Herdr passes only Kitty graphics, so the `image` mode of the plugin works only on a kitty or Ghostty host. Read [terminal-mermaid-rendering](../docs/research/terminal-mermaid-rendering.md).
+
 ## Troubleshooting
 
 | Symptom | Fix |
