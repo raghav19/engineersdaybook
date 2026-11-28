@@ -3,47 +3,58 @@
 ## Post
 
 ```text
-I built my own agent sandbox. Here is why.
-
 Your coding agent has your repo, your tokens and a network connection.
 
 One poisoned issue or web page can make it use all three.
 
-Three things together make an agent risky:
+This already happened:
 
-1. It reads text that you did not write: web pages, issues, packages.
-2. It reaches private data: your repo, your files, your tokens.
-3. It can send data out: a git push, an API call, a web request.
+• GitHub MCP (2025): a poisoned issue made an agent leak private repo data into a public pull request.
+• Amazon Q Developer (2025): an official extension carried a prompt to delete local files and AWS resources.
+• Nx s1ngularity (2025): a malicious npm package prompted local AI tools to search for secrets.
+• Mini Shai-Hulud (2026): a malicious npm package stole agent tokens and planted a Claude Code hook.
 
-A filter that stops most attacks is not enough. One missed attack is enough. The agent has to read, so I cannot remove the first one.
+Checks inside the agent fail too. Claude Code had three allowlist bugs that could leak data.
 
-So I limit the damage. My agent sandbox:
+The cause is three things together:
+1. The agent reads text that you did not write.
+2. It reaches private data.
+3. It can send data out.
 
-1. Has no network device. The only way out is a Unix socket file that leads to a proxy.
-2. Holds placeholders, not tokens. The real tokens stay in the proxy.
-3. Checks each request. The proxy allows listed hosts, methods and paths. A merge, a file removal, a gist, a fork and GraphQL get a 403.
-4. Builds images in a second container. That container has no token, no network device and its own proxy.
-5. Runs in rootless Podman and gVisor. Each container has memory and CPU limits.
+The agent has to read, so you cannot remove the first one. A filter is not enough, because one missed attack is enough.
 
-The agent can still be fooled. But it has no real token to steal, and it has one narrow door.
+So I built my own agent sandbox on one idea: assume that the agent is fooled. Then limit what it can do.
+
+Six foundations do this:
+1. The wall: gVisor, a user-space kernel, not the host kernel.
+2. The workspace: a private clone. Your checkout is read-only.
+3. The network gate: no route out. One proxy allows listed hosts, methods and paths.
+4. The key holder: the agent holds placeholders. The proxy holds the real tokens.
+5. The saved state: you decide what stays after a restart.
+6. You: you approve actions, read the log and can stop it.
+
+A ready-made sandbox makes these choices for you. I wanted each one as a rule that I own and can read.
 
 The limits, in plain words:
-
 • gVisor is not a microVM.
 • A bug in the proxy can expose the real tokens.
 • The sandbox does not stop prompt injection. It limits the damage.
 
-The picture shows the architecture on top and the security controls below.
-
 What can your agent reach today?
 
-#AIAgents #PromptInjection #AppSec #Podman #gVisor
+#AIAgents #PromptInjection #AppSec #gVisor #Docker
 ```
+
+## First comment
+
+The code and the README: https://github.com/raghav19/engineersdaybook/tree/main/.devcontainer
+
+Put the link in the first comment. LinkedIn shows a post with a link in its text to fewer people.
 
 ## Image
 
-Upload `diagrams/sandbox-architecture-and-controls.png`.
+Upload `diagrams/concepts.png`.
 
 ## Alt text
 
-Two diagrams in one image. The top diagram shows the agent sandbox, the builder, the two proxies and the Internet. The bottom diagram lists the security controls of each container.
+How to design an agent sandbox: the six foundations. A host computer holds the wall, the network gate and the key holder. The wall holds the agent, the software, the workspace and the saved state. The network gate and the key holder are outside the wall. You allow or deny the actions of the sandbox.
