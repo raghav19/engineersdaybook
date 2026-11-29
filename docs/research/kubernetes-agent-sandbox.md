@@ -8,7 +8,7 @@ Versions read (all primary sources):
 
 - `kubernetes-sigs/agent-sandbox` tag `v1.0.12` (tag commit `4863a629`, dated 2026-11-18). The GitHub release page shows "20 Nov" with no year. I read the Go API types, `README.md`, `roadmap.md`, `docs/`, `docs/keps/`, `sandbox-router/README.md`, `helm/README.md`, `packages/sandboxd/USER_GUIDE.md`, `site/content/docs/` and `dev/load-test/`.
 - `kubernetes-sigs/agent-sandbox` `main` at `5c0e127d` (2026-11-23). I used it only for the Agent Substrate search. It is 19 commits after `v1.0.12`. My clone was shallow, so I could not see who wrote older files.
-- **Newer release:** the notes [agent-sandbox-build-capability.md](agent-sandbox-build-capability.md) and [remote-buildkit-for-agent-sandbox.md](remote-buildkit-for-agent-sandbox.md) cite `v1.0.11` (tag commit `890de53a`, 2026-11-11). `v1.0.12` is newer.
+- **Newer release:** the note [agent-sandbox-build-capability.md](agent-sandbox-build-capability.md) cites `v1.0.11` (tag commit `890de53a`, 2026-11-11). `v1.0.12` is newer.
 - `agent-substrate/substrate` at commit `8368e765` (from GitHub code search) and its README (read on 2026-11-23).
 - gVisor `master` at `168b84e6` (`g3doc/user_guide/containerd/quick_start.md`, `g3doc/user_guide/platforms.md`).
 - k3s docs page [Advanced Options](https://docs.k3s.io/advanced). The page has no version.

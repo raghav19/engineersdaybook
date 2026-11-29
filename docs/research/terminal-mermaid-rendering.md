@@ -2,7 +2,7 @@
 
 Question: How does a terminal user see the Mermaid `sequenceDiagram` blocks that Claude Code prints inside Herdr?
 
-Source: Herdr 0.9.5, Claude Code 2.1.332, `claude-mermaid-render` v0.4.0. Research date: 2026-11-28.
+Source: Herdr 0.9.5, Claude Code 2.1.332, `claude-mermaid-render` v0.4.0. Research date: 2026-11-28. Checked in a live session: 2026-11-29.
 
 Evidence tags: **[repo]** means a check in this repo or in the agent sandbox. **[primary]** means the docs, README, source or release page of the project. **[secondary]** means a third-party report that we did not check.
 
@@ -17,7 +17,7 @@ Use the Claude Code plugin `ejklock/claude-mermaid-render` in its default `unico
 
 ## Options
 
-"Works in Herdr" means that the project says so or that its image format is Kitty graphics. We tested no row in this setup.
+"Works in Herdr" means that the project says so or that its image format is Kitty graphics. We tested only the first row in this setup.
 
 | Tool | `sequenceDiagram` | Output | Needs Kitty graphics? | Works in Herdr? | Maintenance | Source |
 |---|---|---|---|---|---|---|
@@ -38,7 +38,11 @@ Use the Claude Code plugin `ejklock/claude-mermaid-render` in its default `unico
 | The Herdr 0.9.5 binary has 0 `sixel` and `1337;File` strings. It has 307 `kitty` strings. | [repo] `strings` on `/opt/mise/installs/herdr/0.9/herdr` |
 | `terminal.kitty_graphics` defaults to `true`. It draws pane images on a Kitty-compatible outer terminal. | [primary] https://github.com/herdrdev/herdr/blob/master/docs/next/website/src/content/docs/configuration.mdx |
 | The plugin v0.4.0 needs Claude Code 2.1.292+. The sandbox has 2.1.332. | [primary] plugin README. [repo] `claude --version` |
-| The `unicode` mode uses the bundled `hooks/vendor/mermaid.js` (beautiful-mermaid). The files `register.tsx`, `diagram.ts`, `fences.ts` and `messages.ts` make no network call, start no process and write no file. We did not audit the vendor bundle. | [primary] https://github.com/ejklock/claude-mermaid-render/tree/v0.4.0/hooks |
+| The `unicode` mode draws with the bundled `hooks/vendor/mermaid.js` (beautiful-mermaid). It makes no network call. We did not audit the vendor bundle. | [primary] https://github.com/ejklock/claude-mermaid-render/tree/v0.4.0/hooks |
+| The `image` path of `register.tsx` starts processes (`node`, `rsvg-convert`, `mkdir`, `rm`) and writes and reads files in `$TMPDIR/mermaid-render`. The `unicode` path does not run this code. `claude plugin validate` lists these calls: `$.env.get`, `$.fs.read`, `$.fs.write`, `$.process.run`, `$.session.id` and `$.ui.resolve`. | [primary] https://github.com/ejklock/claude-mermaid-render/blob/v0.4.0/hooks/register.tsx. [repo] `claude plugin validate` |
+| `allowManagedHooksOnly` is `true` in the sandbox. It did not block the plugin. The debug log shows `hooks module mermaid-render@mermaid-render loaded` with `tier prepend` and `events: ui.render`. | [repo] `claude --debug-file` run on 2026-11-29. [primary] https://code.claude.com/docs/en/plugins/mods/admin.md |
+| A new interactive session in a Herdr pane drew the `sequenceDiagram` as a card. The debug log has no plugin error. | [repo] test on 2026-11-29 |
+| One session kept the source text until the user ran `/reload-plugins`. After that, the card appeared. | [repo] user report on 2026-11-29 |
 | Anthropic has no built-in terminal renderer for Mermaid. An output style can only tell Claude how to write diagrams. | [primary] https://code.claude.com/docs/en/output-styles.md |
 | `.devcontainer/lifecycle/on-create.sh` deletes `~/.claude/plugins` at each container create. A plugin must come from the image. | [repo] `.devcontainer/lifecycle/on-create.sh` |
 | The Artifact tool renders `mermaid` fences in a browser on claude.ai. The page is private by default. | [primary] Artifact tool description |
@@ -55,13 +59,14 @@ Use the Claude Code plugin `ejklock/claude-mermaid-render` in its default `unico
 
 ## Decision
 
-1. Install the `unicode` mode in the sandbox image. This change does it.
+1. Install the `unicode` mode in the sandbox image. PR #427 did it.
 2. Switch to the `image` mode only if the host terminal becomes kitty or Ghostty. Add `librsvg2-bin` to the image first. Read `.devcontainer/AGENTS.md`.
 3. Keep Mermaid as the source format. `AGENTS.md` section 9 requires a Mermaid `sequenceDiagram` for flows.
 
 ## Open questions
 
 - We do not know the host terminal.
-- We did not run any tool in this setup. The Herdr support of the plugin comes from its README.
-- The setting `allowManagedHooksOnly` may block the hook of the plugin. Check with a sample diagram after the rebuild.
+- We tested only the `unicode` mode of the plugin. We tested no other row of the table. The Herdr support of the `image` mode comes from the README of the plugin.
+- We do not know why one session did not load the plugin until `/reload-plugins`.
+- `claude plugin test` prints "hooks modules are turned off here". The plugin still loads in a real session. We did not find the reason.
 - Most Herdr and Claude Code Mermaid plugins have one author and few stars. Read the code before you install one.

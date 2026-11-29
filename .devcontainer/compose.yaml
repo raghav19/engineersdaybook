@@ -122,9 +122,9 @@ services:
   # The only way out of the agent sandbox. It swaps each placeholder for the real token. Flow: docs/flows.md#egress-request-flow
   proxy:
     <<: *proxy
-    mem_limit: 512m
+    mem_limit: 256m
     # Swap would put the real tokens on the disk. A memswap_limit equal to mem_limit turns off swap.
-    memswap_limit: 512m
+    memswap_limit: 256m
     volumes:
       - ./policy/agent.yaml:/etc/iron-proxy/iron-proxy.yaml:ro
       # The CA and the API tokens, one file each, in RAM. init.sh makes the folder. Docker must not make it as root.
@@ -151,9 +151,9 @@ services:
     cap_drop: [ALL]
     security_opt: ['no-new-privileges:true']
     init: true
-    mem_limit: 4g
+    mem_limit: 6g
     # No swap. See the proxy service.
-    memswap_limit: 4g
+    memswap_limit: 6g
     cpus: 4
     # The PID limit also counts the threads of the gVisor kernel on the host, so it is higher than the agent processes need.
     pids_limit: 2048

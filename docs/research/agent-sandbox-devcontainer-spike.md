@@ -4,6 +4,8 @@ Question: Can the planned `.devcontainer/` sandbox keep iron-proxy as the only w
 
 Spike date: 2026-11-26. Host: rootful Docker (iptables firewall driver), Compose 5.6.1, runsc `release-20261102.0`, ufw active (default deny incoming). The spike files were throwaway Compose stacks in the session scratchpad. Decisions: [`docs/handoff/agent-sandbox-devcontainer-compose-2026-11-25.md`](../handoff/agent-sandbox-devcontainer-compose-2026-11-25.md), Decisions 11 to 30.
 
+Related: [`.devcontainer/devcontainer.json`](../../.devcontainer/devcontainer.json): #425 set `workspaceFolder` to `/home/agent/engineersdaybook`, so the clone is the workspace folder. S5 design change 2 records the earlier value.
+
 ## Short answer
 
 Yes. All six stages pass. Only the proxy tunnel is reachable from the agent. The host is unreachable by three independent layers. The proxy runs as uid 10001 with no capabilities. The bws token file is gone after the proxy starts, and no token shows in `docker inspect`, the logs or the agent env. Builds run in the gVisor builder through the tokenless builder proxy. The devcontainer CLI runs the workflow with three design changes (see S5).

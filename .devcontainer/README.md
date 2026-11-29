@@ -130,7 +130,7 @@ What the setup assumes:
 - The Bitwarden project holds `GH_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN`, `QWEN_API_KEY` and `GITHUB_TOKEN`. `GITHUB_TOKEN` has the scope `write:packages`.
 - You have the access token of a machine account that can only read that project.
 - The host is Arch Linux with a systemd user manager.
-- The host has 7 GB of free memory: 4 GB for the agent sandbox, 2 GB for the builder and less than 1 GB for the two proxies.
+- The host has 8.5 GB of free memory: 6 GB for the agent sandbox, 2 GB for the builder and 512 MB for the two proxies.
 
 For another registry or secret manager, change `policy/agent.yaml`, `init.sh` and the commands in [Update the agent image](#update-the-agent-image).
 
@@ -222,10 +222,12 @@ The review pane keeps your comments only while it is open. Its PR tab needs `gh`
 
 ### Claude Code plugins
 
-`agent/Dockerfile` installs the plugin and pins it to a tag. `configs/managed-settings.json` enables it.
+`agent/Dockerfile` installs each plugin. `configs/managed-settings.json` enables each plugin. The Dockerfile pins Ponytail and Mermaid render to a tag. It does not pin TokenEconomizer: the build clones the default branch.
 
 | Plugin | What it does | How to use it |
 |---|---|---|
+| Ponytail (`ponytail`, v5.3.2) | Makes Claude Code choose the smallest change that solves the task. It rejects extra features, abstractions and dependencies. | It is active for the whole session. Say "stop ponytail" or "normal mode" to end it. Run `/ponytail lite`, `/ponytail full` or `/ponytail ultra` to change the level. |
+| TokenEconomizer (`tokeneconomizer`, v0.1.0) | Cuts the token cost of a session. It adds short facts about the repository from earlier sessions. It leaves out tools that the sessions of the repository never use. It redirects a turn that is stuck in a failing loop. | Run `/tokeneconomizer:status` to see what it learned. Run `/tokeneconomizer:toolprune` to give back a tool that it left out. Run `/tokeneconomizer:config` to change its settings. |
 | Mermaid render (`mermaid-render`, v0.4.0) | Draws each closed `mermaid` fence of a reply as a text card in the terminal. It runs inside Claude Code and needs no image protocol. | Nothing to do. Open `/plugin`, select `mermaid-render` and choose Configure to change the theme. |
 
 Herdr passes only Kitty graphics, so the `image` mode of the plugin works only on a kitty or Ghostty host. Read [terminal-mermaid-rendering](../docs/research/terminal-mermaid-rendering.md).

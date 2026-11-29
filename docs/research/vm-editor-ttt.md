@@ -4,6 +4,8 @@ Question: Can TTT replace Fresh in the msb sandbox? The VM has no display server
 
 Source: the source and the docs of `eugenioenko/ttt`, read on 2026-10-31. The version is `v1.10.0`, released 2026-10-30, at commit `ea56091bc5d7d9cb8ea2ef7aa8363dc3b12b6042`. The docs are the Markdown files under `docs-web/src/content/docs/` and the site `tttedit.dev`. The terminal library is the pinned dependency `github.com/gdamore/tcell/v3.4.1`. Section 13 records what we ran on the host. Nothing was run in the VM. This note replaces the verdict of `vm-editor-options.md`, which was correct on 2026-10-29.
 
+Related: [`.devcontainer/README.md`](../../.devcontainer/README.md): The msb sandbox is gone (removed in #349). The `.devcontainer/` sandbox runs the Fresh editor (`EDITOR: fresh` in `compose.yaml`).
+
 Evidence tags: **source** means the code says it, and the path follows. **documented** means the docs say it. **measured** means we ran it on 2026-10-31. **inferred** means we drew the conclusion and no source states it.
 
 ## Verdict
