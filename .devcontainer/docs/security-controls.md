@@ -3,7 +3,7 @@
 ## The idea
 
 - Each container has its own set of controls.
-- The proxies are the only way out. They allow listed hosts only.
+- The proxies are the only way out. The builder proxy allows listed hosts only. The agent proxy also allows `GET` and `HEAD` to any other public host.
 - The real tokens stay in the agent proxy. The agent holds placeholders.
 
 ## The picture
@@ -19,6 +19,7 @@ The diagram shows each control in the container that has it.
 - **Builder rights.** BuildKit needs three capabilities and no seccomp filter. The builder also has a writable root file system and no `no-new-privileges`. gVisor still gets each system call of a build.
 - **Root in a build.** Any holder of `buildkitd.sock` can run any build step as root. The container is the wall.
 - **Path rules.** The agent proxy checks the path of each URL. A merge, a file removal, a gist, a fork and GraphQL get `403`.
+- **Private addresses.** The agent proxy refuses to connect to the loopback, the LAN, the host and the cloud metadata address. The list is `upstream_deny_cidrs` in `policy/agent.yaml`.
 - **TLS.** Each new agent proxy gets a new CA. The agent trusts only this CA. The builder proxy has no CA.
 - **Tokens.** The tokens are files in a tmpfs folder, `$XDG_RUNTIME_DIR/sandbox-secrets`. Only you and the proxy can read them. A logout or a reboot deletes them.
 - **Audit log.** `docker logs -f sandbox-proxy-1` shows each request.

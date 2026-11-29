@@ -1,5 +1,5 @@
 # The policy of the proxy (service proxy in ../compose.yaml), the only way out of the agent sandbox. Docs: https://github.com/ironsh/iron-proxy. Flow: ../docs/flows.md#egress-request-flow
-# The proxy ends TLS with its own CA and allows only the hosts below. Any other host gets 403.
+# The proxy ends TLS with its own CA. It allows the hosts below. Any other public host gets GET and HEAD only. A private address gets 403.
 # The sandbox holds placeholders. The proxy swaps each one for the real value from a file in /run/secrets, which init.sh writes. This file has names, never values.
 # Each placeholder in ../compose.yaml, managed-settings.json and docker-config.json must equal a proxy_value line below.
 # Only the tunnel listens on the internal network. iron-proxy requires the DNS, HTTP and HTTPS listeners. They stay on the loopback, where the sandbox cannot reach them.
@@ -11,6 +11,18 @@ proxy:
   https_listen: "127.0.0.1:18082"
   # The tunnel takes CONNECT and SOCKS5. It must equal the proxy IP and port of HTTPS_PROXY in ../compose.yaml.
   tunnel_listen: "10.200.0.2:18080"
+  # Blocks the loopback, the LAN, the host and the cloud metadata address, also for a listed host. A list here replaces the default list.
+  # fc00::/7 covers the IPv6 metadata addresses. 169.254.0.0/16 covers 169.254.169.254.
+  upstream_deny_cidrs:
+    - 127.0.0.0/8
+    - "::1/128"
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 100.64.0.0/10
+    - 169.254.0.0/16
+    - "fc00::/7"
+    - "fe80::/10"
 tls:
   # init.sh makes a new CA in the secrets folder for each new proxy.
   ca_cert: /run/secrets/ca.crt
@@ -111,6 +123,9 @@ transforms:
         # The GitHub MCP server. Only the URL /mcp/ is open. The proxy does not limit the tools. The settings files and the central gateway do.
         - {host: api.githubcopilot.com, methods: [CONNECT]}
         - {host: api.githubcopilot.com, methods: [GET, POST, DELETE], paths: ["/mcp", "/mcp/"]}
+        # Research: reads from any public host. A conscious choice. Put it in rules, never in domains, because a domains entry takes every method.
+        # Any other method gets 403. An unlisted host gets no token, because each secret below names its hosts.
+        - {host: "*", methods: [CONNECT, GET, HEAD]}
   - name: secrets
     config:
       secrets:

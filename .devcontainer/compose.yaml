@@ -122,9 +122,9 @@ services:
   # The only way out of the agent sandbox. It swaps each placeholder for the real token. Flow: docs/flows.md#egress-request-flow
   proxy:
     <<: *proxy
-    mem_limit: 512m
+    mem_limit: 256m
     # Swap would put the real tokens on the disk. A memswap_limit equal to mem_limit turns off swap.
-    memswap_limit: 512m
+    memswap_limit: 256m
     volumes:
       - ./policy/agent.yaml:/etc/iron-proxy/iron-proxy.yaml:ro
       # The CA and the API tokens, one file each, in RAM. init.sh makes the folder. Docker must not make it as root.
@@ -140,7 +140,7 @@ services:
   agent:
     # The tag is the git tree sha of agent/, and the digest pins the content. Update: README.md#update-the-agent-image
     # yq -i writes this line. Keep the format of yq in this file, so the update changes only this line.
-    image: ghcr.io/raghav19/engineersdaybook/sandbox-dev:97a22d03cd2b99e6ab7e8cb792cdd826df20e77b
+    image: ghcr.io/raghav19/engineersdaybook/sandbox-dev:14548929156827b3834a62146e6cf43aac4371fe@sha256:77f26895d5d564c3ded6f2ebcfa17dd556018af070cbae3eff0f31af9eb6af66
     # gVisor with --host-uds=open: the agent can connect to the BuildKit socket. See README.md#prerequisites.
     runtime: runsc-uds
     user: agent
@@ -151,13 +151,14 @@ services:
     cap_drop: [ALL]
     security_opt: ['no-new-privileges:true']
     init: true
-    mem_limit: 3g
+    mem_limit: 6g
     # No swap. See the proxy service.
-    memswap_limit: 3g
+    memswap_limit: 6g
     cpus: 4
     # The PID limit also counts the threads of the gVisor kernel on the host, so it is higher than the agent processes need.
     pids_limit: 2048
-    tmpfs: [/tmp, /run]
+    # The data of a tmpfs counts against mem_limit, so each size is a cap on memory. /run holds only mount points.
+    tmpfs: ["/tmp:size=512m", "/run:size=64m"]
     # Healthy after lifecycle/post-start.sh writes the file.
     healthcheck:
       test: ["CMD", "test", "-e", "/tmp/sandbox-ready"]

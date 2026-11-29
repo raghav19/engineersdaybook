@@ -31,7 +31,7 @@ The sandbox keeps the agent useful and limits what a fooled agent can do. It has
 |---|---|
 | Private data | The agent works in a private clone. It holds placeholders, not real tokens. The real tokens stay in the agent proxy. |
 | Untrusted content | The sandbox cannot stop it, because the agent must read. The other two steps limit the damage. |
-| Outside communication | The agent is on an internal Docker network with no route out. The only address that it can reach is the agent proxy. The proxy allows listed hosts, methods and paths only. |
+| Outside communication | The agent is on an internal Docker network with no route out. The only address that it can reach is the agent proxy. The proxy allows listed hosts, methods and paths. It allows GET and HEAD to any other public host, and it refuses private addresses. |
 | Builds | A second container, the builder, runs the build steps. It has no token, and it is on its own internal network. It uses its own proxy, the builder proxy. |
 
 The [sandbox of Claude Code](https://www.anthropic.com/engineering/claude-code-sandboxing) uses the same idea: a proxy outside the sandbox is the only way out, and it enforces approved domains.
@@ -48,7 +48,7 @@ This sandbox applies each concept as follows:
 |---|---|
 | 1 The wall | A Docker container on gVisor, a user-space kernel. The root file system is read-only. The container has no capabilities. |
 | 2 Workspace | A private clone of the repo. The `.git` folder of your checkout is a read-only mount. |
-| 3 Network gate | An internal Docker network leads only to the agent proxy. The proxy allows listed hosts, methods and paths. |
+| 3 Network gate | An internal Docker network leads only to the agent proxy. The proxy allows listed hosts, methods and paths. It allows GET and HEAD to any other public host, and it refuses private addresses. |
 | 4 Key holder | Bitwarden Secrets Manager, outside the host, holds the real tokens. `init.sh` fetches them into `$XDG_RUNTIME_DIR/sandbox-secrets`, a tmpfs, and the agent proxy swaps a placeholder for the real token. |
 | 5 Saved state | The volume `sandbox-home` keeps the clone, the logins and the histories. Herdr restores the panes. |
 | 6 You | You approve tool calls in Claude Code and follow the panes in Herdr and the audit log. `docker compose -p sandbox stop` stops the sandbox. Each task has its own worktree and branch. |
@@ -65,6 +65,7 @@ The sandbox limits what a fooled agent can do. Other layers handle the rest. The
 | A token has more scope than the agent needs | The scope of the token. Use a fine-grained token for one repository. |
 | A pushed branch holds bad code | You. Read the diff before you merge or check it out. Read the agent config files too: `.claude/` and `.vscode/tasks.json`. |
 | Data leaves through a listed host | The allowlists. Keep them short. |
+| Data leaves in the URL of a GET to any public host | You. No layer can stop it after reads are open. Keep private data and real credentials out of the sandbox. Sources: [scope of read egress](../docs/research/agent-sandbox-read-egress-scope.md) and [survey of other sandboxes](../docs/research/agent-sandbox-egress-survey.md). |
 
 The sandbox has two limits of its own:
 
@@ -129,7 +130,7 @@ What the setup assumes:
 - The Bitwarden project holds `GH_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN`, `QWEN_API_KEY` and `GITHUB_TOKEN`. `GITHUB_TOKEN` has the scope `write:packages`.
 - You have the access token of a machine account that can only read that project.
 - The host is Arch Linux with a systemd user manager.
-- The host has 6 GB of free memory: 3 GB for the agent sandbox, 2 GB for the builder and less than 1 GB for the two proxies.
+- The host has 8.5 GB of free memory: 6 GB for the agent sandbox, 2 GB for the builder and 512 MB for the two proxies.
 
 For another registry or secret manager, change `policy/agent.yaml`, `init.sh` and the commands in [Update the agent image](#update-the-agent-image).
 
@@ -218,6 +219,18 @@ Herdr loads two plugins. `agent/Dockerfile` pins each one to a commit. Neither p
 | Review (`persiyanov.reviewr`) | Shows the diff of the agent in a pane beside it. You comment on lines, and the agent gets your comments. | Press `prefix+d` to open or close the pane. A new worktree opens it too. Select lines with `v`, write a comment with `c`, and send all comments with `s`. Press `?` for all keys. |
 
 The review pane keeps your comments only while it is open. Its PR tab needs `gh`, and the image has no `gh`.
+
+### Claude Code plugins
+
+`agent/Dockerfile` installs each plugin. `configs/managed-settings.json` enables each plugin. The Dockerfile pins Ponytail and Mermaid render to a tag. It does not pin TokenEconomizer: the build clones the default branch.
+
+| Plugin | What it does | How to use it |
+|---|---|---|
+| Ponytail (`ponytail`, v5.3.2) | Makes Claude Code choose the smallest change that solves the task. It rejects extra features, abstractions and dependencies. | It is active for the whole session. Say "stop ponytail" or "normal mode" to end it. Run `/ponytail lite`, `/ponytail full` or `/ponytail ultra` to change the level. |
+| TokenEconomizer (`tokeneconomizer`, v0.1.0) | Cuts the token cost of a session. It adds short facts about the repository from earlier sessions. It leaves out tools that the sessions of the repository never use. It redirects a turn that is stuck in a failing loop. | Run `/tokeneconomizer:status` to see what it learned. Run `/tokeneconomizer:toolprune` to give back a tool that it left out. Run `/tokeneconomizer:config` to change its settings. |
+| Mermaid render (`mermaid-render`, v0.4.0) | Draws each closed `mermaid` fence of a reply as a text card in the terminal. It runs inside Claude Code and needs no image protocol. | Nothing to do. Open `/plugin`, select `mermaid-render` and choose Configure to change the theme. |
+
+Herdr passes only Kitty graphics, so the `image` mode of the plugin works only on a kitty or Ghostty host. Read [terminal-mermaid-rendering](../docs/research/terminal-mermaid-rendering.md).
 
 ## Troubleshooting
 
