@@ -112,17 +112,17 @@ sequenceDiagram
     participant Proxy as agent proxy
     participant Host as The host
     Tool->>Proxy: CONNECT host:443
-    alt the host is in neither domains nor a CONNECT rule
+    Proxy-->>Tool: the tunnel is open
+    Tool->>Proxy: TLS with the proxy CA, then the request
+    alt the method and the path match no rule
         Proxy-->>Tool: 403
-    else the host is listed
-        Proxy-->>Tool: the tunnel is open
-        Tool->>Proxy: TLS with the proxy CA, then the request
-        alt the method and the path match no rule
-            Proxy-->>Tool: 403
-        else a rule matches
-            opt a placeholder is in a header and the host is in its rule
-                Proxy->>Proxy: replace the placeholder with the real token
-            end
+    else a rule matches
+        opt a placeholder is in a header and the host is in its rule
+            Proxy->>Proxy: replace the placeholder with the real token
+        end
+        alt the address of the host is private
+            Proxy-->>Tool: an error, and no connection to the host
+        else the address is public
             Proxy->>Host: send the request over a new TLS connection
             Host-->>Proxy: the response
             Proxy-->>Tool: the response
@@ -130,7 +130,7 @@ sequenceDiagram
     end
 ```
 
-The proxy decides on the host at the `CONNECT`, before it sees a path. It reads the method and the path only after it ends TLS with its CA. A host in `domains` takes every method and every path. A host in `rules` takes only the methods and the paths of its rules, so a write goes to one GitHub repository only. The builder proxy has no path rules, because it cannot see a path.
+The proxy reads the method and the path after it ends TLS with its CA. A host in `domains` takes every method and every path. A host in `rules` takes only the methods and the paths of its rules, so a write goes to one GitHub repository only. The rule for `*` takes `GET` and `HEAD` for any other host. Each secret names its hosts, so such a host gets no token. The proxy refuses to connect to a private address (`upstream_deny_cidrs`), also for a listed host. The builder proxy has no path rules, because it cannot see a path.
 
 ## Each build
 
