@@ -13,9 +13,6 @@
 | `security-controls.png` | The PNG of that SVG, 2x with a white background. |
 | `concepts.drawio` | Source of the concepts diagram, titled "How to design an agent sandbox". It shows the six numbered concepts of the design pattern: 1 the wall, 2 the workspace, 3 the network gate, 4 the key holder, 5 the saved state and 6 you. Keep each label generic, so the diagram applies to any agent sandbox. The names of this sandbox go in the table under the diagram in `../../README.md`. A grey box is the host computer. In it, a thick blue box is the wall: a user-space kernel or a microVM. The wall holds the agent, the software, the workspace and the saved state in a 2x2 grid. The network gate is on the host, outside the wall. The key holder is an outside secret manager: it sits outside the host, below the outside services. The gate sends requests to the services and gets the real keys from the key holder. Each arrow is straight or has right-angle bends with rounded corners (`curved=0`). |
 | `concepts.svg` | The concepts diagram as a plain SVG, drawn in the same way. |
-| `sandbox-architecture-and-controls.drawio` | Source of the combined diagram for a post. It shows the Podman design of the posts `../linkedin-post.md` and `../medium-post.md`. Stacks two diagrams in one image: `architecture.drawio` on top and `security-controls.drawio` below. Each keeps its own title and content. Every cell id has the prefix `arch-` or `sec-`. |
-| `sandbox-architecture-and-controls.svg` | The combined diagram as a plain SVG. Each diagram sits in a nested `<svg>` with its original coordinates. |
-| `sandbox-architecture-and-controls.png` | The PNG of that SVG, 2x with a white background. |
 
 After you edit a `.drawio` file:
 

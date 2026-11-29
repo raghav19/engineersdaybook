@@ -162,6 +162,10 @@ Write each comment as a one-line signpost. It gives a reason, a trap or a link. 
 - Update the comment of each line that you change. A stale comment is a defect.
 - After a comment-only change with `#` comments, this command prints nothing: `git diff -U0 | grep -E '^[+-][^+-]' | grep -vE '^[+-]\s*(#|$)'`
 
+## 17. Research notes
+
+Before you research a topic, read `docs/agents/research-wiki.md` in full. Read it also after you add or edit a note in `docs/research/`. Read it also when the user asks you to lint the notes.
+
 ---
 
 **These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.

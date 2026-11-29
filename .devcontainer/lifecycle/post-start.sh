@@ -30,6 +30,7 @@ crane completion bash >"$COMPLETIONS_DIR/crane"
 uv generate-shell-completion bash >"$COMPLETIONS_DIR/uv"
 gitleaks completion bash >"$COMPLETIONS_DIR/gitleaks"
 starship completions bash >"$COMPLETIONS_DIR/starship"
+rg --generate complete-bash >"$COMPLETIONS_DIR/rg"
 echo complete -C terraform terraform >"$COMPLETIONS_DIR/terraform"
 echo complete -C terragrunt terragrunt >"$COMPLETIONS_DIR/terragrunt"
 
