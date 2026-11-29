@@ -34,12 +34,5 @@ rg --generate complete-bash >"$COMPLETIONS_DIR/rg"
 echo complete -C terraform terraform >"$COMPLETIONS_DIR/terraform"
 echo complete -C terragrunt terragrunt >"$COMPLETIONS_DIR/terragrunt"
 
-# Keyword search over the research notes: `qmd search <words>`. Docs: https://github.com/tobi/qmd
-# Use only `search`. The commands embed, query and vsearch download models. Each line may fail without blocking the start.
-if [ -d "$HOME/engineersdaybook/docs/research" ]; then
-  qmd collection add "$HOME/engineersdaybook/docs/research" --name research >/dev/null 2>&1 || true
-  qmd update >/dev/null 2>&1 || true
-fi
-
 # The healthcheck in ../compose.yaml waits for this file. /tmp is a tmpfs, so a restart empties it.
 touch /tmp/sandbox-ready
