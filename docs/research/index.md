@@ -7,8 +7,11 @@ One line for each note in this folder: the link and the answer of the note. Read
 - [agent-benchmark-low-memory](agent-benchmark-low-memory.md): Variant C has the largest fixed overhead, about 1.78 GiB of requests. k3s itself needs about 1.6 GB.
 - [agent-sandbox-build-capability](agent-sandbox-build-capability.md): Sources rarely cover builds. Code builds and package installs are normal behind a host allowlist.
 - [agent-sandbox-devcontainer-spike](agent-sandbox-devcontainer-spike.md): The Compose sandbox on Docker internal networks keeps iron-proxy as the only way out.
+- [agent-sandbox-egress-survey](agent-sandbox-egress-survey.md): Other sandbox projects agree in part that the gateways own prompt injection and URL exfiltration. The belief is half right.
 - [agent-sandbox-incidents](agent-sandbox-incidents.md): Prompt injection and supply-chain attacks on coding agents are real and frequent. The model alone cannot stop them.
 - [agent-sandbox-manifest-spec](agent-sandbox-manifest-spec.md): No standard describes the whole sandbox in one OCI manifest. The Docker Sandbox Kit spec is the closest.
+- [agent-sandbox-memory-footprint](agent-sandbox-memory-footprint.md): The agent container died from its memory limit (OOMKilled) with about 5 Herdr terminals. Image size does not set RAM use.
+- [agent-sandbox-read-egress-scope](agent-sandbox-read-egress-scope.md): For open read egress, the layer above the sandbox owns four of the seven risks. The sandbox must add one control and check one item.
 - [agent-substrate](agent-substrate.md): "Agent Substrate" is a real project (`agent-substrate/substrate`, Apache-2.0) for agents on Kubernetes.
 - [kubernetes-agent-sandbox](kubernetes-agent-sandbox.md): `kubernetes-sigs/agent-sandbox` is a controller with four CRDs for isolated, stateful, singleton workloads.
 - [microsandbox-credential-injection](microsandbox-credential-injection.md): microsandbox injects secrets but holds no login. A live rotation reaches only new connections.
@@ -35,6 +38,7 @@ One line for each note in this folder: the link and the answer of the note. Read
 - [llm-wiki-openwiki](llm-wiki-openwiki.md): Karpathy's LLM Wiki is an idea file. OpenWiki is a separate CLI that documents a code base.
 - [playwright-mcp](playwright-mcp.md): Do not add Playwright MCP now. The repo has no web UI to test.
 - [python-conventions](python-conventions.md): The repo already follows the Python rules. Only the rule text and three small gaps were missing.
+- [terminal-mermaid-rendering](terminal-mermaid-rendering.md): Use the Claude Code plugin `ejklock/claude-mermaid-render` in `unicode` mode. Herdr shows only images in the Kitty graphics format.
 - [typer-ty-tools](typer-ty-tools.md): All four build tools use typer and type hints. The build fails on a missing or wrong hint.
 - [vm-editor-options](vm-editor-options.md): Use Fresh as the editor in the sandbox VM.
 - [vm-editor-ttt](vm-editor-ttt.md): Use TTT in place of Fresh.
