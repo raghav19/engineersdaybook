@@ -4,6 +4,9 @@ Question: What is the best practice to give the MCP client (the agent in the san
 
 Source: the MCP authorization specification (read on GitHub), the Envoy credential injector API (read on GitHub), the SPIFFE Workload Endpoint specification (read on GitHub), and search results for RFC 8705 and the SPIRE Envoy tutorial. Research date: 2026-10-23. Local repo state: `main` at `77a8744`.
 
+Related: [microvm-workload-attestation-spire](microvm-workload-attestation-spire.md): Describes a way for a trusted host component to ask SPIRE for the SVID, so that the key stays on the host (the Delegated Identity API). This note puts the SVID key in Envoy in the microVM.
+Related: [podman-sandbox-runtimes](podman-sandbox-runtimes.md): Calls the Envoy design the old design and says that Caddy replaces Envoy in that role. Its spike used a root-owned relay for the mTLS with the SVID.
+
 Evidence tags: **[mcp]** is the MCP authorization spec, `modelcontextprotocol/modelcontextprotocol` on GitHub. **[envoy]** is `credential_injector.proto` in `envoyproxy/envoy`. **[spiffe]** is the SPIFFE Workload Endpoint spec. **[search]** is a paraphrase from a search result for a page I could not open. **[repo]** is a file in this repo. **[inference]** is my own conclusion.
 
 ## Verdict

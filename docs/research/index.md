@@ -1,0 +1,52 @@
+# Research index
+
+One line for each note in this folder: the link and the answer of the note. Read this file before you research a topic. The guide `docs/agents/research-wiki.md` says how to keep it current. The log is in [`log.md`](log.md).
+
+Search the notes with the commands in the Search section of that guide.
+
+## Agent sandbox
+
+- [agent-benchmark-low-memory](agent-benchmark-low-memory.md): Variant C has the largest fixed overhead, about 1.78 GiB of requests. k3s itself needs about 1.6 GB.
+- [agent-sandbox-build-capability](agent-sandbox-build-capability.md): Sources rarely cover builds. Code builds and package installs are normal behind a host allowlist.
+- [agent-sandbox-devcontainer-spike](agent-sandbox-devcontainer-spike.md): The Compose sandbox on Docker internal networks keeps iron-proxy as the only way out.
+- [agent-sandbox-egress-survey](agent-sandbox-egress-survey.md): Other sandbox projects agree in part that the gateways own prompt injection and URL exfiltration. The belief is half right.
+- [agent-sandbox-incidents](agent-sandbox-incidents.md): Prompt injection and supply-chain attacks on coding agents are real and frequent. The model alone cannot stop them.
+- [agent-sandbox-manifest-spec](agent-sandbox-manifest-spec.md): No standard describes the whole sandbox in one OCI manifest. The Docker Sandbox Kit spec is the closest.
+- [agent-sandbox-memory-footprint](agent-sandbox-memory-footprint.md): The agent container died from its memory limit (OOMKilled) with about 5 Herdr terminals. Image size does not set RAM use.
+- [agent-sandbox-read-egress-scope](agent-sandbox-read-egress-scope.md): For open read egress, the layer above the sandbox owns four of the seven risks. The sandbox must add one control and check one item.
+- [agent-substrate](agent-substrate.md): "Agent Substrate" is a real project (`agent-substrate/substrate`, Apache-2.0) for agents on Kubernetes.
+- [kubernetes-agent-sandbox](kubernetes-agent-sandbox.md): `kubernetes-sigs/agent-sandbox` is a controller with four CRDs for isolated, stateful, singleton workloads.
+- [microsandbox-credential-injection](microsandbox-credential-injection.md): microsandbox injects secrets but holds no login. A live rotation reaches only new connections.
+- [podman-sandbox-runtimes](podman-sandbox-runtimes.md): One Compose file can replace the microVM. The final design is Docker with gVisor. The spikes G1 and G2 replaced the early verdict that gVisor does not fit.
+- [remote-buildkit-for-agent-sandbox](remote-buildkit-for-agent-sandbox.md): `podman build` cannot use a remote BuildKit. Use `buildctl`.
+- [sandbox-least-privilege-kubeconfig](sandbox-least-privilege-kubeconfig.md): Remove the admin kubeconfig. Give the agent one ServiceAccount with a custom ClusterRole and short-lived tokens.
+
+## Identity
+
+- [mcp-client-workload-identity](mcp-client-workload-identity.md): Keep two identities, the SVID and the user JWT, and join them at the gateway. The note puts the SVID in Envoy. Later notes changed where the SVID key lives.
+- [microvm-workload-attestation-spire](microvm-workload-attestation-spire.md): SPIRE 1.15.5 has no workload attestor for a VM.
+
+## Flux and manifests
+
+- [app-of-apps](app-of-apps.md): The pattern comes from Argo CD. In Flux it is a `Kustomization` that applies a folder of `Kustomization` objects.
+- [flux-app-of-apps-equivalent](flux-app-of-apps-equivalent.md): The Flux equivalent is a root `Kustomization`. `ResourceSet` is the closest match to `ApplicationSet`.
+- [manifest-diff-ci](manifest-diff-ci.md): Remove `changed`. Run every component with one short `diff-report` loop.
+- [rendered-manifest-pattern](rendered-manifest-pattern.md): Render the manifests in CI so the GitOps tool applies plain YAML that people can review.
+- [ephemeral-env-platform-gaps](ephemeral-env-platform-gaps.md): The manifests pass `flux-schema validate`. `publish` and `up` refuse to run in the sandbox VM.
+
+## Tools and conventions
+
+- [headroom](headroom.md): Headroom works in the sandbox. The short trial saved 1.11%, not 15%.
+- [llm-wiki-gist-comments](llm-wiki-gist-comments.md): The comments on the gist report no need for embeddings or `qmd` at our size. They suggest more lint checks and a check on the ingest steps.
+- [llm-wiki-openwiki](llm-wiki-openwiki.md): Karpathy's LLM Wiki is an idea file. OpenWiki is a separate CLI that documents a code base.
+- [playwright-mcp](playwright-mcp.md): Do not add Playwright MCP now. The repo has no web UI to test.
+- [python-conventions](python-conventions.md): The repo already follows the Python rules. Only the rule text and three small gaps were missing.
+- [terminal-mermaid-rendering](terminal-mermaid-rendering.md): Use the Claude Code plugin `ejklock/claude-mermaid-render` in `unicode` mode. Herdr shows only images in the Kitty graphics format.
+- [typer-ty-tools](typer-ty-tools.md): All four build tools use typer and type hints. The build fails on a missing or wrong hint.
+- [vm-editor-options](vm-editor-options.md): Use Fresh as the editor in the sandbox VM.
+- [vm-editor-ttt](vm-editor-ttt.md): Use TTT in place of Fresh.
+
+## Repo docs
+
+- [readme-audit-2026-11](readme-audit-2026-11.md): A check of each project README against its code, with a verdict for each project.
+- [root-readme-index](root-readme-index.md): Write a manual index for the root README, with one table for each theme.

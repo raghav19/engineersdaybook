@@ -10,7 +10,7 @@ Evidence tags: **[repo]** means the claim comes from a file in this repo or from
 
 The repo already follows these rules for the four build functions in `tools/`. Only the rule text and three small gaps were missing.
 
-1. AGENTS.md section 9 states the rules.
+1. AGENTS.md section 10 states the rules.
 2. `spire.py` is now a uv script (PEP 723 header). It has no dependency.
 3. `tests/test_rules.py` has the missing `-> None` hints.
 4. ty runs from `prek.toml` on every Python file outside `tools/`. A `ty.toml` in the repo root sets it.
@@ -37,4 +37,4 @@ The repo already follows these rules for the four build functions in `tools/`. O
 
 - The first run of `spire.py` on the host can download Python 3.13 if uv has none. A host without network access fails there.
 - `ext-mcp` is a container service. AGENTS.md leaves it out of the script and tool rules.
-- The `ty` pin in `mise.toml` and `tools.toml` is `0.0.85`, as in `tools/`. Change all three together.
+- `ty` is pinned to `0.0.85` in the four `tools/*/pyproject.toml` files, and `mise.toml` pins `0.0`. Change the pins together.
