@@ -130,7 +130,7 @@ What the setup assumes:
 - The Bitwarden project holds `GH_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN`, `QWEN_API_KEY` and `GITHUB_TOKEN`. `GITHUB_TOKEN` has the scope `write:packages`.
 - You have the access token of a machine account that can only read that project.
 - The host is Arch Linux with a systemd user manager.
-- The host has 7 GB of free memory: 4 GB for the agent sandbox, 2 GB for the builder and less than 1 GB for the two proxies.
+- The host has 8.5 GB of free memory: 6 GB for the agent sandbox, 2 GB for the builder and 512 MB for the two proxies.
 
 For another registry or secret manager, change `policy/agent.yaml`, `init.sh` and the commands in [Update the agent image](#update-the-agent-image).
 
