@@ -38,7 +38,9 @@ RUN mise install --yes
 
 FROM stage1-base AS stage6-agents
 COPY tools/agents.toml /etc/mise/conf.d/agents.toml
-RUN mise install --yes
+# Removes the llama.cpp binaries from qmd. `qmd search` and `qmd update`, the only commands that the sandbox uses, run without them.
+RUN mise install --yes \
+ && rm -rf /opt/mise/installs/npm-tobilu-qmd/*/node_modules/.mise/@node-llama-cpp+*
 
 FROM stage1-base AS stage7-lsp
 COPY tools/lsp.toml /etc/mise/conf.d/lsp.toml

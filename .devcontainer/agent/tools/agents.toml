@@ -2,3 +2,4 @@
 claude = "2.1"
 qwen-code = "0.28"
 herdr = "0.9"
+"npm:@tobilu/qmd" = "2.9"
