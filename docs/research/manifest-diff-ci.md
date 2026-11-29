@@ -4,6 +4,8 @@ Question: What is the simplest design to hydrate the rendered manifests in CI an
 
 Source: `just` 1.58 and 1.59, `flate` 0.6.5, `flux-local` 4.3.1 action, GitHub Actions docs. Research date: 2026-10-20.
 
+Related: [rendered-manifest-pattern](rendered-manifest-pattern.md): The "Outcome" section of this note describes a matrix job and `.github/scripts/render.py`. The workflow `.github/workflows/manifest-diff.yaml` now runs one job with the recipes of `platform/justfile`, and `.github/` has no `scripts/` folder.
+
 Evidence tags: **[repo]** means the claim comes from a file in this repo or from a measurement in the sandbox VM. **[primary]** means the claim comes from the project that owns the tool (README, changelog, action source, docs.github.com). **[secondary]** means a third-party statement that the owner's docs do not repeat.
 
 **Status (2026-10-20):** the research below led to the workflow of PR #119 (merged as `ba39283`), but the final design is different in four ways. See "Outcome" and "Handoff" at the end. The findings and the measurements stay valid.
