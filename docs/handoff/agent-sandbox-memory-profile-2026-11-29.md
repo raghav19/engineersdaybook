@@ -2,6 +2,7 @@
 
 Date: 2026-11-29. Repo: `raghav19/engineersdaybook`. The index of all handoff documents is `docs/handoff.md`.
 Read first: `.devcontainer/README.md` and the `agent` service in `.devcontainer/compose.yaml`.
+Related: [`docs/research/agent-sandbox-memory-footprint.md`](../research/agent-sandbox-memory-footprint.md) (desk research, PR #429). That note read docs and source. This handoff measures a running container.
 
 ## Goal
 
@@ -9,9 +10,9 @@ The owner saw that the agent container used 3 GB or more with a few Herdr panes.
 
 ## Result
 
-The sandbox config needs no change. Nothing in the image or in the settings lowers the memory of a Claude Code pane. The only levers are fewer panes and shorter sessions.
+The sandbox config needs no further change for this. Nothing in the image or in the settings lowers the memory of a Claude Code pane. The only levers are fewer panes and shorter sessions.
 
-The container used 2.1 GB of its 3 GB limit (`mem_limit: 3g`, `compose.yaml:154`) with 6 Claude panes, 8 idle shell panes and Herdr.
+The container used 2.1 GB with 6 Claude panes, 8 idle shell panes and Herdr. The limit was 3 GB when I measured. PR #429 raised it to 4 GB (`mem_limit: 4g`, `compose.yaml:154`) and capped `/tmp` at 512 MB.
 
 | Consumer | Count | Private memory |
 |---|---|---|
@@ -37,16 +38,26 @@ Method: `claude -p` runs and idle TUI runs on a pty, 5 rounds with the variants 
 | `BUN_JSC_gcMaxHeapSize=64 MB` | about -25 MB. Too small to use. |
 | `NODE_OPTIONS` `--max-old-space-size` (64, 128, 256) and `--max-semi-space-size=1` | none. The binary is Bun, not Node. |
 | `CLAUDE_CODE_SAFE_MODE=1` (no plugins, hooks, MCP, skills) | about -5 MB. The plugins cost almost nothing. |
-| `CLAUDE_CODE_NO_FLICKER=1` | none or slightly worse |
+| `CLAUDE_CODE_NO_FLICKER=1` | none or slightly worse on a new idle pane. A long conversation is not tested. The docs claim the effect is there. |
 
 The Claude Code docs have no setting for the heap size and no memory figure for a session. The only RAM figure is "4 GB+" in the system requirements.
+
+## Against the research note
+
+The note lists these items as UNVERIFIED. This handoff measured them:
+
+- Claude Code 2.1.332 holds about 275 MB in a new pane in this image under gVisor.
+- The idle growth of 400 to 500 MB per minute from the issue reports did not appear. The pane stayed flat for 90 s.
+- Bun ignores the Node heap flag. This agrees with the note.
+
+Not measured: the note's lever 5 (`QWEN_CODE_NO_RELAUNCH=1`), the language servers, the Herdr scrollback and `CLAUDE_CODE_TOOL_MEMORY_LIMIT`.
 
 ## What to do to save memory
 
 1. Close the Claude panes you do not use. Each one frees about 275 MB or more. `claude -r` brings a session back.
 2. Restart or `/compact` a long session. A long session is about 130 MB above a new one.
 3. Close idle shell panes. Each one frees about 20 MB.
-4. Raise `mem_limit` if you need more panes. This adds room and does not reduce use.
+4. Raise `mem_limit` again if you need more panes. PR #429 set 4 GB. A higher limit adds room and does not reduce use.
 
 ## Node in the image
 
