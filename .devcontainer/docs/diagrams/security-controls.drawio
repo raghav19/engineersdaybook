@@ -31,7 +31,7 @@
 <mxCell id="pc6" value="&lt;b&gt;Hardened container&lt;/b&gt;&lt;br&gt;No capability or new privilege&lt;br&gt;Read-only root file system" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#e1d5e7;strokeColor=#9673a6;align=center;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
 <mxGeometry x="1170" y="360" width="260" height="60" as="geometry" />
 </mxCell>
-<mxCell id="pc7" value="&lt;b&gt;Limits (compose.yaml)&lt;/b&gt;&lt;br&gt;512 MB, no swap, 256 PIDs" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#e1d5e7;strokeColor=#9673a6;align=center;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
+<mxCell id="pc7" value="&lt;b&gt;Limits (compose.yaml)&lt;/b&gt;&lt;br&gt;256 MB, no swap, 256 PIDs" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#e1d5e7;strokeColor=#9673a6;align=center;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
 <mxGeometry x="1450" y="360" width="260" height="60" as="geometry" />
 </mxCell>
 <mxCell id="pc8" value="&lt;b&gt;Tokens and CA in tmpfs&lt;/b&gt;&lt;br&gt;No swap, no core dump" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#e1d5e7;strokeColor=#9673a6;align=center;verticalAlign=middle;" vertex="1" parent="1">
@@ -91,7 +91,7 @@
 <mxCell id="ac4" value="&lt;b&gt;Read-only configs and scripts&lt;/b&gt;&lt;br&gt;configs/ and lifecycle/ mounts" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#e1d5e7;strokeColor=#9673a6;align=center;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
 <mxGeometry x="180" y="290" width="260" height="60" as="geometry" />
 </mxCell>
-<mxCell id="ac5" value="&lt;b&gt;Limits (compose.yaml)&lt;/b&gt;&lt;br&gt;3 GB, no swap, 4 CPUs, 2048 PIDs" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#e1d5e7;strokeColor=#9673a6;align=center;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
+<mxCell id="ac5" value="&lt;b&gt;Limits (compose.yaml)&lt;/b&gt;&lt;br&gt;6 GB, no swap, 4 CPUs, 2048 PIDs" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#e1d5e7;strokeColor=#9673a6;align=center;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
 <mxGeometry x="460" y="290" width="260" height="60" as="geometry" />
 </mxCell>
 <mxCell id="ac6" value="&lt;b&gt;Private clone of the repo&lt;/b&gt;&lt;br&gt;Your .git is read-only" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#e1d5e7;strokeColor=#9673a6;align=center;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">

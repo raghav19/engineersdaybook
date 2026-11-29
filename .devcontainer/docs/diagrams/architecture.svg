@@ -18,7 +18,7 @@
 <rect x="290" y="200" width="980" height="320" rx="16" fill="#ffffff" stroke="#6c8ebf" stroke-width="2" stroke-dasharray="8 6"/>
 <text x="300" y="217.5" text-anchor="start" dominant-baseline="central" font-size="16" font-style="italic"><tspan x="300" dy="0" font-weight="bold">Network sandbox: internal, 10.200.0.0/29</tspan></text>
 <rect x="310" y="240" width="390" height="264" rx="16" fill="#ffffff" stroke="#666666" stroke-width="2"/>
-<text x="320" y="257.5" text-anchor="start" dominant-baseline="central" font-size="16"><tspan x="320" dy="0" font-weight="bold">agent: 10.200.0.3, 3 GB, 4 CPUs</tspan></text>
+<text x="320" y="257.5" text-anchor="start" dominant-baseline="central" font-size="16"><tspan x="320" dy="0" font-weight="bold">agent: 10.200.0.3, 6 GB, 4 CPUs</tspan></text>
 <rect x="320" y="280" width="370" height="214" rx="16" fill="#ffffff" stroke="#9673a6" stroke-width="2"/>
 <text x="330" y="297.5" text-anchor="start" dominant-baseline="central" font-size="16"><tspan x="330" dy="0" font-weight="bold">gVisor: userspace kernel</tspan></text>
 <rect x="335" y="320" width="340" height="60" rx="10" fill="#d5e8d4" stroke="#82b366" stroke-width="1"/>
@@ -26,7 +26,7 @@
 <rect x="335" y="420" width="340" height="60" rx="10" fill="#fff2cc" stroke="#d6b656" stroke-width="1"/>
 <text x="505" y="440.5" text-anchor="middle" dominant-baseline="central" font-size="16"><tspan x="505" dy="0" font-weight="bold">Clone of the repo</tspan><tspan x="505" dy="19">in the volume sandbox-home</tspan></text>
 <rect x="940" y="280" width="310" height="110" rx="10" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1"/>
-<text x="1095" y="306.5" text-anchor="middle" dominant-baseline="central" font-size="16"><tspan x="1095" dy="0" font-weight="bold">proxy: 10.200.0.2:18080</tspan><tspan x="1095" dy="19">iron-proxy on runc, 512 MB</tspan><tspan x="1095" dy="19">allowlist, path rules,</tspan><tspan x="1095" dy="19">TLS, token swap</tspan></text>
+<text x="1095" y="306.5" text-anchor="middle" dominant-baseline="central" font-size="16"><tspan x="1095" dy="0" font-weight="bold">proxy: 10.200.0.2:18080</tspan><tspan x="1095" dy="19">iron-proxy on runc, 256 MB</tspan><tspan x="1095" dy="19">allowlist, path rules,</tspan><tspan x="1095" dy="19">TLS, token swap</tspan></text>
 <rect x="730" y="545" width="200" height="70" rx="10" fill="#fff2cc" stroke="#d6b656" stroke-width="1"/>
 <text x="830" y="561" text-anchor="middle" dominant-baseline="central" font-size="16"><tspan x="830" dy="0" font-weight="bold">Volume buildkit-sock</tspan><tspan x="830" dy="19">buildkitd.sock</tspan><tspan x="830" dy="19">for docker build</tspan></text>
 <rect x="290" y="640" width="980" height="280" rx="16" fill="#ffffff" stroke="#6c8ebf" stroke-width="2" stroke-dasharray="8 6"/>

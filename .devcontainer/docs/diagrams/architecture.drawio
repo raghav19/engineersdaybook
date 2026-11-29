@@ -25,7 +25,7 @@
 <mxCell id="netsbx" value="Network sandbox: internal, 10.200.0.0/29" style="rounded=1;arcSize=4;container=1;collapsible=0;whiteSpace=wrap;html=0;fontSize=16;fillColor=#ffffff;strokeColor=#6c8ebf;strokeWidth=2;align=left;spacingLeft=10;fontStyle=3;verticalAlign=top;spacingTop=8;dashed=1;" vertex="1" parent="1">
 <mxGeometry x="290" y="200" width="980" height="320" as="geometry" />
 </mxCell>
-<mxCell id="acont" value="agent: 10.200.0.3, 3 GB, 4 CPUs" style="rounded=1;arcSize=4;container=1;collapsible=0;whiteSpace=wrap;html=0;fontSize=16;fillColor=#ffffff;strokeColor=#666666;strokeWidth=2;align=left;spacingLeft=10;fontStyle=1;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
+<mxCell id="acont" value="agent: 10.200.0.3, 6 GB, 4 CPUs" style="rounded=1;arcSize=4;container=1;collapsible=0;whiteSpace=wrap;html=0;fontSize=16;fillColor=#ffffff;strokeColor=#666666;strokeWidth=2;align=left;spacingLeft=10;fontStyle=1;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
 <mxGeometry x="310" y="240" width="390" height="264" as="geometry" />
 </mxCell>
 <mxCell id="agv" value="gVisor: userspace kernel" style="rounded=1;arcSize=4;container=1;collapsible=0;whiteSpace=wrap;html=0;fontSize=16;fillColor=#ffffff;strokeColor=#9673a6;strokeWidth=2;align=left;spacingLeft=10;fontStyle=1;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
@@ -37,7 +37,7 @@
 <mxCell id="clone" value="&lt;b&gt;Clone of the repo&lt;/b&gt;&lt;br&gt;in the volume sandbox-home" style="rounded=1;whiteSpace=wrap;html=1;fontSize=16;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
 <mxGeometry x="335" y="420" width="340" height="60" as="geometry" />
 </mxCell>
-<mxCell id="proxy" value="&lt;b&gt;proxy: 10.200.0.2:18080&lt;/b&gt;&lt;br&gt;iron-proxy on runc, 512 MB&lt;br&gt;allowlist, path rules,&lt;br&gt;TLS, token swap" style="rounded=1;whiteSpace=wrap;html=1;fontSize=16;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+<mxCell id="proxy" value="&lt;b&gt;proxy: 10.200.0.2:18080&lt;/b&gt;&lt;br&gt;iron-proxy on runc, 256 MB&lt;br&gt;allowlist, path rules,&lt;br&gt;TLS, token swap" style="rounded=1;whiteSpace=wrap;html=1;fontSize=16;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
 <mxGeometry x="940" y="280" width="310" height="110" as="geometry" />
 </mxCell>
 <mxCell id="sock" value="&lt;b&gt;Volume buildkit-sock&lt;/b&gt;&lt;br&gt;buildkitd.sock&lt;br&gt;for docker build" style="rounded=1;whiteSpace=wrap;html=1;fontSize=16;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
