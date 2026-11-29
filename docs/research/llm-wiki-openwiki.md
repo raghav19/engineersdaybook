@@ -4,6 +4,8 @@ Question: What are Karpathy's "LLM Wiki" idea and the OpenWiki project, how do t
 
 Source: the "LLM Wiki" gist and the `langchain-ai/openwiki` repository (v0.9.0). Research date: 2026-11-28.
 
+Related: [llm-wiki-gist-comments](llm-wiki-gist-comments.md): What the comments on the gist report after people ran the pattern. They agree with the choice of `rg` over embeddings at our size.
+
 Evidence tags: **[primary]** means the claim comes from Karpathy's gist or from the OpenWiki repository. **[repo]** means the claim comes from a file in this repo. **[secondary]** means a third-party report that we did not check against a primary source. **Unverified** means no primary source supports the claim.
 
 ## Short answer
@@ -28,8 +30,8 @@ Evidence tags: **[primary]** means the claim comes from Karpathy's gist or from 
 
 | Claim | Source |
 |---|---|
-| The gist is titled "LLM Wiki" (file `llm-wiki.md`). It is an "idea file" that you give to your own LLM agent. | [primary] https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f |
-| The gist was created on 2026-04-04 and has one revision. It shows no license. | [primary] the gist page |
+| The gist has the title "LLM Wiki" (file `llm-wiki.md`). It is an "idea file" that you give to your own LLM agent. | [primary] https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f |
+| The gist shows the creation date 2026-04-04 and one revision. It shows no license. | [primary] the gist page |
 | The LLM builds and maintains a persistent wiki of linked Markdown files between you and your raw sources. The wiki is "a persistent, compounding artifact". It does not derive knowledge again at each query, as RAG does. | [primary] gist |
 | "This document is intentionally abstract. It describes the idea, not a specific implementation." | [primary] gist |
 | The gist followed an X post, "LLM Knowledge Bases". The post says the wiki grew to about 100 articles and 400K words. **Unverified**: x.com is not reachable from the sandbox. | [secondary] https://venturebeat.com/data/karpathy-shares-llm-knowledge-base-architecture-that-bypasses-rag-with-an |
@@ -79,7 +81,7 @@ The pattern has no package, no install step and no CI [primary, gist].
 
 ### Difference from the `/research` skill
 
-`/research` is vendored from `mattpocock/skills` [repo, `skills-lock.json`]. It is 13 lines. It starts a background agent, reads primary sources and writes one note [repo, `.claude/skills/research/SKILL.md`].
+The repo vendors `/research` from `mattpocock/skills` [repo, `skills-lock.json`]. It is 13 lines. It starts a background agent, reads primary sources and writes one note [repo, `.claude/skills/research/SKILL.md`].
 
 | | `/research` | Karpathy's pattern |
 |---|---|---|
@@ -113,7 +115,7 @@ This note covers `langchain-ai/openwiki`.
 |---|---|
 | "OpenWiki is a CLI that writes and maintains agent documentation for your codebase." | [primary] https://github.com/langchain-ai/openwiki |
 | It turns a code base into a linked Markdown wiki that you own. Coding agents use the wiki for context. | [primary] [README](https://github.com/langchain-ai/openwiki/blob/main/README.md) |
-| It is built on LangChain Deep Agents (`deepagentsjs`). The license is MIT. | [primary] README, LICENSE |
+| It uses LangChain Deep Agents (`deepagentsjs`) as its base. The license is MIT. | [primary] README, LICENSE |
 | The repository does not mention Karpathy or "LLM Wiki". A code search for `karpathy` in the repository returned 0 results. | [primary] GitHub code search |
 
 Relation to Karpathy's pattern: both use Markdown pages, `index.md`, `log.md`, agent-maintained content and an `AGENTS.md` hook. The source differs. Code mode documents the repository itself and ties each fact to source lines. That is DeepWiki-style generation. Personal mode ingests outside sources (Notion, Gmail, web search) into `~/.openwiki/wiki`. That is close to Karpathy's ingest step [primary, README].
