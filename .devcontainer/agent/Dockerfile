@@ -76,11 +76,12 @@ ADD --chown=agent:agent https://github.com/sinelaw/fresh-plugins.git#3f327361b8b
 # dotfiles-fresh-language 1.0.0.
 ADD --chown=agent:agent https://github.com/2fd/dotfiles-fresh-language.git#2b8c0e58721001dba0b7f9bf7608ee8b52e04261 /home/agent/.config/fresh/languages/packages/dotfiles-fresh-language
 
-# Claude Code plugins: ponytail v5.3.2 and TokenEconomizer from stage9.
+# Claude Code plugins: ponytail v5.3.2, mermaid-render v0.4.0 and TokenEconomizer from stage9.
 # Must equal CLAUDE_CONFIG_DIR in ../compose.yaml, so the paths in installed_plugins.json stay valid.
 ENV CLAUDE_CONFIG_DIR=/home/agent/.claude
 # Keeps only ~/.claude/plugins. managed-settings.json enables the plugins. The rest of ~/.claude is the state of the agent.
 RUN claude plugin marketplace add DietrichGebert/ponytail#v5.3.2 && claude plugin install ponytail@ponytail \
+ && claude plugin marketplace add ejklock/claude-mermaid-render#v0.4.0 && claude plugin install mermaid-render@mermaid-render \
  && claude plugin marketplace add /home/agent/token-economizer && claude plugin install tokeneconomizer@tokeneconomizer \
  && find "$CLAUDE_CONFIG_DIR" -mindepth 1 -maxdepth 1 ! -name plugins -exec rm -rf {} +
 

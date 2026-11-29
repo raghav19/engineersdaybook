@@ -10,7 +10,7 @@ Tools differ in how they print completions. Check `<tool> --help` for the syntax
 - Most tools: `<tool> completion bash`
 - Some tools: `<tool> --completions bash` (e.g., `just`)
 - Others: `<tool> generate-shell-completion bash` (e.g., `uv`)
-- A few tools use other forms. Read the lines for `fd`, `yq`, `flux9s`, `terraform` and `terragrunt`.
+- A few tools use other forms. Read the lines for `fd`, `yq`, `terraform` and `terragrunt`.
 
 ## LSP server coupling
 
@@ -22,6 +22,18 @@ When adding a language server to `agent/tools/lsp.toml`, also add it to `configs
 `fresh-config.json` is a copy of `~/.config/fresh/config.json` on the host. Keep it the same as the host file.
 
 `agent/Dockerfile` installs each Fresh package with one `ADD` line at a pinned commit. When you add a package, copy a line and change the repo, the commit, the subfolder after the colon and the target folder.
+
+## Claude Code plugin coupling
+
+A plugin change edits three files in one commit:
+
+1. `agent/Dockerfile`: the `claude plugin marketplace add` and `claude plugin install` lines, and the plugin list in the comment above them.
+2. `configs/managed-settings.json`: the entries in `enabledPlugins` and `extraKnownMarketplaces`.
+3. `README.md`: the row in the table "Claude Code plugins".
+
+Pin a GitHub plugin to a tag. Use the same tag in the Dockerfile, in `extraKnownMarketplaces` and in the README row.
+
+`lifecycle/on-create.sh` removes `~/.claude/plugins` at each container create. The image is the only place that installs a plugin.
 
 ## Fresh theme
 
