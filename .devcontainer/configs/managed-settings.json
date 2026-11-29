@@ -40,11 +40,15 @@
   "allowManagedMcpServersOnly": true,
   "enabledPlugins": {
     "ponytail@ponytail": true,
+    "mermaid-render@mermaid-render": true,
     "tokeneconomizer@tokeneconomizer": true
   },
   "extraKnownMarketplaces": {
     "ponytail": {
       "source": { "source": "github", "repo": "DietrichGebert/ponytail", "ref": "v5.3.2" }
+    },
+    "mermaid-render": {
+      "source": { "source": "github", "repo": "ejklock/claude-mermaid-render", "ref": "v0.4.0" }
     },
     "tokeneconomizer": {
       "source": { "source": "directory", "path": "/home/agent/token-economizer" }

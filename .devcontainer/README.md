@@ -130,7 +130,7 @@ What the setup assumes:
 - The Bitwarden project holds `GH_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN`, `QWEN_API_KEY` and `GITHUB_TOKEN`. `GITHUB_TOKEN` has the scope `write:packages`.
 - You have the access token of a machine account that can only read that project.
 - The host is Arch Linux with a systemd user manager.
-- The host has 6 GB of free memory: 3 GB for the agent sandbox, 2 GB for the builder and less than 1 GB for the two proxies.
+- The host has 7 GB of free memory: 4 GB for the agent sandbox, 2 GB for the builder and less than 1 GB for the two proxies.
 
 For another registry or secret manager, change `policy/agent.yaml`, `init.sh` and the commands in [Update the agent image](#update-the-agent-image).
 
@@ -219,6 +219,16 @@ Herdr loads two plugins. `agent/Dockerfile` pins each one to a commit. Neither p
 | Review (`persiyanov.reviewr`) | Shows the diff of the agent in a pane beside it. You comment on lines, and the agent gets your comments. | Press `prefix+d` to open or close the pane. A new worktree opens it too. Select lines with `v`, write a comment with `c`, and send all comments with `s`. Press `?` for all keys. |
 
 The review pane keeps your comments only while it is open. Its PR tab needs `gh`, and the image has no `gh`.
+
+### Claude Code plugins
+
+`agent/Dockerfile` installs the plugin and pins it to a tag. `configs/managed-settings.json` enables it.
+
+| Plugin | What it does | How to use it |
+|---|---|---|
+| Mermaid render (`mermaid-render`, v0.4.0) | Draws each closed `mermaid` fence of a reply as a text card in the terminal. It runs inside Claude Code and needs no image protocol. | Nothing to do. Open `/plugin`, select `mermaid-render` and choose Configure to change the theme. |
+
+Herdr passes only Kitty graphics, so the `image` mode of the plugin works only on a kitty or Ghostty host. Read [terminal-mermaid-rendering](../docs/research/terminal-mermaid-rendering.md).
 
 ## Troubleshooting
 
