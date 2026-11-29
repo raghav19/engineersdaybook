@@ -1,8 +1,17 @@
 # Research wiki
 
-The notes in `docs/research/` form a wiki. Each note is one topic with primary-source citations. `docs/research/index.md` lists every note. `docs/research/log.md` records each ingest and lint run. The pattern is [Karpathy's LLM Wiki](../research/llm-wiki-openwiki.md).
+The notes in `docs/research/` form a wiki. Each note is one topic with primary-source citations. `docs/research/index.md` lists every note. `docs/research/log.md` records each ingest and lint run. The pattern is adapted from [Karpathy's LLM Wiki gist](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f). Our research note on it is [llm-wiki-openwiki.md](../research/llm-wiki-openwiki.md).
 
 A note records what the sources said on its research date. Leave the findings of an old note unchanged. Add a `Related:` line under its `Source:` line instead.
+
+## Where this differs from the gist
+
+The gist is an idea file, not a procedure. The operations ingest, query and lint come from it. The steps below are our own. They differ in four ways:
+
+- **Ingest** adds a `Related:` line to an old note. The gist has the LLM update the related pages.
+- **Search** replaces the gist's query. It uses `rg`, and it does not file answers back into the wiki.
+- **Lint** adds two defect types, broken link and silent replacement. It has no check for gaps. The user chooses which findings to correct.
+- **Sources:** the notes cite outside sources directly. The gist keeps a `raw/` folder of sources.
 
 ## Search
 
