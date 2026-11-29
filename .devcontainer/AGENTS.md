@@ -10,7 +10,7 @@ Tools differ in how they print completions. Check `<tool> --help` for the syntax
 - Most tools: `<tool> completion bash`
 - Some tools: `<tool> --completions bash` (e.g., `just`)
 - Others: `<tool> generate-shell-completion bash` (e.g., `uv`)
-- A few tools use other forms. Read the lines for `fd`, `yq`, `flux9s`, `terraform` and `terragrunt`.
+- A few tools use other forms. Read the lines for `fd`, `yq`, `terraform` and `terragrunt`.
 
 ## LSP server coupling
 
