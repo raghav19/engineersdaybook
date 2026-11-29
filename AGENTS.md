@@ -164,7 +164,7 @@ Write each comment as a one-line signpost. It gives a reason, a trap or a link. 
 
 ## 17. Research notes
 
-Before you research a topic, read `docs/research/index.md`. After you add or edit a note in `docs/research/`, read `docs/agents/research-wiki.md` in full. Read it also when the user asks you to lint the notes.
+Before you research a topic, read `docs/agents/research-wiki.md` in full. Read it also after you add or edit a note in `docs/research/`. Read it also when the user asks you to lint the notes.
 
 ---
 

@@ -2,7 +2,7 @@
 
 One line for each note in this folder: the link and the answer of the note. Read this file before you research a topic. The guide `docs/agents/research-wiki.md` says how to keep it current. The log is in [`log.md`](log.md).
 
-Then search the notes for each key term of the topic: `rg -li "<term>" docs/research`. Read each note that matches.
+Search the notes with the commands in the Search section of that guide.
 
 ## Agent sandbox
 
