@@ -2,6 +2,8 @@
 
 One line for each note in this folder: the link and the answer of the note. Read this file before you research a topic. The guide `docs/agents/research-wiki.md` says how to keep it current. The log is in [`log.md`](log.md).
 
+Then search the notes for each key term of the topic: `rg -li "<term>" docs/research`. Read each note that matches.
+
 ## Agent sandbox
 
 - [agent-benchmark-low-memory](agent-benchmark-low-memory.md): Variant C has the largest fixed overhead, about 1.78 GiB of requests. k3s itself needs about 1.6 GB.
