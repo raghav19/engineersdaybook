@@ -1,6 +1,6 @@
 # Research wiki
 
-The notes in `docs/research/` form a wiki. Each note is one topic with primary-source citations. `docs/research/index.md` lists every note. `docs/research/log.md` records each ingest and lint run. The pattern is adapted from [Karpathy's LLM Wiki gist](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f). Our research note on it is [llm-wiki-openwiki.md](../research/llm-wiki-openwiki.md).
+The notes in `docs/research/` form a wiki. Each note is one topic with primary-source citations. `docs/research/index.md` lists every note. `docs/research/log.md` records each ingest and lint run. The pattern is adapted from Karpathy's LLM Wiki gist. The research note `docs/research/llm-wiki-openwiki.md` has the link and the details.
 
 A note records what the sources said on its research date. Leave the findings of an old note unchanged. Add a `Related:` line under its `Source:` line instead.
 
