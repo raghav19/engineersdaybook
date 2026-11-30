@@ -257,7 +257,7 @@ Herdr passes only Kitty graphics, so the `image` mode of the plugin works only o
 Limits:
 
 - `permissions.allow` contains `Bash`, so the shell runs each command without a prompt. The limit on the file tools does not cover the shell.
-- Each `Bash` deny rule matches one command prefix. A different spelling of a push to `main` can pass. The proxy policy lets pushes reach only this repository.
+- Each `Bash` deny rule matches the text of a command. A push in another form, such as `git -C . push origin main`, passes the rule. The branch protection of `main` on GitHub must block a direct push.
 
 ## Troubleshooting
 
