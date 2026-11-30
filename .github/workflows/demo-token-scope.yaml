@@ -1,0 +1,54 @@
+# Demo: a later step reads a token from the job env, but not from a step output. The token is a dummy value.
+# Background: https://docs.github.com/en/actions/reference/security/secure-use
+name: demo-token-scope
+
+# The PR run is the dry run: the pull_request trigger works before the file is on main.
+on:
+  pull_request:
+    paths:
+      - .github/workflows/demo-token-scope.yaml
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  with-env:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Same as sm-action with set_env true: the value goes to GITHUB_ENV.
+      - name: "Set up: fetch the token into the env"
+        run: |
+          echo "::add-mask::demo-token-123"
+          echo "TOKEN=demo-token-123" >> "$GITHUB_ENV"
+
+      # Masking hides the exact value.
+      - name: "Later step: print the token"
+        run: echo "[$TOKEN]"
+
+      # Masking does not hide the base64 of the value.
+      - name: "Later step: print the token in base64"
+        run: echo "[$(printenv TOKEN | base64)]"
+
+  with-output:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Same as sm-action with set_env false: the value goes to GITHUB_OUTPUT only.
+      - name: "Set up: fetch the token into a step output"
+        id: fetch
+        run: |
+          echo "::add-mask::demo-token-123"
+          echo "TOKEN=demo-token-123" >> "$GITHUB_OUTPUT"
+
+      - name: "Later step: print the token"
+        run: echo "[$TOKEN]"
+
+      - name: "Later step: print the token in base64"
+        run: echo "[$(printenv TOKEN | base64)]"
+
+      # Only a step that names the output gets the value.
+      - name: "Named step: use the token"
+        env:
+          TOKEN: ${{ steps.fetch.outputs.TOKEN }}
+        run: echo "The step that names the output sees ${#TOKEN} characters."
