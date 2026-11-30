@@ -5,6 +5,7 @@
 - You build the agent image once for each change of `agent/`.
 - Each session starts with `devcontainer up`. `init.sh` runs first, on the host.
 - Each request of a tool goes through a proxy. Only the agent proxy holds tokens.
+- A new host needs one edit of `policy/agent.yaml` and one reload call. No container restarts.
 - Each build runs in the builder. Only the agent pushes an image.
 
 ## The picture
@@ -49,12 +50,12 @@ sequenceDiagram
     You->>CLI: devcontainer up
     CLI->>Init: initializeCommand, on the host
     alt the agent proxy runs
-        Init-->>CLI: exit, the proxy has its CA and tokens
+        Init-->>CLI: exit, the proxy has its CA, tokens and key
     else no agent proxy runs
         Init->>Init: make the secrets folder and a new CA
         Init->>BW: bws secret list, with the decrypted access token
         BW-->>Init: the API tokens
-        Init->>Init: write one file for each token
+        Init->>Init: write one file for each token, then a key for the reload API
     end
     CLI->>Compose: up
     Compose->>Compose: start both proxies and the builder, wait until healthy
@@ -66,7 +67,7 @@ sequenceDiagram
     You->>CLI: devcontainer exec herdr
 ```
 
-The agent starts only after both proxies and the builder are healthy. The agent is healthy after `lifecycle/post-start.sh` writes `/tmp/sandbox-ready`. A running proxy keeps the CA and the tokens that it read at its start.
+The agent starts only after both proxies and the builder are healthy. The agent is healthy after `lifecycle/post-start.sh` writes `/tmp/sandbox-ready`. A running proxy keeps the CA, the tokens and the key that it read at its start.
 
 ## Each request
 
@@ -118,7 +119,35 @@ sequenceDiagram
     end
 ```
 
-The proxy reads the method and the path after it ends TLS with its CA. A host in `domains` takes every method and every path. A host in `rules` takes only the methods and the paths of its rules, so a write goes to one GitHub repository only. The rule for `*` takes `GET` and `HEAD` for any other host. Each secret names its hosts, so such a host gets no token. The proxy refuses to connect to a private address (`upstream_deny_cidrs`), also for a listed host. The builder proxy has no path rules, because it cannot see a path.
+The proxy reads the method and the path after it ends TLS with its CA. A host in `domains` takes every method and every path. A host in `rules` takes only the methods and the paths of its rules, so a write goes to one GitHub repository only. The proxy refuses to connect to a private address (`upstream_deny_cidrs`), also for a listed host. The builder proxy has no path rules, because it cannot see a path.
+
+## Each new host
+
+### Allow a host flow
+
+A call to an unlisted host gets `403`. You edit the policy and call the reload API. The commands are in [Allow a host](../README.md#allow-a-host).
+
+```mermaid
+---
+title: Allow a host flow
+---
+sequenceDiagram
+    participant Tool
+    participant Proxy as agent proxy
+    participant You
+    Tool->>Proxy: a request to a new host
+    Proxy-->>Tool: 403
+    Tool->>You: name the host
+    You->>You: add the host under domains in policy/agent.yaml
+    You->>Proxy: POST /v1/reload, through docker compose exec
+    alt the policy is valid
+        Proxy->>Proxy: swap in the new policy
+    else the policy is broken
+        Proxy-->>You: 422, the old policy stays
+    end
+    Tool->>Proxy: retry
+    Proxy-->>Tool: the response
+```
 
 ## Each build
 

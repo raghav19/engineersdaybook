@@ -51,3 +51,6 @@ for name in "${names[@]}"; do
     # No newline at the end: iron-proxy uses the exact content of the file.
     printf '%s' "$value" >"$secrets/$name"
 done
+
+# Makes a new key for the reload API of the agent proxy. Compose gives it to the proxy only.
+printf 'IRON_MANAGEMENT_API_KEY=%s\n' "$(openssl rand -hex 32)" >"$secrets/proxy.env"

@@ -31,7 +31,7 @@ The sandbox keeps the agent useful and limits what a fooled agent can do. It has
 |---|---|
 | Private data | The agent works in a private clone. It holds placeholders, not real tokens. The real tokens stay in the agent proxy. |
 | Untrusted content | The sandbox cannot stop it, because the agent must read. The other two steps limit the damage. |
-| Outside communication | The agent is on an internal Docker network with no route out. The only address that it can reach is the agent proxy. The proxy allows listed hosts, methods and paths. It allows GET and HEAD to any other public host, and it refuses private addresses. |
+| Outside communication | The agent is on an internal Docker network with no route out. The only address that it can reach is the agent proxy. The proxy allows listed hosts, methods and paths, and it refuses private addresses. An unlisted host gets 403. You add a host with one command: [Allow a host](#allow-a-host). |
 | Builds | A second container, the builder, runs the build steps. It has no token, and it is on its own internal network. It uses its own proxy, the builder proxy. |
 
 The [sandbox of Claude Code](https://www.anthropic.com/engineering/claude-code-sandboxing) uses the same idea: a proxy outside the sandbox is the only way out, and it enforces approved domains.
@@ -48,7 +48,7 @@ This sandbox applies each concept as follows:
 |---|---|
 | 1 The wall | A Docker container on gVisor, a user-space kernel. The root file system is read-only. The container has no capabilities. |
 | 2 Workspace | A private clone of the repo. The `.git` folder of your checkout is a read-only mount. |
-| 3 Network gate | An internal Docker network leads only to the agent proxy. The proxy allows listed hosts, methods and paths. It allows GET and HEAD to any other public host, and it refuses private addresses. |
+| 3 Network gate | An internal Docker network leads only to the agent proxy. The proxy allows listed hosts, methods and paths, and it refuses private addresses. An unlisted host gets 403. |
 | 4 Key holder | Bitwarden Secrets Manager, outside the host, holds the real tokens. `init.sh` fetches them into `$XDG_RUNTIME_DIR/sandbox-secrets`, a tmpfs, and the agent proxy swaps a placeholder for the real token. |
 | 5 Saved state | The volume `sandbox-home` keeps the clone, the logins and the histories. Herdr restores the panes. |
 | 6 You | You approve tool calls in Claude Code and follow the panes in Herdr and the audit log. `docker compose -p sandbox stop` stops the sandbox. Each task has its own worktree and branch. |
@@ -64,8 +64,7 @@ The sandbox limits what a fooled agent can do. Other layers handle the rest. The
 | A write goes to `main` | Branch protection on GitHub. A rule in the proxy cannot see the branch. |
 | A token has more scope than the agent needs | The scope of the token. Use a fine-grained token for one repository. |
 | A pushed branch holds bad code | You. Read the diff before you merge or check it out. Read the agent config files too: `.claude/` and `.vscode/tasks.json`. |
-| Data leaves through a listed host | The allowlists. Keep them short. |
-| Data leaves in the URL of a GET to any public host | You. No layer can stop it after reads are open. Keep private data and real credentials out of the sandbox. Sources: [scope of read egress](../docs/research/agent-sandbox-read-egress-scope.md) and [survey of other sandboxes](../docs/research/agent-sandbox-egress-survey.md). |
+| Data leaves through a listed host | The allowlists. Keep them short, and add a host only when the agent needs it. |
 
 The sandbox has two limits of its own:
 
@@ -79,7 +78,7 @@ The sandbox has two limits of its own:
 The numbers follow one session:
 
 1. `init.sh` fetches the API tokens from Bitwarden.
-2. `init.sh` writes a new CA and the tokens into `$XDG_RUNTIME_DIR/sandbox-secrets`.
+2. `init.sh` writes a new CA, the tokens and a key for the reload API into `$XDG_RUNTIME_DIR/sandbox-secrets`.
 3. The proxy reads the CA and the tokens at `/run/secrets`. The agent reads only `ca.crt`.
 4. `lifecycle/on-create.sh` clones the repo into the volume `sandbox-home`.
 5. You open Herdr in the agent with `devcontainer exec`.
@@ -103,7 +102,7 @@ A file in `agent/` goes into the agent image. Every other file stays in your che
 ```text
 .devcontainer/
 ├── devcontainer.json    # run config: compose.yaml, the agent service, init.sh first, the lifecycle hooks
-├── init.sh              # host: a new CA and the API tokens in a tmpfs, for a new proxy
+├── init.sh              # host: a new CA, the API tokens and the reload key in a tmpfs, for a new proxy
 ├── compose.yaml         # the four containers, the networks, the limits and the mounts
 ├── policy/
 │   ├── agent.yaml       # agent proxy: allowlist, path rules, token swap
@@ -116,7 +115,7 @@ A file in `agent/` goes into the agent image. Every other file stays in your che
     └── tools/*.toml         # the tools that mise installs
 ```
 
-A change outside `agent/` needs a restart of the sandbox. A change in `agent/` needs a new image, a push and a new pin in `compose.yaml`. See [Update the agent image](#update-the-agent-image).
+A change outside `agent/` needs a restart of the sandbox. The exception is a new host: [Allow a host](#allow-a-host). A change in `agent/` needs a new image, a push and a new pin in `compose.yaml`. See [Update the agent image](#update-the-agent-image).
 
 There are two `devcontainer.json` files, because the devcontainer CLI refuses `--push` for a Compose config. The run config holds the lifecycle hooks. They run the scripts from the read-only mount of `lifecycle/`, so a change of a script needs no new image.
 
@@ -261,6 +260,26 @@ Limits:
 - `permissions.allow` contains `Bash`, so the shell runs each command without a prompt. The limit on the file tools does not cover the shell.
 - Each `Bash` deny rule matches the text of a command. A push in another form, such as `git -C . push origin main`, passes the rule. The branch protection of `main` on GitHub must block a direct push.
 
+## Allow a host
+
+A call from the agent to a host that is not in `policy/agent.yaml` gets `403`. Do two steps on the host, in your main checkout:
+
+1. Add the host under `domains` in `policy/agent.yaml`, for example `- docs.example.com`.
+2. Call the reload API of the agent proxy, `POST /v1/reload`:
+
+```bash
+docker compose -p sandbox exec -T proxy sh -c 'wget -q -O /dev/null --header "Authorization: Bearer $IRON_MANAGEMENT_API_KEY" --post-data "" http://127.0.0.1:18085/v1/reload'
+```
+
+The proxy reads the file again and swaps in the new policy. The agent can retry at once. No container restarts. Flow: [Allow a host flow](docs/flows.md#allow-a-host-flow).
+
+- The same two steps apply a wildcard, a path rule or any other edit under `transforms`.
+- A broken edit gets `422`, and the old policy stays live.
+- The call runs inside the proxy container, so the key stays in its environment. The port must equal `management.listen` in the policy.
+- The agent cannot make this call. The reload API listens on the loopback of the proxy container, and the proxy mounts `policy/` read-only.
+- The edit changes a tracked file. Commit it on a branch, so that the next checkout keeps the host.
+- A `FROM` or `RUN` step of `docker build` uses `policy/builder.yaml`. Edit that file, then restart the sandbox.
+
 ## Troubleshooting
 
 | Symptom | Fix |
@@ -268,6 +287,7 @@ Limits:
 | `devcontainer up` stops at the start | Run `docker compose -p sandbox ps -a` and `docker compose -p sandbox logs proxy builder-proxy builder`. If the agent image is missing, see [Update the agent image](#update-the-agent-image). |
 | `unknown or invalid runtime name: runsc-uds` | Docker has no gVisor runtime of that name. Do [step 4](#prerequisites) again. |
 | `bind source path does not exist: .../sandbox-secrets` | `init.sh` did not run. Start the sandbox with `devcontainer up`, not with `docker compose up`. |
+| Compose cannot find `proxy.env` | `init.sh` skips a running proxy, so it wrote no key. Run `docker compose -p sandbox down && devcontainer up --workspace-folder .`. |
 | `Failed to read encrypted credential data: No such file or directory` | The file `~/.config/credstore.encrypted/bws-token` is missing or unreadable. Do [step 5](#prerequisites) again. |
 | `Failed to read encrypted credential data: Invalid argument` | `bws-token` holds the plain token. Remove it, then do [step 5](#prerequisites) again. |
 | `init.sh` says `bws cannot read the secrets` | The access token is wrong or expired. Remove `~/.config/credstore.encrypted/bws-token`, then do [step 5](#prerequisites) again. |
@@ -275,6 +295,7 @@ Limits:
 | `docker compose -p sandbox ps` shows `unhealthy` | Run `docker logs sandbox-agent-1` or `docker logs sandbox-builder-1`. The agent is healthy only after `lifecycle/post-start.sh` writes `/tmp/sandbox-ready`. |
 | `docker build` says `failed to connect to the docker API` | Check that `docker compose -p sandbox ps builder` shows `healthy`. `BUILDX_BUILDER` comes from `compose.yaml`, and `lifecycle/on-create.sh` defines that builder. |
 | A `FROM` or a `RUN` step gets `403` | The host is not in `policy/builder.yaml`. Add it, then run `docker compose -p sandbox down && devcontainer up --workspace-folder .`. The proxy reads its policy at start. |
+| A tool, download or API call in the agent gets `403` | The host is not in `policy/agent.yaml`. Add it, then call the reload API: [Allow a host](#allow-a-host). |
 | `crane push` gets `403` | The namespace is not `raghav19`. Push to `ghcr.io/raghav19/<NAME>:<TAG>`. |
 | A GitHub call gets `403` | The agent proxy allows a push to `raghav19/engineersdaybook` and a REST write on its issues and pull requests. It denies a merge, a file write, a removal and GraphQL. To change this, edit `policy/agent.yaml`, then run `docker compose -p sandbox down && devcontainer up --workspace-folder .`. |
 | Herdr opens its panes in `/home/agent`, not in the clone | Herdr restores the folders of its saved session. Close Herdr, run `rm ~/.herdr/session.json` in the sandbox, then open Herdr again. |
@@ -292,6 +313,7 @@ Limits:
 | `docker compose -p sandbox stop` | Stops the four containers. `devcontainer up` starts them again, and `init.sh` gives the proxy a new CA and its tokens. |
 | `docker compose -p sandbox down` | Removes the four containers and the networks. The volume `sandbox-home` stays. Never add `-v`: it removes the clone and the logins. |
 | `docker compose -p sandbox down && devcontainer up --workspace-folder .` | Applies an edit of `compose.yaml`, `devcontainer.json` or a policy. `devcontainer up` alone keeps the old containers. |
+| The reload call of [Allow a host](#allow-a-host) | Applies an edit under `transforms` in `policy/agent.yaml` at once, with no restart. |
 | `docker compose -p sandbox ps` | Shows `(starting)`, `(healthy)` or `(unhealthy)`. |
 | `docker logs -f sandbox-proxy-1` | Follows the audit log of the proxy: one JSON line for each request. |
 | `docker logs -f sandbox-builder-proxy-1` | Follows the log of the builder proxy. |

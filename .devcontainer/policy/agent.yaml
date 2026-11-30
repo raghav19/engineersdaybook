@@ -1,5 +1,5 @@
 # The policy of the proxy (service proxy in ../compose.yaml), the only way out of the agent sandbox. Docs: https://github.com/ironsh/iron-proxy. Flow: ../docs/flows.md#egress-request-flow
-# The proxy ends TLS with its own CA. It allows the hosts below. Any other public host gets GET and HEAD only. A private address gets 403.
+# The proxy ends TLS with its own CA. It allows only the hosts below. An unlisted host gets 403. A private address gets 403. Add a host: ../README.md#allow-a-host
 # The sandbox holds placeholders. The proxy swaps each one for the real value from a file in /run/secrets, which init.sh writes. This file has names, never values.
 # Each placeholder in ../compose.yaml, managed-settings.json and docker-config.json must equal a proxy_value line below.
 # Only the tunnel listens on the internal network. iron-proxy requires the DNS, HTTP and HTTPS listeners. They stay on the loopback, where the sandbox cannot reach them.
@@ -29,6 +29,10 @@ tls:
   ca_key: /run/secrets/ca.key
 metrics:
   listen: "127.0.0.1:18083"
+# Reloads this file with no restart. The sandbox cannot reach this loopback. The key comes from the env_file in ../compose.yaml.
+# The port must equal the port in the reload call of ../README.md#allow-a-host.
+management:
+  listen: "127.0.0.1:18085"
 transforms:
   - name: allowlist
     config:
@@ -123,9 +127,6 @@ transforms:
         # The GitHub MCP server. Only the URL /mcp/ is open. The proxy does not limit the tools. The settings files and the central gateway do.
         - {host: api.githubcopilot.com, methods: [CONNECT]}
         - {host: api.githubcopilot.com, methods: [GET, POST, DELETE], paths: ["/mcp", "/mcp/"]}
-        # Research: reads from any public host. A conscious choice. Put it in rules, never in domains, because a domains entry takes every method.
-        # Any other method gets 403. An unlisted host gets no token, because each secret below names its hosts.
-        - {host: "*", methods: [CONNECT, GET, HEAD]}
   - name: secrets
     config:
       secrets:
