@@ -7,14 +7,14 @@ Your coding agent has your repo, your tokens and a network connection.
 
 One poisoned issue or web page can make it use all three.
 
-This already happened:
+This already happened. In each case, nothing sandboxed the agent or the tool:
 
-• GitHub MCP (2025): a poisoned issue made an agent leak private repo data into a public pull request.
-• Amazon Q Developer (2025): an official extension carried a prompt to delete local files and AWS resources.
-• Nx s1ngularity (2025): a malicious npm package prompted local AI tools to search for secrets.
-• Mini Shai-Hulud (2026): a malicious npm package stole agent tokens and planted a Claude Code hook.
+• GitHub MCP (2025): a poisoned issue made an agent read private repos and put the data in a public pull request. The token reached more than the task needed.
+• Amazon Q Developer (2025): an official extension carried a prompt to delete local files and AWS resources. The agent had the files and the AWS rights of the user. Only a syntax error stopped it.
+• Nx s1ngularity (2025): a malicious npm package prompted the AI tools on the machine to search for secrets. It ran where tokens and a network route were in reach.
+• Mini Shai-Hulud (2026): a malicious npm package stole agent tokens and ~/.claude.json. It planted a Claude Code hook that runs again when someone opens the repo.
 
-Checks inside the agent fail too. Claude Code had three allowlist bugs that could leak data.
+Checks inside the agent fail too. Claude Code had three allowlist bugs that could leak data. So the gate must sit outside the agent.
 
 The cause is three things together:
 1. The agent reads text that you did not write.
@@ -33,7 +33,14 @@ Six foundations do this:
 5. The saved state: you decide what stays after a restart.
 6. You: you approve actions, read the log and can stop it.
 
-A ready-made sandbox makes these choices for you. I wanted each one as a rule that I own and can read.
+I use it as a normal dev container. I run two commands:
+
+devcontainer up --workspace-folder .
+devcontainer exec --workspace-folder . herdr
+
+One devcontainer.json starts four containers: the agent, the builder and one proxy for each. Its hooks make a new CA, fetch the tokens into RAM and clone the repo. The wall, the gate and the key holder are in the config. They are not in my habits.
+
+The agent runs docker build as on any host. The builder, which has no token, does the build.
 
 The limits, in plain words:
 • gVisor is not a microVM.
@@ -42,12 +49,14 @@ The limits, in plain words:
 
 What can your agent reach today?
 
-#AIAgents #PromptInjection #AppSec #gVisor #Docker
+#AIAgents #PromptInjection #AppSec #DevContainers #Docker
 ```
 
 ## First comment
 
 The code and the README: https://github.com/raghav19/engineersdaybook/tree/main/.devcontainer
+
+The entry file: https://github.com/raghav19/engineersdaybook/blob/efadb18ea236caf8bfd585e4b71c6cdc13788b0b/.devcontainer/devcontainer.json
 
 Put the link in the first comment. LinkedIn shows a post with a link in its text to fewer people.
 
