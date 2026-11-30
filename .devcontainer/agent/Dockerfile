@@ -48,14 +48,17 @@ RUN mise install --yes \
 
 FROM stage1-base AS stage9-token-economizer
 ARG TE_REPO=https://github.com/microsoft/TokenEconomizer.git
+# TokenEconomizer 0.1.0: the newest commit of 2026-11-25.
+ARG TE_REF=747b8016538c13da7ba9d455b89e5e6595bf5294
 RUN git clone $TE_REPO /home/agent/token-economizer \
+ && git -C /home/agent/token-economizer checkout --detach $TE_REF \
  && rm -rf /home/agent/token-economizer/.git /home/agent/token-economizer/tests /home/agent/token-economizer/experiments /home/agent/token-economizer/docs /home/agent/token-economizer/.github /home/agent/token-economizer/README.md /home/agent/token-economizer/SECURITY.md /home/agent/token-economizer/CLAUDE.md /home/agent/token-economizer/.gitattributes /home/agent/token-economizer/.gitignore
 
 # Plugins at pinned versions. A stage of its own, so a bump of a tool does not fetch them again.
 FROM stage1-base AS stage8-plugins
 COPY tools/agents.toml /etc/mise/conf.d/agents.toml
 COPY --from=stage6-agents /opt/mise/installs /opt/mise/installs
-COPY --from=stage9-token-economizer /home/agent/token-economizer /home/agent/token-economizer
+COPY --from=stage9-token-economizer /home/agent/token-economizer /opt/token-economizer
 ENV PATH=/opt/mise/shims:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 RUN mise reshim
 
@@ -74,13 +77,16 @@ ADD --chown=agent:agent https://github.com/sinelaw/fresh-plugins.git#3f327361b8b
 # dotfiles-fresh-language 1.0.0.
 ADD --chown=agent:agent https://github.com/2fd/dotfiles-fresh-language.git#2b8c0e58721001dba0b7f9bf7608ee8b52e04261 /home/agent/.config/fresh/languages/packages/dotfiles-fresh-language
 
-# Claude Code plugins: ponytail v5.3.2, mermaid-render v0.4.0 and TokenEconomizer from stage9.
+# Claude Code plugins: ponytail v5.3.2, mermaid-render v0.4.0 and TokenEconomizer from stage9. Each one is pinned to a commit.
 # Must equal CLAUDE_CONFIG_DIR in ../compose.yaml, so the paths in installed_plugins.json stay valid.
 ENV CLAUDE_CONFIG_DIR=/home/agent/.claude
+# Ponytail and Mermaid render go into a seed, which stage10 copies as root. Docs: https://code.claude.com/docs/en/plugins/org.md#seed-containers-and-ci
+# Each ref must equal its ref in ../configs/managed-settings.json, or `marketplace add` fails.
+RUN export CLAUDE_CODE_PLUGIN_CACHE_DIR=/home/agent/claude-seed \
+ && claude plugin marketplace add DietrichGebert/ponytail#16352ac229eb08a9598dcae48fe9f2b342567d86 && claude plugin install ponytail@ponytail \
+ && claude plugin marketplace add ejklock/claude-mermaid-render#ece658fe3efbed4b91bc27fb6c37f85eca59b868 && claude plugin install mermaid-render@mermaid-render
 # Keeps only ~/.claude/plugins. managed-settings.json enables the plugins. The rest of ~/.claude is the state of the agent.
-RUN claude plugin marketplace add DietrichGebert/ponytail#v5.3.2 && claude plugin install ponytail@ponytail \
- && claude plugin marketplace add ejklock/claude-mermaid-render#v0.4.0 && claude plugin install mermaid-render@mermaid-render \
- && claude plugin marketplace add /home/agent/token-economizer && claude plugin install tokeneconomizer@tokeneconomizer \
+RUN claude plugin marketplace add /opt/token-economizer && claude plugin install tokeneconomizer@tokeneconomizer \
  && find "$CLAUDE_CONFIG_DIR" -mindepth 1 -maxdepth 1 ! -name plugins -exec rm -rf {} +
 
 FROM stage1-base AS stage10-final
@@ -109,11 +115,16 @@ COPY --from=stage8-plugins --chown=agent:agent /home/agent/.config/fresh /home/a
 COPY --from=stage8-plugins --chown=agent:agent /home/agent/.config/herdr /home/agent/.config/herdr
 COPY --from=stage8-plugins --chown=agent:agent /home/agent/.local/state/herdr /home/agent/.local/state/herdr
 COPY --from=stage8-plugins --chown=agent:agent /home/agent/.claude /home/agent/.claude
+# No --chown: the seed belongs to root. CLAUDE_CODE_PLUGIN_SEED_DIR in ../compose.yaml must equal this path.
+COPY --from=stage8-plugins /home/agent/claude-seed /opt/claude-seed
 
-COPY --from=stage9-token-economizer --chown=agent:agent /home/agent/token-economizer /home/agent/token-economizer
+# No --chown: TokenEconomizer belongs to root. The state of the plugin stays in ~/.tokeneconomizer.
+COPY --from=stage9-token-economizer /home/agent/token-economizer /opt/token-economizer
 RUN mkdir -p /home/agent/.tokeneconomizer /home/agent/.qwen
 
 USER root
+# Keeps the plugins read-only for the agent.
+RUN chmod -R go-w /opt/claude-seed /opt/token-economizer
 # The home is a volume at run time, so the image keeps its home files as a skeleton. ../lifecycle/on-create.sh copies them into the volume.
 # The empty clone folder: Docker copies it into a new home volume, so the workspace folder of ../devcontainer.json exists before the first hook.
 RUN mkdir -p /usr/share/sandbox \
