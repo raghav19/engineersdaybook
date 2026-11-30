@@ -37,6 +37,14 @@ The Status column shows how far each project has come. **Done** means the projec
 | [configuration-heirarchies](code/configuration-heirarchies/README.md) | Done | Shows how infra variables inherit from `DEV` to `dev01` to `user1`. Check it with `ansible-inventory`. |
 | [env-config-management](code/env-config-management/README.md) | Done | Applies the same pattern to local tools and env vars with `mise`. |
 
+## Misc
+
+Patterns and tidbits that do not fit a project.
+
+| Topic | Status | What it achieves |
+|---|---|---|
+| [tokens in GitHub Actions: step output, not job env](docs/misc/github-actions-token-scope.md) | **In progress** | Gives a token only to the step that names it, not to every step of the job. A demo workflow shows the two logs. Not finished: nobody has checked the log text of the demo, and the Renovate workflow has not run yet. |
+
 ## Writing
 
 - [How I went from idea to ship without writing a line of spec myself](blog/spec-driven-workflow/post.md): a spec-first workflow for coding agents.
