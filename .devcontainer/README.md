@@ -262,17 +262,22 @@ Limits:
 
 ## Allow a host
 
-A call from the agent to a host that is not in `policy/agent.yaml` gets `403`. Run this on the host, in your main checkout:
+A call from the agent to a host that is not in `policy/agent.yaml` gets `403`. Do two steps on the host, in your main checkout:
+
+1. Add the host under `domains` in `policy/agent.yaml`, for example `- docs.example.com`.
+2. Call the reload API of the agent proxy, `POST /v1/reload`:
 
 ```bash
-just allow-host docs.example.com
+docker compose -p sandbox exec -T proxy sh -c 'wget -q -O /dev/null --header "Authorization: Bearer $IRON_MANAGEMENT_API_KEY" --post-data "" http://127.0.0.1:18085/v1/reload'
 ```
 
-The command adds the host to `policy/agent.yaml` and reloads the agent proxy. The agent can retry at once. No container restarts.
+The proxy reads the file again and swaps in the new policy. The agent can retry at once. No container restarts.
 
-- The command accepts a plain host name. For a wildcard or a path rule, edit `policy/agent.yaml`, then restart the sandbox.
-- The agent cannot run the command. The reload API listens on the loopback of the proxy container, and the proxy mounts `policy/` read-only.
-- The command changes a tracked file. Commit the change on a branch, so that the next checkout keeps the host.
+- The same two steps apply a wildcard, a path rule or any other edit under `transforms`.
+- A broken edit gets `422`, and the old policy stays live.
+- The call runs inside the proxy container, so the key stays in its environment. The port must equal `management.listen` in the policy.
+- The agent cannot make this call. The reload API listens on the loopback of the proxy container, and the proxy mounts `policy/` read-only.
+- The edit changes a tracked file. Commit it on a branch, so that the next checkout keeps the host.
 - A `FROM` or `RUN` step of `docker build` uses `policy/builder.yaml`. Edit that file, then restart the sandbox.
 
 ## Troubleshooting
@@ -289,7 +294,7 @@ The command adds the host to `policy/agent.yaml` and reloads the agent proxy. Th
 | `docker compose -p sandbox ps` shows `unhealthy` | Run `docker logs sandbox-agent-1` or `docker logs sandbox-builder-1`. The agent is healthy only after `lifecycle/post-start.sh` writes `/tmp/sandbox-ready`. |
 | `docker build` says `failed to connect to the docker API` | Check that `docker compose -p sandbox ps builder` shows `healthy`. `BUILDX_BUILDER` comes from `compose.yaml`, and `lifecycle/on-create.sh` defines that builder. |
 | A `FROM` or a `RUN` step gets `403` | The host is not in `policy/builder.yaml`. Add it, then run `docker compose -p sandbox down && devcontainer up --workspace-folder .`. The proxy reads its policy at start. |
-| A tool, download or API call in the agent gets `403` | The host is not in `policy/agent.yaml`. Run `just allow-host <host>` on the host: [Allow a host](#allow-a-host). |
+| A tool, download or API call in the agent gets `403` | The host is not in `policy/agent.yaml`. Add it, then call the reload API: [Allow a host](#allow-a-host). |
 | `crane push` gets `403` | The namespace is not `raghav19`. Push to `ghcr.io/raghav19/<NAME>:<TAG>`. |
 | A GitHub call gets `403` | The agent proxy allows a push to `raghav19/engineersdaybook` and a REST write on its issues and pull requests. It denies a merge, a file write, a removal and GraphQL. To change this, edit `policy/agent.yaml`, then run `docker compose -p sandbox down && devcontainer up --workspace-folder .`. |
 | Herdr opens its panes in `/home/agent`, not in the clone | Herdr restores the folders of its saved session. Close Herdr, run `rm ~/.herdr/session.json` in the sandbox, then open Herdr again. |
@@ -307,7 +312,7 @@ The command adds the host to `policy/agent.yaml` and reloads the agent proxy. Th
 | `docker compose -p sandbox stop` | Stops the four containers. `devcontainer up` starts them again, and `init.sh` gives the proxy a new CA and its tokens. |
 | `docker compose -p sandbox down` | Removes the four containers and the networks. The volume `sandbox-home` stays. Never add `-v`: it removes the clone and the logins. |
 | `docker compose -p sandbox down && devcontainer up --workspace-folder .` | Applies an edit of `compose.yaml`, `devcontainer.json` or a policy. `devcontainer up` alone keeps the old containers. |
-| `just allow-host <host>` | Allows one more host in the agent proxy at once, with no restart. See [Allow a host](#allow-a-host). |
+| The reload call of [Allow a host](#allow-a-host) | Applies an edit under `transforms` in `policy/agent.yaml` at once, with no restart. |
 | `docker compose -p sandbox ps` | Shows `(starting)`, `(healthy)` or `(unhealthy)`. |
 | `docker logs -f sandbox-proxy-1` | Follows the audit log of the proxy: one JSON line for each request. |
 | `docker logs -f sandbox-builder-proxy-1` | Follows the log of the builder proxy. |

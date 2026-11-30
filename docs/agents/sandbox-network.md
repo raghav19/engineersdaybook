@@ -7,6 +7,6 @@ If a tool, download or API call gets a `403` inside the sandbox, the target host
 | The call | The command |
 |---|---|
 | A `FROM` or `RUN` step of `docker build` | Add the host to `policy/builder.yaml`. Then run `docker compose -p sandbox down && devcontainer up --workspace-folder .` |
-| Every other call, including the registry login of `docker build` | `just allow-host <host>` |
+| Every other call, including the registry login of `docker build` | Add the host under `domains` in `policy/agent.yaml`. Then run the reload call in `.devcontainer/README.md#allow-a-host` |
 
-`just allow-host` adds the host to the agent list and reloads the agent proxy. It applies at once, so retry the call when the user confirms. It accepts a plain host name. For a wildcard (`*.example.com`) or a path rule, the user edits `policy/agent.yaml` and runs the restart command.
+The reload call applies the edit at once, so retry the call when the user confirms. The same two steps apply a wildcard (`*.example.com`) or a path rule.

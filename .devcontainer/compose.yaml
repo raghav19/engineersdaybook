@@ -122,7 +122,7 @@ services:
   # The only way out of the agent sandbox. It swaps each placeholder for the real token. Flow: docs/flows.md#egress-request-flow
   proxy:
     <<: *proxy
-    # The policy folder, not the file: sed -i or an editor replaces a file, and a file mount would keep the old one. just allow-host reloads from here.
+    # The policy folder, not the file: sed -i or an editor replaces a file, and a file mount would keep the old one. The reload call reads the policy from here.
     command: ["-config", "/etc/iron-proxy/agent.yaml"]
     # IRON_MANAGEMENT_API_KEY, the key of the reload API. init.sh writes the file for each new proxy.
     env_file: ${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/sandbox-secrets/proxy.env
