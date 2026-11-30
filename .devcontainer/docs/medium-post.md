@@ -31,10 +31,6 @@ Three things together make an agent risky:
 2. It reaches private data: your repo, your files and your tokens.
 3. It can send data out: a `git push`, an API call or a web request.
 
-A prompt injection hides an instruction in the text that the agent reads. A fooled agent then runs commands with your rights.
-
-A filter that stops most attacks is not enough. One missed attack is enough. The agent has to read, so I cannot prevent the first thing. I can limit the other two.
-
 ### The model: six foundations
 
 Assume that an attacker will fool the agent. Then limit what a fooled agent can do. Six foundations do this. Use them as a checklist when you build a sandbox. The picture at the top shows them.
@@ -48,8 +44,6 @@ For each foundation, I ask one question, name the threat that it limits and give
 5. **The saved state.** _Question:_ what stays after a restart? _Threat:_ planted files that run again, such as a hook in `.claude/settings.json`. _My choice:_ one volume keeps the clone, the logins and the histories. I read the agent config files in each diff.
 6. **You.** _Question:_ who decides? _Threat:_ an action that nobody reviews. _My choice:_ I approve the tool calls in Claude Code. The audit log of the proxy shows each request. One command stops the sandbox. A write to `main` needs a review on GitHub.
 
-One difference from the picture: its network gate box says "No network device". I chose an internal network in place of that, because it has fewer parts. The agent has a network device, but the network has no route out.
-
 ### Why I built my own
 
 A ready-made sandbox makes these choices for you. A default is not a flaw. It serves most users. I wanted five properties as rules that I own and can read. You can use them to test any sandbox, including mine.
@@ -60,13 +54,34 @@ A ready-made sandbox makes these choices for you. A default is not a flaw. It se
 4. **The gate runs outside the agent process.** A check inside the agent can fail, as the three CVEs show. In mine, the proxy is a separate container with its own user and a policy that the agent cannot write.
 5. **A build gets no token.** A build runs code from packages. In mine, the builder has no token and its own network and proxy.
 
+### The devcontainer experience
+
+You do not run Docker commands to use the sandbox. The [devcontainer CLI](https://containers.dev/) is the interface. Two commands cover the daily use:
+
+```bash
+devcontainer up --workspace-folder .
+devcontainer exec --workspace-folder . herdr
+```
+
+The first command starts four containers: the agent, the builder and one proxy for each. The second command opens Herdr, a terminal workspace manager, in the agent.
+
+One file, [`devcontainer.json`](https://github.com/raghav19/engineersdaybook/blob/acf6d66f4691b2a14f39630f963deb52a5342216/.devcontainer/devcontainer.json), holds the setup. It names [`compose.yaml`](https://github.com/raghav19/engineersdaybook/blob/acf6d66f4691b2a14f39630f963deb52a5342216/.devcontainer/compose.yaml) and the agent service. It also runs three hooks:
+
+- **`initializeCommand`** runs [`init.sh`](https://github.com/raghav19/engineersdaybook/blob/acf6d66f4691b2a14f39630f963deb52a5342216/.devcontainer/init.sh) on the host. It makes a new CA and fetches the tokens into a folder in RAM, before the proxy starts.
+- **`onCreateCommand`** runs [`on-create.sh`](https://github.com/raghav19/engineersdaybook/blob/acf6d66f4691b2a14f39630f963deb52a5342216/.devcontainer/lifecycle/on-create.sh) once in each new agent container. It clones the repo into the volume.
+- **`postStartCommand`** runs `post-start.sh` after each start. It sets up the shell and tells the health check that the agent is ready.
+
+The CLI has no stop command. `docker compose -p sandbox stop` stops the four containers.
+
+The abstraction is the point. The wall, the network gate and the key holder are in `compose.yaml`, not in your habits.
+
 ### How a request leaves
 
 ![The agent sandbox, the builder and both proxies](diagrams/architecture.png)
 
 The agent container is on an internal Docker network. The network has no route to the Internet or to the host. A tool reaches the outside only through `HTTPS_PROXY`, which names the agent proxy at a fixed IP. A tool that ignores the variable gets `network unreachable`.
 
-The proxy ends TLS with its own CA. The agent trusts only this CA. Each new proxy gets a new CA. The proxy checks the host, the method and the path of each request:
+The proxy ends TLS with its own CA. The agent trusts only this CA. Each new proxy gets a new CA. The proxy checks the host, the method and the path of each request. The rules are in [`policy/agent.yaml`](https://github.com/raghav19/engineersdaybook/blob/acf6d66f4691b2a14f39630f963deb52a5342216/.devcontainer/policy/agent.yaml):
 
 - A host that is not on the list gets a `403`.
 - A host with rules takes only the methods and the paths of its rules.
@@ -80,7 +95,7 @@ The real tokens are files in a folder in RAM. Only you and the proxy can read th
 
 The agent runs `docker build` as on any host. The build goes to a second container, the builder, through a Unix socket. The builder runs BuildKit. It has no token.
 
-The builder is on its own internal network. It reaches the Internet only through its own proxy. This proxy checks host names only. It holds no token and no CA. The agent and the builder share no network. The build cache is in memory, and a new container starts empty.
+The builder is on its own internal network. It reaches the Internet only through its own proxy. This proxy checks host names only ([`policy/builder.yaml`](https://github.com/raghav19/engineersdaybook/blob/acf6d66f4691b2a14f39630f963deb52a5342216/.devcontainer/policy/builder.yaml)). It holds no token and no CA. The agent and the builder share no network. The build cache is in memory, and a new container starts empty.
 
 ### The hard edges
 
@@ -115,7 +130,11 @@ The sandbox limits the damage. It does not make the agent safe. These risks stay
 
 ### Try it
 
-The code and the README are in my repo: [engineersdaybook/.devcontainer](https://github.com/raghav19/engineersdaybook/tree/main/.devcontainer).
+The code and the README are in my repo: [engineersdaybook/.devcontainer](https://github.com/raghav19/engineersdaybook/tree/main/.devcontainer). Start with these files:
+
+- [`README.md`](https://github.com/raghav19/engineersdaybook/blob/acf6d66f4691b2a14f39630f963deb52a5342216/.devcontainer/README.md): the setup, the run flow and the fixes for common errors.
+- [`compose.yaml`](https://github.com/raghav19/engineersdaybook/blob/acf6d66f4691b2a14f39630f963deb52a5342216/.devcontainer/compose.yaml): the four containers, the networks, the limits and the mounts.
+- [`policy/agent.yaml`](https://github.com/raghav19/engineersdaybook/blob/acf6d66f4691b2a14f39630f963deb52a5342216/.devcontainer/policy/agent.yaml): the allowlist, the path rules and the token swap.
 
 This is a personal setup. It assumes `ghcr.io` and Bitwarden Secrets Manager. The README lists what to change for another registry or secret manager.
 
