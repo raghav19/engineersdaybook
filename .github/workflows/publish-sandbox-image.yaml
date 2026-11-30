@@ -1,0 +1,69 @@
+# Builds the agent image and pushes it with its layer cache to ghcr.io when a merge changes agent/.
+# Same command as .devcontainer/README.md#update-the-agent-image.
+name: publish-sandbox-image
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .devcontainer/agent/**
+  workflow_dispatch:
+
+# Two pushes of one tag must not run at the same time.
+concurrency:
+  group: publish-sandbox-image
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  IMG: ghcr.io/raghav19/engineersdaybook/sandbox-dev
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      # v7.0.1
+      - name: "Set up: checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      # v4.4.1. The default docker driver cannot write a registry cache.
+      - name: "Set up: buildx"
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+
+      # v5.2.1. The version of devcontainer-cli comes from mise.toml.
+      - name: "Set up: devcontainer CLI"
+        uses: jdx/mise-action@fc42bcc7ddbf51124c30f95a877a0c5168a3bfde
+        with:
+          install_args: devcontainer-cli
+
+      # The token is not the GITHUB_TOKEN: the package is not open to it, as in manifest-diff.yaml.
+      - name: "Set up: read the ghcr.io token from Bitwarden"
+        uses: bitwarden/sm-action@1238aae8fc64b212641190a9227c8a734ab1a793 # v3.0.1
+        with:
+          access_token: ${{ secrets.BWS_ACCESS_TOKEN }}
+          secrets: |
+            a50e4877-62c5-40a6-87bd-b4e700949eba > GHCR_PUSH_TOKEN
+
+      # v4.8.0
+      - name: "Set up: log in to ghcr.io"
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
+        with:
+          registry: ghcr.io
+          username: raghav19
+          password: ${{ env.GHCR_PUSH_TOKEN }}
+
+      # The tag is the git tree sha of agent/. The flags of --output must equal the flags in the README.
+      - name: Build and push
+        run: |
+          tag=$(git rev-parse HEAD:.devcontainer/agent)
+          devcontainer build \
+            --workspace-folder . \
+            --config .devcontainer/agent/devcontainer.json \
+            --image-name "$IMG:$tag" \
+            --output "type=image,push=true,compression=zstd,compression-level=9,force-compression=true,oci-mediatypes=true" \
+            --cache-to "type=registry,ref=$IMG:cache,mode=max"
+          digest=$(docker buildx imagetools inspect "$IMG:$tag" --format '{{.Name}}@{{.Manifest.Digest}}')
+          echo "Pin this image in .devcontainer/compose.yaml: \`$digest\`" >> "$GITHUB_STEP_SUMMARY"
