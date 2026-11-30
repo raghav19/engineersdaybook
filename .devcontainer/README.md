@@ -222,7 +222,13 @@ The review pane keeps your comments only while it is open. Its PR tab needs `gh`
 
 ### Claude Code plugins
 
-`agent/Dockerfile` installs each plugin. `configs/managed-settings.json` enables each plugin. The Dockerfile pins Ponytail and Mermaid render to a tag. It does not pin TokenEconomizer: the build clones the default branch.
+`agent/Dockerfile` installs each plugin. `configs/managed-settings.json` enables each plugin. The Dockerfile and `managed-settings.json` pin each plugin to a commit.
+
+| Plugin | Version | Commit | Source |
+|---|---|---|---|
+| Ponytail | v5.3.2 | `16352ac229eb08a9598dcae48fe9f2b342567d86` | `DietrichGebert/ponytail` |
+| Mermaid render | v0.4.0 | `ece658fe3efbed4b91bc27fb6c37f85eca59b868` | `ejklock/claude-mermaid-render` |
+| TokenEconomizer | 0.1.0 | `747b8016538c13da7ba9d455b89e5e6595bf5294` | `microsoft/TokenEconomizer` |
 
 | Plugin | What it does | How to use it |
 |---|---|---|
@@ -231,6 +237,27 @@ The review pane keeps your comments only while it is open. Its PR tab needs `gh`
 | Mermaid render (`mermaid-render`, v0.4.0) | Draws each closed `mermaid` fence of a reply as a text card in the terminal. It runs inside Claude Code and needs no image protocol. | Nothing to do. Open `/plugin`, select `mermaid-render` and choose Configure to change the theme. |
 
 Herdr passes only Kitty graphics, so the `image` mode of the plugin works only on a kitty or Ghostty host. Read [terminal-mermaid-rendering](../docs/research/terminal-mermaid-rendering.md).
+
+## Claude Code settings
+
+`configs/managed-settings.json` holds the security settings of Claude Code. Claude Code gives managed settings the highest precedence. `compose.yaml` mounts the file read-only at `/etc/claude-code/managed-settings.json`, so the agent cannot change it.
+
+| Setting | What it does |
+|---|---|
+| `allowManagedHooksOnly` | Only hooks from the managed file and from the plugins that it enables run. Hooks in user, project and local files do not run. |
+| `allowManagedPermissionRulesOnly` | Only the permission rules of the managed file apply. Claude Code ignores allow, ask and deny rules in other files. |
+| `allowManagedMcpServersOnly`, `allowedMcpServers`, `managedMcpServers` | Only three MCP servers connect: draw.io, the Flux schema catalog and GitHub. The GitHub server offers five toolsets. |
+| `permissions.disableBypassPermissionsMode` | No one can start the `bypassPermissions` mode. |
+| `permissions.deny` | Refuses these GitHub tools: merge a pull request, delete a file, and delete, create or fork a repository. Refuses `git push origin main`, `git push origin HEAD:main` and force pushes. |
+| `permissions.blockWritesOutsideWorkingDirectories`, `permissions.additionalDirectories` | The Write, Edit and NotebookEdit tools refuse paths outside the clone, `~/.claude` and `~/.herdr`. |
+| `strictKnownMarketplaces` | Claude Code adds plugins only from the three marketplaces in [Claude Code plugins](#claude-code-plugins) and from skills folders. |
+| `disableSideloadFlags` | Claude Code exits at startup when you pass `--plugin-dir`, `--plugin-url`, `--agents` or `--mcp-config`. |
+| `enabledPlugins`, `extraKnownMarketplaces` | The file enables three plugins. It pins each marketplace to a full commit SHA. |
+
+Limits:
+
+- `permissions.allow` contains `Bash`, so the shell runs each command without a prompt. The limit on the file tools does not cover the shell.
+- Each `Bash` deny rule matches the text of a command. A push in another form, such as `git -C . push origin main`, passes the rule. The branch protection of `main` on GitHub must block a direct push.
 
 ## Troubleshooting
 
