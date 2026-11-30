@@ -1,6 +1,7 @@
 # Diagrams
 
-- Save `<name>.drawio`, `.svg` and `.png` (2x, white background) in `docs/diagrams/`. Add each to its README table.
+- Save `<name>.drawio` and `.svg` in `docs/diagrams/`. Add each file to its README table.
+- Make the `.png` from the SVG: `just diagram-png docs/diagrams/<name>.svg`. The recipe writes the PNG next to the SVG, 2x on white. The sandbox image has `resvg` and the font. If `just` or `resvg` is missing, ask the user to run the command on the host.
 - Show only what the user named. Add no legend, caption or before-and-after pair unless asked.
 - Match the style of the newest `.drawio`. Make boxes `rounded=1` and arrows `curved=1`.
 - Start each arrow of a fan at a different point on its source box. Leave 80 px between joined rows.
