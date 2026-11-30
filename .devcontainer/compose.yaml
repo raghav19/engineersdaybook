@@ -58,7 +58,7 @@ x-proxy: &proxy
     start_period: 60s
 services:
   builder-proxy:
-    <<: *proxy
+    !!merge <<: *proxy
     mem_limit: 256m
     # No swap. See the proxy service.
     memswap_limit: 256m
@@ -121,7 +121,7 @@ services:
       builder-proxy: {condition: service_healthy}
   # The only way out of the agent sandbox. It swaps each placeholder for the real token. Flow: docs/flows.md#egress-request-flow
   proxy:
-    <<: *proxy
+    !!merge <<: *proxy
     mem_limit: 256m
     # Swap would put the real tokens on the disk. A memswap_limit equal to mem_limit turns off swap.
     memswap_limit: 256m
@@ -218,6 +218,8 @@ services:
       K9S_SKIN: catppuccin-mocha
       # agents
       CLAUDE_CONFIG_DIR: /home/agent/.claude
+      # Must equal the folder that agent/Dockerfile copies the seed to.
+      CLAUDE_CODE_PLUGIN_SEED_DIR: /opt/claude-seed
       DISABLE_UPDATES: "1"
       # Qwen Code reads its model from these. configs/qwen-settings.json keeps the auth type and the MCP servers.
       OPENAI_BASE_URL: https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1

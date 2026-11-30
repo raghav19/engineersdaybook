@@ -77,9 +77,11 @@ ADD --chown=agent:agent https://github.com/2fd/dotfiles-fresh-language.git#2b8c0
 # Claude Code plugins: ponytail v5.3.2, mermaid-render v0.4.0 and TokenEconomizer from stage9.
 # Must equal CLAUDE_CONFIG_DIR in ../compose.yaml, so the paths in installed_plugins.json stay valid.
 ENV CLAUDE_CONFIG_DIR=/home/agent/.claude
+# Mermaid render goes into a seed, which stage10 copies as root. Docs: https://code.claude.com/docs/en/plugins/org.md#seed-containers-and-ci
+RUN CLAUDE_CODE_PLUGIN_CACHE_DIR=/home/agent/claude-seed claude plugin marketplace add ejklock/claude-mermaid-render#v0.4.0 \
+ && CLAUDE_CODE_PLUGIN_CACHE_DIR=/home/agent/claude-seed claude plugin install mermaid-render@mermaid-render
 # Keeps only ~/.claude/plugins. managed-settings.json enables the plugins. The rest of ~/.claude is the state of the agent.
 RUN claude plugin marketplace add DietrichGebert/ponytail#v5.3.2 && claude plugin install ponytail@ponytail \
- && claude plugin marketplace add ejklock/claude-mermaid-render#v0.4.0 && claude plugin install mermaid-render@mermaid-render \
  && claude plugin marketplace add /home/agent/token-economizer && claude plugin install tokeneconomizer@tokeneconomizer \
  && find "$CLAUDE_CONFIG_DIR" -mindepth 1 -maxdepth 1 ! -name plugins -exec rm -rf {} +
 
@@ -109,11 +111,15 @@ COPY --from=stage8-plugins --chown=agent:agent /home/agent/.config/fresh /home/a
 COPY --from=stage8-plugins --chown=agent:agent /home/agent/.config/herdr /home/agent/.config/herdr
 COPY --from=stage8-plugins --chown=agent:agent /home/agent/.local/state/herdr /home/agent/.local/state/herdr
 COPY --from=stage8-plugins --chown=agent:agent /home/agent/.claude /home/agent/.claude
+# No --chown: the seed belongs to root. CLAUDE_CODE_PLUGIN_SEED_DIR in ../compose.yaml must equal this path.
+COPY --from=stage8-plugins /home/agent/claude-seed /opt/claude-seed
 
 COPY --from=stage9-token-economizer --chown=agent:agent /home/agent/token-economizer /home/agent/token-economizer
 RUN mkdir -p /home/agent/.tokeneconomizer /home/agent/.qwen
 
 USER root
+# Keeps the seed read-only for the agent.
+RUN chmod -R go-w /opt/claude-seed
 # The home is a volume at run time, so the image keeps its home files as a skeleton. ../lifecycle/on-create.sh copies them into the volume.
 # The empty clone folder: Docker copies it into a new home volume, so the workspace folder of ../devcontainer.json exists before the first hook.
 RUN mkdir -p /usr/share/sandbox \

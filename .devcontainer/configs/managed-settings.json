@@ -43,6 +43,7 @@
     "mermaid-render@mermaid-render": true,
     "tokeneconomizer@tokeneconomizer": true
   },
+  "appendPlugins": ["mermaid-render@mermaid-render"],
   "extraKnownMarketplaces": {
     "ponytail": {
       "source": { "source": "github", "repo": "DietrichGebert/ponytail", "ref": "v5.3.2" }

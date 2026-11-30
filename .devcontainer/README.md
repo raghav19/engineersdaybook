@@ -224,6 +224,8 @@ The review pane keeps your comments only while it is open. Its PR tab needs `gh`
 
 `agent/Dockerfile` installs each plugin. `configs/managed-settings.json` enables each plugin. The Dockerfile pins Ponytail and Mermaid render to a tag. It does not pin TokenEconomizer: the build clones the default branch.
 
+The build installs Mermaid render in a seed folder, `/opt/claude-seed`. The folder belongs to root, so the agent cannot change the plugin. `CLAUDE_CODE_PLUGIN_SEED_DIR` in `compose.yaml` points to the folder. The entry `appendPlugins` in `managed-settings.json` lets Claude Code run the hooks of the plugin. Without it, `allowManagedHooksOnly` blocks the plugin, because the build did not record a hash of its copy.
+
 | Plugin | What it does | How to use it |
 |---|---|---|
 | Ponytail (`ponytail`, v5.3.2) | Makes Claude Code choose the smallest change that solves the task. It rejects extra features, abstractions and dependencies. | It is active for the whole session. Say "stop ponytail" or "normal mode" to end it. Run `/ponytail lite`, `/ponytail full` or `/ponytail ultra` to change the level. |
