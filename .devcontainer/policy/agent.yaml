@@ -1,5 +1,5 @@
 # The policy of the proxy (service proxy in ../compose.yaml), the only way out of the agent sandbox. Docs: https://github.com/ironsh/iron-proxy. Flow: ../docs/flows.md#egress-request-flow
-# The proxy ends TLS with its own CA. It allows only the hosts below. Any other host gets 403, and so does a private address. To add a host: README.md#allow-a-host
+# The proxy ends TLS with its own CA. It allows only the hosts below. An unlisted host gets 403. A private address gets 403. Add a host: ../README.md#allow-a-host
 # The sandbox holds placeholders. The proxy swaps each one for the real value from a file in /run/secrets, which init.sh writes. This file has names, never values.
 # Each placeholder in ../compose.yaml, managed-settings.json and docker-config.json must equal a proxy_value line below.
 # Only the tunnel listens on the internal network. iron-proxy requires the DNS, HTTP and HTTPS listeners. They stay on the loopback, where the sandbox cannot reach them.
@@ -29,7 +29,8 @@ tls:
   ca_key: /run/secrets/ca.key
 metrics:
   listen: "127.0.0.1:18083"
-# Reloads this file with no restart. The port must equal the one in the reload call of ../README.md#allow-a-host. The loopback of the proxy container is out of reach of the sandbox. The key is IRON_MANAGEMENT_API_KEY, from the env_file in ../compose.yaml.
+# Reloads this file with no restart. The sandbox cannot reach this loopback. The key comes from the env_file in ../compose.yaml.
+# The port must equal the port in the reload call of ../README.md#allow-a-host.
 management:
   listen: "127.0.0.1:18085"
 transforms:

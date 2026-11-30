@@ -52,5 +52,5 @@ for name in "${names[@]}"; do
     printf '%s' "$value" >"$secrets/$name"
 done
 
-# The key of the reload API of the agent proxy. A new key for each new proxy. compose.yaml reads the file, and the host never reads it.
+# Makes a new key for the reload API of the agent proxy. Compose gives it to the proxy only.
 printf 'IRON_MANAGEMENT_API_KEY=%s\n' "$(openssl rand -hex 32)" >"$secrets/proxy.env"
