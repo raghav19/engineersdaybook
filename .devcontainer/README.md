@@ -78,7 +78,7 @@ The sandbox has two limits of its own:
 The numbers follow one session:
 
 1. `init.sh` fetches the API tokens from Bitwarden.
-2. `init.sh` writes a new CA and the tokens into `$XDG_RUNTIME_DIR/sandbox-secrets`.
+2. `init.sh` writes a new CA, the tokens and a key for the reload API into `$XDG_RUNTIME_DIR/sandbox-secrets`.
 3. The proxy reads the CA and the tokens at `/run/secrets`. The agent reads only `ca.crt`.
 4. `lifecycle/on-create.sh` clones the repo into the volume `sandbox-home`.
 5. You open Herdr in the agent with `devcontainer exec`.
@@ -102,7 +102,7 @@ A file in `agent/` goes into the agent image. Every other file stays in your che
 ```text
 .devcontainer/
 ├── devcontainer.json    # run config: compose.yaml, the agent service, init.sh first, the lifecycle hooks
-├── init.sh              # host: a new CA and the API tokens in a tmpfs, for a new proxy
+├── init.sh              # host: a new CA, the API tokens and the reload key in a tmpfs, for a new proxy
 ├── compose.yaml         # the four containers, the networks, the limits and the mounts
 ├── policy/
 │   ├── agent.yaml       # agent proxy: allowlist, path rules, token swap
@@ -271,7 +271,7 @@ A call from the agent to a host that is not in `policy/agent.yaml` gets `403`. D
 docker compose -p sandbox exec -T proxy sh -c 'wget -q -O /dev/null --header "Authorization: Bearer $IRON_MANAGEMENT_API_KEY" --post-data "" http://127.0.0.1:18085/v1/reload'
 ```
 
-The proxy reads the file again and swaps in the new policy. The agent can retry at once. No container restarts.
+The proxy reads the file again and swaps in the new policy. The agent can retry at once. No container restarts. Flow: [Allow a host flow](docs/flows.md#allow-a-host-flow).
 
 - The same two steps apply a wildcard, a path rule or any other edit under `transforms`.
 - A broken edit gets `422`, and the old policy stays live.
@@ -287,6 +287,7 @@ The proxy reads the file again and swaps in the new policy. The agent can retry 
 | `devcontainer up` stops at the start | Run `docker compose -p sandbox ps -a` and `docker compose -p sandbox logs proxy builder-proxy builder`. If the agent image is missing, see [Update the agent image](#update-the-agent-image). |
 | `unknown or invalid runtime name: runsc-uds` | Docker has no gVisor runtime of that name. Do [step 4](#prerequisites) again. |
 | `bind source path does not exist: .../sandbox-secrets` | `init.sh` did not run. Start the sandbox with `devcontainer up`, not with `docker compose up`. |
+| Compose cannot find `proxy.env` | `init.sh` skips a running proxy, so it wrote no key. Run `docker compose -p sandbox down && devcontainer up --workspace-folder .`. |
 | `Failed to read encrypted credential data: No such file or directory` | The file `~/.config/credstore.encrypted/bws-token` is missing or unreadable. Do [step 5](#prerequisites) again. |
 | `Failed to read encrypted credential data: Invalid argument` | `bws-token` holds the plain token. Remove it, then do [step 5](#prerequisites) again. |
 | `init.sh` says `bws cannot read the secrets` | The access token is wrong or expired. Remove `~/.config/credstore.encrypted/bws-token`, then do [step 5](#prerequisites) again. |
