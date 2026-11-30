@@ -1,4 +1,4 @@
-# The recipes of the repo: the agent skills and the diagram PNGs. The sandbox needs no recipe: see .devcontainer/README.md.
+# The recipes of the repo: the agent skills, the diagram PNGs and allow-host for the sandbox. The rest of the sandbox needs no recipe: see .devcontainer/README.md.
 # Part 3 has its own justfiles under code/mcp-sandbox/part-3-mcp-guardrails/; they do not fall back to this one.
 
 set quiet
@@ -8,6 +8,11 @@ set quiet
 [default]
 help:
     just --list
+
+# allow one host in the agent proxy at once. Run it on the host: `just allow-host docs.example.com`. See .devcontainer/README.md#allow-a-host
+[positional-arguments]
+allow-host host:
+    .devcontainer/allow-host.sh "$1"
 
 # The agent skills in .claude/skills. The `skills` CLI (vercel-labs/skills) installs them and records them in skills-lock.json. See docs/agents/skills.md
 # The CLI is third-party code from npm, so the version is pinned here. No telemetry. It needs Node (npx).

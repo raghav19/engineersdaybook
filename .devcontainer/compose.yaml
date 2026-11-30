@@ -122,11 +122,15 @@ services:
   # The only way out of the agent sandbox. It swaps each placeholder for the real token. Flow: docs/flows.md#egress-request-flow
   proxy:
     <<: *proxy
+    # The policy folder, not the file: sed -i or an editor replaces a file, and a file mount would keep the old one. allow-host.sh reloads from here.
+    command: ["-config", "/etc/iron-proxy/agent.yaml"]
+    # IRON_MANAGEMENT_API_KEY, the key of the reload API. init.sh writes the file for each new proxy.
+    env_file: ${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/sandbox-secrets/proxy.env
     mem_limit: 256m
     # Swap would put the real tokens on the disk. A memswap_limit equal to mem_limit turns off swap.
     memswap_limit: 256m
     volumes:
-      - ./policy/agent.yaml:/etc/iron-proxy/iron-proxy.yaml:ro
+      - ./policy:/etc/iron-proxy:ro
       # The CA and the API tokens, one file each, in RAM. init.sh makes the folder. Docker must not make it as root.
       - type: bind
         source: ${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/sandbox-secrets

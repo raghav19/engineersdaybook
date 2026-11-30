@@ -51,3 +51,6 @@ for name in "${names[@]}"; do
     # No newline at the end: iron-proxy uses the exact content of the file.
     printf '%s' "$value" >"$secrets/$name"
 done
+
+# The key of the reload API of the agent proxy. A new key for each new proxy. compose.yaml reads the file, and allow-host.sh never reads it.
+printf 'IRON_MANAGEMENT_API_KEY=%s\n' "$(openssl rand -hex 32)" >"$secrets/proxy.env"
