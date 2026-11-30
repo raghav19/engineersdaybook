@@ -22,12 +22,13 @@ The Status column shows how far each project has come. **Done** means the projec
 | [zero trust: node attestation](code/mcp-sandbox/part-3-mcp-guardrails/docs/zero-trust-node-attestation.md) | **In progress** | The sandbox microVM proves who it is to a SPIRE server before anyone trusts it. This is the first guardrail of part 3. It follows the zero trust rule of no implicit trust. Five of six parts are done. The cleanup of the other pages is planned. |
 | [agent workload identity](code/agent-workload-identity/README.md) | **In progress** | Gives each agent microVM its own SPIFFE ID, with the private key on the host. The plugin and the delegate exist, with unit tests. The host agent config, the registration entries and the end-to-end test do not. |
 
-## GitOps
+## Patterns
 
-| Project | Status | What it achieves |
-|---|---|---|
-| [app of apps pattern](code/mcp-sandbox/part-3-mcp-guardrails/docs/app-of-apps-pattern.md) | Done | Groups the 13 units of part 3 into three Flux groups. One object shows the health of each chain, for example the mesh that runs SPIRE. |
-| [rendered manifest pattern](code/mcp-sandbox/part-3-mcp-guardrails/docs/rendered-manifest-pattern.md) | Done | Renders the manifests of part 3 in CI. A pull request shows the rendered diff. Flux applies plain YAML from an OCI artifact. |
+| Pattern | Status | Tags | What it achieves |
+|---|---|---|---|
+| [app of apps pattern](code/mcp-sandbox/part-3-mcp-guardrails/docs/app-of-apps-pattern.md) | Done | `gitops` | Groups the 13 units of part 3 into three Flux groups. One object shows the health of each chain, for example the mesh that runs SPIRE. |
+| [rendered manifest pattern](code/mcp-sandbox/part-3-mcp-guardrails/docs/rendered-manifest-pattern.md) | Done | `gitops` | Renders the manifests of part 3 in CI. A pull request shows the rendered diff. Flux applies plain YAML from an OCI artifact. |
+| [tokens in GitHub Actions: step output, not job env](docs/patterns/github-actions-token-scope.md) | **In progress** | `github-actions` `security` | Gives a token only to the step that names it, not to every step of the job. A demo workflow shows the two logs. Not finished: nobody has checked the log text of the demo, and the Renovate workflow has not run yet. |
 
 ## Local infra and config
 
