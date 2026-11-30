@@ -34,5 +34,8 @@ rg --generate complete-bash >"$COMPLETIONS_DIR/rg"
 echo complete -C terraform terraform >"$COMPLETIONS_DIR/terraform"
 echo complete -C terragrunt terragrunt >"$COMPLETIONS_DIR/terragrunt"
 
+# Reads the session files into the page cache, so `claude -r` starts from a warm cache. The job runs in the background, so the healthcheck does not wait for it.
+nohup find "$HOME/.claude/projects" -name '*.jsonl' -exec cat {} + >/dev/null 2>&1 &
+
 # The healthcheck in ../compose.yaml waits for this file. /tmp is a tmpfs, so a restart empties it.
 touch /tmp/sandbox-ready
