@@ -222,9 +222,21 @@ The review pane keeps your comments only while it is open. Its PR tab needs `gh`
 
 ### Claude Code plugins
 
-`agent/Dockerfile` installs each plugin. `configs/managed-settings.json` enables each plugin. The Dockerfile pins Ponytail and Mermaid render to a tag. It does not pin TokenEconomizer: the build clones the default branch.
+`agent/Dockerfile` installs each plugin. `configs/managed-settings.json` enables each plugin. The Dockerfile and `managed-settings.json` pin each plugin to a commit.
 
-The build installs Mermaid render in a seed folder, `/opt/claude-seed`. The folder belongs to root, so the agent cannot change the plugin. `CLAUDE_CODE_PLUGIN_SEED_DIR` in `compose.yaml` points to the folder. The entry `appendPlugins` in `managed-settings.json` lets Claude Code run the hooks of the plugin. Without it, `allowManagedHooksOnly` blocks the plugin, because the build did not record a hash of its copy.
+| Plugin | Version | Commit | Source |
+|---|---|---|---|
+| Ponytail | v5.3.2 | `16352ac229eb08a9598dcae48fe9f2b342567d86` | `DietrichGebert/ponytail` |
+| Mermaid render | v0.4.0 | `ece658fe3efbed4b91bc27fb6c37f85eca59b868` | `ejklock/claude-mermaid-render` |
+| TokenEconomizer | 0.1.0 | `747b8016538c13da7ba9d455b89e5e6595bf5294` | `microsoft/TokenEconomizer` |
+
+The agent cannot change a plugin:
+
+- The build installs Ponytail and Mermaid render in a seed folder, `/opt/claude-seed`. `CLAUDE_CODE_PLUGIN_SEED_DIR` in `compose.yaml` points to it.
+- The build copies TokenEconomizer to `/opt/token-economizer`.
+- Both folders belong to root.
+- The entry `appendPlugins` in `managed-settings.json` lets Claude Code run the hooks of the two seeded plugins. Without it, `allowManagedHooksOnly` blocks them, because the build did not record a hash of their copies.
+- `strictKnownMarketplaces` allows only these three marketplaces. `disableSideloadFlags` rejects `--plugin-dir`.
 
 | Plugin | What it does | How to use it |
 |---|---|---|
