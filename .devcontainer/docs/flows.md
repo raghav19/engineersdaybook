@@ -18,9 +18,6 @@
 The host builds the agent image and pushes it. The commands are in [Update the agent image](../README.md#update-the-agent-image).
 
 ```mermaid
----
-title: Agent image flow
----
 sequenceDiagram
     participant You
     participant CLI as devcontainer CLI
@@ -42,9 +39,6 @@ sequenceDiagram
 `devcontainer up` runs `init.sh` on the host, then starts the containers.
 
 ```mermaid
----
-title: Start flow
----
 sequenceDiagram
     participant You
     participant CLI as devcontainer CLI
@@ -81,9 +75,6 @@ The agent starts only after both proxies and the builder are healthy. The agent 
 The agent sandbox and the builder follow this path. Only the proxy IP and the rule set differ. Only the agent proxy swaps a placeholder for a token.
 
 ```mermaid
----
-title: Egress request flow
----
 sequenceDiagram
     participant Tool
     participant Proxy as iron-proxy
@@ -104,9 +95,6 @@ sequenceDiagram
 The agent proxy judges each request in this order:
 
 ```mermaid
----
-title: Request decision flow
----
 sequenceDiagram
     participant Tool
     participant Proxy as agent proxy
@@ -139,9 +127,6 @@ The proxy reads the method and the path after it ends TLS with its CA. A host in
 The agent sandbox sends the build. The builder runs it. The builder reaches the internet only through the builder proxy.
 
 ```mermaid
----
-title: Image build flow
----
 sequenceDiagram
     participant Agent as docker in the agent sandbox
     participant BK as buildkitd in the builder
@@ -179,9 +164,6 @@ The builder proxy holds no token, so a base image comes from a public registry. 
 Only the agent sandbox pushes the tar file:
 
 ```mermaid
----
-title: Image push flow
----
 sequenceDiagram
     participant crane as crane in the agent sandbox
     participant HP as agent proxy
