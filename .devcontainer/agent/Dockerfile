@@ -86,7 +86,7 @@ RUN claude plugin marketplace add DietrichGebert/ponytail#v5.3.2 && claude plugi
 FROM stage1-base AS stage10-final
 USER root
 RUN apt-get update \
- && apt-get install -y --no-install-recommends binutils \
+ && apt-get install -y --no-install-recommends binutils fonts-liberation \
  && rm -rf /var/lib/apt/lists/*
 # Docker client and buildx only, no daemon. Steps: https://docs.docker.com/engine/install/debian/
 RUN install -m 0755 -d /etc/apt/keyrings \

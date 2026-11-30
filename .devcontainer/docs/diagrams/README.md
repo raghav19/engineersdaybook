@@ -20,7 +20,7 @@
 After you edit a `.drawio` file:
 
 1. Change the SVG at the same coordinates.
-2. Make the PNG: `rsvg-convert -z 2 -b white <name>.svg -o <name>.png`.
+2. Make the PNG, from the repo root: `just diagram-png .devcontainer/docs/diagrams/<name>.svg`.
 3. Read every label in the PNG, as `docs/agents/diagrams.md` requires.
 
 The flows are mermaid diagrams in `../flows.md`.
