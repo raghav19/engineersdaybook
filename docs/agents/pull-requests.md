@@ -15,7 +15,7 @@ Claude Code defers the GitHub MCP tools. Before step 1, load them with ToolSearc
    - Open the file for the user. Run `herdr pane split --current --direction right`. It prints a pane id. Run `herdr pane run <pane-id> fresh "$TMPDIR/merge-review.diff"`.
    - Stop. Tell the user the pane id and the files that conflicted. Do not go to step 5 until the user approves.
 5. Review. The user reviews the pull request on GitHub after step 10. Before that, open the diff for the user in reviewr.
-   - Run `herdr pane list --workspace "$HERDR_WORKSPACE_ID" | jq -r '.result.panes[] | select(.label == "reviewr") | .pane_id'`. If it prints a pane id, use that pane. Do not open a second one.
+   - Run `herdr pane list --workspace "$HERDR_WORKSPACE_ID" | jq -r --arg d "$PWD" '.result.panes[] | select(.label == "reviewr" and .cwd == $d) | .pane_id'`. The `cwd` test skips a pane that shows another checkout. If it prints a pane id, use that pane. Do not open a second one.
    - If it prints nothing, run `herdr plugin pane open --plugin persiyanov.reviewr --entrypoint sidebar --placement split --target-pane "$HERDR_PANE_ID" --direction right --cwd "$PWD" --no-focus`. The pane id is `.result.plugin_pane.pane.pane_id` in the output.
    - Run `herdr pane read <pane-id>`. The first line must contain `1 Changes`. If it does not, or if a command fails, stop. Report the exact output.
    - Tell the user the pane id. Go to step 6 only after this check passes.
