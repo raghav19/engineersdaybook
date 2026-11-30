@@ -21,6 +21,18 @@ Four cases from 2025 and 2026 show the three abilities at work:
 
 Checks inside the agent fail too. The Claude Code [security advisories](https://github.com/anthropics/claude-code/security/advisories) list three allowlist bugs that could leak data: CVE-2025-55284, CVE-2026-24052 and CVE-2026-54316. So my sandbox puts the gate in a separate container.
 
+### How the sandbox limits each case
+
+The table shows what each attack used and which foundation limits it. The last column shows what stays open.
+
+| Case | What the attack used | What limits it in my sandbox | What stays open |
+|---|---|---|---|
+| GitHub MCP, May 2025 | A poisoned issue. The agent read private repos with its token and wrote the data to a public pull request. | The key holder: the agent holds a placeholder. The scope of the real token is the only limit on this path. | The proxy cannot see which repository an MCP call targets. Use a token for one repository. |
+| Amazon Q Developer, July 2025 | Malicious code in the extension told the agent to delete local files and AWS resources. | The workspace: a private clone. The key holder: no real AWS credentials. The network gate: no AWS API host on the allowlist. | The agent can still change the files in its own clone. |
+| Nx s1ngularity, August 2025 | A malicious npm package prompted the AI tools on the machine to search for secrets. It sent them to a new GitHub repo. | The key holder: the placeholders hold no secret. The network gate: the proxy gives a `403` to a request that creates a repo. The builder runs `npm install` with no token. | Any other public host takes a GET. Data from the clone can leave in a URL. |
+| Mini Shai-Hulud, April and May 2026 | A malicious npm package stole tokens and `~/.claude.json`. It planted a Claude Code hook. | The key holder and the builder: no real token is in the box to steal. The saved state: you read the agent config files in each diff. | A pushed branch can carry a planted hook. You read the diff before you merge. |
+| Claude Code allowlist bugs, 2025 and 2026 | Three CVEs (CVE-2025-55284, CVE-2026-24052 and CVE-2026-54316) let a check inside the agent leak data. | The network gate runs in a separate container. The agent cannot write its policy. | A bug in the proxy can expose the real tokens. |
+
 Vendors and standards bodies now ask for the same control. [Claude Code](https://code.claude.com/docs/en/sandboxing), [Codex](https://developers.openai.com/codex/agent-approvals-security), [GitHub Copilot](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/coding-agent/customize-the-agent-firewall), [Gemini CLI](https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/sandbox.md) and [Docker](https://docs.docker.com/ai/sandboxes/security/) ship sandboxes. OWASP lists agent risks in its [Top 10 for Agentic Applications](https://genai.owasp.org/2025/12/09/owasp-top-10-for-agentic-applications-the-benchmark-for-agentic-security-in-the-age-of-autonomous-ai/). NIST started an [AI Agent Standards Initiative](https://www.nist.gov/news-events/news/2026/02/announcing-ai-agent-standards-initiative-interoperable-and-secure) in February 2026. Claude Code on the web [keeps credentials out of the sandbox](https://code.claude.com/docs/en/security), as mine does.
 
 ### The problem
@@ -30,10 +42,6 @@ Three things together make an agent risky:
 1. It reads text that you did not write: web pages, issues, packages and code.
 2. It reaches private data: your repo, your files and your tokens.
 3. It can send data out: a `git push`, an API call or a web request.
-
-A prompt injection hides an instruction in the text that the agent reads. A fooled agent then runs commands with your rights.
-
-A filter that stops most attacks is not enough. One missed attack is enough. The agent has to read, so I cannot prevent the first thing. I can limit the other two.
 
 ### The model: six foundations
 
@@ -48,8 +56,6 @@ For each foundation, I ask one question, name the threat that it limits and give
 5. **The saved state.** _Question:_ what stays after a restart? _Threat:_ planted files that run again, such as a hook in `.claude/settings.json`. _My choice:_ one volume keeps the clone, the logins and the histories. I read the agent config files in each diff.
 6. **You.** _Question:_ who decides? _Threat:_ an action that nobody reviews. _My choice:_ I approve the tool calls in Claude Code. The audit log of the proxy shows each request. One command stops the sandbox. A write to `main` needs a review on GitHub.
 
-One difference from the picture: its network gate box says "No network device". I chose an internal network in place of that, because it has fewer parts. The agent has a network device, but the network has no route out.
-
 ### Why I built my own
 
 A ready-made sandbox makes these choices for you. A default is not a flaw. It serves most users. I wanted five properties as rules that I own and can read. You can use them to test any sandbox, including mine.
@@ -60,13 +66,34 @@ A ready-made sandbox makes these choices for you. A default is not a flaw. It se
 4. **The gate runs outside the agent process.** A check inside the agent can fail, as the three CVEs show. In mine, the proxy is a separate container with its own user and a policy that the agent cannot write.
 5. **A build gets no token.** A build runs code from packages. In mine, the builder has no token and its own network and proxy.
 
+### The devcontainer experience
+
+You do not run Docker commands to use the sandbox. The [devcontainer CLI](https://containers.dev/) is the interface. Two commands cover the daily use:
+
+```bash
+devcontainer up --workspace-folder .
+devcontainer exec --workspace-folder . herdr
+```
+
+The first command starts four containers: the agent, the builder and one proxy for each. The second command opens Herdr, a terminal workspace manager, in the agent.
+
+One file, [`devcontainer.json`](https://github.com/raghav19/engineersdaybook/blob/acf6d66f4691b2a14f39630f963deb52a5342216/.devcontainer/devcontainer.json), holds the setup. It names [`compose.yaml`](https://github.com/raghav19/engineersdaybook/blob/acf6d66f4691b2a14f39630f963deb52a5342216/.devcontainer/compose.yaml) and the agent service. It also runs three hooks:
+
+- **`initializeCommand`** runs [`init.sh`](https://github.com/raghav19/engineersdaybook/blob/acf6d66f4691b2a14f39630f963deb52a5342216/.devcontainer/init.sh) on the host. It makes a new CA and fetches the tokens into a folder in RAM, before the proxy starts.
+- **`onCreateCommand`** runs [`on-create.sh`](https://github.com/raghav19/engineersdaybook/blob/acf6d66f4691b2a14f39630f963deb52a5342216/.devcontainer/lifecycle/on-create.sh) once in each new agent container. It clones the repo into the volume.
+- **`postStartCommand`** runs `post-start.sh` after each start. It sets up the shell and tells the health check that the agent is ready.
+
+The CLI has no stop command. `docker compose -p sandbox stop` stops the four containers.
+
+The abstraction is the point. The wall, the network gate and the key holder are in `compose.yaml`, not in your habits.
+
 ### How a request leaves
 
 ![The agent sandbox, the builder and both proxies](diagrams/architecture.png)
 
 The agent container is on an internal Docker network. The network has no route to the Internet or to the host. A tool reaches the outside only through `HTTPS_PROXY`, which names the agent proxy at a fixed IP. A tool that ignores the variable gets `network unreachable`.
 
-The proxy ends TLS with its own CA. The agent trusts only this CA. Each new proxy gets a new CA. The proxy checks the host, the method and the path of each request:
+The proxy ends TLS with its own CA. The agent trusts only this CA. Each new proxy gets a new CA. The proxy checks the host, the method and the path of each request. The rules are in [`policy/agent.yaml`](https://github.com/raghav19/engineersdaybook/blob/acf6d66f4691b2a14f39630f963deb52a5342216/.devcontainer/policy/agent.yaml):
 
 - A host that is not on the list gets a `403`.
 - A host with rules takes only the methods and the paths of its rules.
@@ -80,7 +107,7 @@ The real tokens are files in a folder in RAM. Only you and the proxy can read th
 
 The agent runs `docker build` as on any host. The build goes to a second container, the builder, through a Unix socket. The builder runs BuildKit. It has no token.
 
-The builder is on its own internal network. It reaches the Internet only through its own proxy. This proxy checks host names only. It holds no token and no CA. The agent and the builder share no network. The build cache is in memory, and a new container starts empty.
+The builder is on its own internal network. It reaches the Internet only through its own proxy. This proxy checks host names only ([`policy/builder.yaml`](https://github.com/raghav19/engineersdaybook/blob/acf6d66f4691b2a14f39630f963deb52a5342216/.devcontainer/policy/builder.yaml)). It holds no token and no CA. The agent and the builder share no network. The build cache is in memory, and a new container starts empty.
 
 ### The hard edges
 
@@ -115,7 +142,11 @@ The sandbox limits the damage. It does not make the agent safe. These risks stay
 
 ### Try it
 
-The code and the README are in my repo: [engineersdaybook/.devcontainer](https://github.com/raghav19/engineersdaybook/tree/main/.devcontainer).
+The code and the README are in my repo: [engineersdaybook/.devcontainer](https://github.com/raghav19/engineersdaybook/tree/main/.devcontainer). Start with these files:
+
+- [`README.md`](https://github.com/raghav19/engineersdaybook/blob/acf6d66f4691b2a14f39630f963deb52a5342216/.devcontainer/README.md): the setup, the run flow and the fixes for common errors.
+- [`compose.yaml`](https://github.com/raghav19/engineersdaybook/blob/acf6d66f4691b2a14f39630f963deb52a5342216/.devcontainer/compose.yaml): the four containers, the networks, the limits and the mounts.
+- [`policy/agent.yaml`](https://github.com/raghav19/engineersdaybook/blob/acf6d66f4691b2a14f39630f963deb52a5342216/.devcontainer/policy/agent.yaml): the allowlist, the path rules and the token swap.
 
 This is a personal setup. It assumes `ghcr.io` and Bitwarden Secrets Manager. The README lists what to change for another registry or secret manager.
 
@@ -128,6 +159,8 @@ Upload these files to Medium in this order:
 1. `diagrams/concepts.png`: the picture under the opening paragraph. Use it as the cover image too.
 2. `diagrams/architecture.png`: the picture in the section "How a request leaves".
 3. `diagrams/security-controls.png`: the picture in the section "The hard edges".
+
+Medium does not render Markdown tables. Make the table in the section "How the sandbox limits each case" an image, or paste it as a GitHub gist.
 
 ## Alt text
 
