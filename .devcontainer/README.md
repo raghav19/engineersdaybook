@@ -103,7 +103,6 @@ A file in `agent/` goes into the agent image. Every other file stays in your che
 .devcontainer/
 ├── devcontainer.json    # run config: compose.yaml, the agent service, init.sh first, the lifecycle hooks
 ├── init.sh              # host: a new CA and the API tokens in a tmpfs, for a new proxy
-├── allow-host.sh        # host: adds a host to policy/agent.yaml and reloads the agent proxy
 ├── compose.yaml         # the four containers, the networks, the limits and the mounts
 ├── policy/
 │   ├── agent.yaml       # agent proxy: allowlist, path rules, token swap

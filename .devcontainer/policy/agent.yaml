@@ -29,7 +29,7 @@ tls:
   ca_key: /run/secrets/ca.key
 metrics:
   listen: "127.0.0.1:18083"
-# Reloads this file with no restart, for allow-host.sh. The loopback of the proxy container is out of reach of the sandbox. The key is IRON_MANAGEMENT_API_KEY, from the env_file in ../compose.yaml.
+# Reloads this file with no restart, for just allow-host. The port must equal the one in the justfile. The loopback of the proxy container is out of reach of the sandbox. The key is IRON_MANAGEMENT_API_KEY, from the env_file in ../compose.yaml.
 management:
   listen: "127.0.0.1:18085"
 transforms:
@@ -76,7 +76,7 @@ transforms:
         # Schemas
         - www.schemastore.org
         # Documentation and project sites, for research
-        # allow-host.sh adds each new host below this line. Keep this line as it is.
+        # just allow-host adds each new host below this line. Keep this line as it is.
         - artifacthub.io
         - backstage.io
         - kind.sigs.k8s.io
