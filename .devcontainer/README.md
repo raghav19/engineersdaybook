@@ -142,7 +142,7 @@ Do these steps once, in your main checkout.
 4. **gVisor runtimes**:
 
    ```shell
-   g=$(mise where http:gvisor)
+   g=$(mise where github:google/gvisor)
    sudo install -m 0755 "$g/runsc" /usr/local/bin/runsc
    sudo install -D -m 0755 -t /usr/local/bin/gvisor-bin "$g"/gvisor-bin/*
    # gVisor blocks host Unix sockets by default. Each runtime allows one thing.
