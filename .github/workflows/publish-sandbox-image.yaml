@@ -65,5 +65,7 @@ jobs:
             --image-name "$IMG:$tag" \
             --output "type=image,push=true,compression=zstd,compression-level=9,force-compression=true,oci-mediatypes=true" \
             --cache-to "type=registry,ref=$IMG:cache,mode=max"
+          # Renovate follows this moving tag and pins its digest in compose.yaml. It copies the manifest and does not rebuild.
+          docker buildx imagetools create --tag "$IMG:latest" "$IMG:$tag"
           digest=$(docker buildx imagetools inspect "$IMG:$tag" --format '{{.Name}}@{{.Manifest.Digest}}')
           echo "Pin this image in .devcontainer/compose.yaml: \`$digest\`" >> "$GITHUB_STEP_SUMMARY"
