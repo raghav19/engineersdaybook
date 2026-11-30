@@ -193,14 +193,16 @@ devcontainer exec --workspace-folder . herdr        # open Herdr, a terminal wor
           --workspace-folder . \
           --config .devcontainer/agent/devcontainer.json \
           --image-name "$img:$tag" \
-          --push \
+          --output "type=image,push=true,compression=zstd,compression-level=9,force-compression=true,oci-mediatypes=true" \
           --cache-to "type=registry,ref=$img:cache,mode=max" \
      && docker buildx imagetools inspect "$img:$tag" --format '{{.Name}}@{{.Manifest.Digest}}' \
      | yq -i '.services.agent.image = (load_str("/dev/stdin") | trim)' .devcontainer/compose.yaml \
      && git diff .devcontainer/compose.yaml
    ```
 
-   Review the diff and commit it. To test an image before the push, run only the `devcontainer build` part, without `--push` and `--cache-to`.
+   `--output` pushes the image with zstd layers. `devcontainer build` does not accept `--push` together with `--output`. Docker Engine 23 or later and containerd 1.5 or later can pull zstd layers.
+
+   Review the diff and commit it. To test an image before the push, run only the `devcontainer build` part, without `--output` and `--cache-to`.
 
 3. Apply it. This restarts the sandbox:
 
