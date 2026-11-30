@@ -1,3 +1,5 @@
 formatter:
   type: basic
   retain_line_breaks: true
+  # Keeps `<<: *anchor` as written. yq writes it this way, so yq and yamlfmt agree.
+  drop_merge_tag: true

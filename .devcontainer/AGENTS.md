@@ -28,10 +28,12 @@ When adding a language server to `agent/tools/lsp.toml`, also add it to `configs
 A plugin change edits three files in one commit:
 
 1. `agent/Dockerfile`: the `claude plugin marketplace add` and `claude plugin install` lines, and the plugin list in the comment above them.
-2. `configs/managed-settings.json`: the entries in `enabledPlugins` and `extraKnownMarketplaces`.
-3. `README.md`: the row in the table "Claude Code plugins".
+2. `configs/managed-settings.json`: the entries in `enabledPlugins`, `extraKnownMarketplaces`, `appendPlugins` and `strictKnownMarketplaces`.
+3. `README.md`: the row in the table "Claude Code plugins" and the row in the table of pinned versions.
 
-Pin a GitHub plugin to a tag. Use the same tag in the Dockerfile, in `extraKnownMarketplaces` and in the README row.
+Pin a GitHub plugin to the full commit SHA of its release tag. Use the same SHA in the Dockerfile, in `extraKnownMarketplaces` and in `strictKnownMarketplaces`: `claude plugin marketplace add` refuses a source that differs from the managed entry. Write the tag and the SHA in the README row.
+
+Install a GitHub plugin into the seed `/opt/claude-seed` with `CLAUDE_CODE_PLUGIN_CACHE_DIR`, and list it in `appendPlugins`: `allowManagedHooksOnly` blocks a seeded plugin that no list names. Keep a local plugin in a folder of root under `/opt`. The agent then cannot change the plugin.
 
 `lifecycle/on-create.sh` removes `~/.claude/plugins` at each container create. The image is the only place that installs a plugin.
 
