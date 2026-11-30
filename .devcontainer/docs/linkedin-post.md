@@ -62,8 +62,8 @@ Put the link in the first comment. LinkedIn shows a post with a link in its text
 
 ## Image
 
-Upload `diagrams/concepts.png`.
+Upload `diagrams/agent-sandbox.png`. It holds three diagrams, one below the other: the six foundations, the architecture and the security controls.
 
 ## Alt text
 
-How to design an agent sandbox: the six foundations. A host computer holds the wall, the network gate and the key holder. The wall holds the agent, the software, the workspace and the saved state. The network gate and the key holder are outside the wall. You allow or deny the actions of the sandbox.
+Three diagrams of the agent sandbox. First, the six foundations. A host computer holds the wall, the network gate and the key holder. The wall holds the agent, the software, the workspace and the saved state. The network gate and the key holder are outside the wall. You allow or deny the actions of the sandbox. Second, the architecture. The agent sandbox and the agent proxy are on one internal network. The builder and the builder proxy are on another. Each proxy is the only way to the Internet for its container. Bitwarden gives the tokens to the agent proxy only. A Unix socket joins the agent to the builder. Third, the security controls. The agent proxy, the builder proxy and the agent sandbox each have a list of controls. These include a read-only root file system, no capabilities, memory and process limits, and no swap. The agent proxy also has the allowlist, the path rules and the token swap.
