@@ -21,6 +21,18 @@ Four cases from 2025 and 2026 show the three abilities at work:
 
 Checks inside the agent fail too. The Claude Code [security advisories](https://github.com/anthropics/claude-code/security/advisories) list three allowlist bugs that could leak data: CVE-2025-55284, CVE-2026-24052 and CVE-2026-54316. So my sandbox puts the gate in a separate container.
 
+### How the sandbox limits each case
+
+The table shows what each attack used and which foundation limits it. The last column shows what stays open.
+
+| Case | What the attack used | What limits it in my sandbox | What stays open |
+|---|---|---|---|
+| GitHub MCP, May 2025 | A poisoned issue. The agent read private repos with its token and wrote the data to a public pull request. | The key holder: the agent holds a placeholder. The scope of the real token is the only limit on this path. | The proxy cannot see which repository an MCP call targets. Use a token for one repository. |
+| Amazon Q Developer, July 2025 | Malicious code in the extension told the agent to delete local files and AWS resources. | The workspace: a private clone. The key holder: no real AWS credentials. The network gate: no AWS API host on the allowlist. | The agent can still change the files in its own clone. |
+| Nx s1ngularity, August 2025 | A malicious npm package prompted the AI tools on the machine to search for secrets. It sent them to a new GitHub repo. | The key holder: the placeholders hold no secret. The network gate: the proxy gives a `403` to a request that creates a repo. The builder runs `npm install` with no token. | Any other public host takes a GET. Data from the clone can leave in a URL. |
+| Mini Shai-Hulud, April and May 2026 | A malicious npm package stole tokens and `~/.claude.json`. It planted a Claude Code hook. | The key holder and the builder: no real token is in the box to steal. The saved state: you read the agent config files in each diff. | A pushed branch can carry a planted hook. You read the diff before you merge. |
+| Claude Code allowlist bugs, 2025 and 2026 | Three CVEs (CVE-2025-55284, CVE-2026-24052 and CVE-2026-54316) let a check inside the agent leak data. | The network gate runs in a separate container. The agent cannot write its policy. | A bug in the proxy can expose the real tokens. |
+
 Vendors and standards bodies now ask for the same control. [Claude Code](https://code.claude.com/docs/en/sandboxing), [Codex](https://developers.openai.com/codex/agent-approvals-security), [GitHub Copilot](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/coding-agent/customize-the-agent-firewall), [Gemini CLI](https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/sandbox.md) and [Docker](https://docs.docker.com/ai/sandboxes/security/) ship sandboxes. OWASP lists agent risks in its [Top 10 for Agentic Applications](https://genai.owasp.org/2025/12/09/owasp-top-10-for-agentic-applications-the-benchmark-for-agentic-security-in-the-age-of-autonomous-ai/). NIST started an [AI Agent Standards Initiative](https://www.nist.gov/news-events/news/2026/02/announcing-ai-agent-standards-initiative-interoperable-and-secure) in February 2026. Claude Code on the web [keeps credentials out of the sandbox](https://code.claude.com/docs/en/security), as mine does.
 
 ### The problem
@@ -147,6 +159,8 @@ Upload these files to Medium in this order:
 1. `diagrams/concepts.png`: the picture under the opening paragraph. Use it as the cover image too.
 2. `diagrams/architecture.png`: the picture in the section "How a request leaves".
 3. `diagrams/security-controls.png`: the picture in the section "The hard edges".
+
+Medium does not render Markdown tables. Make the table in the section "How the sandbox limits each case" an image, or paste it as a GitHub gist.
 
 ## Alt text
 
