@@ -17,7 +17,8 @@ Claude Code defers the GitHub MCP tools. Before step 1, load them with ToolSearc
 5. Review. The user reviews the pull request on GitHub after step 10. Before that, open the diff for the user in reviewr.
    - Run `herdr pane list --workspace "$HERDR_WORKSPACE_ID" | jq -r --arg d "$PWD" '.result.panes[] | select(.label == "reviewr" and .cwd == $d) | .pane_id'`. The `cwd` test skips a pane that shows another checkout. If it prints a pane id, use that pane. Do not open a second one.
    - If it prints nothing, run `herdr plugin pane open --plugin persiyanov.reviewr --entrypoint sidebar --placement split --target-pane "$HERDR_PANE_ID" --direction right --cwd "$PWD" --no-focus`. The pane id is `.result.plugin_pane.pane.pane_id` in the output.
-   - Run `herdr pane read <pane-id>`. The first line must contain `1 Changes`. If it does not, or if a command fails, stop. Report the exact output.
+   - Run `herdr pane send-keys <pane-id> b`. The `b` key sets the branch scope. The default scope shows only uncommitted changes, and step 4 committed them.
+   - Run `herdr pane read <pane-id>`. The first line must contain `1 Changes` and `[branch]`. If it does not, or if a command fails, stop. Report the exact output.
    - Tell the user the pane id. Go to step 6 only after this check passes.
 6. Push. Run `git push -u origin <branch>`. Then run `git ls-remote origin refs/heads/<branch>`. The hash must equal `git rev-parse <branch>`. Do not compare with `HEAD`: the checkout can move to another branch. A PR for an unpushed branch always fails.
 7. Duplicate check. Call `mcp__github__list_pull_requests` with `owner` `raghav19`, `repo` `engineersdaybook`, `head` `raghav19:<branch>` and `state` `open`. If a PR exists, call `mcp__github__update_pull_request` with its `pullNumber`. Do not create a second PR.
