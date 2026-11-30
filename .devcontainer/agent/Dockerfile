@@ -65,8 +65,8 @@ RUN mise reshim
 # The token usage plugin of Herdr: a commit after v0.5.0.
 RUN herdr plugin install --yes --ref 7f2689bb0880c72fe7465a1dbd44519fb5cb4476 pseudovar/herdr-plugin-token-usage
 
-# The review pane plugin of Herdr: v0.9.0.
-RUN herdr plugin install --yes --ref 0b5781997e9b3d833b17463c0824113cba4bfbd0 persiyanov/herdr-reviewr
+# The review pane plugin of Herdr: v0.52.2. Send in v0.9.0 calls `herdr agent send`, which herdr 0.9.5 does not have.
+RUN herdr plugin install --yes --ref bb71050caa5d3a0b1a414527783eb7a772447f9f persiyanov/herdr-reviewr
 
 # Fresh packages. ADD fetches only the folder after the colon, without .git.
 # The target folder depends on the kind: plugins/, languages/ or themes/, then packages/<name>.
