@@ -58,7 +58,7 @@ x-proxy: &proxy
     start_period: 60s
 services:
   builder-proxy:
-    !!merge <<: *proxy
+    <<: *proxy
     mem_limit: 256m
     # No swap. See the proxy service.
     memswap_limit: 256m
@@ -121,7 +121,7 @@ services:
       builder-proxy: {condition: service_healthy}
   # The only way out of the agent sandbox. It swaps each placeholder for the real token. Flow: docs/flows.md#egress-request-flow
   proxy:
-    !!merge <<: *proxy
+    <<: *proxy
     mem_limit: 256m
     # Swap would put the real tokens on the disk. A memswap_limit equal to mem_limit turns off swap.
     memswap_limit: 256m
