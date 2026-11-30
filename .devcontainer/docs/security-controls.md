@@ -3,7 +3,7 @@
 ## The idea
 
 - Each container has its own set of controls.
-- The proxies are the only way out. The builder proxy allows listed hosts only. The agent proxy also allows `GET` and `HEAD` to any other public host.
+- The proxies are the only way out. Each proxy allows listed hosts only. An unlisted host gets `403`.
 - The real tokens stay in the agent proxy. The agent holds placeholders.
 
 ## The picture
