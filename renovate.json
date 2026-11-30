@@ -1,0 +1,15 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "enabledManagers": ["docker-compose"],
+  "packageRules": [
+    {
+      "matchPackageNames": ["*", "!ghcr.io/raghav19/engineersdaybook/sandbox-dev"],
+      "enabled": false
+    },
+    {
+      "matchPackageNames": ["ghcr.io/raghav19/engineersdaybook/sandbox-dev"],
+      "pinDigests": true,
+      "automerge": false
+    }
+  ]
+}
