@@ -39,8 +39,6 @@ The Status column shows how far each project has come. **Done** means the projec
 
 ## Misc
 
-Patterns and tidbits that do not fit a project.
-
 | Topic | Status | What it achieves |
 |---|---|---|
 | [tokens in GitHub Actions: step output, not job env](docs/misc/github-actions-token-scope.md) | **In progress** | Gives a token only to the step that names it, not to every step of the job. A demo workflow shows the two logs. Not finished: nobody has checked the log text of the demo, and the Renovate workflow has not run yet. |
