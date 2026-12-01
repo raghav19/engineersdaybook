@@ -28,3 +28,8 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 - Added a `Related:` line to `llm-wiki-openwiki.md`.
 - Changed `docs/agents/research-wiki.md`: a body-search sentence, a missing-citation defect, quoted findings, and the commands 10 and 11.
 - Found 9 notes with no `Source:` line. The guide now uses the `Question:` line for them. The headers are not changed.
+
+## [2026-12-01] ingest | What the triggers of agent-ops send
+
+- Added `agent-ops-trigger-contracts.md` and its index line.
+- Found no related note. The notes on a Flux `Receiver` and on a read-only kubeconfig do not share a claim with it. No `Related:` line changed.
