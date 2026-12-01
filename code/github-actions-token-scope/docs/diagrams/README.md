@@ -2,7 +2,7 @@
 
 | File | Use |
 |---|---|
-| `token-scope.drawio` | Source of the diagram. Two lanes: the token in the job env, and the token in a step output. Each lane has three boxes: the fetch step, the place that holds the token, and the steps that have it. The red box marks the risk: a base64 print passes the mask. Orange arrows mark the token path. |
+| `token-scope.drawio` | Source of the diagram. Two lanes show the same row of steps: the fetch step and three later steps. In the first lane the token is in the job env. Each later step is red and has a `TOKEN` tag. In the second lane the token is in a step output. Only the named step has a `TOKEN` tag. The other steps are grey and have a `no TOKEN` tag. A note at the end of each lane gives the result. Grey arrows show the order of the steps. |
 | `token-scope.svg` | The diagram as a plain SVG, drawn at the same coordinates. |
 | `token-scope.png` | The PNG of the SVG, 2x with a white background. Upload it with the LinkedIn post. |
 
