@@ -262,19 +262,18 @@ Limits:
 
 ## Allow a host
 
-A call from the agent to a host that is not in `policy/agent.yaml` gets `403`. Run one command on the host, in your main checkout:
+A call from the agent to a host that is not in `policy/agent.yaml` gets `403`. Do two steps on the host, in your main checkout:
+
+1. Add the host under `domains` in `policy/agent.yaml`, for example `- docs.example.com`.
+2. Call the reload API of the agent proxy, `POST /v1/reload`. The recipe `proxy-reload` in the `justfile` runs the call:
 
 ```bash
-just allow-host docs.example.com
+just proxy-reload
 ```
 
-The recipe adds the host under `domains` in `policy/agent.yaml`. Then it calls the reload API of the agent proxy, `POST /v1/reload`. The proxy reads the file again and swaps in the new policy. The agent can retry at once. No container restarts. Flow: [Allow a host flow](docs/flows.md#allow-a-host-flow).
+The proxy reads the file again and swaps in the new policy. The agent can retry at once. No container restarts. Flow: [Allow a host flow](docs/flows.md#allow-a-host-flow).
 
-- The recipe takes a plain host name. For a wildcard, a path rule or any other edit under `transforms`, edit `policy/agent.yaml` by hand. Then call the reload API:
-
-  ```bash
-  docker compose -p sandbox exec -T proxy sh -c 'wget -q -O /dev/null --header "Authorization: Bearer $IRON_MANAGEMENT_API_KEY" --post-data "" http://127.0.0.1:18085/v1/reload'
-  ```
+- The same two steps apply a wildcard, a path rule or any other edit under `transforms`.
 - To see the hosts that the proxy blocked, run `docker logs sandbox-proxy-1 2>&1 | grep rejected_by | jq -r .host | sort -u`. Each blocked request has a `rejected_by` field ([audit log format](https://github.com/paradigmxyz/iron-proxy/blob/v0.61.0/README.md#audit-log-format)). Compare the list with the hosts that the agent asks for, and allow only the hosts that you approve.
 - A broken edit gets `422`, and the old policy stays live.
 - The call runs inside the proxy container, so the key stays in its environment. The port must equal `management.listen` in the policy.

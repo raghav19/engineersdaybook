@@ -12,8 +12,8 @@ After the user approves, tell the user to run the command for the call on the ho
 | The call | The command |
 |---|---|
 | A `FROM` or `RUN` step of `docker build` | Add the host to `policy/builder.yaml`. Then run `docker compose -p sandbox down && devcontainer up --workspace-folder .` |
-| Every other call, including the registry login of `docker build` | Run `just allow-host <host>`. For a wildcard or a path rule, see `.devcontainer/README.md#allow-a-host` |
+| Every other call, including the registry login of `docker build` | Add the host under `domains` in `policy/agent.yaml`. Then run `just proxy-reload` |
 
-The recipe applies the edit at once, so retry the call when the user confirms.
+The reload applies the edit at once, so retry the call when the user confirms. The same two steps apply a wildcard (`*.example.com`) or a path rule.
 
 A host for research stays a local edit of the user. Do not put it in a commit or a pull request. Save the facts in a note in `docs/research/`. The next run finds them there and needs no host. A host that a build or a tool needs goes into the file by a pull request.

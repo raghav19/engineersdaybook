@@ -1,4 +1,4 @@
-# The recipes of the repo: the agent skills, the diagram PNGs and allow-host for the sandbox. The rest of the sandbox needs no recipe: see .devcontainer/README.md.
+# The recipes of the repo: the agent skills, the diagram PNGs and proxy-reload for the sandbox. The rest of the sandbox needs no recipe: see .devcontainer/README.md.
 # Part 3 has its own justfiles under code/mcp-sandbox/part-3-mcp-guardrails/; they do not fall back to this one.
 
 set quiet
@@ -17,21 +17,9 @@ skills_cli := 'DISABLE_TELEMETRY=1 DO_NOT_TRACK=1 npx -y skills@1.7.4'
 diagram-png svg:
     resvg --zoom 2 --background white --sans-serif-family 'Liberation Sans' {{ svg }} {{ without_extension(svg) }}.png
 
-# allow one host in the agent proxy at once, with no restart. Run it on the host, in your main checkout: `just allow-host docs.example.com`. The edit stays local: do not commit it. See .devcontainer/README.md#allow-a-host
-[positional-arguments]
-[script('bash')]
-allow-host host:
-    set -euo pipefail
-    policy=.devcontainer/policy/agent.yaml
-    # A plain host name only: a wildcard or a stray character would change what the policy allows, or break the YAML.
-    [[ $1 =~ ^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$ ]] || { echo "allow-host: use a plain host name, no wildcard" >&2; exit 1; }
-    grep -qx '      domains:' "$policy" || { echo "allow-host: the line '      domains:' is missing in $policy" >&2; exit 1; }
-    # sed -i keeps the file mode, and the proxy (uid 10001) must read the file.
-    grep -qxF "        - $1" "$policy" || sed -i "/^      domains:\$/a\\        - $1" "$policy"
-    # The reload runs in the proxy container, so the key stays out of the process list of the host. The port must equal management.listen in the policy.
-    docker compose -p sandbox exec -T proxy sh -c 'wget -q -O /dev/null --header "Authorization: Bearer $IRON_MANAGEMENT_API_KEY" --post-data "" http://127.0.0.1:18085/v1/reload' \
-        || { echo "allow-host: the reload failed. The proxy keeps its old policy. Check: docker logs sandbox-proxy-1" >&2; exit 1; }
-    echo "The proxy allows $1 now. The edit is local: do not commit it."
+# reload the agent proxy after you edit .devcontainer/policy/agent.yaml. Run it on the host, in your main checkout. The port must equal management.listen in the policy. See .devcontainer/README.md#allow-a-host
+proxy-reload:
+    docker compose -p sandbox exec -T proxy sh -c 'wget -q -O /dev/null --header "Authorization: Bearer $IRON_MANAGEMENT_API_KEY" --post-data "" http://127.0.0.1:18085/v1/reload'
 
 # list the installed skills and where each one comes from
 skills-list:
