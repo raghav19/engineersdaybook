@@ -1,6 +1,6 @@
 # Vendored from https://raw.githubusercontent.com/istio/istio/1.31.1/samples/addons/prometheus.yaml (Apache-2.0, Istio authors). yamlfmt reformatted it (the content is the same).
 # The sample stores data in an emptyDir, so a restart of the pod loses the metrics. To upgrade, replace this file with the sample of the new Istio tag.
-# Two local changes: the `alerting:` block points at alertmanager.yaml, and `alerting_rules.yml` is the file for your alert rules (starts empty).
+# Local changes: the namespace is `monitoring`, the job `traefik` scrapes the edge, the `alerting:` block points at alertmanager.yaml, and `alerting_rules.yml` is the file for your alert rules (starts empty).
 # Source: prometheus/templates/serviceaccount.yaml
 apiVersion: v1
 kind: ServiceAccount
@@ -13,7 +13,7 @@ metadata:
     helm.sh/chart: prometheus-28.13.0
     app.kubernetes.io/part-of: prometheus
   name: prometheus
-  namespace: istio-system
+  namespace: monitoring
   annotations: {}
 ---
 # Source: prometheus/templates/cm.yaml
@@ -28,7 +28,7 @@ metadata:
     helm.sh/chart: prometheus-28.13.0
     app.kubernetes.io/part-of: prometheus
   name: prometheus
-  namespace: istio-system
+  namespace: monitoring
 data:
   allow-snippet-annotations: "false"
   alerting_rules.yml: |
@@ -320,6 +320,24 @@ data:
       static_configs:
       - targets:
         - localhost:9090
+    - job_name: traefik
+      # TODO: untested. Check: `kubectl -n kube-system port-forward deploy/traefik 9100`, then `curl localhost:9100/metrics`.
+      # The metrics entrypoint of Traefik. It counts the requests that no pod sees, such as those for a Service with a wrong targetPort.
+      kubernetes_sd_configs:
+      - role: pod
+        namespaces:
+          names:
+          - kube-system
+      relabel_configs:
+      - action: keep
+        regex: traefik
+        source_labels:
+        - __meta_kubernetes_pod_label_app_kubernetes_io_name
+      - source_labels:
+        - __meta_kubernetes_pod_ip
+        regex: (.*)
+        replacement: $1:9100
+        target_label: __address__
     - job_name: prometheus-pushgateway
       honor_labels: true
       kubernetes_sd_configs:
@@ -333,7 +351,7 @@ data:
       alertmanagers:
       - static_configs:
         - targets:
-          - alertmanager.istio-system.svc:9093
+          - alertmanager.monitoring.svc:9093
     rule_files:
     - /etc/config/recording_rules.yml
     - /etc/config/alerting_rules.yml
@@ -408,7 +426,7 @@ metadata:
 subjects:
   - kind: ServiceAccount
     name: prometheus
-    namespace: istio-system
+    namespace: monitoring
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
@@ -426,7 +444,7 @@ metadata:
     helm.sh/chart: prometheus-28.13.0
     app.kubernetes.io/part-of: prometheus
   name: prometheus
-  namespace: istio-system
+  namespace: monitoring
 spec:
   ports:
     - name: http
@@ -452,7 +470,7 @@ metadata:
     helm.sh/chart: prometheus-28.13.0
     app.kubernetes.io/part-of: prometheus
   name: prometheus
-  namespace: istio-system
+  namespace: monitoring
 spec:
   strategy:
     type: Recreate
@@ -473,8 +491,6 @@ spec:
         app.kubernetes.io/version: v3.10.0
         helm.sh/chart: prometheus-28.13.0
         app.kubernetes.io/part-of: prometheus
-
-        sidecar.istio.io/inject: "false"
     spec:
       enableServiceLinks: true
       serviceAccountName: prometheus

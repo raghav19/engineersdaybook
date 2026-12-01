@@ -1,12 +1,12 @@
 # Alertmanager receives the alerts of Prometheus and sends them to the agent. Docs: https://prometheus.io/docs/alerting/latest/configuration/
-# Prometheus finds it at alertmanager.istio-system.svc:9093 (prometheus.yaml). The config has no persistent storage: a restart loses silences.
+# Prometheus finds it at alertmanager.monitoring.svc:9093 (prometheus.yaml). The config has no persistent storage: a restart loses silences.
 # The agent Service `agent-ops` in the namespace `agent-ops` does not exist before the agent is deployed. Until then, Alertmanager logs failed notifications.
-# After you change the route or the receiver, restart the pod: `kubectl -n istio-system rollout restart deploy/alertmanager`.
+# After you change the route or the receiver, restart the pod: `kubectl -n monitoring rollout restart deploy/alertmanager`.
 apiVersion: v1
 kind: ConfigMap
 metadata:
   name: alertmanager
-  namespace: istio-system
+  namespace: monitoring
 data:
   alertmanager.yml: |
     route:
@@ -26,7 +26,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: alertmanager
-  namespace: istio-system
+  namespace: monitoring
 spec:
   selector:
     app: alertmanager
@@ -39,7 +39,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: alertmanager
-  namespace: istio-system
+  namespace: monitoring
 spec:
   replicas: 1
   selector:

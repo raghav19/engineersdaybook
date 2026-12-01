@@ -41,9 +41,9 @@ spec:
           kind: Secret
       toolset_configs:
         observability/metrics:
-          prometheus_url: http://prometheus.istio-system.svc:9090
-          alertmanager_url: http://alertmanager.istio-system.svc:9093
-          # The Istio sample Prometheus needs no token. `kubeconfig` sends the ServiceAccount token, and `header` would need one from the client.
+          prometheus_url: http://prometheus.monitoring.svc:9090
+          alertmanager_url: http://alertmanager.monitoring.svc:9093
+          # The sample Prometheus needs no token. `kubeconfig` sends the ServiceAccount token, and `header` would need one from the client.
           auth_mode: kubeconfig
     rbac:
       extraClusterRoles:
