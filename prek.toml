@@ -1,6 +1,7 @@
-# Pre-commit checks, run by prek on every commit. The sandbox installs the hook at start (the task sandbox:start in .devcontainer/agent/tasks.toml).
+# Pre-commit and commit-msg checks, run by prek on every commit. The sandbox installs both hooks at creation (.devcontainer/lifecycle/on-create.sh).
 # The builtin hooks need no network. gitleaks, yamlfmt and ruff come from mise, from the sandbox image (.devcontainer/agent/tools/dev.toml).
 
+default_stages = ["pre-commit"]  # Without it, the commit-msg stage runs every hook a second time.
 exclude = '^(_archive/|\.claude/skills/|\.agents/skills/)'  # the old Jekyll site, with vendored minified files; the vendored agent skills (see docs/agents/skills.md)
 
 [[repos]]
@@ -63,3 +64,12 @@ language = "system"
 entry = "python3 -I .claude/skills/asd-ste100/scripts/ste-lint.py"
 files = '^(AGENTS\.md|docs/agents/.*\.md)$'
 exclude = '^docs/agents/(issue-tracker|domain)\.md$'
+
+# Blocks a commit when the message breaks the ASD-STE100 rules. The grep drops the comment lines that git adds in the editor.
+[[repos.hooks]]
+id = "ste-lint-message"
+name = "ste-lint message"
+language = "system"
+entry = "sh -c 'grep -v \"^#\" \"$1\" | python3 -I .claude/skills/asd-ste100/scripts/ste-lint.py' --"
+stages = ["commit-msg"]
+always_run = true
