@@ -179,6 +179,8 @@ devcontainer exec --workspace-folder . herdr        # open Herdr, a terminal wor
 
 ## Update the agent image
 
+A merge that changes `agent/` starts the workflow `publish-sandbox-image`. It builds the image, pushes it, and opens a PR on the branch `pin-sandbox-image` that pins the new digest in `compose.yaml`. One PR stays open: a new run updates it. Merge that PR, then run `just sandbox-restart`. The steps below do the same by hand.
+
 1. Commit your change of `agent/`. The tag is the git tree sha of `agent/`, so the command stops if `agent/` has changes that are not committed.
 
 2. Build, push and pin, in one command. It builds the image, pushes the image and its layer cache, and writes the new digest into `compose.yaml`:

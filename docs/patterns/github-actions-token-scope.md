@@ -9,25 +9,25 @@
 
 ## The flow
 
-The Bitwarden step gets two tokens from Bitwarden. The Renovate step uses them.
+The Bitwarden step gets one token from Bitwarden. The pin PR step uses it.
 
 ```mermaid
 sequenceDiagram
     participant B as Bitwarden
-    participant S1 as bws step
+    participant S1 as pin_token step
     participant R as runner
-    participant S2 as Renovate step
+    participant S2 as pin PR step
     participant S3 as any other step
     S1->>B: ask for the secrets by ID
     B-->>S1: the values
     S1->>R: write the values to GITHUB_OUTPUT
-    R->>S2: steps.bws.outputs.RENOVATE_TOKEN as an input
+    R->>S2: steps.pin_token.outputs.PIN_PR_TOKEN as an env value
     R-->>S3: nothing
 ```
 
-The `bws` step is `bitwarden/sm-action`. With `set_env: false` it writes each value to the file in `$GITHUB_OUTPUT` only. The runner reads that file when the step ends. It files the values under the `id` of the step, here `bws`.
+The `pin_token` step is `bitwarden/sm-action`. With `set_env: false` it writes each value to the file in `$GITHUB_OUTPUT` only. The runner reads that file when the step ends. It files the values under the `id` of the step, here `pin_token`.
 
-The Renovate step writes `${{ steps.bws.outputs.RENOVATE_TOKEN }}` in its `with:`. The runner puts the value in that step. A step that does not write the expression has no `TOKEN` variable.
+The pin PR step writes `${{ steps.pin_token.outputs.PIN_PR_TOKEN }}` in its `env:`. The runner puts the value in that step. A step that does not write the expression has no `GH_TOKEN` variable.
 
 With `set_env: true` the action also writes each value to `$GITHUB_ENV`. The runner then adds it to the environment of every later step.
 
@@ -62,7 +62,7 @@ The lines come from a local shell run, with the masking added by hand. Check the
 - `set_env: false`: the token goes only to the step that needs it.
 - `id: bws`: the runner files the outputs of a step under its `id`.
 - Tokens from Bitwarden: the repo keeps one GitHub secret, `BWS_ACCESS_TOKEN`.
-- `RENOVATE_TOKEN` is not the `GITHUB_TOKEN`: a PR from the `GITHUB_TOKEN` does not start CI.
+- `PIN_PR_TOKEN` is not the `GITHUB_TOKEN`: a PR from the `GITHUB_TOKEN` does not start CI.
 - `GHCR_PUSH_TOKEN` is not the `GITHUB_TOKEN`: the package is not open to it.
 - The workflow pins each action to a full commit SHA: a moved tag cannot change the code that gets the tokens.
 
@@ -72,6 +72,6 @@ In March 2025, the action `tj-actions/changed-files` read secrets from the memor
 
 ## Where each part is in the repo
 
-- [`renovate.yaml`](../../.github/workflows/renovate.yaml): the workflow that uses the pattern.
+- [`publish-sandbox-image.yaml`](../../.github/workflows/publish-sandbox-image.yaml): the workflow that uses the pattern.
 - [`demo-token-scope.yaml`](../../.github/workflows/demo-token-scope.yaml): the demo.
 - [`bitwarden/sm-action`](https://github.com/bitwarden/sm-action/blob/1238aae8fc64b212641190a9227c8a734ab1a793/src/main.rs): the source at the pinned SHA. `set_secret` writes each value to the output file, also when `set_env` is false.
