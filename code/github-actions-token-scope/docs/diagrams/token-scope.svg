@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="470" viewBox="0 0 1300 470" font-family="Liberation Sans, Arial, sans-serif">
+<defs><marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#666666"/></marker></defs>
+<rect width="1300" height="470" fill="#ffffff"/>
+<text x="20" y="38" font-size="22" font-weight="bold">Who can read the token</text>
+<rect x="10" y="60" width="1280" height="180" rx="9" fill="#fff5f4" stroke="#b85450" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="20" y="86" font-size="16" font-weight="bold" font-style="italic">Job env: the fetch step writes TOKEN to $GITHUB_ENV</text>
+<rect x="10" y="260" width="1280" height="180" rx="9" fill="#f3faf1" stroke="#82b366" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="20" y="286" font-size="16" font-weight="bold" font-style="italic">Step output: the fetch step writes TOKEN to $GITHUB_OUTPUT</text>
+<rect x="40" y="135" width="190" height="80" rx="9" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1"/>
+<text x="135.0" y="180.0" font-size="16" text-anchor="middle" font-weight="bold">Fetch step</text>
+<rect x="290" y="135" width="190" height="80" rx="9" fill="#f8cecc" stroke="#b85450" stroke-width="1"/>
+<text x="385.0" y="180.0" font-size="16" text-anchor="middle" font-weight="bold">Later step</text>
+<rect x="540" y="135" width="190" height="80" rx="9" fill="#f8cecc" stroke="#b85450" stroke-width="1"/>
+<text x="635.0" y="180.0" font-size="16" text-anchor="middle" font-weight="bold">Later step</text>
+<rect x="790" y="135" width="190" height="80" rx="9" fill="#f8cecc" stroke="#b85450" stroke-width="1"/>
+<text x="885.0" y="180.0" font-size="16" text-anchor="middle" font-weight="bold">Later step</text>
+<rect x="1040" y="135" width="240" height="80" rx="9" fill="#f8cecc" stroke="#b85450" stroke-width="1"/>
+<text x="1160.0" y="169.0" font-size="16" text-anchor="middle">A base64 print</text>
+<text x="1160.0" y="191.0" font-size="16" text-anchor="middle">passes the mask.</text>
+<rect x="40" y="335" width="190" height="80" rx="9" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1"/>
+<text x="135.0" y="380.0" font-size="16" text-anchor="middle" font-weight="bold">Fetch step</text>
+<rect x="290" y="335" width="190" height="80" rx="9" fill="#f5f5f5" stroke="#666666" stroke-width="1"/>
+<text x="385.0" y="380.0" font-size="16" text-anchor="middle" font-weight="bold">Later step</text>
+<rect x="540" y="335" width="190" height="80" rx="9" fill="#d5e8d4" stroke="#82b366" stroke-width="1"/>
+<text x="635.0" y="369.0" font-size="16" text-anchor="middle" font-weight="bold">Named step</text>
+<text x="635.0" y="391.0" font-size="16" text-anchor="middle">names the output</text>
+<rect x="790" y="335" width="190" height="80" rx="9" fill="#f5f5f5" stroke="#666666" stroke-width="1"/>
+<text x="885.0" y="380.0" font-size="16" text-anchor="middle" font-weight="bold">Later step</text>
+<rect x="1040" y="335" width="240" height="80" rx="9" fill="#d5e8d4" stroke="#82b366" stroke-width="1"/>
+<text x="1160.0" y="369.0" font-size="16" text-anchor="middle">Other steps</text>
+<text x="1160.0" y="391.0" font-size="16" text-anchor="middle">see nothing.</text>
+<line x1="230" y1="175.0" x2="288" y2="175.0" stroke="#666666" stroke-width="2" marker-end="url(#ag)"/>
+<line x1="480" y1="175.0" x2="538" y2="175.0" stroke="#666666" stroke-width="2" marker-end="url(#ag)"/>
+<line x1="730" y1="175.0" x2="788" y2="175.0" stroke="#666666" stroke-width="2" marker-end="url(#ag)"/>
+<line x1="230" y1="375.0" x2="288" y2="375.0" stroke="#666666" stroke-width="2" marker-end="url(#ag)"/>
+<line x1="480" y1="375.0" x2="538" y2="375.0" stroke="#666666" stroke-width="2" marker-end="url(#ag)"/>
+<line x1="730" y1="375.0" x2="788" y2="375.0" stroke="#666666" stroke-width="2" marker-end="url(#ag)"/>
+<rect x="380" y="123" width="90" height="24" rx="12" fill="#b85450" stroke="#b85450"/>
+<text x="425.0" y="140" font-size="13" font-weight="bold" text-anchor="middle" fill="#ffffff">TOKEN</text>
+<rect x="630" y="123" width="90" height="24" rx="12" fill="#b85450" stroke="#b85450"/>
+<text x="675.0" y="140" font-size="13" font-weight="bold" text-anchor="middle" fill="#ffffff">TOKEN</text>
+<rect x="880" y="123" width="90" height="24" rx="12" fill="#b85450" stroke="#b85450"/>
+<text x="925.0" y="140" font-size="13" font-weight="bold" text-anchor="middle" fill="#ffffff">TOKEN</text>
+<rect x="380" y="323" width="90" height="24" rx="12" fill="#ffffff" stroke="#999999" stroke-dasharray="4 3"/>
+<text x="425.0" y="340" font-size="13" font-weight="bold" text-anchor="middle" fill="#666666">no TOKEN</text>
+<rect x="630" y="323" width="90" height="24" rx="12" fill="#82b366" stroke="#82b366"/>
+<text x="675.0" y="340" font-size="13" font-weight="bold" text-anchor="middle" fill="#ffffff">TOKEN</text>
+<rect x="880" y="323" width="90" height="24" rx="12" fill="#ffffff" stroke="#999999" stroke-dasharray="4 3"/>
+<text x="925.0" y="340" font-size="13" font-weight="bold" text-anchor="middle" fill="#666666">no TOKEN</text>
+</svg>
