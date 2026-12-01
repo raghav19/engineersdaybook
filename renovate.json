@@ -3,7 +3,7 @@
   "enabledManagers": ["docker-compose"],
   "packageRules": [
     {
-      "matchPackageNames": ["*", "!ghcr.io/raghav19/engineersdaybook/sandbox-dev"],
+      "matchPackageNames": ["!ghcr.io/raghav19/engineersdaybook/sandbox-dev"],
       "enabled": false
     },
     {
