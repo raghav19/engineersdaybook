@@ -8,7 +8,7 @@
 - Match the existing style. Leave adjacent code, comments and formatting unchanged. Report unrelated dead code to the user. Remove only the orphans that your change creates.
 - When an untested approach may work better, leave a `TODO:` on the line you wrote. Name the approach and the check that proves it.
 - Start from a verifiable goal: a failing test for a bug, passing tests before and after a refactor. For multi-step work, state a plan: `1. [step] → verify: [check]`.
-- Write all text you produce, including PR bodies and commit messages, in ASD-STE100 Simplified Technical English. Before you finish a change, invoke `/asd-ste100`.
+- Write all text you produce, including PR bodies and commit messages, in ASD-STE100 Simplified Technical English.
 
 ## Secrets
 
@@ -22,6 +22,10 @@
 - Work in a git worktree: `herdr worktree create --branch <branch> --label <slug>`.
 - Commit in the worktree. Push the feature branch. Never push to `main`.
 - The user runs `herdr worktree remove` when the work is complete.
+
+## Before you finish
+
+- Invoke `/asd-ste100` on all text you produced.
 
 ## Docs to read in full
 
