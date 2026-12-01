@@ -17,23 +17,23 @@ ctx := env('KUBE_CONTEXT', 'default')
 [script('bash')]
 up ref='refs/heads/main': _host
     set -euo pipefail
-    k="kubectl --context {{ ctx }}"
-    $k wait --for=condition=Ready node --all --timeout=5m
+    kubectl --context {{ ctx }} wait --for=condition=Ready node --all --timeout=5m
     helm upgrade --install flux-operator {{ flux_operator_chart }} --version {{ flux_operator_version }} \
       --kube-context {{ ctx }} --namespace flux-system --create-namespace --wait --timeout 10m
-    REF='{{ ref }}' FLUX='{{ flux_version }}' yq '.spec.sync.ref = strenv(REF) | .spec.distribution.version = strenv(FLUX)' flux-instance.yaml | $k apply -f -
-    $k -n flux-system wait --for=condition=Ready fluxinstance/flux --timeout=10m
+    REF='{{ ref }}' FLUX='{{ flux_version }}' \
+      yq '.spec.sync.ref = strenv(REF) | .spec.distribution.version = strenv(FLUX)' flux-instance.yaml \
+      | kubectl --context {{ ctx }} apply -f -
+    kubectl --context {{ ctx }} -n flux-system wait --for=condition=Ready fluxinstance/flux --timeout=10m
 
 # Remove Flux (host). The Kustomizations go first, so Flux prunes what it applied.
 # The namespace agent-ops has prune disabled, so this recipe deletes it.
 [script('bash')]
 down: _host
     set -euo pipefail
-    k="kubectl --context {{ ctx }}"
-    $k -n flux-system delete kustomization --all --wait --timeout=10m
-    $k -n flux-system delete fluxinstance flux --wait --timeout=5m
+    kubectl --context {{ ctx }} -n flux-system delete kustomization --all --wait --timeout=10m
+    kubectl --context {{ ctx }} -n flux-system delete fluxinstance flux --wait --timeout=5m
     helm uninstall flux-operator --kube-context {{ ctx }} --namespace flux-system
-    $k delete namespace agent-ops flux-system --ignore-not-found --wait=false
+    kubectl --context {{ ctx }} delete namespace agent-ops flux-system --ignore-not-found --wait=false
 
 _host:
     [ -z "${SANDBOX_NAME:-}" ] || { echo "Run this on the host, not in the sandbox ($SANDBOX_NAME): the cluster is on the host." >&2; exit 1; }
