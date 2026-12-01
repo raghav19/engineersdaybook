@@ -22,6 +22,12 @@ The Status column shows how far each project has come. **Done** means the projec
 | [zero trust: node attestation](code/mcp-sandbox/part-3-mcp-guardrails/docs/zero-trust-node-attestation.md) | **In progress** | The sandbox microVM proves who it is to a SPIRE server before anyone trusts it. This is the first guardrail of part 3. It follows the zero trust rule of no implicit trust. Five of six parts are done. The cleanup of the other pages is planned. |
 | [agent workload identity](code/agent-workload-identity/README.md) | **In progress** | Gives each agent microVM its own SPIFFE ID, with the private key on the host. The plugin and the delegate exist, with unit tests. The host agent config, the registration entries and the end-to-end test do not. |
 
+## Agent ops
+
+| Project | Status | What it achieves |
+|---|---|---|
+| [agent-ops](code/agent-ops/docs/design.md) | **In progress** | Runs a GitOps platform on k3s. Flux deploys it from Git. A change can pass CI and still break the cluster. Then a LangGraph agent finds the cause through a read-only MCP server and opens a fix PR. The merge is the approval. Not finished: the design exists, the platform and the agent are not on `main`, and nothing ran on a cluster. |
+
 ## Patterns
 
 | Pattern | Status | Tags | What it achieves |
