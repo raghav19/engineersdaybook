@@ -101,7 +101,7 @@ Before you commit, push, or create or update a pull request, read `docs/agents/p
 
 ## 8. Sandbox network
 
-The agent sandbox sits on an internal Docker network, and its only way out is the proxy. It reaches only the hosts listed in `.devcontainer/policy/agent.yaml` and `.devcontainer/policy/builder.yaml`. If a tool gets a `403` inside the sandbox, read `docs/agents/sandbox-network.md` in full.
+The agent sandbox sits on an internal Docker network, and its only way out is the proxy. It reaches only the hosts listed in `.devcontainer/policy/agent.yaml` and `.devcontainer/policy/builder.yaml`. On a `403`, a tunnel error or a TLS error for a public host, stop and ask the user to approve the host. Read `docs/agents/sandbox-network.md` in full first.
 
 ## 9. Diagrams
 

@@ -30,7 +30,7 @@ tls:
 metrics:
   listen: "127.0.0.1:18083"
 # Reloads this file with no restart. The sandbox cannot reach this loopback. The key comes from the env_file in ../compose.yaml.
-# The port must equal the port in the reload call of ../README.md#allow-a-host.
+# The port must equal management_port in ../../justfile.
 management:
   listen: "127.0.0.1:18085"
 transforms:
