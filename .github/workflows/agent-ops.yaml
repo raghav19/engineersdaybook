@@ -1,0 +1,37 @@
+# Runs `just check` of code/agent-ops on each pull request that changes the project. The check is the CI that the demo shows to be blind to a failing chart bump.
+# Flow: code/agent-ops/docs/design.md
+name: agent-ops
+
+on:
+  pull_request:
+    paths:
+      - code/agent-ops/**
+
+concurrency:
+  group: agent-ops-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: code/agent-ops
+    steps:
+      # v7.0.1
+      - name: "Set up: checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      # v5.2.1. Only the tools that `just check` runs
+      - name: "Set up: tools"
+        uses: jdx/mise-action@fc42bcc7ddbf51124c30f95a877a0c5168a3bfde
+        with:
+          install_args: just kustomize github:fluxcd/flux-schema
+
+      # `kustomize build` and `flux-schema validate` do not render a Helm chart, so a chart bump with a values error passes here.
+      - name: Check
+        run: just check
