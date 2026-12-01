@@ -1,0 +1,28 @@
+# Sends one request each second through Traefik. The 5xx counter of Traefik needs traffic to count.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: load
+  namespace: bookinfo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: load
+  template:
+    metadata:
+      labels:
+        app: load
+    spec:
+      containers:
+        - name: load
+          image: busybox:1.37
+          command:
+            - sh
+            - -c
+            - while true; do wget -q -T 5 -O /dev/null http://traefik.kube-system.svc/productpage || true; sleep 1; done
+          resources:
+            requests:
+              memory: 8Mi
+            limits:
+              memory: 32Mi
