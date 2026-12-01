@@ -1,7 +1,6 @@
 # The order of the platform. Each Flux Kustomization applies one folder of this repo and waits until its objects are Ready.
 # The paths start at the root of the repo, because the source is a GitRepository.
 # addons-cert-manager has no dependsOn on purpose: when its HelmRelease fails (scenario 1), nothing else stops.
-# The Boutique waits for istiod: a pod that starts before the injection webhook exists starts without its sidecar and nothing reports it.
 # The agent (platform/agent) is not here yet. A later change adds it with its notification Provider and Alert.
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
@@ -38,16 +37,14 @@ spec:
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: apps-boutique
+  name: apps-bookinfo
   namespace: flux-system
 spec:
   interval: 10m
-  path: ./code/agent-ops/platform/apps/boutique
+  path: ./code/agent-ops/platform/apps/bookinfo
   prune: true
   wait: true
   timeout: 10m
-  dependsOn:
-    - name: addons-istio
   sourceRef:
     kind: GitRepository
     name: flux-system

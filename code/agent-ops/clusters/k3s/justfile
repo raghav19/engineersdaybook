@@ -50,7 +50,7 @@ down: _host
     $k -n flux-system delete kustomization --all --wait --timeout=10m
     $k -n flux-system delete fluxinstance flux --wait --timeout=5m
     helm uninstall flux-operator --kube-context {{ ctx }} --namespace flux-system
-    $k delete namespace agent-ops boutique cert-manager istio-system flux-system --ignore-not-found --wait=false
+    $k delete namespace agent-ops bookinfo cert-manager istio-system flux-system --ignore-not-found --wait=false
 
 _host:
     [ -z "${SANDBOX_NAME:-}" ] || { echo "Run this on the host, not in the sandbox ($SANDBOX_NAME): the tokens are not for the sandbox." >&2; exit 1; }
