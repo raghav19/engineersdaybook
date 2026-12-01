@@ -28,7 +28,7 @@ The Status column shows how far each project has come. **Done** means the projec
 |---|---|---|---|
 | [app of apps pattern](code/mcp-sandbox/part-3-mcp-guardrails/docs/app-of-apps-pattern.md) | Done | `gitops` | Groups the 13 units of part 3 into three Flux groups. One object shows the health of each chain, for example the mesh that runs SPIRE. |
 | [rendered manifest pattern](code/mcp-sandbox/part-3-mcp-guardrails/docs/rendered-manifest-pattern.md) | Done | `gitops` | Renders the manifests of part 3 in CI. A pull request shows the rendered diff. Flux applies plain YAML from an OCI artifact. |
-| [tokens in GitHub Actions: step output, not job env](docs/patterns/github-actions-token-scope.md) | **In progress** | `github-actions` `security` | Gives a token only to the step that names it, not to every step of the job. A demo workflow shows the two logs. Not finished: nobody has checked the log text of the demo, and the Renovate workflow has not run yet. |
+| [tokens in GitHub Actions: step output, not job env](docs/patterns/github-actions-token-scope.md) | **In progress** | `github-actions` `security` | Gives a token only to the step that names it, not to every step of the job. A demo workflow shows the two logs. Not finished: nobody has checked the log text of the demo, and the pin PR step has not run yet. |
 
 ## Local infra and config
 

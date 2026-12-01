@@ -1,5 +1,5 @@
-# Builds the agent image and pushes it with its layer cache to ghcr.io when a merge changes agent/.
-# Same command as .devcontainer/README.md#update-the-agent-image.
+# Builds the agent image and pushes it with its layer cache to ghcr.io when a merge changes agent/. Then it opens a PR that pins the new image in compose.yaml.
+# Same commands as .devcontainer/README.md#update-the-agent-image.
 name: publish-sandbox-image
 
 on:
@@ -25,25 +25,29 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      # v7.0.1
+      # v7.0.1. persist-credentials false: the pin step pushes with its own token, and the stored GITHUB_TOKEN is read-only.
       - name: "Set up: checkout"
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
 
       # v4.4.1. The default docker driver cannot write a registry cache.
       - name: "Set up: buildx"
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
 
-      # v5.2.1. The version of devcontainer-cli comes from mise.toml.
-      - name: "Set up: devcontainer CLI"
+      # v5.2.1. The versions of devcontainer-cli and yq come from mise.toml.
+      - name: "Set up: devcontainer CLI and yq"
         uses: jdx/mise-action@fc42bcc7ddbf51124c30f95a877a0c5168a3bfde
         with:
-          install_args: devcontainer-cli
+          install_args: devcontainer-cli yq
 
       # The token is not the GITHUB_TOKEN: the package is not open to it, as in manifest-diff.yaml.
       - name: "Set up: read the ghcr.io token from Bitwarden"
+        id: ghcr_token
         uses: bitwarden/sm-action@1238aae8fc64b212641190a9227c8a734ab1a793 # v3.0.1
         with:
           access_token: ${{ secrets.BWS_ACCESS_TOKEN }}
+          set_env: false
           secrets: |
             a50e4877-62c5-40a6-87bd-b4e700949eba > GHCR_PUSH_TOKEN
 
@@ -53,7 +57,7 @@ jobs:
         with:
           registry: ghcr.io
           username: raghav19
-          password: ${{ env.GHCR_PUSH_TOKEN }}
+          password: ${{ steps.ghcr_token.outputs.GHCR_PUSH_TOKEN }}
 
       # The tag is the git tree sha of agent/. The flags of --output must equal the flags in the README.
       - name: Build and push
@@ -65,7 +69,51 @@ jobs:
             --image-name "$IMG:$tag" \
             --output "type=image,push=true,compression=zstd,compression-level=9,force-compression=true,oci-mediatypes=true" \
             --cache-to "type=registry,ref=$IMG:cache,mode=max"
-          # Renovate follows this moving tag and pins its digest in compose.yaml. It copies the manifest and does not rebuild.
-          docker buildx imagetools create --tag "$IMG:latest" "$IMG:$tag"
-          digest=$(docker buildx imagetools inspect "$IMG:$tag" --format '{{.Name}}@{{.Manifest.Digest}}')
-          echo "Pin this image in .devcontainer/compose.yaml: \`$digest\`" >> "$GITHUB_STEP_SUMMARY"
+
+      # The token is not the GITHUB_TOKEN: a PR from the GITHUB_TOKEN does not start CI.
+      # It needs contents and pull-requests write on this repository only.
+      # set_env false keeps the token out of the job environment. Only the step that names the output gets it.
+      # A run on another branch pins nothing: the pin step runs on main only.
+      - name: "Set up: read the pin PR token from Bitwarden"
+        id: pin_token
+        if: github.ref == 'refs/heads/main'
+        uses: bitwarden/sm-action@1238aae8fc64b212641190a9227c8a734ab1a793 # v3.0.1
+        with:
+          access_token: ${{ secrets.BWS_ACCESS_TOKEN }}
+          set_env: false
+          secrets: |
+            597b5709-301a-463a-b048-b512013e570e > PIN_PR_TOKEN
+
+      # Writes the digest into compose.yaml like the README command, on the branch pin-sandbox-image. One PR stays open: a new run updates it.
+      # The step stops when compose.yaml pins this digest already. The push uses the helper of gh, so the token does not enter the URL.
+      - name: Open the pin PR
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ steps.pin_token.outputs.PIN_PR_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag=$(git rev-parse HEAD:.devcontainer/agent)
+          pin=$(docker buildx imagetools inspect "$IMG:$tag" --format '{{.Name}}@{{.Manifest.Digest}}')
+          echo "Image: \`$pin\`" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$(yq '.services.agent.image' .devcontainer/compose.yaml)" = "$pin" ]; then
+            echo "compose.yaml pins this image already."
+            exit 0
+          fi
+          git config user.name "$(gh api user --jq .login)"
+          git config user.email "$(gh api user --jq '"\(.id)+\(.login)@users.noreply.github.com"')"
+          git switch -C pin-sandbox-image
+          PIN="$pin" yq -i '.services.agent.image = strenv(PIN)' .devcontainer/compose.yaml
+          title="sandbox: pin the agent image ${tag:0:12}"
+          body="The workflow publish-sandbox-image pushed this image: \`$pin\`.
+          This change pins it in .devcontainer/compose.yaml.
+          Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
+
+          After the merge, run \`just sandbox-restart\` on the host."
+          git commit -q -a -m "$title" -m "$body"
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push --force origin pin-sandbox-image
+          number=$(gh pr list --head pin-sandbox-image --state open --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh pr edit "$number" --title "$title" --body "$body"
+          else
+            gh pr create --base main --head pin-sandbox-image --title "$title" --body "$body"
+          fi
