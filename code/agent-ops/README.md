@@ -14,7 +14,7 @@ A Flux change can pass CI and still break the cluster. An agent finds the cause 
 
 ## Get started
 
-Run every command on the host, in the folder `code/agent-ops`. The recipes `up` and `down` refuse to run in the sandbox.
+Run every command on the host. The `just` recipes work only in the folder `code/agent-ops` of the repo. The recipes `up` and `down` refuse to run in the sandbox.
 
 1. Check that no old k3s config exists. A config that turns Traefik off breaks the next PRs:
 
@@ -26,23 +26,36 @@ Run every command on the host, in the folder `code/agent-ops`. The recipes `up` 
 
    ```sh
    curl -sfL https://get.k3s.io | sudo INSTALL_K3S_VERSION=v1.37.1+k3s1 sh -
-   sudo k3s kubectl wait --for=condition=Ready node --all --timeout=5m
    ```
 
-3. Copy the kubeconfig to your user. k3s names the context `default`. Set `KUBE_CONTEXT` if yours has another name:
+   k3s needs a short time to register the node. The recipe `up` waits for it.
+
+3. Copy the kubeconfig and make your user the owner. k3s writes the file as root, and `kubectl` and `helm` run as your user. This replaces an existing `~/.kube/config`, so keep a copy first. k3s names the context `default`. Set `KUBE_CONTEXT` if yours has another name:
 
    ```sh
-   mkdir -p ~/.kube && sudo cp /etc/rancher/k3s/k3s.yaml ~/.kube/config && sudo chown "$USER" ~/.kube/config
+   mkdir -p ~/.kube
+   sudo cp /etc/rancher/k3s/k3s.yaml ~/.kube/config
+   sudo chown "$USER":"$(id -gn)" ~/.kube/config
+   chmod 600 ~/.kube/config
+   kubectl --context default get nodes
    ```
 
+   The last command must run without `sudo`. If it says `permission denied`, run `ls -l ~/.kube/config` and `echo $KUBECONFIG`. Your user must own the file. `KUBECONFIG` must be empty or name this file.
+
 4. Install these tools: `just`, `kubectl`, `helm` and `yq`. The recipe `check` also needs `kustomize` and `flux-schema`.
-5. Check the manifests. This needs no cluster:
+5. Go to the project folder. Start from the root of the repo. The next two steps fail in any other folder:
+
+   ```sh
+   cd code/agent-ops
+   ```
+
+6. Check the manifests. This needs no cluster:
 
    ```sh
    just check
    ```
 
-6. Hand the cluster to Flux. This is the one manual step:
+7. Hand the cluster to Flux. This is the one manual step:
 
    ```sh
    just clusters/k3s/up
@@ -50,7 +63,7 @@ Run every command on the host, in the folder `code/agent-ops`. The recipes `up` 
 
    `up` does three things:
 
-   - It waits until the node is Ready.
+   - It waits until the node exists and is Ready.
    - It installs the Flux Operator with Helm.
    - It applies the FluxInstance, and the Operator starts the Flux controllers and the sync from `main`.
 
