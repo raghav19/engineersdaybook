@@ -7,6 +7,12 @@
 - GitHub masks the exact value in the log. It does not mask the base64 of the value. The [hardening guide](https://docs.github.com/en/actions/reference/security/secure-use) says: "automatic redaction is not guaranteed".
 - The limit: the token is still in the memory of the runner. A step output stops the cheap read. It does not stop code that reads that memory.
 
+## The picture
+
+![The token in the job env against the token in a step output](diagrams/token-scope.svg)
+
+In the first job, each later step gets the token. A later step can print it in base64, and the mask does not hide it. In the second job, the same step finds no token. Only the named step gets it.
+
 ## The flow
 
 The Bitwarden step gets one token from Bitwarden. The pin PR step uses it.
@@ -72,6 +78,6 @@ In March 2025, the action `tj-actions/changed-files` read secrets from the memor
 
 ## Where each part is in the repo
 
-- [`publish-sandbox-image.yaml`](../../.github/workflows/publish-sandbox-image.yaml): the workflow that uses the pattern.
-- [`demo-token-scope.yaml`](../../.github/workflows/demo-token-scope.yaml): the demo.
+- [`publish-sandbox-image.yaml`](../../../.github/workflows/publish-sandbox-image.yaml): the workflow that uses the pattern.
+- [`demo-token-scope.yaml`](../../../.github/workflows/demo-token-scope.yaml): the demo.
 - [`bitwarden/sm-action`](https://github.com/bitwarden/sm-action/blob/1238aae8fc64b212641190a9227c8a734ab1a793/src/main.rs): the source at the pinned SHA. `set_secret` writes each value to the output file, also when `set_env` is false.

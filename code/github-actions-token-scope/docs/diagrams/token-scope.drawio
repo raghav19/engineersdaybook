@@ -1,0 +1,82 @@
+<mxfile host="app.diagrams.net">
+<diagram id="token-scope" name="token-scope">
+<mxGraphModel dx="1000" dy="600" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1500" pageHeight="980" background="#ffffff" math="0" shadow="0">
+<root>
+<mxCell id="0" />
+<mxCell id="1" parent="0" />
+<mxCell id="title" value="Where the token goes: job env against step output" style="text;html=0;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+<mxGeometry x="20" y="10" width="900" height="40" as="geometry" />
+</mxCell>
+<mxCell id="lane1" value="Job with-env: the fetch step writes TOKEN to $GITHUB_ENV" style="rounded=1;arcSize=2;container=1;collapsible=0;whiteSpace=wrap;html=0;fontSize=16;fillColor=none;strokeColor=#666666;strokeWidth=2;align=left;spacingLeft=10;fontStyle=3;verticalAlign=top;spacingTop=8;dashed=1;" vertex="1" parent="1">
+<mxGeometry x="10" y="60" width="1480" height="440" as="geometry" />
+</mxCell>
+<mxCell id="lane2" value="Job with-output: the fetch step writes TOKEN to $GITHUB_OUTPUT" style="rounded=1;arcSize=2;container=1;collapsible=0;whiteSpace=wrap;html=0;fontSize=16;fillColor=none;strokeColor=#666666;strokeWidth=2;align=left;spacingLeft=10;fontStyle=3;verticalAlign=top;spacingTop=8;dashed=1;" vertex="1" parent="1">
+<mxGeometry x="10" y="520" width="1480" height="440" as="geometry" />
+</mxCell>
+<mxCell id="bar1" value="&lt;b&gt;Job env: TOKEN=demo-token-123&lt;/b&gt;&lt;br&gt;Every later step gets it." style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
+<mxGeometry x="60" y="115" width="1380" height="60" as="geometry" />
+</mxCell>
+<mxCell id="fetch1" value="&lt;b&gt;Set up: fetch the token into the env&lt;/b&gt;&lt;br&gt;echo &quot;TOKEN=demo-token-123&quot; &gt;&gt; &quot;$GITHUB_ENV&quot;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+<mxGeometry x="60" y="255" width="400" height="90" as="geometry" />
+</mxCell>
+<mxCell id="print1" value="&lt;b&gt;Later step: print the token&lt;/b&gt;&lt;br&gt;echo &quot;[$TOKEN]&quot;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#ffffff;strokeColor=#6c8ebf;" vertex="1" parent="1">
+<mxGeometry x="550" y="255" width="400" height="90" as="geometry" />
+</mxCell>
+<mxCell id="b64_1" value="&lt;b&gt;Later step: print the token in base64&lt;/b&gt;&lt;br&gt;echo &quot;[$(printenv TOKEN | base64)]&quot;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#ffffff;strokeColor=#6c8ebf;" vertex="1" parent="1">
+<mxGeometry x="1040" y="255" width="400" height="90" as="geometry" />
+</mxCell>
+<mxCell id="log1a" value="&lt;b&gt;Log: [***]&lt;/b&gt;&lt;br&gt;The mask hides the exact value." style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+<mxGeometry x="550" y="425" width="400" height="60" as="geometry" />
+</mxCell>
+<mxCell id="log1b" value="&lt;b&gt;Log: [ZGVtby10b2tlbi0xMjMK]&lt;/b&gt;&lt;br&gt;The mask misses the base64 value." style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+<mxGeometry x="1040" y="425" width="400" height="60" as="geometry" />
+</mxCell>
+<mxCell id="bar2" value="&lt;b&gt;Step output: steps.fetch.outputs.TOKEN&lt;/b&gt;&lt;br&gt;Only a step that names it gets it." style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
+<mxGeometry x="60" y="575" width="1380" height="60" as="geometry" />
+</mxCell>
+<mxCell id="fetch2" value="&lt;b&gt;Set up: fetch the token into a step output&lt;/b&gt;&lt;br&gt;echo &quot;TOKEN=demo-token-123&quot; &gt;&gt; &quot;$GITHUB_OUTPUT&quot;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+<mxGeometry x="60" y="715" width="400" height="90" as="geometry" />
+</mxCell>
+<mxCell id="later2" value="&lt;b&gt;Later steps: print the token, then its base64&lt;/b&gt;&lt;br&gt;No TOKEN variable is set in these steps." style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#ffffff;strokeColor=#6c8ebf;" vertex="1" parent="1">
+<mxGeometry x="550" y="715" width="400" height="90" as="geometry" />
+</mxCell>
+<mxCell id="named2" value="&lt;b&gt;Named step: use the token&lt;/b&gt;&lt;br&gt;env: TOKEN: ${{ steps.fetch.outputs.TOKEN }}" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#ffffff;strokeColor=#6c8ebf;" vertex="1" parent="1">
+<mxGeometry x="1040" y="715" width="400" height="90" as="geometry" />
+</mxCell>
+<mxCell id="log2a" value="&lt;b&gt;Log: [] and []&lt;/b&gt;&lt;br&gt;There is nothing to print." style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+<mxGeometry x="550" y="885" width="400" height="60" as="geometry" />
+</mxCell>
+<mxCell id="log2b" value="&lt;b&gt;Log: sees 14 characters&lt;/b&gt;&lt;br&gt;The step prints the length only." style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+<mxGeometry x="1040" y="885" width="400" height="60" as="geometry" />
+</mxCell>
+<mxCell id="e1" value="GITHUB_ENV" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;html=0;labelBackgroundColor=#ffffff;fontSize=14;strokeWidth=3;strokeColor=#d79b00;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="fetch1" target="bar1">
+<mxGeometry relative="1" as="geometry"><mxPoint x="56" as="offset" /></mxGeometry>
+</mxCell>
+<mxCell id="e2" value="TOKEN set" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;html=0;labelBackgroundColor=#ffffff;fontSize=14;strokeWidth=3;strokeColor=#d79b00;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="bar1" target="print1">
+<mxGeometry relative="1" as="geometry"><mxPoint x="52" as="offset" /></mxGeometry>
+</mxCell>
+<mxCell id="e3" value="TOKEN set" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;html=0;labelBackgroundColor=#ffffff;fontSize=14;strokeWidth=3;strokeColor=#d79b00;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="bar1" target="b64_1">
+<mxGeometry relative="1" as="geometry"><mxPoint x="52" as="offset" /></mxGeometry>
+</mxCell>
+<mxCell id="e4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;html=0;labelBackgroundColor=#ffffff;fontSize=14;strokeWidth=3;strokeColor=#333333;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="print1" target="log1a">
+<mxGeometry relative="1" as="geometry"></mxGeometry>
+</mxCell>
+<mxCell id="e5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;html=0;labelBackgroundColor=#ffffff;fontSize=14;strokeWidth=3;strokeColor=#333333;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="b64_1" target="log1b">
+<mxGeometry relative="1" as="geometry"></mxGeometry>
+</mxCell>
+<mxCell id="e6" value="GITHUB_OUTPUT" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;html=0;labelBackgroundColor=#ffffff;fontSize=14;strokeWidth=3;strokeColor=#d79b00;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="fetch2" target="bar2">
+<mxGeometry relative="1" as="geometry"><mxPoint x="68" as="offset" /></mxGeometry>
+</mxCell>
+<mxCell id="e7" value="names it" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;html=0;labelBackgroundColor=#ffffff;fontSize=14;strokeWidth=3;strokeColor=#d79b00;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="bar2" target="named2">
+<mxGeometry relative="1" as="geometry"><mxPoint x="48" as="offset" /></mxGeometry>
+</mxCell>
+<mxCell id="e8" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;html=0;labelBackgroundColor=#ffffff;fontSize=14;strokeWidth=3;strokeColor=#333333;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="later2" target="log2a">
+<mxGeometry relative="1" as="geometry"></mxGeometry>
+</mxCell>
+<mxCell id="e9" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;html=0;labelBackgroundColor=#ffffff;fontSize=14;strokeWidth=3;strokeColor=#333333;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="named2" target="log2b">
+<mxGeometry relative="1" as="geometry"></mxGeometry>
+</mxCell>
+</root>
+</mxGraphModel>
+</diagram>
+</mxfile>
