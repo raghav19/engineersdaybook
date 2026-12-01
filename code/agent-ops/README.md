@@ -1,29 +1,18 @@
 # agent-ops: a GitOps platform on k3s with a fix-PR agent
 
-A Flux change can pass CI and still break the cluster. In this project, an agent finds the cause through a read-only view of the cluster. Then it opens a fix PR. A human merges the PR, and the merge is the approval.
+A Flux change can pass CI and still break the cluster. An agent finds the cause through a read-only view of the cluster and opens a fix PR. A human merges the PR, and the merge is the approval. The agent never writes to the cluster.
 
-The agent never writes to the cluster. Git is the only path for a change. [The design](docs/design.md) has the problem, the approach, the flows and the reasons.
+## Architecture
 
-## Status
+![The platform of agent-ops: inside the k3s cluster, Flux applies Git and sends error events to the agent](docs/diagrams/agent-ops.svg)
 
-**In progress.** Only the Flux bootstrap is on `main`. The steps below build it on a fresh k3s. Nothing ran on a cluster yet.
+- Flux applies the folder `platform/` from `main` to a k3s cluster.
+- Two triggers start the agent: a Flux error event, and a Prometheus alert through Alertmanager.
+- The agent diagnoses with an LLM through a read-only MCP server. It checks its fix and opens a fix PR.
+- A human merges the fix PR. Flux applies the merge, and the agent checks the result.
+- Checkpoints in Postgres keep each wait across a restart.
 
-Not done:
-
-- The addons: Traefik, cert-manager, Postgres, Prometheus with Alertmanager and the MCP server.
-- The demo app, Bookinfo.
-- The agent.
-
-## What the cluster looks like
-
-The cluster is a fresh k3s with its default packages. Do not start it with `--disable traefik`, because the next PRs need Traefik. After `up`, it has these namespaces:
-
-- `flux-system`: the Flux Operator and the four Flux controllers.
-- `agent-ops`: an empty namespace for the agent, its database and the MCP server.
-
-Flux syncs the folder `platform/` from `main` every minute.
-
-## Set up from scratch
+## Get started
 
 Run every command on the host, in the folder `code/agent-ops`. The recipes `up` and `down` refuse to run in the sandbox.
 
@@ -67,7 +56,7 @@ Run every command on the host, in the folder `code/agent-ops`. The recipes `up` 
 
    After this step, Flux applies everything else from Git. To test a branch, run `just clusters/k3s/up refs/heads/<branch>`. The branch must be on GitHub.
 
-## Check that it works
+### Check that it works
 
 ```sh
 kubectl -n flux-system get fluxinstance flux   # READY True
@@ -76,15 +65,7 @@ kubectl -n flux-system get kustomization       # READY True
 kubectl get namespace agent-ops                # Active
 ```
 
-## Versions of the bootstrap
-
-The file `clusters/k3s/justfile` tracks the version of the Flux Operator and the version of Flux. The Operator installs only the Flux versions that its image embeds. The comment in the justfile links to that list. To change a version, edit the justfile and run `up` again.
-
-## Change the platform
-
-Edit a file in `platform/`, run `just check`, and merge to `main`. Flux applies the change within about a minute.
-
-## Tear down
+### Tear down
 
 ```sh
 just clusters/k3s/down
@@ -92,17 +73,9 @@ just clusters/k3s/down
 
 To delete the cluster too, run `/usr/local/bin/k3s-uninstall.sh`.
 
-## Docs
+## Design
 
 - [The design](docs/design.md): the problem, the approach, the cast, the flows, the lifetimes and the folder tree.
 - [The decisions](docs/adr/): one ADR for each main decision.
 - [The diagram](docs/diagrams/README.md): the platform picture with its `.drawio` source.
 - [The tools for agentic ops on k3s](../../docs/research/agentic-aiops-k3s.md): the research note.
-
-## Folders
-
-| Folder | Content |
-|---|---|
-| `clusters/k3s/` | The files that you apply from the host: the FluxInstance and the recipes `up` and `down`. |
-| `platform/` | The folder that Flux syncs from Git. |
-| `docs/` | The design, the ADRs and the diagram. |
