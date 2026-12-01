@@ -22,6 +22,7 @@ The diagram shows each control in the container that has it.
 - **Private addresses.** The agent proxy refuses to connect to the loopback, the LAN, the host and the cloud metadata address. The list is `upstream_deny_cidrs` in `policy/agent.yaml`.
 - **TLS.** Each new agent proxy gets a new CA. The agent trusts only this CA. The builder proxy has no CA.
 - **Tokens.** The tokens are files in a tmpfs folder, `$XDG_RUNTIME_DIR/sandbox-secrets`. Only you and the proxy can read them. A logout or a reboot deletes them.
+- **Managed settings.** `compose.yaml` mounts `configs/managed-settings.json` read-only at `/etc/claude-code/managed-settings.json`. Claude Code gives it the highest precedence, so a file in the clone cannot override it. The agent cannot edit it.
 - **Audit log.** `docker logs -f sandbox-proxy-1` shows each request.
 - **Limits.** `compose.yaml` limits the memory, the CPUs and the processes of each container. No container uses swap.
 - **Session.** The volume `sandbox-home` keeps the clone, the logins and the histories.
