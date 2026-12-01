@@ -40,7 +40,7 @@ The agent does not write to the cluster, does not merge a PR, does not roll back
 ### The two scenarios
 
 1. **Chart bump fails (apply-time fault).** Renovate bumps cert-manager to 1.21. CI passes. The Helm upgrade fails, because 1.21 has no `prometheus.servicemonitor.targetPort` and the values schema rejects the key. The fix PR deletes the key.
-2. **Green but broken (run-time fault).** A commit sets a wrong `targetPort` on the Boutique `frontend` Service. Flux and all pods stay Ready, but requests fail. The 5xx alert fires. The fix PR restores the port.
+2. **Green but broken (run-time fault).** A commit sets a wrong `targetPort` on the Bookinfo `productpage` Service. Flux and all pods stay Ready, but requests fail. Traefik answers 5xx and the alert fires. The fix PR restores the port.
 3. **One commit, two failures (grouping).** One commit breaks two objects. The agent starts one thread and opens one fix PR with two edits.
 
 ## The picture
@@ -54,7 +54,7 @@ Source: [`diagrams/agent-ops.drawio`](diagrams/agent-ops.drawio).
 On the host:
 
 - **k3s**: one node. It includes Traefik, ServiceLB, local-path storage and the Gateway API CRDs.
-- **`just clusters/k3s/up`**: installs the Flux Operator, writes the Secret `agent-ops` and applies the FluxInstance.
+- **`just clusters/k3s/up`**: installs the Flux Operator, writes the Secrets `agent-ops` and `agent-ops-db` and applies the FluxInstance.
 
 On GitHub:
 
@@ -65,15 +65,15 @@ On GitHub:
 In the cluster:
 
 - **Flux** (`flux-system`): four controllers.
-  - **source-controller** reads Git and the Helm chart repositories. Three are OCI and one (Istio) is HTTPS.
-  - **kustomize-controller** applies the 7 folders of `platform/` in the order of `dependsOn`.
-  - **helm-controller** installs the HelmReleases: Istio, cert-manager, CloudNativePG and the MCP server.
+  - **source-controller** reads Git and the OCI chart repositories.
+  - **kustomize-controller** applies the 6 folders of `platform/` in the order of `dependsOn`.
+  - **helm-controller** installs the 2 HelmReleases: cert-manager and the MCP server.
   - **notification-controller** sends the error events to the agent.
-- **Istio** (`istio-system`): the mesh. Each Boutique pod has a sidecar.
-- **Prometheus, Alertmanager and Kiali** (`istio-system`): the metrics, the alert routing and the mesh view. Plain manifests, not HelmReleases.
-- **Online Boutique** (`boutique`): the demo app.
+- **Traefik** (`kube-system`): the ingress of k3s. Flux applies its config from Git. It counts the 5xx responses, because no request reaches a pod with a wrong `targetPort`.
+- **Prometheus and Alertmanager** (`monitoring`): the metrics and the alert routing. Plain manifests, not HelmReleases.
+- **Bookinfo** (`bookinfo`): the demo app. `productpage` calls `details` and `reviews`, and `reviews` calls `ratings`. A load loop sends traffic through Traefik.
 - **cert-manager** (`cert-manager`): the chart that scenario 1 breaks.
-- **CloudNativePG** (`cnpg-system`) and **agent-ops-db** (`agent-ops`): the operator and the Postgres database of the checkpoints.
+- **agent-ops-db** (`agent-ops`): the Postgres database of the checkpoints. One plain Deployment with a volume.
 - **kubernetes-mcp-server** (`agent-ops`): the read-only view of the cluster and of Prometheus.
 - **agent-ops** (`agent-ops`): one pod with four parts.
   - **Collector**: groups the triggers.
@@ -96,7 +96,7 @@ flowchart LR
   A[Install k3s] --> B[just clusters/k3s/up]
   B --> C[Flux Operator and FluxInstance]
   C --> D[GitRepository on main]
-  D --> E[7 Kustomizations apply the platform in order]
+  D --> E[6 Kustomizations apply the platform in order]
 ```
 
 The host installs k3s and runs `up` once. After that, Flux does the work. It reads `main` every minute and applies each folder of `platform/`. The order is in `platform/sync.yaml`. cert-manager has no dependency on purpose, so its failure in scenario 1 stops no other folder.
@@ -145,7 +145,7 @@ sequenceDiagram
   H->>G: merge commit with wrong targetPort
   F->>G: pull main
   F->>F: apply works, all objects Ready
-  P->>P: 5xx rule holds, alert fires
+  P->>P: scrapes Traefik, 5xx rule holds, alert fires
   P->>A: alert webhook (POST /alertmanager)
   A->>M: read Service, Endpoints, 5xx metrics
   Note over A: diagnose uses Claude, then check fix
@@ -158,7 +158,7 @@ sequenceDiagram
   A->>S: fixed
 ```
 
-Flux reports nothing here, because the apply works. Only the alert shows the fault. The rest of the flow is the same as flow A.
+Flux reports nothing here, because the apply works. Only the alert shows the fault. The alert reads the 5xx counter of Traefik, because no request reaches the pod. The rest of the flow is the same as flow A.
 
 **What each trigger sends.**
 
@@ -251,6 +251,7 @@ A paused thread holds no process, no memory and no Claude call. It is rows in Po
 - **The wait for the reconcile**: 15 min. Then the agent reports "not applied".
 - **The collector window**: 60 s for a Flux group.
 - **The Secret `agent-ops`**: until the next `up` or `down`. Nothing rotates the tokens.
+- **The Secret `agent-ops-db`**: until `down`. A rerun of `up` keeps it, because the volume holds the old password.
 - **The database**: a local-path volume, until `down` deletes the namespace `agent-ops`.
 
 ## Why the design looks like this
@@ -258,11 +259,12 @@ A paused thread holds no process, no memory and no Claude call. It is rows in Po
 - **The graph is fixed. Only `diagnose` uses an LLM.** The LLM decides only the steps that need judgment. Fixed code runs each side effect. [ADR 0001](adr/0001-the-outer-flow-is-a-fixed-graph-with-one-llm-step.md)
 - **The agent reads the cluster through a read-only MCP server only.** The agent has no Kubernetes RBAC. It reads untrusted text (logs, events, alerts), so its worst result is a bad fix PR. The check fix and the review stop it before the cluster. [ADR 0002](adr/0002-the-read-only-mcp-server-is-the-only-cluster-access.md)
 - **The merge of the fix PR is the approval.** The agent has no merge call. The owner merges. The waits are polls, because the demo has no public URL. [ADR 0003](adr/0003-the-merge-of-the-fix-pr-is-the-approval.md)
-- **The checkpoints stay in Postgres from CloudNativePG.** A move to a remote database changes only a Secret. [ADR 0004](adr/0004-checkpoints-in-postgres-from-cloudnativepg.md)
+- **The checkpoints stay in Postgres.** One plain Deployment runs it. A move to a remote database changes only a Secret. [ADR 0004](adr/0004-checkpoints-in-postgres.md)
 - **Flux syncs from Git.** A merge reaches the cluster with no publish step. [ADR 0005](adr/0005-flux-syncs-from-git.md)
 - **One incident is one thread, and a cap limits the diagnoses.** One cause then gives one fix PR. [ADR 0006](adr/0006-one-incident-one-thread-and-a-cap.md)
+- **The demo app is Bookinfo, and the 5xx metric comes from Traefik.** The platform needs no mesh. [ADR 0007](adr/0007-a-small-app-and-the-traefik-metric-replace-the-mesh.md)
 - **The repo is public.** A fix PR shows evidence from logs and events. Run the demo only on a cluster with no sensitive data.
-- **The tokens go from the host shell into the Secret `agent-ops`.** No file and no commit holds them.
+- **The tokens and the database password go from the host into Secrets.** `just clusters/k3s/up` makes them. No file and no commit holds them.
 
 ## The names
 
@@ -284,7 +286,7 @@ A paused thread holds no process, no memory and no Claude call. It is rows in Po
 | Cluster start and Flux | [`clusters/k3s/`](../clusters/k3s/) |
 | Order of the platform | [`platform/sync.yaml`](../platform/sync.yaml) |
 | Addons and versions | [`platform/addons/`](../platform/addons/) |
-| Demo app | [`platform/apps/boutique/`](../platform/apps/boutique/) |
+| Demo app | [`platform/apps/bookinfo/`](../platform/apps/bookinfo/) |
 | Alertmanager receiver | [`platform/addons/observability/alertmanager.yaml`](../platform/addons/observability/alertmanager.yaml) |
 | Agent code | [`agent/`](../agent/) |
 | CI | [`.github/workflows/agent-ops.yaml`](../../../.github/workflows/agent-ops.yaml) |
