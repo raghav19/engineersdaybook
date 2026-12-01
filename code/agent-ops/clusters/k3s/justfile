@@ -2,8 +2,12 @@ set quiet
 
 # VARIABLES
 
+# The only place that tracks the versions of the bootstrap. `up` writes both into the FluxInstance.
+# The operator installs only the Flux versions that its image embeds. Pick `flux_version` from the list at the tag of the operator,
+# e.g. https://github.com/controlplaneio-fluxcd/flux-operator/tree/v0.64.0/config/data/flux
 flux_operator_chart := 'oci://ghcr.io/controlplaneio-fluxcd/charts/flux-operator'
-flux_operator_version := '0.62.1'
+flux_operator_version := '0.64.0'
+flux_version := '2.10.1'
 ctx := env('KUBE_CONTEXT', 'default')
 
 # RECIPES
@@ -17,7 +21,7 @@ up ref='refs/heads/main': _host
     $k wait --for=condition=Ready node --all --timeout=5m
     helm upgrade --install flux-operator {{ flux_operator_chart }} --version {{ flux_operator_version }} \
       --kube-context {{ ctx }} --namespace flux-system --create-namespace --wait --timeout 10m
-    REF='{{ ref }}' yq '.spec.sync.ref = strenv(REF)' flux-instance.yaml | $k apply -f -
+    REF='{{ ref }}' FLUX='{{ flux_version }}' yq '.spec.sync.ref = strenv(REF) | .spec.distribution.version = strenv(FLUX)' flux-instance.yaml | $k apply -f -
     $k -n flux-system wait --for=condition=Ready fluxinstance/flux --timeout=10m
 
 # Remove Flux (host). The Kustomizations go first, so Flux prunes what it applied.
