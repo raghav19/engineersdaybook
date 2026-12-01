@@ -25,22 +25,23 @@ Run every command on the host. The `just` recipes work only in the folder `code/
 2. Install k3s. The version is the one that `code/ephemeral-env/README.md` uses:
 
    ```sh
-   curl -sfL https://get.k3s.io | sudo INSTALL_K3S_VERSION=v1.37.1+k3s1 sh -
+   curl -sfL https://get.k3s.io | sudo INSTALL_K3S_VERSION=v1.37.1+k3s1 K3S_KUBECONFIG_MODE="644" sh -
    ```
+
+   k3s writes its kubeconfig as root with mode 600 by default, so your user gets `permission denied`. `K3S_KUBECONFIG_MODE` makes `/etc/rancher/k3s/k3s.yaml` readable. Every local user can then read the admin key. If k3s already runs on the host, run `sudo chmod 644 /etc/rancher/k3s/k3s.yaml` once.
 
    k3s needs a short time to register the node. The recipe `up` waits for it.
 
-3. Copy the kubeconfig and make your user the owner. k3s writes the file as root, and `kubectl` and `helm` run as your user. This replaces an existing `~/.kube/config`, so keep a copy first. k3s names the context `default`. Set `KUBE_CONTEXT` if yours has another name:
+3. Copy the kubeconfig to your user. This replaces an existing `~/.kube/config`, so keep a copy first. k3s names the context `default`. Set `KUBE_CONTEXT` if yours has another name:
 
    ```sh
    mkdir -p ~/.kube
-   sudo cp /etc/rancher/k3s/k3s.yaml ~/.kube/config
-   sudo chown "$USER":"$(id -gn)" ~/.kube/config
+   cp /etc/rancher/k3s/k3s.yaml ~/.kube/config
    chmod 600 ~/.kube/config
    kubectl --context default get nodes
    ```
 
-   The last command must run without `sudo`. If it says `permission denied`, run `ls -l ~/.kube/config` and `echo $KUBECONFIG`. Your user must own the file. `KUBECONFIG` must be empty or name this file.
+   The last command must run without `sudo`. If it says `permission denied`, check the mode of `/etc/rancher/k3s/k3s.yaml` (step 2), and run `echo $KUBECONFIG`. `KUBECONFIG` must be empty or name `~/.kube/config`. On a shared host, leave out `K3S_KUBECONFIG_MODE`. Copy with `sudo cp` and `sudo chown "$USER"` in this step.
 
 4. Install these tools: `just`, `kubectl`, `helm` and `yq`. The recipe `check` also needs `kustomize` and `flux-schema`.
 5. Go to the project folder. Start from the root of the repo. The next two steps fail in any other folder:
