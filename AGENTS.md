@@ -2,40 +2,42 @@
 
 ## Principles
 
-- Surface doubt. State your assumptions. List each reading of an unclear request, then ask. Push back when a simpler approach exists.
+- State your assumptions. List each reading of an unclear request. Ask the user to choose.
+- Say so when a simpler approach exists.
 - Write the minimum code that solves the request. Trace every changed line to the request.
-- Match the existing style. Report unrelated dead code to the user. Remove only the orphans that your change creates.
+- Match the existing style. Leave adjacent code, comments and formatting unchanged. Report unrelated dead code to the user. Remove only the orphans that your change creates.
 - When an untested approach may work better, leave a `TODO:` on the line you wrote. Name the approach and the check that proves it.
 - Start from a verifiable goal: a failing test for a bug, passing tests before and after a refactor. For multi-step work, state a plan: `1. [step] → verify: [check]`.
-- Write all text you produce (plans, explanations, PR bodies, commit messages, comments, error strings, log messages, docstrings) in ASD-STE100 Simplified Technical English.
+- Write all text you produce, including PR bodies and commit messages, in ASD-STE100 Simplified Technical English. Before you finish a change, invoke `/asd-ste100`.
 
 ## Secrets
 
-- Reference a secret by name (`$GH_TOKEN`). Never commit or print its value. This includes config files, `.env` and CLI auth files.
+- Reference a secret by name (`$GH_TOKEN`). Never print its value. Never commit its value. This includes config files, `.env` and CLI auth files.
 - Write `<REDACTED>` for a credential in output.
-- If a secret is missing, stop and ask. The user sets up auth before the session starts. `gh` and `git` use the stored credentials.
+- If a secret is missing, stop. Ask the user to supply it outside the chat.
+- The user authenticates before the session starts (`gh auth login`). `gh` and `git` use the stored credentials.
 
 ## Workflow
 
-- Work in a git worktree: `herdr worktree create --branch <branch> --label <slug>`. Commit and push from it. The user runs `herdr worktree remove` when the work is complete.
-- Push to a feature branch. Never push to `main`.
+- Work in a git worktree: `herdr worktree create --branch <branch> --label <slug>`.
+- Commit in the worktree. Push the feature branch. Never push to `main`.
+- The user runs `herdr worktree remove` when the work is complete.
 
-## Read in full before you
+## Docs to read in full
 
-| Before you | Read |
+| When you | Read |
 |---|---|
 | commit, push, or create or update a pull request | `docs/agents/pull-requests.md`. Follow its steps in order. |
 | ask the user to run a command on the host | `docs/agents/host-handoff.md` |
 | write or edit a Kubernetes, Flux, Gateway API or other CRD manifest | `docs/agents/kubernetes.md` |
-| get a `403`, a tunnel error or a TLS error for a public host inside the sandbox | `docs/agents/sandbox-network.md`. Stop and ask the user to approve the host. |
+| get a `403`, a tunnel error or a TLS error for a public host inside the sandbox | `docs/agents/sandbox-network.md`. Stop. Ask the user to approve the host. |
 | draw a flow or a system, or create or edit a diagram | `docs/agents/diagrams.md` |
 | write or edit Python | `docs/agents/python.md` |
 | write or edit a code comment | `docs/agents/code-comments.md` |
 | write or edit a topic doc in the `docs/` folder of a project | `docs/agents/project-docs.md` |
 | research a topic, add or edit a note in `docs/research/`, or lint the notes | `docs/agents/research-wiki.md` |
 | add or remove a tool or LSP server in `.devcontainer/agent/` | `.devcontainer/AGENTS.md` |
-| create or edit a skill, `AGENTS.md`, a file in `docs/agents/`, or a doc that `AGENTS.md` points to | invoke `/writing-for-agents` |
-| finish any change | invoke `/asd-ste100` |
+| create or edit a skill, `AGENTS.md`, or a doc that `AGENTS.md` points to | invoke `/writing-for-agents` |
 
 ## Agent skills
 
