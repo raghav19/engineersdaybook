@@ -1,67 +1,33 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="980" viewBox="0 0 1500 980" font-family="Liberation Sans, Arial, sans-serif">
-<defs>
-<marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d79b00"/></marker>
-<marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#333333"/></marker>
-</defs>
-<rect width="1500" height="980" fill="#ffffff"/>
-<text x="20" y="38" font-size="22" font-weight="bold">Where the token goes: job env against step output</text>
-<rect x="10" y="60" width="1480" height="440" rx="9" fill="none" stroke="#666666" stroke-width="2" stroke-dasharray="6 4"/>
-<text x="20" y="86" font-size="16" font-weight="bold" font-style="italic">Job with-env: the fetch step writes TOKEN to $GITHUB_ENV</text>
-<rect x="10" y="520" width="1480" height="440" rx="9" fill="none" stroke="#666666" stroke-width="2" stroke-dasharray="6 4"/>
-<text x="20" y="546" font-size="16" font-weight="bold" font-style="italic">Job with-output: the fetch step writes TOKEN to $GITHUB_OUTPUT</text>
-<rect x="60" y="115" width="1380" height="60" rx="9" fill="#ffe6cc" stroke="#d79b00" stroke-width="1"/>
-<text x="750.0" y="137.0" font-size="14" text-anchor="middle" font-weight="bold">Job env: TOKEN=demo-token-123</text>
-<text x="750.0" y="157.0" font-size="14" text-anchor="middle">Every later step gets it.</text>
-<rect x="60" y="255" width="400" height="90" rx="9" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1"/>
-<text x="260.0" y="292.0" font-size="14" text-anchor="middle" font-weight="bold">Set up: fetch the token into the env</text>
-<text x="260.0" y="312.0" font-size="14" text-anchor="middle">echo &quot;TOKEN=demo-token-123&quot; &gt;&gt; &quot;$GITHUB_ENV&quot;</text>
-<rect x="550" y="255" width="400" height="90" rx="9" fill="#ffffff" stroke="#6c8ebf" stroke-width="1"/>
-<text x="750.0" y="292.0" font-size="14" text-anchor="middle" font-weight="bold">Later step: print the token</text>
-<text x="750.0" y="312.0" font-size="14" text-anchor="middle">echo &quot;[$TOKEN]&quot;</text>
-<rect x="1040" y="255" width="400" height="90" rx="9" fill="#ffffff" stroke="#6c8ebf" stroke-width="1"/>
-<text x="1240.0" y="292.0" font-size="14" text-anchor="middle" font-weight="bold">Later step: print the token in base64</text>
-<text x="1240.0" y="312.0" font-size="14" text-anchor="middle">echo &quot;[$(printenv TOKEN | base64)]&quot;</text>
-<rect x="550" y="425" width="400" height="60" rx="9" fill="#d5e8d4" stroke="#82b366" stroke-width="1"/>
-<text x="750.0" y="447.0" font-size="14" text-anchor="middle" font-weight="bold">Log: [***]</text>
-<text x="750.0" y="467.0" font-size="14" text-anchor="middle">The mask hides the exact value.</text>
-<rect x="1040" y="425" width="400" height="60" rx="9" fill="#f8cecc" stroke="#b85450" stroke-width="1"/>
-<text x="1240.0" y="447.0" font-size="14" text-anchor="middle" font-weight="bold">Log: [ZGVtby10b2tlbi0xMjMK]</text>
-<text x="1240.0" y="467.0" font-size="14" text-anchor="middle">The mask misses the base64 value.</text>
-<rect x="60" y="575" width="1380" height="60" rx="9" fill="#ffe6cc" stroke="#d79b00" stroke-width="1"/>
-<text x="750.0" y="597.0" font-size="14" text-anchor="middle" font-weight="bold">Step output: steps.fetch.outputs.TOKEN</text>
-<text x="750.0" y="617.0" font-size="14" text-anchor="middle">Only a step that names it gets it.</text>
-<rect x="60" y="715" width="400" height="90" rx="9" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1"/>
-<text x="260.0" y="752.0" font-size="14" text-anchor="middle" font-weight="bold">Set up: fetch the token into a step output</text>
-<text x="260.0" y="772.0" font-size="14" text-anchor="middle">echo &quot;TOKEN=demo-token-123&quot; &gt;&gt; &quot;$GITHUB_OUTPUT&quot;</text>
-<rect x="550" y="715" width="400" height="90" rx="9" fill="#ffffff" stroke="#6c8ebf" stroke-width="1"/>
-<text x="750.0" y="752.0" font-size="14" text-anchor="middle" font-weight="bold">Later steps: print the token, then its base64</text>
-<text x="750.0" y="772.0" font-size="14" text-anchor="middle">No TOKEN variable is set in these steps.</text>
-<rect x="1040" y="715" width="400" height="90" rx="9" fill="#ffffff" stroke="#6c8ebf" stroke-width="1"/>
-<text x="1240.0" y="752.0" font-size="14" text-anchor="middle" font-weight="bold">Named step: use the token</text>
-<text x="1240.0" y="772.0" font-size="14" text-anchor="middle">env: TOKEN: ${{ steps.fetch.outputs.TOKEN }}</text>
-<rect x="550" y="885" width="400" height="60" rx="9" fill="#d5e8d4" stroke="#82b366" stroke-width="1"/>
-<text x="750.0" y="907.0" font-size="14" text-anchor="middle" font-weight="bold">Log: [] and []</text>
-<text x="750.0" y="927.0" font-size="14" text-anchor="middle">There is nothing to print.</text>
-<rect x="1040" y="885" width="400" height="60" rx="9" fill="#d5e8d4" stroke="#82b366" stroke-width="1"/>
-<text x="1240.0" y="907.0" font-size="14" text-anchor="middle" font-weight="bold">Log: sees 14 characters</text>
-<text x="1240.0" y="927.0" font-size="14" text-anchor="middle">The step prints the length only.</text>
-<line x1="260" y1="255" x2="260" y2="177" stroke="#d79b00" stroke-width="3" marker-end="url(#ao)"/>
-<rect x="270" y="204.0" width="92.0" height="22" fill="#ffffff"/>
-<text x="275" y="220.0" font-size="14">GITHUB_ENV</text>
-<line x1="750" y1="175" x2="750" y2="253" stroke="#d79b00" stroke-width="3" marker-end="url(#ao)"/>
-<rect x="760" y="204.0" width="83.8" height="22" fill="#ffffff"/>
-<text x="765" y="220.0" font-size="14">TOKEN set</text>
-<line x1="1240" y1="175" x2="1240" y2="253" stroke="#d79b00" stroke-width="3" marker-end="url(#ao)"/>
-<rect x="1250" y="204.0" width="83.8" height="22" fill="#ffffff"/>
-<text x="1255" y="220.0" font-size="14">TOKEN set</text>
-<line x1="750" y1="345" x2="750" y2="423" stroke="#333333" stroke-width="3" marker-end="url(#ag)"/>
-<line x1="1240" y1="345" x2="1240" y2="423" stroke="#333333" stroke-width="3" marker-end="url(#ag)"/>
-<line x1="260" y1="715" x2="260" y2="637" stroke="#d79b00" stroke-width="3" marker-end="url(#ao)"/>
-<rect x="270" y="664.0" width="116.6" height="22" fill="#ffffff"/>
-<text x="275" y="680.0" font-size="14">GITHUB_OUTPUT</text>
-<line x1="1240" y1="635" x2="1240" y2="713" stroke="#d79b00" stroke-width="3" marker-end="url(#ao)"/>
-<rect x="1250" y="664.0" width="75.6" height="22" fill="#ffffff"/>
-<text x="1255" y="680.0" font-size="14">names it</text>
-<line x1="750" y1="805" x2="750" y2="883" stroke="#333333" stroke-width="3" marker-end="url(#ag)"/>
-<line x1="1240" y1="805" x2="1240" y2="883" stroke="#333333" stroke-width="3" marker-end="url(#ag)"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1260" height="460" viewBox="0 0 1260 460" font-family="Liberation Sans, Arial, sans-serif">
+<defs><marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d79b00"/></marker></defs>
+<rect width="1260" height="460" fill="#ffffff"/>
+<text x="20" y="38" font-size="22" font-weight="bold">Where the token goes</text>
+<rect x="10" y="60" width="1240" height="170" rx="9" fill="none" stroke="#666666" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="20" y="86" font-size="16" font-weight="bold" font-style="italic">Job env: the fetch step writes TOKEN to $GITHUB_ENV</text>
+<rect x="10" y="250" width="1240" height="170" rx="9" fill="none" stroke="#666666" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="20" y="276" font-size="16" font-weight="bold" font-style="italic">Step output: the fetch step writes TOKEN to $GITHUB_OUTPUT</text>
+<rect x="50" y="120" width="280" height="90" rx="9" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1"/>
+<text x="190.0" y="170.0" font-size="16" text-anchor="middle" font-weight="bold">Fetch step</text>
+<rect x="490" y="120" width="280" height="90" rx="9" fill="#ffe6cc" stroke="#d79b00" stroke-width="1"/>
+<text x="630.0" y="170.0" font-size="16" text-anchor="middle" font-weight="bold">Job env: TOKEN</text>
+<rect x="930" y="120" width="280" height="90" rx="9" fill="#f8cecc" stroke="#b85450" stroke-width="1"/>
+<text x="1070.0" y="159.0" font-size="16" text-anchor="middle" font-weight="bold">Every later step has TOKEN</text>
+<text x="1070.0" y="181.0" font-size="16" text-anchor="middle">A base64 print passes the mask.</text>
+<rect x="50" y="310" width="280" height="90" rx="9" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1"/>
+<text x="190.0" y="360.0" font-size="16" text-anchor="middle" font-weight="bold">Fetch step</text>
+<rect x="490" y="310" width="280" height="90" rx="9" fill="#ffe6cc" stroke="#d79b00" stroke-width="1"/>
+<text x="630.0" y="360.0" font-size="16" text-anchor="middle" font-weight="bold">Step output: TOKEN</text>
+<rect x="930" y="310" width="280" height="90" rx="9" fill="#d5e8d4" stroke="#82b366" stroke-width="1"/>
+<text x="1070.0" y="349.0" font-size="16" text-anchor="middle" font-weight="bold">Only the named step has TOKEN</text>
+<text x="1070.0" y="371.0" font-size="16" text-anchor="middle">Other steps see nothing.</text>
+<line x1="330" y1="165.0" x2="488" y2="165.0" stroke="#d79b00" stroke-width="3" marker-end="url(#ao)"/>
+<rect x="363.0" y="154.0" width="94.0" height="22" fill="#ffffff"/>
+<text x="410.0" y="170.0" font-size="14" text-anchor="middle">GITHUB_ENV</text>
+<line x1="770" y1="165.0" x2="928" y2="165.0" stroke="#d79b00" stroke-width="3" marker-end="url(#ao)"/>
+<line x1="330" y1="355.0" x2="488" y2="355.0" stroke="#d79b00" stroke-width="3" marker-end="url(#ao)"/>
+<rect x="350.7" y="344.0" width="118.6" height="22" fill="#ffffff"/>
+<text x="410.0" y="360.0" font-size="14" text-anchor="middle">GITHUB_OUTPUT</text>
+<line x1="770" y1="355.0" x2="928" y2="355.0" stroke="#d79b00" stroke-width="3" marker-end="url(#ao)"/>
+<rect x="811.2" y="344.0" width="77.6" height="22" fill="#ffffff"/>
+<text x="850.0" y="360.0" font-size="14" text-anchor="middle">names it</text>
 </svg>

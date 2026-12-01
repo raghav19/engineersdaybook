@@ -11,7 +11,7 @@
 
 ![The token in the job env against the token in a step output](diagrams/token-scope.svg)
 
-In the first job, each later step gets the token. A later step can print it in base64, and the mask does not hide it. In the second job, the same step finds no token. Only the named step gets it.
+In the first job, each later step has the token. A later step can print it in base64, and the mask does not hide it. In the second job, only the named step has the token.
 
 ## The flow
 

@@ -2,7 +2,7 @@
 
 | File | Use |
 |---|---|
-| `token-scope.drawio` | Source of the diagram. Two lanes, one for each job of `demo-token-scope.yaml`. Each lane has the fetch step, the place that holds the token, the later steps and the log line of each. In the lane `with-env` the token is in the job env, and a later step prints its base64 value. The red box is that log line. In the lane `with-output` the token is in a step output, and only the named step has it. Orange arrows mark the token path. |
+| `token-scope.drawio` | Source of the diagram. Two lanes: the token in the job env, and the token in a step output. Each lane has three boxes: the fetch step, the place that holds the token, and the steps that have it. The red box marks the risk: a base64 print passes the mask. Orange arrows mark the token path. |
 | `token-scope.svg` | The diagram as a plain SVG, drawn at the same coordinates. |
 | `token-scope.png` | The PNG of the SVG, 2x with a white background. Upload it with the LinkedIn post. |
 
