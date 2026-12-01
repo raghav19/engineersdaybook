@@ -1,11 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1650" height="510" viewBox="0 0 1650 510" font-family="Helvetica, Arial, sans-serif" fill="#000000">
+<svg xmlns="http://www.w3.org/2000/svg" width="1650" height="810" viewBox="0 0 1650 810" font-family="Helvetica, Arial, sans-serif" fill="#000000">
 <defs>
 <marker id="m333333" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#333333"/></marker>
 <marker id="mb85450" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#b85450"/></marker>
+<marker id="md79b00" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#d79b00"/></marker>
 </defs>
-<rect width="1650" height="510" fill="#ffffff"/>
+<rect width="1650" height="810" fill="#ffffff"/>
 <text x="20" y="30" text-anchor="start" dominant-baseline="central" font-size="22"><tspan x="20" dy="0" font-weight="bold">Network of the agent sandbox</tspan></text>
-<rect x="10" y="60" width="1280" height="420" rx="16" fill="none" stroke="#666666" stroke-width="2"/>
+<rect x="10" y="60" width="1280" height="580" rx="16" fill="none" stroke="#666666" stroke-width="2"/>
 <text x="20" y="77.5" text-anchor="start" dominant-baseline="central" font-size="16" font-style="italic"><tspan x="20" dy="0" font-weight="bold">Host: rootful Docker</tspan></text>
 <rect x="30" y="110" width="760" height="350" rx="16" fill="none" stroke="#6c8ebf" stroke-width="2" stroke-dasharray="8 6"/>
 <text x="40" y="127.5" text-anchor="start" dominant-baseline="central" font-size="16" font-style="italic"><tspan x="40" dy="0" font-weight="bold">Network sandbox: internal, 10.200.0.0/29</tspan></text>
@@ -31,4 +32,16 @@
 <path d="M300 281.5 L516 281.5 Q540 281.5 540 305.5 L540 340" fill="none" stroke="#b85450" stroke-width="2" stroke-dasharray="8 6" marker-end="url(#mb85450)"/>
 <text x="450" y="233.5" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="450" dy="0">HTTPS_PROXY</tspan></text>
 <text x="1156" y="233.5" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="1156" dy="0">network default</tspan></text>
+<rect x="665" y="520" width="330" height="90" rx="10" fill="#ffe6cc" stroke="#d79b00" stroke-width="1"/>
+<text x="830" y="548" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="830" dy="0" font-weight="bold">$XDG_RUNTIME_DIR/sandbox-secrets</tspan><tspan x="830" dy="17">/run/user/1000, a tmpfs</tspan><tspan x="830" dy="17">ca.key, ca.crt, proxy.env, 4 token files</tspan></text>
+<rect x="1060" y="520" width="210" height="90" rx="10" fill="#f5f5f5" stroke="#666666" stroke-width="1"/>
+<text x="1165" y="548" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="1165" dy="0" font-weight="bold">init.sh on the host</tspan><tspan x="1165" dy="17">before each</tspan><tspan x="1165" dy="17">devcontainer up</tspan></text>
+<rect x="1060" y="700" width="210" height="80" rx="10" fill="#ffe6cc" stroke="#d79b00" stroke-width="1"/>
+<text x="1165" y="723" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="1165" dy="0" font-weight="bold">Bitwarden</tspan><tspan x="1165" dy="17">Secrets Manager</tspan><tspan x="1165" dy="17">outside the host</tspan></text>
+<path d="M830 310 L830 520" fill="none" stroke="#d79b00" stroke-width="2" marker-end="url(#md79b00)"/>
+<path d="M1060 565 L995 565" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#m333333)"/>
+<path d="M1165 610 L1165 700" fill="none" stroke="#d79b00" stroke-width="2" marker-end="url(#md79b00)"/>
+<text x="905" y="490" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="905" dy="0">reads /run/secrets</tspan></text>
+<text x="1027.5" y="548.5" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="1027.5" dy="0">writes</tspan></text>
+<text x="1240" y="655" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="1240" dy="0">fetches tokens</tspan></text>
 </svg>
