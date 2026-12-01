@@ -25,7 +25,6 @@ up ref='refs/heads/main': _host
     $k wait --for=condition=Ready node --all --timeout=5m
     $k get crd gateways.gateway.networking.k8s.io > /dev/null
     $k -n kube-system get deploy traefik > /dev/null
-    $k apply -f traefik-config.yaml
     helm upgrade --install flux-operator {{ flux_operator_chart }} --version {{ flux_operator_version }} \
       --kube-context {{ ctx }} --namespace flux-system --create-namespace --wait --timeout 10m
     $k create namespace agent-ops --dry-run=client -o yaml | $k apply -f -
