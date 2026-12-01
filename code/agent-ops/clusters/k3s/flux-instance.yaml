@@ -1,0 +1,27 @@
+# Flux itself: the version, and the sync of the folder platform/ from Git. This file is NOT in the folder that Flux syncs: Git cannot
+# remove it, and deleting this object uninstalls Flux (the workloads stay). Only `just clusters/k3s/up` applies it (host), once and after each change.
+# The prune annotation keeps a sync that once held this object from removing it.
+# The Flux Operator reads this object and installs the controllers. The operator chart version is a variable in clusters/k3s/justfile.
+apiVersion: fluxcd.controlplane.io/v1
+kind: FluxInstance
+metadata:
+  name: flux
+  namespace: flux-system
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  distribution:
+    version: "2.10.0"
+    registry: ghcr.io/fluxcd
+  # notification-controller sends the Flux events (a failed HelmRelease) to the agent. No image automation.
+  components:
+    - source-controller
+    - kustomize-controller
+    - helm-controller
+    - notification-controller
+  # The repository is public, so the sync needs no pullSecret. `up` writes `ref` (a branch or a tag) over this value. The interval is 1m by default.
+  sync:
+    kind: GitRepository
+    url: https://github.com/raghav19/engineersdaybook.git
+    ref: refs/heads/main
+    path: code/agent-ops/platform

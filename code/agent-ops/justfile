@@ -1,0 +1,10 @@
+set quiet
+
+# Check every manifest of the project against the Kubernetes and Flux schemas. No cluster needed.
+[script('bash')]
+check:
+    set -euo pipefail
+    for d in platform platform/addons/* platform/apps/*; do
+      kustomize build "$d" | flux-schema validate --schema-location default --schema-location ecosystem --verbose
+    done
+    flux-schema validate clusters/k3s --schema-location default --schema-location ecosystem --verbose
