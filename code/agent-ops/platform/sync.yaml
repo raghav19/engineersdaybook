@@ -70,22 +70,6 @@ spec:
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: addons-cnpg
-  namespace: flux-system
-spec:
-  interval: 10m
-  path: ./code/agent-ops/platform/addons/cnpg
-  prune: true
-  wait: true
-  timeout: 10m
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
----
-# The Cluster CRD comes from the operator, so the database waits for it.
-apiVersion: kustomize.toolkit.fluxcd.io/v1
-kind: Kustomization
-metadata:
   name: addons-postgres
   namespace: flux-system
 spec:
@@ -94,8 +78,6 @@ spec:
   prune: true
   wait: true
   timeout: 10m
-  dependsOn:
-    - name: addons-cnpg
   sourceRef:
     kind: GitRepository
     name: flux-system
