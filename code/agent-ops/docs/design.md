@@ -45,7 +45,7 @@ The agent does not write to the cluster, does not merge a PR, does not roll back
 
 ## The picture
 
-![The platform of agent-ops: Flux applies Git to the cluster and sends error events to the agent](diagrams/agent-ops.svg)
+![The platform of agent-ops: inside the k3s cluster, Flux applies Git and sends error events to the agent](diagrams/agent-ops.svg)
 
 Source: [`diagrams/agent-ops.drawio`](diagrams/agent-ops.drawio).
 
