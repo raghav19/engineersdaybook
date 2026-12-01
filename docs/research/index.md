@@ -34,6 +34,11 @@ Search the notes with the commands in the Search section of that guide.
 - [rendered-manifest-pattern](rendered-manifest-pattern.md): Render the manifests in CI so the GitOps tool applies plain YAML that people can review.
 - [ephemeral-env-platform-gaps](ephemeral-env-platform-gaps.md): The manifests pass `flux-schema validate`. `publish` and `up` refuse to run in the sandbox VM.
 - [agent-ops-trigger-contracts](agent-ops-trigger-contracts.md): An Alertmanager webhook has a `groupKey`, and a Flux Kustomization event names the revision. The key of a HelmRelease event is not checked. The note also has the facts of the Bookinfo and Boutique manifests.
+- [helm-breaking-chart-bump](helm-breaking-chart-bump.md): cert-manager `v1.20.5` to `v1.21.3` passes CI and fails the Helm upgrade, because `v1.21` rejects the key `targetPort`.
+
+## Agent ops
+
+- [agentic-aiops-k3s](agentic-aiops-k3s.md): Read-only tools such as `kubernetes-mcp-server`, k8sgpt and kubectl-ai run on k3s with little effort. kagent 1.x is high effort. Many tools have a human approval step.
 
 ## Tools and conventions
 
