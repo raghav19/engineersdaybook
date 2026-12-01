@@ -1,18 +1,31 @@
 {
   "name": "omarchy-terminal",
   "extends": "builtin://terminal",
+  "editor": {
+    "selection_bg": "Default",
+    "selection_modifier": ["reversed"]
+  },
   "syntax": {
     "keyword": "LightMagenta",
-    "operator": "LightBlue"
+    "operator": "LightBlue",
+    "comment": { "color": "Gray", "modifier": ["italic"] }
   },
   "ui": {
-    "menu_active_bg": "DarkGray",
-    "menu_highlight_bg": "DarkGray",
-    "prompt_selection_bg": "DarkGray",
-    "popup_selection_bg": "DarkGray",
-    "text_input_selection_bg": "DarkGray",
-    "suggestion_selected_bg": "DarkGray",
-    "settings_selected_bg": "DarkGray",
-    "tab_drop_zone_bg": "DarkGray"
+    "menu_active_bg": { "color": "Default", "modifier": ["reversed"] },
+    "menu_active_fg": "Default",
+    "menu_highlight_bg": { "color": "Default", "modifier": ["reversed"] },
+    "menu_highlight_fg": "Default",
+    "prompt_selection_bg": { "color": "Default", "modifier": ["reversed"] },
+    "prompt_selection_fg": "Default",
+    "popup_selection_bg": { "color": "Default", "modifier": ["reversed"] },
+    "popup_selection_fg": "Default",
+    "text_input_selection_bg": { "color": "Default", "modifier": ["reversed"] },
+    "suggestion_selected_bg": { "color": "Default", "modifier": ["reversed"] },
+    "settings_selected_bg": { "color": "Default", "modifier": ["reversed"] },
+    "settings_selected_fg": "Default",
+    "status_palette_fg": "Black"
+  },
+  "search": {
+    "label_fg": "Black"
   }
 }
