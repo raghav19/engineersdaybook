@@ -309,10 +309,7 @@ Each folder under `addons/` and `apps/` is one Flux Kustomization, named in `pla
 | Part | File |
 |---|---|
 | Cluster start and Flux | [`clusters/k3s/`](../clusters/k3s/) |
-| Order of the platform | [`platform/sync.yaml`](../platform/sync.yaml) |
-| Addons and versions | [`platform/addons/`](../platform/addons/) |
-| Demo app | [`platform/apps/bookinfo/`](../platform/apps/bookinfo/) |
-| Alertmanager receiver | [`platform/addons/observability/alertmanager.yaml`](../platform/addons/observability/alertmanager.yaml) |
+| The folder that Flux syncs | [`platform/`](../platform/) |
 | CI | [`.github/workflows/agent-ops.yaml`](../../../.github/workflows/agent-ops.yaml) |
 
 ## What comes next

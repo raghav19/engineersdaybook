@@ -1,6 +1,5 @@
-# The root of the sync path of Flux. It applies the namespace and the Flux Kustomizations in sync.yaml. Each of those applies its own folder.
+# The root of the sync path of Flux. It applies the namespace of the project.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - namespace.yaml
-  - sync.yaml

@@ -40,8 +40,7 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 - Changed the index line of the note.
 - Found no related note. No `Related:` line changed.
 
-## [2026-12-01] ingest | Two notes that the agent-ops platform cites
+## [2026-12-01] ingest | The note that ADR 0001 of agent-ops cites
 
-- Added `agentic-aiops-k3s.md` and `helm-breaking-chart-bump.md`, with their index lines. A new index section, Agent ops, holds the first note.
+- Added `agentic-aiops-k3s.md` and its index line. A new index section, Agent ops, holds it.
 - Added a `Related:` line to `agent-substrate.md`. Both notes say that kagent 1.x runs on Substrate.
-- Found no related note for `helm-breaking-chart-bump.md`.

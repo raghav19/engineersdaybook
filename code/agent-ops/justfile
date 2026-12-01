@@ -4,6 +4,8 @@ set quiet
 [script('bash')]
 check:
     set -euo pipefail
+    # Without nullglob, a pattern with no folder stays a literal path and kustomize fails.
+    shopt -s nullglob
     for d in platform platform/addons/* platform/apps/*; do
       kustomize build "$d" | flux-schema validate --schema-location default --schema-location ecosystem --verbose
     done

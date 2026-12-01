@@ -1,5 +1,5 @@
-# The namespace of the agent, its database and the MCP server. `up` creates it first, because it puts the Secret `agent-ops` here.
-# Flux must never prune it: deleting a namespace deletes the Secret and the database.
+# The namespace of the agent, its database and the MCP server.
+# Flux must never prune it: deleting a namespace deletes its Secrets and the database.
 apiVersion: v1
 kind: Namespace
 metadata:

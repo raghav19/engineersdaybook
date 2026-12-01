@@ -9,39 +9,19 @@ ctx := env('KUBE_CONTEXT', 'default')
 # RECIPES
 
 # Hand a fresh k3s to Flux (host). The cluster pulls the platform from Git, so `ref` must exist on GitHub.
-# `ref` is a Git ref: `refs/heads/main`, or the branch that holds your change, e.g. `refs/heads/agent-ops-demo`.
-# The three tokens go into the Secret `agent-ops` through a process substitution. They go to no file, no Git and no process list.
-# ANTHROPIC_API_KEY is the Claude API key. AGENT_OPS_GITHUB_TOKEN is a fine-grained token with contents and pull requests (write) on this repo only.
-# SLACK_WEBHOOK_URL is an incoming webhook.
-# The Secret `agent-ops-db` holds a random database password and the URI of the database. It is made once, so a rerun keeps the password of the volume.
+# `ref` is a Git ref: `refs/heads/main`, or the branch that holds your change.
 [script('bash')]
 up ref='refs/heads/main': _host
     set -euo pipefail
-    : "${ANTHROPIC_API_KEY:?Set ANTHROPIC_API_KEY before you run this recipe}"
-    : "${AGENT_OPS_GITHUB_TOKEN:?Set AGENT_OPS_GITHUB_TOKEN before you run this recipe}"
-    : "${SLACK_WEBHOOK_URL:?Set SLACK_WEBHOOK_URL before you run this recipe}"
     k="kubectl --context {{ ctx }}"
-    # The cluster contract: Ready node, Gateway API CRDs and the packaged Traefik.
     $k wait --for=condition=Ready node --all --timeout=5m
-    $k get crd gateways.gateway.networking.k8s.io > /dev/null
-    $k -n kube-system get deploy traefik > /dev/null
     helm upgrade --install flux-operator {{ flux_operator_chart }} --version {{ flux_operator_version }} \
       --kube-context {{ ctx }} --namespace flux-system --create-namespace --wait --timeout 10m
-    $k create namespace agent-ops --dry-run=client -o yaml | $k apply -f -
-    $k -n agent-ops create secret generic agent-ops \
-      --from-env-file=<(printf 'ANTHROPIC_API_KEY=%s\nGITHUB_TOKEN=%s\nSLACK_WEBHOOK_URL=%s\n' \
-        "$ANTHROPIC_API_KEY" "$AGENT_OPS_GITHUB_TOKEN" "$SLACK_WEBHOOK_URL") \
-      --dry-run=client -o yaml | $k apply -f -
-    if ! $k -n agent-ops get secret agent-ops-db > /dev/null 2>&1; then
-      pw=$(openssl rand -hex 16)
-      $k -n agent-ops create secret generic agent-ops-db \
-        --from-env-file=<(printf 'password=%s\nuri=postgresql://agentops:%s@agent-ops-db.agent-ops.svc:5432/agentops\n' "$pw" "$pw")
-    fi
     REF='{{ ref }}' yq '.spec.sync.ref = strenv(REF)' flux-instance.yaml | $k apply -f -
     $k -n flux-system wait --for=condition=Ready fluxinstance/flux --timeout=10m
 
-# Remove the platform and Flux (host). The Kustomizations go first, so Flux prunes the workloads.
-# The CRDs stay (cert-manager): a deleted CRD deletes its custom resources. The namespaces have prune disabled, so they are deleted here.
+# Remove Flux (host). The Kustomizations go first, so Flux prunes what it applied.
+# The namespace agent-ops has prune disabled, so this recipe deletes it.
 [script('bash')]
 down: _host
     set -euo pipefail
@@ -49,7 +29,7 @@ down: _host
     $k -n flux-system delete kustomization --all --wait --timeout=10m
     $k -n flux-system delete fluxinstance flux --wait --timeout=5m
     helm uninstall flux-operator --kube-context {{ ctx }} --namespace flux-system
-    $k delete namespace agent-ops bookinfo cert-manager monitoring flux-system --ignore-not-found --wait=false
+    $k delete namespace agent-ops flux-system --ignore-not-found --wait=false
 
 _host:
-    [ -z "${SANDBOX_NAME:-}" ] || { echo "Run this on the host, not in the sandbox ($SANDBOX_NAME): the tokens are not for the sandbox." >&2; exit 1; }
+    [ -z "${SANDBOX_NAME:-}" ] || { echo "Run this on the host, not in the sandbox ($SANDBOX_NAME): the cluster is on the host." >&2; exit 1; }
