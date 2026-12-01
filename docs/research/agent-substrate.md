@@ -2,6 +2,8 @@
 
 Question: LinkedIn posts and blogs talk about an "agent substrate" for AI agents on Kubernetes. What is it? What problems does plain Kubernetes have with agent workloads? What does the project add, and how does it fit on an existing cluster? Can it run on a local single-node k3s cluster? Which knobs test it at scale, and are there published numbers?
 
+Related: [agentic-aiops-k3s](agentic-aiops-k3s.md): agrees that kagent 1.x runs on Substrate. It adds that kagent 1.x is high effort on a k3s node.
+
 Research date: 2026-11-23. Local repo state: `main` at `160d789`.
 
 Versions read (all primary sources):

@@ -281,17 +281,36 @@ A paused thread holds no process, no memory and no Claude call. It is rows in Po
 
 ## Where each part is in the repo
 
+```text
+code/agent-ops/
+├── justfile                    # check: every manifest against the Kubernetes and Flux schemas
+├── clusters/k3s/               # the host side, outside the folder that Flux syncs
+│   ├── flux-instance.yaml      # Flux with 4 controllers, synced from main
+│   └── justfile                # up and down
+├── platform/                   # the folder that Flux syncs from Git
+│   ├── kustomization.yaml      # the root: the namespace and the 6 Flux Kustomizations
+│   ├── namespace.yaml          # the namespace agent-ops
+│   ├── sync.yaml               # the 6 Flux Kustomizations and their order
+│   ├── addons/
+│   │   ├── traefik/            # the Gateway API config of the packaged Traefik
+│   │   ├── cert-manager/       # the chart that scenario 1 breaks
+│   │   ├── observability/      # Prometheus and Alertmanager in monitoring
+│   │   ├── postgres/           # one Deployment, a volume and a Service
+│   │   └── mcp/                # kubernetes-mcp-server, read-only
+│   └── apps/
+│       └── bookinfo/           # the demo app, its route and a load loop
+├── docs/                       # this doc, the ADRs and the diagram
+└── agent/, platform/agent/     # the agent and its manifests, in a later PR
+.github/workflows/agent-ops.yaml   # CI: just check on each PR
+```
+
+Each folder under `addons/` and `apps/` is one Flux Kustomization, named in `platform/sync.yaml`. `addons-traefik` goes first, and `apps-bookinfo` waits for it. The other four Kustomizations have no dependency.
+
 | Part | File |
 |---|---|
 | Cluster start and Flux | [`clusters/k3s/`](../clusters/k3s/) |
-| Order of the platform | [`platform/sync.yaml`](../platform/sync.yaml) |
-| Addons and versions | [`platform/addons/`](../platform/addons/) |
-| Demo app | [`platform/apps/bookinfo/`](../platform/apps/bookinfo/) |
-| Alertmanager receiver | [`platform/addons/observability/alertmanager.yaml`](../platform/addons/observability/alertmanager.yaml) |
-| Agent code | [`agent/`](../agent/) |
+| The folder that Flux syncs | [`platform/`](../platform/) |
 | CI | [`.github/workflows/agent-ops.yaml`](../../../.github/workflows/agent-ops.yaml) |
-
-The manifests of the agent (`platform/agent/`) come with the agent.
 
 ## What comes next
 

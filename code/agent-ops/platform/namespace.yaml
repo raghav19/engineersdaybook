@@ -1,0 +1,8 @@
+# The namespace of the agent, its database and the MCP server.
+# Flux must never prune it: deleting a namespace deletes its Secrets and the database.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: agent-ops
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled

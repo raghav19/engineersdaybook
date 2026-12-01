@@ -26,7 +26,7 @@ The Status column shows how far each project has come. **Done** means the projec
 
 | Project | Status | What it achieves |
 |---|---|---|
-| [agent-ops](code/agent-ops/docs/design.md) | **In progress** | Runs a GitOps platform on k3s. Flux deploys it from Git. A change can pass CI and still break the cluster. Then a LangGraph agent finds the cause through a read-only MCP server and opens a fix PR. The merge is the approval. Not finished: the design exists, the platform and the agent are not on `main`, and nothing ran on a cluster. |
+| [agent-ops](code/agent-ops/README.md) | **In progress** | Runs a GitOps platform on k3s. Flux deploys it from Git. A change can pass CI and still break the cluster. Then a LangGraph agent finds the cause through a read-only MCP server and opens a fix PR. The merge is the approval. Not finished: only the Flux bootstrap is on `main`. The addons, the demo app and the agent do not exist yet, and nothing ran on a cluster. |
 
 ## Patterns
 

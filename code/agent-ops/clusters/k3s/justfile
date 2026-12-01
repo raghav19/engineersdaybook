@@ -1,0 +1,39 @@
+set quiet
+
+# VARIABLES
+
+# The only place that tracks the versions of the bootstrap. `up` writes both into the FluxInstance.
+# The operator installs only the Flux versions that its image embeds. Pick `flux_version` from the list at the tag of the operator,
+# e.g. https://github.com/controlplaneio-fluxcd/flux-operator/tree/v0.64.0/config/data/flux
+flux_operator_chart := 'oci://ghcr.io/controlplaneio-fluxcd/charts/flux-operator'
+flux_operator_version := '0.64.0'
+flux_version := '2.10.1'
+ctx := env('KUBE_CONTEXT', 'default')
+
+# RECIPES
+
+# Hand a fresh k3s to Flux (host). The cluster pulls the platform from Git, so `ref` must exist on GitHub.
+# `ref` is a Git ref: `refs/heads/main`, or the branch that holds your change.
+[script('bash')]
+up ref='refs/heads/main': _host
+    set -euo pipefail
+    kubectl --context {{ ctx }} wait --for=condition=Ready node --all --timeout=5m
+    helm upgrade --install flux-operator {{ flux_operator_chart }} --version {{ flux_operator_version }} \
+      --kube-context {{ ctx }} --namespace flux-system --create-namespace --wait --timeout 10m
+    REF='{{ ref }}' FLUX='{{ flux_version }}' \
+      yq '.spec.sync.ref = strenv(REF) | .spec.distribution.version = strenv(FLUX)' flux-instance.yaml \
+      | kubectl --context {{ ctx }} apply -f -
+    kubectl --context {{ ctx }} -n flux-system wait --for=condition=Ready fluxinstance/flux --timeout=10m
+
+# Remove Flux (host). The Kustomizations go first, so Flux prunes what it applied.
+# The namespace agent-ops has prune disabled, so this recipe deletes it.
+[script('bash')]
+down: _host
+    set -euo pipefail
+    kubectl --context {{ ctx }} -n flux-system delete kustomization --all --wait --timeout=10m
+    kubectl --context {{ ctx }} -n flux-system delete fluxinstance flux --wait --timeout=5m
+    helm uninstall flux-operator --kube-context {{ ctx }} --namespace flux-system
+    kubectl --context {{ ctx }} delete namespace agent-ops flux-system --ignore-not-found --wait=false
+
+_host:
+    [ -z "${SANDBOX_NAME:-}" ] || { echo "Run this on the host, not in the sandbox ($SANDBOX_NAME): the cluster is on the host." >&2; exit 1; }

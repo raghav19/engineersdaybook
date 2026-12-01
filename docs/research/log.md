@@ -39,3 +39,8 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 - Changed `agent-ops-trigger-contracts.md`: two findings on the manifests, and the Istio gap became a Traefik gap.
 - Changed the index line of the note.
 - Found no related note. No `Related:` line changed.
+
+## [2026-12-01] ingest | The note that ADR 0001 of agent-ops cites
+
+- Added `agentic-aiops-k3s.md` and its index line. A new index section, Agent ops, holds it.
+- Added a `Related:` line to `agent-substrate.md`. Both notes say that kagent 1.x runs on Substrate.
