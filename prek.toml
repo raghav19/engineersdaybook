@@ -1,6 +1,7 @@
 # Pre-commit and commit-msg checks, run by prek on every commit. The sandbox installs both hooks at creation (.devcontainer/lifecycle/on-create.sh).
 # The builtin hooks need no network. gitleaks, yamlfmt and ruff come from mise, from the sandbox image (.devcontainer/agent/tools/dev.toml).
 
+default_install_hook_types = ["pre-commit", "commit-msg"]  # A plain `prek install` installs both git hooks.
 default_stages = ["pre-commit"]  # Without it, the commit-msg stage runs every hook a second time.
 exclude = '^(_archive/|\.claude/skills/|\.agents/skills/)'  # the old Jekyll site, with vendored minified files; the vendored agent skills (see docs/agents/skills.md)
 
