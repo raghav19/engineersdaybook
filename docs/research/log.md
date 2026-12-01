@@ -33,3 +33,9 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 
 - Added `agent-ops-trigger-contracts.md` and its index line.
 - Found no related note. The notes on a Flux `Receiver` and on a read-only kubeconfig do not share a claim with it. No `Related:` line changed.
+
+## [2026-12-01] ingest | Bookinfo and Boutique facts in the agent-ops note
+
+- Changed `agent-ops-trigger-contracts.md`: two findings on the manifests, and the Istio gap became a Traefik gap.
+- Changed the index line of the note.
+- Found no related note. No `Related:` line changed.
