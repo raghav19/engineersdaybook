@@ -115,7 +115,7 @@ A file in `agent/` goes into the agent image. Every other file stays in your che
     └── tools/*.toml         # the tools that mise installs
 ```
 
-A change outside `agent/` needs a restart of the sandbox. The exception is a new host: [Allow a host](#allow-a-host). A change in `agent/` needs a new image, a push and a new pin in `compose.yaml`. See [Update the agent image](#update-the-agent-image).
+A change outside `agent/` needs a restart of the sandbox: [Restart the sandbox](#restart-the-sandbox). The exception is a new host: [Allow a host](#allow-a-host). A change in `agent/` needs a new image, a push and a new pin in `compose.yaml`. See [Update the agent image](#update-the-agent-image).
 
 There are two `devcontainer.json` files, because the devcontainer CLI refuses `--push` for a Compose config. The run config holds the lifecycle hooks. They run the scripts from the read-only mount of `lifecycle/`, so a change of a script needs no new image.
 
@@ -203,12 +203,26 @@ devcontainer exec --workspace-folder . herdr        # open Herdr, a terminal wor
 
    Review the diff and commit it. To test an image before the push, run only the `devcontainer build` part, without `--output` and `--cache-to`.
 
-3. Apply it. This restarts the sandbox:
+3. Apply it: [Restart the sandbox](#restart-the-sandbox).
 
-   ```shell
-   docker compose -p sandbox down
-   devcontainer up --workspace-folder .
-   ```
+## Update gVisor
+
+The `mise.toml` file pins gVisor to `latest`. Docker runs the copy in `/usr/local/bin`, so a new version needs these steps on the host:
+
+1. Get the new version: `mise upgrade github:google/gvisor`.
+2. Copy it. Run the two `install` commands of [step 4 of the prerequisites](#prerequisites). Do not run `runsc install` again: the runtimes `runsc-uds` and `runsc-builder` stay and point to the same path. Run `sudo systemctl restart docker` only if you changed a flag of a runtime.
+3. Apply it: [Restart the sandbox](#restart-the-sandbox). A running container keeps the old `runsc` until Docker creates it again.
+4. Check it: `runsc --version`.
+
+## Restart the sandbox
+
+Run this on the host, in your main checkout. It applies an edit of `compose.yaml`, `devcontainer.json`, a policy, `init.sh` or a file in `lifecycle/` or `configs/`. It also applies a new agent image pin and a new gVisor.
+
+```shell
+just sandbox-restart
+```
+
+The recipe runs `docker compose -p sandbox down` and then `devcontainer up --workspace-folder .`. `devcontainer up` alone keeps the old containers. The volume `sandbox-home` stays, so the clone and the logins stay. A new host in `policy/agent.yaml` needs no restart: [Allow a host](#allow-a-host).
 
 ## Plugins
 
@@ -326,6 +340,7 @@ The proxy reads the file again and swaps in the new policy. The agent can retry 
 | `devcontainer exec --workspace-folder . <command>` | Runs your command in the agent sandbox. |
 | `docker compose -p sandbox stop` | Stops the four containers. `devcontainer up` starts them again, and `init.sh` gives the proxy a new CA and its tokens. |
 | `docker compose -p sandbox down` | Removes the four containers and the networks. The volume `sandbox-home` stays. Never add `-v`: it removes the clone and the logins. |
+| `just sandbox-restart` | Runs the command of the next row. See [Restart the sandbox](#restart-the-sandbox). |
 | `docker compose -p sandbox down && devcontainer up --workspace-folder .` | Applies an edit of `compose.yaml`, `devcontainer.json` or a policy. `devcontainer up` alone keeps the old containers. |
 | The reload call of [Allow a host](#allow-a-host) | Applies an edit under `transforms` in `policy/agent.yaml` at once, with no restart. |
 | `docker compose -p sandbox ps` | Shows `(starting)`, `(healthy)` or `(unhealthy)`. |

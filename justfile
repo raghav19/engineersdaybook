@@ -1,4 +1,4 @@
-# The recipes of the repo: the agent skills, the diagram PNGs and proxy-reload for the sandbox. The rest of the sandbox needs no recipe: see .devcontainer/README.md.
+# The recipes of the repo: the agent skills, the diagram PNGs and proxy-reload and sandbox-restart for the sandbox. The rest of the sandbox needs no recipe: see .devcontainer/README.md.
 # Part 3 has its own justfiles under code/mcp-sandbox/part-3-mcp-guardrails/; they do not fall back to this one.
 
 set quiet
@@ -23,6 +23,11 @@ management_port := '18085'
 # reload the agent proxy after you edit .devcontainer/policy/agent.yaml. Run it on the host, in your main checkout. See .devcontainer/README.md#allow-a-host
 proxy-reload:
     docker compose -p sandbox exec -T proxy sh -c 'wget -q -O /dev/null --header "Authorization: Bearer $IRON_MANAGEMENT_API_KEY" --post-data "" http://127.0.0.1:{{ management_port }}/v1/reload'
+
+# restart the sandbox after you edit compose.yaml, devcontainer.json or a policy, or after a new agent image or a new gVisor. Run it on the host, in your main checkout. See .devcontainer/README.md#restart-the-sandbox
+sandbox-restart:
+    docker compose -p sandbox down
+    devcontainer up --workspace-folder .
 
 # list the installed skills and where each one comes from
 skills-list:
