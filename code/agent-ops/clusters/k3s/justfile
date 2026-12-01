@@ -17,6 +17,13 @@ ctx := env('KUBE_CONTEXT', 'default')
 [script('bash')]
 up ref='refs/heads/main': _host
     set -euo pipefail
+    # Stops at once on a kubeconfig that the user cannot read.
+    kubectl --context {{ ctx }} get nodes > /dev/null
+    # Right after the k3s install, no node exists yet, and `kubectl wait --all` fails on an empty list.
+    for _ in $(seq 60); do
+      [ -n "$(kubectl --context {{ ctx }} get nodes -o name 2>/dev/null)" ] && break
+      sleep 2
+    done
     kubectl --context {{ ctx }} wait --for=condition=Ready node --all --timeout=5m
     helm upgrade --install flux-operator {{ flux_operator_chart }} --version {{ flux_operator_version }} \
       --kube-context {{ ctx }} --namespace flux-system --create-namespace --wait --timeout 10m
