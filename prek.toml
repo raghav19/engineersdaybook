@@ -10,6 +10,7 @@ hooks = [
   { id = "end-of-file-fixer" },
   { id = "check-yaml", args = ["--allow-multiple-documents"] },
   { id = "detect-private-key" },
+  { id = "no-commit-to-branch", args = ["--branch", "main"] },  # AGENTS.md: never push to main. Branch protection on GitHub is the server-side guard.
 ]
 
 [[repos]]
@@ -52,3 +53,13 @@ language = "system"
 entry = "ty check"
 types = ["python"]
 exclude = '/tools/'
+
+# Blocks a commit when an agent doc breaks the ASD-STE100 rules (AGENTS.md, "Before you finish"). Docs: .claude/skills/asd-ste100/SKILL.md
+# The two excluded docs come from the setup skill and have violations today. Remove the exclude after you fix them.
+[[repos.hooks]]
+id = "ste-lint"
+name = "ste-lint"
+language = "system"
+entry = "python3 -I .claude/skills/asd-ste100/scripts/ste-lint.py"
+files = '^(AGENTS\.md|docs/agents/.*\.md)$'
+exclude = '^docs/agents/(issue-tracker|domain)\.md$'
