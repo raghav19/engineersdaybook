@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Practice bank: counters and gauges</title>
+<link rel="stylesheet" href="../assets/style.css"></head><body><main>
+<nav class="lessons"><a href="../index.html">Home</a> · <a href="0004-start-here-which-type-answers-which-question.html">Start here</a> · <a href="0001-counters-and-gauges.html">Lesson 1</a> · Practice bank · <a href="../reference/metric-types.html">Cheat sheet</a> · <a href="../reference/golden-signals.html">Golden signals</a></nav>
+<h1>Practice bank: counters and gauges</h1>
+<p class="meta">About 70 minutes. Do not do it in one sitting. Do parts 1 and 2 first. Do parts 3 and 4 on another day. Part 5 is for the day after.</p>
+
+<p><strong>Your win:</strong> you answer “which type, which function, and why” without looking at a note. You do this on your own cluster.</p>
+<p>Do <a href="0001-counters-and-gauges.html">lesson 1</a> first. Set up your laptop with section 0 of that lesson. Every ▶ link runs a query on your Prometheus.</p>
+<p><strong>The method for every exercise: predict, run, explain.</strong> Write your guess before you run anything. Then run it. Then say in your own words why the result looks that way. The guess is the part that builds memory. If your guess was wrong, that is the best moment to learn.</p>
+
+<h2><span class="time">5 min</span>Part 1. Recall: which type is it?</h2>
+<p>Do not look at a note. Choose the type of each metric. Every metric is from your cluster.</p>
+<div class="quiz" data-answer="c" data-why="The name ends in _total, and the bytes only add up."><p>1. <code>container_network_transmit_bytes_total</code></p><button data-k="a">Gauge</button><button data-k="b">Histogram</button><button data-k="c">Counter</button><button data-k="d">Summary</button><p class="fb"></p></div>
+<div class="quiz" data-answer="a" data-why="The number of replicas goes up and down."><p>2. <code>kube_deployment_status_replicas_available</code></p><button data-k="a">Gauge</button><button data-k="b">Counter</button><button data-k="c">Histogram</button><button data-k="d">Summary</button><p class="fb"></p></div>
+<div class="quiz" data-answer="d" data-why="It has a duration for each request, and Traefik keeps it in buckets."><p>3. <code>traefik_service_request_duration_seconds</code></p><button data-k="a">Counter</button><button data-k="b">Gauge</button><button data-k="c">Summary</button><button data-k="d">Histogram</button><p class="fb"></p></div>
+<div class="quiz" data-answer="b" data-why="A limit is one value now. It can change."><p>4. <code>container_spec_memory_limit_bytes</code></p><button data-k="a">Counter</button><button data-k="b">Gauge</button><button data-k="c">Histogram</button><button data-k="d">Summary</button><p class="fb"></p></div>
+<div class="quiz" data-answer="a" data-why="It counts restarts, so it only goes up."><p>5. <code>kube_pod_container_status_restarts_total</code></p><button data-k="a">Counter</button><button data-k="b">Gauge</button><button data-k="c">Histogram</button><button data-k="d">Summary</button><p class="fb"></p></div>
+<div class="quiz" data-answer="c" data-why="The Go client computes the quantiles itself."><p>6. <code>go_gc_duration_seconds</code></p><button data-k="a">Counter</button><button data-k="b">Gauge</button><button data-k="c">Summary</button><button data-k="d">Histogram</button><p class="fb"></p></div>
+<div class="quiz" data-answer="d" data-why="It counts requests since the start."><p>7. <code>prometheus_http_requests_total</code></p><button data-k="a">Gauge</button><button data-k="b">Histogram</button><button data-k="c">Summary</button><button data-k="d">Counter</button><p class="fb"></p></div>
+<div class="quiz" data-answer="b" data-why="It is 1 or 0 now."><p>8. <code>up</code></p><button data-k="a">Counter</button><button data-k="b">Gauge</button><button data-k="c">Histogram</button><button data-k="d">Summary</button><p class="fb"></p></div>
+
+
+<h2><span class="time">20 min</span>Part 2. Experiments: predict, then watch</h2>
+<p>You change something in the cluster and watch the lines. Flux restores the normal state, and each experiment tells you how to restore it yourself.</p>
+
+<div class="ex"><h3>Experiment 1: a new pod</h3>
+<p><strong>Predict.</strong> You delete the <code>productpage</code> pod. The Deployment makes a new pod. What happens to the raw CPU counter of <code>productpage</code>? Does the line fall to 0, or does it end and a new line start? Does <code>rate()</code> show a big negative number?</p>
+<ol>
+<li>Open the Table tab of the raw counter: ▶ <a href="http://prometheus.agent-ops.test/graph?g0.expr=container_cpu_usage_seconds_total%7Bnamespace%3D%22bookinfo%22%2C%20pod%3D~%22productpage.%2A%22%2C%20container%3D%22productpage%22%7D&amp;g0.tab=table&amp;g0.range_input=30m">raw counter, table</a>. Write the pod name.</li>
+<li>Delete the pod:
+<pre><code>kubectl -n bookinfo delete pod -l app=productpage</code></pre></li>
+<li>Wait 2 minutes. Run the raw counter again. Then open ▶ <a href="http://prometheus.agent-ops.test/graph?g0.expr=rate%28container_cpu_usage_seconds_total%7Bnamespace%3D%22bookinfo%22%2C%20pod%3D~%22productpage.%2A%22%2C%20container%3D%22productpage%22%7D%5B5m%5D%29&amp;g0.tab=graph&amp;g0.range_input=30m">the rate version</a>.</li>
+</ol>
+<p><span class="done">Done when:</span> you say in 2 sentences how a <em>new pod</em> is different from a <em>container restart</em> for a counter. Hint: compare the label <code>pod</code> before and after.</p></div>
+
+<div class="ex"><h3>Experiment 2: two copies of a service</h3>
+<p><strong>Predict.</strong> You run 2 replicas of <code>reviews</code> in place of 1. Write what happens to these four things:</p>
+<ul><li>(a) the sum of replicas</li><li>(b) the memory lines</li><li>(c) the CPU line of each <code>reviews</code> pod</li><li>(d) the total CPU of <code>reviews</code></li></ul>
+<p>Then say which of them are gauges. Say which come from a counter.</p>
+<ol>
+<li>Open the ▶ <a href="http://prometheus.agent-ops.test/graph?g0.expr=kube_deployment_status_replicas_available%7Bnamespace%3D%22bookinfo%22%7D&amp;g0.tab=graph&amp;g0.range_input=30m&amp;g1.expr=sum%20by%20%28pod%29%20%28container_memory_working_set_bytes%7Bnamespace%3D%22bookinfo%22%2C%20container%21%3D%22%22%7D%29%20%2F%201024%20%2F%201024&amp;g1.tab=graph&amp;g1.range_input=30m&amp;g2.expr=sum%20by%20%28pod%29%20%28rate%28container_cpu_usage_seconds_total%7Bnamespace%3D%22bookinfo%22%2C%20container%21%3D%22%22%7D%5B5m%5D%29%29&amp;g2.tab=graph&amp;g2.range_input=30m&amp;g3.expr=sum%28kube_deployment_status_replicas_available%7Bnamespace%3D%22bookinfo%22%7D%29&amp;g3.tab=graph&amp;g3.range_input=30m">4-panel dashboard</a>. Write the starting values.</li>
+<li>Scale up:
+<pre><code>kubectl -n bookinfo scale deploy/reviews-v2 --replicas=2</code></pre></li>
+<li>Wait 3 minutes. Java needs time to start. Reload the dashboard.</li>
+<li>Scale back:
+<pre><code>kubectl -n bookinfo scale deploy/reviews-v2 --replicas=1</code></pre></li>
+</ol>
+<p><span class="done">Done when:</span> you compare your 4 guesses with the graphs, and you explain each difference. Why did you need <code>sum by (pod)</code> to see the two pods separately, and plain <code>sum</code> to see the total?</p></div>
+
+<div class="ex"><h3>Experiment 3: the same burst, three windows ★</h3>
+<p><strong>Predict.</strong> The same burst appears in a <code>[1m]</code>, a <code>[5m]</code> and a <code>[15m]</code> graph. Rank the three peaks from high to low. Rank the three bumps by width.</p>
+<ol>
+<li>Open the ▶ <a href="http://prometheus.agent-ops.test/graph?g0.expr=sum%20by%20%28pod%29%20%28rate%28container_network_receive_bytes_total%7Bnamespace%3D%22bookinfo%22%7D%5B1m%5D%29%29&amp;g0.tab=graph&amp;g0.range_input=30m&amp;g1.expr=sum%20by%20%28pod%29%20%28rate%28container_network_receive_bytes_total%7Bnamespace%3D%22bookinfo%22%7D%5B5m%5D%29%29&amp;g1.tab=graph&amp;g1.range_input=30m&amp;g2.expr=sum%20by%20%28pod%29%20%28rate%28container_network_receive_bytes_total%7Bnamespace%3D%22bookinfo%22%7D%5B15m%5D%29%29&amp;g2.tab=graph&amp;g2.range_input=30m">3 panels</a>. The top panel is <code>[1m]</code>, then <code>[5m]</code>, then <code>[15m]</code>.</li>
+<li>Send the burst:
+<pre><code>kubectl -n bookinfo run burst --rm -it --restart=Never --image=busybox:1.37 -- sh -c 'for i in $(seq 1 200); do wget -q -O /dev/null http://traefik.kube-system.svc/productpage; done'</code></pre></li>
+<li>Wait 3 minutes. Reload the 3 panels.</li>
+</ol>
+<p><span class="done">Done when:</span> the peaks and the widths match your ranking, or you explain why not. Then answer: a short window gives a tall, narrow bump. A long window gives a low, wide bump. What stays the same in all three?</p></div>
+
+<div class="ex"><h3>Experiment 4: a window that is too short ★</h3>
+<p>Prometheus reads each target at a fixed interval. This is the <strong>scrape interval</strong>.</p>
+<ol>
+<li>Open ▶ <a href="http://prometheus.agent-ops.test/config">Status, Configuration</a>. Find <code>scrape_interval</code>. Write the value. The value of one job can differ from the global value.</li>
+<li><strong>Predict.</strong> What do you see with a window of <code>[10s]</code>?</li>
+<li>Run ▶ <a href="http://prometheus.agent-ops.test/graph?g0.expr=rate%28container_network_receive_bytes_total%7Bnamespace%3D%22bookinfo%22%7D%5B10s%5D%29&amp;g0.tab=graph&amp;g0.range_input=30m">the query with [10s]</a>. Then make the window longer until lines appear.</li>
+</ol>
+<p><span class="done">Done when:</span> you write the rule in your own words: how long must the window be, compared with the scrape interval? The docs do not state a number for this. The author did not check the result on your cluster.</p></div>
+
+<h2><span class="time">20 min</span>Part 3. Write the query</h2>
+<p>No answers here. Each task has a done check. Type your query in the <a href="http://prometheus.agent-ops.test/graph">Graph tab</a>. Paste it in the chat if you want a review. Ask for a hint when you are stuck.</p>
+<h3>Level 1: one idea</h3>
+<div class="ex"><h3>Task 7: count the dead targets</h3>
+<p>Show one number: how many targets are down now. Use <code>up</code> and a comparison, and then count.</p>
+<p><span class="done">Done when:</span> the number equals the number of rows that <code>up == 0</code> shows in the Table tab. Then say: what would you see if no target was down? Try to predict first.</p></div>
+<div class="ex"><h3>Task 8: a gauge with states</h3>
+<p><code>kube_pod_status_phase</code> is a gauge. It has one line for each phase of each pod (<code>Pending</code>, <code>Running</code>, <code>Succeeded</code>, <code>Failed</code>, <code>Unknown</code>). Look at its Table tab for Bookinfo first. Then show one number: how many Bookinfo pods are in the phase <code>Running</code>.</p>
+<p><span class="done">Done when:</span> your number equals the count of <code>Running</code> pods in <code>kubectl -n bookinfo get pods</code>. Say why the query needs a filter on the value, and not only on the label.</p></div>
+<h3>Level 2: two ideas together</h3>
+<div class="ex"><h3>Task 9: change of a gauge</h3>
+<p>Show how much the memory of each Bookinfo pod changed in the last hour, in MiB. Use <code>delta()</code>, because memory is a gauge. The docs say <code>delta</code> is for gauges.</p>
+<p><span class="done">Done when:</span> you have one line for each pod, and some values are below 0 or above 0. Say which pods grew. Say why <code>rate()</code> is the wrong tool here.</p></div>
+<div class="ex"><h3>Task 10: one number for CPU</h3>
+<p>Show the CPU of all of Bookinfo as one number, in millicores. 1000 millicores is one core.</p>
+<p><span class="done">Done when:</span> the number equals 1000 × the sum of the lines in panel 4 of lesson 1.</p></div>
+<div class="ex"><h3>Task 11: a query that is empty when all is well</h3>
+<p>Show the Bookinfo pods that restarted at least once in the last 24 hours. Use <code>increase()</code> on the restart counter and a comparison.</p>
+<p><span class="done">Done when:</span> the result is empty, or it lists pods with a restart. Then delete the comparison and see the zeros. Answer: why is an empty result good news? Read the <a href="https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/">alerting docs</a>. They say that an alert is active “whenever the alert expression results in one or more vector elements”. What does that tell you about the shape of an alert query?</p></div>
+<h3>Level 3: stretch ★</h3>
+<div class="ex"><h3>Task 12: share of the whole</h3>
+<p>Show the CPU of each pod as a percent of the CPU of all of Bookinfo. You divide one line for each pod by one number. The function <code>scalar()</code> turns a result with one line into a plain number.</p>
+<p><span class="done">Done when:</span> the lines add up to 100 at any moment.</p></div>
+<div class="ex"><h3>Task 13: look ahead</h3>
+<p>Use <code>predict_linear()</code> to show the memory of the <code>reviews</code> pod in 4 hours, in MiB. The docs say it predicts the value “<code>t</code> seconds from now” and that it is for gauges. Use the last hour as the input.</p>
+<p><span class="done">Done when:</span> the value is close to the current memory if the memory is flat. Say what a much higher value would mean, and why a disk is a better example for this function.</p></div>
+<div class="ex"><h3>Task 14: fill your own table</h3>
+<p>Open the <a href="../reference/golden-signals.html">golden signals table</a>. Copy the rows marked “1: done”. Write a full query for each one, for Bookinfo, without looking at lesson 1.</p>
+<p><span class="done">Done when:</span> you run each query, and each one draws lines. Paste the table in the chat for a review.</p></div>
+
+<h2><span class="time">15 min</span>Part 4. Explain it: interview questions</h2>
+<p>Answer each question out loud in 30 seconds, as if an interviewer asks it. Then open the list under it. A good answer names each point. You do not need the same words.</p>
+<details><summary><strong>Q1.</strong> What is the difference between a counter and a gauge? Give an example of each from this cluster.</summary>
+<p>A good answer names: a counter only goes up, and it resets when the process restarts. A gauge goes up and down. An example of each, such as the restart counter and the replica gauge. A counter needs <code>rate()</code> or <code>increase()</code>. A gauge you read as it is.</p></details>
+<details><summary><strong>Q2.</strong> Why do you not graph a raw counter?</summary>
+<p>A good answer names: the raw value is a total since the start. It tells you nothing about now. The odometer and speedometer picture. <code>rate()</code> gives the speed. The docs say that <code>rate()</code> adjusts for resets.</p></details>
+<details><summary><strong>Q3.</strong> What does <code>sum by (pod)</code> do, and how is it different from <code>sum</code>?</summary>
+<p>A good answer names: it adds lines that share a pod label into one line. Plain <code>sum</code> adds everything into one line. It drops the labels that you do not list.</p></details>
+<details><summary><strong>Q4.</strong> When do you use <code>rate</code>, <code>increase</code> and <code>irate</code>?</summary>
+<p>A good answer names: <code>rate</code> is a per-second average over the window. <code>increase</code> is the total over the window. Speed × time = total. The docs say <code>irate</code> is only for volatile, fast counters on a graph, and that <code>rate</code> is best for alerting.</p></details>
+<details><summary><strong>Q5.</strong> What does the window in <code>[5m]</code> change?</summary>
+<p>A good answer names: a short window reacts fast and is noisy. A long window is smooth and slow. The window must hold enough scrape samples. You saw the effect in experiments 3 and 4.</p></details>
+<details><summary><strong>Q6.</strong> What is a label? Why can too many label values hurt?</summary>
+<p>A good answer names: a label is a tag, and each different set of tags is its own series. The naming docs say not to use labels with many different values, such as user IDs. Each new value makes a new series, which costs memory and time.</p></details>
+<details><summary><strong>Q7.</strong> The service is down, but the share of 5xx answers is 0. How can this be?</summary>
+<p>A good answer names: the page can answer 200 with a message in it. This is an implicit error. A gauge for the replicas or an availability check catches it. A check of only the status codes does not.</p></details>
+<details><summary><strong>Q8.</strong> How do you alert on “errors are growing”?</summary>
+<p>A good answer names: errors are a counter, so you use <code>rate</code> or <code>increase</code> over a window. A ratio of errors to all requests is better than a raw count. The alert is active when the query returns lines. The <code>for</code> time makes Prometheus wait before it fires. You write this alert in the next session.</p></details>
+<details><summary><strong>Q9.</strong> What does the metric <code>up</code> tell you?</summary>
+<p>A good answer names: it is a gauge for each target. It is 1 when the scrape works and 0 when it fails. It tells you if Prometheus can read the target, not if the service works for users.</p></details>
+
+<h2><span class="time">5 min</span>Part 5. The day after: recall without notes</h2>
+<p>Do this on the next day. Close the lessons. Answer each question on paper. Then check with lesson 1 and the cheat sheet.</p>
+<ol>
+<li>Name the four golden signals, and one Bookinfo metric for each that you know.</li>
+<li>Write from memory: the CPU of each Bookinfo pod, as cores.</li>
+<li>Write from memory: how many replicas run in Bookinfo.</li>
+<li>Draw the line of a counter and the line of its <code>rate()</code>. Mark where a restart happens.</li>
+<li>Why does a stopped service not show as a 5xx?</li>
+<li>Which of your answers were wrong? Read that part of lesson 1 again, and try again in 3 days.</li>
+</ol>
+
+<h2>Read next</h2>
+<p><strong>Primary source:</strong> <a href="https://prometheus.io/docs/prometheus/latest/querying/functions/">Prometheus docs: Query functions</a>. Read the entries for <code>rate</code>, <code>increase</code>, <code>irate</code>, <code>delta</code> and <code>predict_linear</code>.</p>
+<p class="note">Stuck? Ask your teacher in the chat. Paste your query or your answer for a review. You get a hint, not the answer.</p>
+<p class="note">Check status: the author did not run these queries or experiments on a live cluster. Not verified: the label <code>container</code> on the CPU series. Also not verified: the result of a window shorter than the scrape interval, and the value of <code>kube_pod_status_phase</code> for the phases that are not active. Last, Flux may not restore the replica count. The names and types of the metrics are from the docs of cAdvisor, kube-state-metrics, Traefik and the Prometheus client code.</p>
+</main><script src="../assets/quiz.js"></script></body></html>

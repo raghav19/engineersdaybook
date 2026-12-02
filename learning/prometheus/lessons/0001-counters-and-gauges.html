@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lesson 1: A dashboard for Bookinfo</title>
 <link rel="stylesheet" href="../assets/style.css"></head><body><main>
-<nav class="lessons"><a href="0004-start-here-which-type-answers-which-question.html">Start here</a> · Lesson 1 of 3 · <a href="0002-histograms-and-summaries.html">Lesson 2</a> · <a href="0003-dashboards-and-the-load-test.html">Lesson 3</a> · <a href="../reference/metric-types.html">Cheat sheet</a> · <a href="../reference/golden-signals.html">Golden signals</a></nav>
+<nav class="lessons"><a href="0004-start-here-which-type-answers-which-question.html">Start here</a> · Lesson 1 of 3 · <a href="0002-histograms-and-summaries.html">Lesson 2</a> · <a href="0003-dashboards-and-the-load-test.html">Lesson 3</a> · <a href="../reference/metric-types.html">Cheat sheet</a> · <a href="../reference/golden-signals.html">Golden signals</a> · <a href="0005-practice-counters-and-gauges.html">Practice bank</a></nav>
 <h1>A dashboard for Bookinfo: gauges, then counters</h1>
 <p class="meta">About 50 minutes. Take a break after the practice set. You build 5 panels, solve 6 tasks, fix 3 broken queries, and solve one incident.</p>
 
@@ -211,6 +211,7 @@ curl -s http://&lt;Tailscale address of the node&gt;/productpage | grep -i -E 'u
 <h2>Read next</h2>
 <p><strong>Primary source:</strong> <a href="https://prometheus.io/docs/concepts/metric_types/">Prometheus docs: Metric types</a> for counter and gauge. The docs of <a href="https://github.com/google/cadvisor/blob/master/docs/storage/prometheus.md">cAdvisor</a> and <a href="https://github.com/kubernetes/kube-state-metrics/blob/main/docs/metrics/workload/deployment-metrics.md">kube-state-metrics</a> list the metrics of this lesson.</p>
 <p class="note">Stuck, or a word is still unclear? Ask your teacher in the chat. You get a hint, not the answer. Ask any follow-up question at any time.</p>
+<p>Want more practice? Do the <a href="0005-practice-counters-and-gauges.html">practice bank</a>: recall quizzes, experiments, query tasks and interview questions.</p>
 <p><a href="0002-histograms-and-summaries.html">Next: Lesson 2, histograms and summaries →</a></p>
 <p class="note">Check status: the author did not run these queries on a live cluster, because the sandbox has no access to it. Not verified: the label <code>container</code> on the CPU series. Also not verified: that k3s exposes the container metrics through the default scrape, and that Flux restores the replica count. Last, the answer of the Bookinfo page when a service is down is not verified. The names and types of the metrics are from the docs of cAdvisor and kube-state-metrics. The web address format of the links is from the source of the Prometheus page on <code>main</code>, not from your version.</p>
 </main><script src="../assets/quiz.js"></script></body></html>

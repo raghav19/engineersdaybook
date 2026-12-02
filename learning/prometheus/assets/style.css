@@ -28,3 +28,5 @@ nav.lessons{font-size:.9rem;color:var(--mute)}
 .quiz .fb{font-size:.9rem;min-height:1.2em;margin:.3em 0 0}
 @media print{body{font-size:11pt;background:#fff;color:#000}.quiz button{border:1px solid #999}}
 .run{margin:.2em 0 .8em;font-size:.9rem}
+details{border:1px solid var(--rule);border-radius:4px;padding:.4em .8em;margin:.6em 0}
+summary{cursor:pointer}
