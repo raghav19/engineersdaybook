@@ -18,7 +18,10 @@ cp -af /usr/share/sandbox/home/. "$HOME/" || fail "could not copy the home skele
 mkdir -p "$HOME/.claude" "$HOME/.qwen" "$HOME/.herdr" "$HOME/.cache/terraform-providers" || fail "could not make the folders of the home"
 
 # Clone once. /run/sandbox/source (the .git folder of the host repo) is read-only, so the agent works in its own clone and pushes to GitHub.
+# Trap: the host user can own /run/sandbox/source with a uid that differs from agent. Then git refuses to read it.
+# git clone removes GIT_CONFIG_COUNT before it starts git-upload-pack, so safe.directory in ../compose.yaml does not apply. The setting must be in ~/.gitconfig.
 if [ ! -d "$ws/.git" ]; then
+    git config --global safe.directory /run/sandbox/source || fail "could not trust /run/sandbox/source"
     git clone --no-hardlinks ${SANDBOX_BRANCH:+--branch "$SANDBOX_BRANCH"} /run/sandbox/source "$ws" || fail "git clone failed (branch: ${SANDBOX_BRANCH:-the default})"
     git -C "$ws" remote set-url origin "$REPO_URL" || fail "could not set origin to $REPO_URL"
 fi
