@@ -1,6 +1,6 @@
 # Vendored from https://raw.githubusercontent.com/istio/istio/1.31.1/samples/addons/prometheus.yaml (Apache-2.0, Istio authors). yamlfmt reformatted it (the content is the same).
 # The sample stores data in an emptyDir, so a restart of the pod loses the metrics. To upgrade, replace this file with the sample of the new Istio tag.
-# Local changes: the namespace is `monitoring`, the job `traefik` scrapes the edge, the `alerting:` block points at alertmanager.yaml, and `alerting_rules.yml` is the file for your alert rules (starts empty).
+# Local changes: the namespace is `monitoring`, the job `traefik` scrapes the edge, the `alerting:` block points at the Service `alertmanager`, which a later change adds, and `alerting_rules.yml` holds the alert for 5xx answers of Traefik.
 # Source: prometheus/templates/serviceaccount.yaml
 apiVersion: v1
 kind: ServiceAccount

@@ -1,7 +1,7 @@
-# Prometheus and Alertmanager in the namespace monitoring. Prometheus is the Istio sample add-on.
+# Prometheus in the namespace monitoring. Prometheus is the Istio sample add-on.
+# Alertmanager is not here yet. Prometheus and the MCP server expect the Service `alertmanager` on port 9093 in this namespace.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - namespace.yaml
   - prometheus.yaml
-  - alertmanager.yaml
