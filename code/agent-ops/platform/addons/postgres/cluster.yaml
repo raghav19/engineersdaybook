@@ -1,0 +1,13 @@
+# The database of the checkpoints. The operator (addons/cnpg) makes the Secret `agent-ops-db-app` with the keys `password` and `uri`. ADR 0004.
+# The agent reads only the key `uri`. The volume uses the default storage class of k3s, local-path.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: agent-ops-db
+  namespace: agent-ops
+spec:
+  instances: 1
+  # Pin the tag. A bump of the major version needs an upgrade of the data on the volume.
+  imageName: ghcr.io/cloudnative-pg/postgresql:17.11
+  storage:
+    size: 1Gi

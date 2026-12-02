@@ -1,0 +1,7 @@
+# The namespace of the CloudNativePG operator. The annotation stops Flux from pruning it. Deleting a namespace deletes everything in it.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: cnpg-system
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled

@@ -1,0 +1,7 @@
+# The namespace of cert-manager. The annotation stops Flux from pruning it. Deleting a namespace deletes everything in it.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: cert-manager
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
