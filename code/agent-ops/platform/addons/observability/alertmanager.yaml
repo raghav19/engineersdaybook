@@ -1,0 +1,93 @@
+# Alertmanager receives the alerts of Prometheus and sends them to the agent. Docs: https://prometheus.io/docs/alerting/latest/configuration/
+# Prometheus finds it at alertmanager.monitoring.svc:9093 (prometheus.yaml). The config has no persistent storage: a restart loses silences.
+# The agent Service `agent-ops` in the namespace `agent-ops` does not exist before the agent is deployed. Until then, Alertmanager logs failed notifications.
+# After you change the route or the receiver, restart the pod: `kubectl -n monitoring rollout restart deploy/alertmanager`.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: alertmanager
+  namespace: monitoring
+data:
+  alertmanager.yml: |
+    route:
+      receiver: agent
+      group_by: [alertname, namespace]
+      group_wait: 10s
+      group_interval: 1m
+      repeat_interval: 1h
+    receivers:
+    - name: agent
+      webhook_configs:
+      # The path and the port are the contract with the agent (README: Alert contract).
+      - url: http://agent-ops.agent-ops.svc:8080/alertmanager
+        send_resolved: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: alertmanager
+  namespace: monitoring
+spec:
+  selector:
+    app: alertmanager
+  ports:
+    - name: http
+      port: 9093
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: alertmanager
+  namespace: monitoring
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: alertmanager
+  template:
+    metadata:
+      labels:
+        app: alertmanager
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: alertmanager
+          image: quay.io/prometheus/alertmanager:v0.35.1
+          args:
+            - --config.file=/etc/alertmanager/alertmanager.yml
+            - --storage.path=/alertmanager
+          ports:
+            - name: http
+              containerPort: 9093
+          readinessProbe:
+            httpGet:
+              path: /-/ready
+              port: http
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: config
+              mountPath: /etc/alertmanager
+              readOnly: true
+            - name: data
+              mountPath: /alertmanager
+      volumes:
+        - name: config
+          configMap:
+            name: alertmanager
+        - name: data
+          emptyDir: {}

@@ -29,4 +29,5 @@ A thread can wait for hours. The wait must survive a restart of the agent.
 - A move to a remote Postgres changes the Secret and nothing in the code.
 - The `Cluster` can get more instances for a failover. The demo runs one instance and has no backup.
 - The checkpoints of a finished thread stay. Nothing deletes them, and they are the duplicate key of the thread id.
-- The manifest PR pins the Postgres image of the `Cluster`. TODO: check the image tag and the Secret keys against the chart version that the PR pins, with `kubectl get secret agent-ops-db-app`.
+- The `Cluster` pins the image `ghcr.io/cloudnative-pg/postgresql:17.11`. A bump of the tag changes the Postgres version of the data on the volume.
+- TODO: check the keys of the Secret on the live cluster, with `kubectl -n agent-ops get secret agent-ops-db-app -o jsonpath='{.data}' | jq 'keys'`. The CNPG docs list `password` and `uri`.

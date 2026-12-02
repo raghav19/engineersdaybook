@@ -1,0 +1,7 @@
+# The namespace of Prometheus and Alertmanager. Flux must never prune it: deleting a namespace deletes everything in it.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: monitoring
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
