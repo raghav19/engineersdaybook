@@ -7,3 +7,4 @@
 - Unverified: the live port and the labels of the Traefik metrics. Also unverified: the Traefik scrape. It is step 2 of the handoff exercise.
 - No glossary and no learning record yet. Add them after the owner shows understanding.
 - Text style: ASD-STE100. Short sentences. One action in each sentence.
+- The owner learns best from a use case first. Give a question about the app, then the type, then the query. Use pictures from real life. Give a worked query when the concept is new.

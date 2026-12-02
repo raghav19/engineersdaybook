@@ -2,13 +2,15 @@
 <link rel="stylesheet" href="assets/style.css">
 <main>
 <h1>Prometheus Metrics Lab</h1>
-<p class="meta">One hour. Three lessons. Every exercise runs on the agent-ops cluster and its k6 load test.</p>
+<p class="meta">About 75 minutes. Four lessons. Every exercise runs on the agent-ops cluster and its k6 load test.</p>
+<p>New to Prometheus? Start with the first lesson in the table.</p>
 <p>You learn which metric type to use, what each type gives you, and how a dashboard panel uses it. You type each query yourself. Each exercise has a done check and no answer. Ask your teacher in the chat for a hint.</p>
 <h2>Before you start</h2>
 <p>Traefik serves Prometheus on <code>http://prometheus.agent-ops.test/graph</code>. Lesson 1 has the three set-up steps: apply the route (<a href="https://github.com/raghav19/engineersdaybook/pull/486">PR 486</a>), add the hostname to <code>/etc/hosts</code>, and open the page. Grafana is off in this cluster, so the Prometheus Graph tab is your dashboard.</p>
 <h2>The lessons</h2>
 <table>
 <tr><th>Time</th><th>Lesson</th><th>Your win</th></tr>
+<tr><td>15 min</td><td><a href="lessons/0004-start-here-which-type-answers-which-question.html">Start here: which type answers which question</a></td><td>Match a real question about your app to a metric type. No queries to write.</td></tr>
 <tr><td>20 min</td><td><a href="lessons/0001-counters-and-gauges.html">1. Counters and gauges</a></td><td>Read a metric type from raw output. Turn a counter into a rate.</td></tr>
 <tr><td>20 min</td><td><a href="lessons/0002-histograms-and-summaries.html">2. Histograms and summaries</a></td><td>Write the p95 query. Explain why you cannot average quantiles.</td></tr>
 <tr><td>20 min</td><td><a href="lessons/0003-dashboards-and-the-load-test.html">3. Dashboards and the load test</a></td><td>Build three panels for Bookinfo. Predict a traffic burst.</td></tr>

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Start here: which type answers which question</title>
+<link rel="stylesheet" href="../assets/style.css"></head><body><main>
+<nav class="lessons"><a href="../index.html">Home</a> · Start here · <a href="0001-counters-and-gauges.html">Lesson 1</a> · <a href="0002-histograms-and-summaries.html">Lesson 2</a> · <a href="0003-dashboards-and-the-load-test.html">Lesson 3</a> · <a href="../reference/metric-types.html">Cheat sheet</a></nav>
+<h1>Start here: which type answers which question</h1>
+<p class="meta">About 15 minutes. No queries to write. You look at real numbers and match them to real questions.</p>
+
+<p><strong>Your win today:</strong> you look at a question about your app, and you say which kind of number answers it.</p>
+
+<h2>1. The situation</h2>
+<p>You run Bookinfo. Traefik sits in front of it. The k6 load test sends 1 request each second to the page <code>productpage</code>. Prometheus writes down numbers about all of this, many times each minute.</p>
+<p>A <strong>metric</strong> is one named number that Prometheus keeps writing down. Each metric has a <strong>type</strong>. The type tells you how the number behaves. It also tells you what questions it can answer.</p>
+<p>You have only five questions to ask about a web app. Each one needs a different type.</p>
+
+<h2>2. Five questions, and the number that answers each</h2>
+
+<h3>Question A: “How many requests did the site serve?”</h3>
+<p>Think of the <strong>odometer</strong> of a car. It counts total kilometres. It only goes up. If you replace the engine, it can start again at zero.</p>
+<p>Traefik has an odometer for requests: <code>traefik_service_requests_total</code>. Each request adds 1. The k6 test adds 1 every second. After 10 minutes the number is about 600 higher.</p>
+<p>This type is a <strong>counter</strong>. Use a counter when you count events: requests, errors, restarts.</p>
+<p>An odometer alone does not help you much. “The car has 84,000 km” does not tell you if you drive too fast. You want the <strong>speedometer</strong>: how fast the odometer grows. In Prometheus this is the function <code>rate()</code>. For Traefik it answers “how many requests each second?” You learn <code>rate()</code> in lesson 1. Today you only need the idea.</p>
+
+<h3>Question B: “Is it up right now? How full is it right now?”</h3>
+<p>Think of the <strong>fuel gauge</strong> or a thermometer. It shows the value now. It goes up and down.</p>
+<p>Prometheus has a gauge named <code>up</code>. It is 1 when Prometheus can read a target, and 0 when it cannot. Memory in use is also a gauge.</p>
+<p>This type is a <strong>gauge</strong>. Use a gauge for a value that can fall as well as rise. You read it as it is. You do not need <code>rate()</code>.</p>
+
+<h3>Question C: “How slow is the site? Is it slow for some visitors?”</h3>
+<p>The average time hides the slow visitors. 99 fast requests and 1 very slow request give a good average. The slow visitor still has a bad day.</p>
+<p>Think of a race with finish lines. You do not write down each runner's time. You only count how many runners finished before 0.1 seconds, before 0.3 seconds, before 1.2 seconds, and before 5 seconds. These finish lines are called <strong>buckets</strong>. Traefik uses these four buckets by default.</p>
+<p>Here is an example with made-up numbers. 100 requests finished:</p>
+<table>
+<tr><th>Bucket</th><th>Requests that finished within it</th></tr>
+<tr><td>0.1 seconds</td><td>90</td></tr>
+<tr><td>0.3 seconds</td><td>97</td></tr>
+<tr><td>1.2 seconds</td><td>99</td></tr>
+<tr><td>5 seconds</td><td>100</td></tr>
+</table>
+<p>Now answer: “95 of 100 requests were faster than what?” The 90th request finished before 0.1 s. The 97th finished before 0.3 s. So the 95th is between 0.1 and 0.3 seconds. That answer is the <strong>p95</strong>: 95% of requests were faster than this time. You just did what Prometheus does.</p>
+<p>This type is a <strong>histogram</strong>. Use a histogram when each event has a size or a duration, and you care about the slow ones. Traefik has one: <code>traefik_service_request_duration_seconds</code>.</p>
+
+<h3>Question D: “What is the typical time, as the app itself computed it?”</h3>
+<p>A <strong>summary</strong> is like a histogram, but the app already did the math. It gives you the answers, for example “the median is 5 ms”, and nothing else. You cannot combine the answers of two apps. You also cannot ask a new question later.</p>
+<p>You will rarely choose a summary. Prometheus docs say to prefer a histogram when you can. Traefik has no summary. You only meet one in the Go metrics of Prometheus itself.</p>
+
+<h2>3. How to choose: three questions about the number</h2>
+<ol>
+<li><strong>Does the number only go up?</strong> It is a counter. Ask for its speed with <code>rate()</code>.</li>
+<li><strong>Can it go down, and do you want the value now?</strong> It is a gauge. Read it as it is.</li>
+<li><strong>Is it a time or a size of each event, and do you care about the slow ones?</strong> It is a histogram.</li>
+</ol>
+<p>The name helps. A name that ends in <code>_total</code> is a counter. A name that ends in <code>_seconds</code> or <code>_bytes</code> with <code>_bucket</code> next to it is a histogram. Prometheus <a href="https://prometheus.io/docs/practices/naming/">writes these naming rules down</a>.</p>
+
+<table>
+<tr><th>Your question</th><th>Real-life picture</th><th>Type</th><th>Metric in your cluster</th></tr>
+<tr><td>How many requests, how many errors?</td><td>Odometer</td><td>Counter</td><td><code>traefik_service_requests_total</code></td></tr>
+<tr><td>Is it up? How full is it?</td><td>Fuel gauge</td><td>Gauge</td><td><code>up</code></td></tr>
+<tr><td>How slow, for the slowest visitors?</td><td>Finish lines of a race</td><td>Histogram</td><td><code>traefik_service_request_duration_seconds</code></td></tr>
+</table>
+
+<h2>4. Why this matters for your project</h2>
+<p>Your alert in the next session asks: “are 5xx errors growing?” Errors are events you count, so this is a counter question. You will use the odometer idea and the speedometer idea together. The p95 query from lesson 2 answers “is the site slow?” This is a histogram question. These two are the whole point of the lessons.</p>
+
+<h2>5. Look at real numbers (6 min)</h2>
+<p>This is the same Prometheus page that the lessons use. Set it up with the steps in <a href="0001-counters-and-gauges.html">lesson 1, section 0</a>. Then open the Graph tab and click <strong>Table</strong>, not Graph. For each step, type the query, press Execute, and look.</p>
+<div class="ex"><h3>Step 1: a gauge</h3>
+<p>Query: <code>up</code></p>
+<p><span class="done">Done when:</span> you see a list of targets with the value 1 or 0. Say which question this answers: “is it up now?”</p></div>
+<div class="ex"><h3>Step 2: an odometer</h3>
+<p>Query: <code>prometheus_http_requests_total{handler="/api/v1/query"}</code></p>
+<p>Write down the number. Wait 1 minute. Press Execute again.</p>
+<p><span class="done">Done when:</span> the number is bigger now, and it never got smaller. Each time you pressed Execute, you made a request.</p></div>
+<div class="ex"><h3>Step 3: the speedometer</h3>
+<p>Query: <code>sum(rate(prometheus_http_requests_total[5m]))</code></p>
+<p><span class="done">Done when:</span> you see one small number. It is the speed of the odometer: requests each second, as an average of the last 5 minutes. You do not need to know how to write this yet.</p></div>
+<div class="ex"><h3>Step 4: finish lines</h3>
+<p>Query: <code>prometheus_http_request_duration_seconds_bucket{handler="/api/v1/query"}</code></p>
+<p><span class="done">Done when:</span> you see one row for each bucket. A column named <code>le</code> holds the finish line in seconds (0.1, 0.2, 0.4, 1 and so on). The count grows from the first row to the last, like in the race table above. The last row, <code>+Inf</code>, is all requests.</p></div>
+
+<h2>Check yourself</h2>
+<div class="quiz" data-answer="b" data-why="You count events. The number only goes up."><p>1. The number of requests that Traefik served since it started.</p>
+<button data-k="a">Gauge</button><button data-k="b">Counter</button><button data-k="c">Histogram</button><button data-k="d">Summary</button><p class="fb"></p></div>
+<div class="quiz" data-answer="d" data-why="Memory goes up and down. You read the value now."><p>2. The memory that Prometheus uses right now.</p>
+<button data-k="a">Counter</button><button data-k="b">Histogram</button><button data-k="c">Summary</button><button data-k="d">Gauge</button><p class="fb"></p></div>
+<div class="quiz" data-answer="a" data-why="Each request has a duration. You want the slowest 5%."><p>3. How long each Bookinfo request takes, so you can see the slowest 5%.</p>
+<button data-k="a">Histogram</button><button data-k="b">Gauge</button><button data-k="c">Counter</button><button data-k="d">Summary</button><p class="fb"></p></div>
+<div class="quiz" data-answer="c" data-why="The value is 1 or 0 and can change both ways."><p>4. Is the productpage server up (1) or down (0)?</p>
+<button data-k="a">Counter</button><button data-k="b">Histogram</button><button data-k="c">Gauge</button><button data-k="d">Summary</button><p class="fb"></p></div>
+<div class="quiz" data-answer="b" data-why="Errors are events that you count."><p>5. The number of 502 answers since the start.</p>
+<button data-k="a">Gauge</button><button data-k="b">Counter</button><button data-k="c">Histogram</button><button data-k="d">Summary</button><p class="fb"></p></div>
+
+<h2>Read next</h2>
+<p>Go to <a href="0001-counters-and-gauges.html">lesson 1</a>. It now has a picture in your head for each word.</p>
+<p><strong>Primary source:</strong> <a href="https://prometheus.io/docs/concepts/metric_types/">Prometheus docs: Metric types</a>. Read only the four headings and their first sentence.</p>
+<p class="note">Something is still unclear? Ask your teacher in the chat. Say which sentence you did not follow. Ask any follow-up question at any time.</p>
+<p class="note">Check status: the author did not run the queries on a live cluster. The numbers in the race table are made up. The odometer, gauge and race pictures are the author's own aids, not from the docs.</p>
+</main><script src="../assets/quiz.js"></script></body></html>
