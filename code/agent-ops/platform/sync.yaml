@@ -1,0 +1,17 @@
+# The order of the platform. Each Flux Kustomization applies one folder of platform/ and waits until its objects are Ready.
+# The source is the GitRepository `flux-system` that the FluxInstance makes. Its path starts at the root of the repo, not at platform/.
+# Each later PR adds one Kustomization here, with the folder that it applies.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: addons-traefik
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./code/agent-ops/platform/addons/traefik
+  prune: true
+  wait: true
+  timeout: 10m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
