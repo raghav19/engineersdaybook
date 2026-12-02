@@ -10,9 +10,11 @@
 <p><strong>Your win today:</strong> you read the type of a metric from the raw output, and you turn a counter into a rate with one query.</p>
 
 <h2><span class="time">5 min</span>0. Set up</h2>
-<p>Traefik serves Prometheus on the hostname <code>prometheus.agent-ops.test</code>. The route is in <a href="https://github.com/raghav19/engineersdaybook/pull/486">PR 486</a>. Do these steps in order.</p>
+<p>Traefik serves Prometheus on the hostname <code>prometheus.agent-ops.test</code>. <a href="https://github.com/raghav19/engineersdaybook/pull/486">PR 486</a> added the route, and it is merged into <code>main</code>. Do these steps in order.</p>
 <ol>
-<li>On the host, apply the route. After the merge of the PR, run <code>just clusters/k3s/up</code>. To test the branch first, run <code>just clusters/k3s/up refs/heads/agent-ops/prometheus-route</code>.</li>
+<li>On the host, run <code>just clusters/k3s/up</code> in <code>code/agent-ops</code>. It returns the sync to <code>main</code>, so Flux applies the route. Then check it:
+<pre><code>kubectl -n monitoring get httproute prometheus -o jsonpath='{.status.parents[0].conditions[?(@.type=="Accepted")].status}'</code></pre>
+The command prints <code>True</code>.</li>
 <li>On your laptop, add the hostname to <code>/etc/hosts</code>. Use the Tailscale address of the node:
 <pre><code>echo "&lt;Tailscale address of the node&gt; prometheus.agent-ops.test" | sudo tee -a /etc/hosts</code></pre></li>
 <li>Open <code>http://prometheus.agent-ops.test/graph</code>.</li>
