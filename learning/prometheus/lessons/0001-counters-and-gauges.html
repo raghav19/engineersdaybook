@@ -1,13 +1,13 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Lesson 1: Counters and gauges</title>
+<title>Lesson 1: A dashboard for Bookinfo</title>
 <link rel="stylesheet" href="../assets/style.css"></head><body><main>
 <nav class="lessons"><a href="0004-start-here-which-type-answers-which-question.html">Start here</a> · Lesson 1 of 3 · <a href="0002-histograms-and-summaries.html">Lesson 2</a> · <a href="0003-dashboards-and-the-load-test.html">Lesson 3</a> · <a href="../reference/metric-types.html">Cheat sheet</a></nav>
-<h1>Counters and gauges</h1>
-<p class="meta">About 20 minutes. Mission: write the 5xx query for Bookinfo yourself.</p>
+<h1>A dashboard for Bookinfo: gauges, then counters</h1>
+<p class="meta">About 25 minutes. You build 5 panels. Each panel adds one idea. At the end you keep a dashboard as one link.</p>
 
-<p class="note">New to this? Do <a href="0004-start-here-which-type-answers-which-question.html">Start here</a> first. It explains each type with a picture and a use case.</p>
-<p><strong>Your win today:</strong> you read the type of a metric from the raw output, and you turn a counter into a rate with one query.</p>
+<p><strong>Your win today:</strong> you look at your own Bookinfo services in a graph. You say what each line means. You say why it is a gauge or a counter.</p>
+<p class="note">You need no Traefik scrape for this lesson. The panels use metrics that the chart <code>kube-prometheus-stack</code> collects by default: the CPU, memory and network of each pod, and the state of each Deployment.</p>
 
 <h2><span class="time">5 min</span>0. Set up</h2>
 <p>Traefik serves Prometheus on the hostname <code>prometheus.agent-ops.test</code>. <a href="https://github.com/raghav19/engineersdaybook/pull/486">PR 486</a> added the route, and it is merged into <code>main</code>. Do these steps in order.</p>
@@ -19,75 +19,95 @@ The command prints <code>True</code>.</li>
 <pre><code>echo "&lt;Tailscale address of the node&gt; prometheus.agent-ops.test" | sudo tee -a /etc/hosts</code></pre></li>
 <li>Open <code>http://prometheus.agent-ops.test/graph</code>.</li>
 </ol>
-<p class="note">The route is not tested on a cluster. If it does not work, run <code>kubectl -n monitoring port-forward svc/kube-prometheus-stack-prometheus 9090:9090</code>. Then use <code>localhost:9090</code> in place of <code>prometheus.agent-ops.test</code> in every command and URL of the lessons.</p>
-<p>Then check the load test in a second terminal:</p>
+<p class="note">The route is not tested on a cluster. If it does not work, run <code>kubectl -n monitoring port-forward svc/kube-prometheus-stack-prometheus 9090:9090</code>. Then use <code>localhost:9090</code> in place of <code>prometheus.agent-ops.test</code> in every URL of the lessons.</p>
+<p>Check the load test in a second terminal:</p>
 <pre><code>kubectl -n bookinfo get testrun,pods</code></pre>
-<p class="ex"><span class="done">Done when:</span> the page opens, and a k6 runner pod has the status <code>Running</code>. The k6 pod sends 1 request each second through Traefik (<code>rate: 1</code> in <code>load-test.yaml</code>).</p>
+<p class="ex"><span class="done">Done when:</span> the Prometheus page opens, and a k6 runner pod has the status <code>Running</code>. The k6 pod sends 1 request each second to Bookinfo through Traefik.</p>
+<p>How you work: in the Graph tab, type the query, press <strong>Execute</strong>, and click the <strong>Graph</strong> tab under the box. Set the range to <strong>1h</strong>. The <strong>Table</strong> tab shows the labels of each line.</p>
 
-<h2><span class="time">4 min</span>1. Four types, one rule</h2>
-<p>A metric has one of four types. Prometheus <a href="https://prometheus.io/docs/concepts/metric_types/">defines them</a> like this:</p>
-<table>
-<tr><th>Type</th><th>What it is</th><th>You use it for</th></tr>
-<tr><td>Counter</td><td>A cumulative value that only increases. It resets to zero on restart.</td><td>Requests served, errors, tasks done</td></tr>
-<tr><td>Gauge</td><td>One number that can go up and down.</td><td>Memory in use, running pods, queue length</td></tr>
-<tr><td>Histogram</td><td>Counts observations in buckets. Keeps a sum and a count.</td><td>Request duration, response size (<a href="0002-histograms-and-summaries.html">lesson 2</a>)</td></tr>
-<tr><td>Summary</td><td>Like a histogram, but the app computes the quantiles.</td><td>Quantiles of one app (<a href="0002-histograms-and-summaries.html">lesson 2</a>)</td></tr>
-</table>
-<p>The type is not stored in the series. The app prints it on a <code>/metrics</code> line that starts with <code># TYPE</code>. The <a href="https://prometheus.io/docs/instrumenting/exposition_formats/">text format</a> requires that line before the first sample of the metric. So you never need to guess a type: you read it.</p>
-<p>The name helps too. The <a href="https://prometheus.io/docs/practices/naming/">naming rules</a> say that a counter name ends in <code>_total</code>. A unit in plural form comes before it, for example <code>_seconds</code> or <code>_bytes</code>.</p>
-
-<div class="ex"><h3>Exercise 1.1: read the wire (3 min)</h3>
-<p>First, write your guess of the type for each name. Use only the name.</p>
-<ul><li><code>go_goroutines</code></li><li><code>go_gc_duration_seconds</code></li><li><code>prometheus_http_requests_total</code></li><li><code>prometheus_http_request_duration_seconds</code></li></ul>
-<p>Then ask Prometheus about itself:</p>
-<pre><code>curl -s prometheus.agent-ops.test/metrics | grep '^# TYPE' | awk '{print $4}' | sort | uniq -c
-curl -s prometheus.agent-ops.test/metrics | grep -E '^# TYPE (go_goroutines|go_gc_duration_seconds|prometheus_http_requests_total|prometheus_http_request_duration_seconds) '</code></pre>
-<p><span class="done">Done when:</span> you know the type of all four, and you can say which guess was wrong and why.</p></div>
-
-<h2><span class="time">6 min</span>2. Counters: never graph the raw value</h2>
-<p>A counter only grows. A graph of the raw value is a rising line, and the line tells you nothing about speed. You want the rate of change.</p>
-<p>The <a href="https://prometheus.io/docs/prometheus/latest/querying/functions/">function docs</a> say: “<code>rate</code> should only be used with counters.” They also say that “breaks in monotonicity (such as counter resets due to target restarts) are automatically adjusted for.” So a restart does not show as a huge negative rate.</p>
-<p>A range selector such as <code>[5m]</code> gives each series the samples of the last 5 minutes. <code>rate()</code> turns those samples into a per-second average for that window (<a href="https://prometheus.io/docs/prometheus/latest/querying/basics/">querying basics</a>).</p>
-
-<div class="ex"><h3>Exercise 1.2: raw, then rate (4 min)</h3>
+<h2><span class="time">6 min</span>Panel 1. Gauge: are the 4 services running?</h2>
+<p><strong>Question:</strong> how many copies of each Bookinfo service run right now? A copy that runs is a <em>replica</em>. Each service (<code>productpage</code>, <code>details</code>, <code>reviews</code>, <code>ratings</code>) has one Deployment.</p>
+<p><strong>Type:</strong> a gauge, like a fuel gauge. The number is the value now. It can fall and rise.</p>
+<pre><code>kube_deployment_status_replicas_available{namespace="bookinfo"}</code></pre>
+<p>Read it from left to right. <code>kube_deployment_status_replicas_available</code> is which number you want. <code>{namespace="bookinfo"}</code> keeps only the numbers of Bookinfo. <code>namespace</code> is a <strong>label</strong>: a tag on the number. Each different set of tags is its own line.</p>
+<div class="ex"><h3>Do it</h3>
 <ol>
-<li>In the Graph tab, run <code>prometheus_http_requests_total{handler="/api/v1/query"}</code>. Press Execute 3 times, 10 seconds apart. Each Execute is itself a request.</li>
-<li>Write one query that gives requests per second for each <code>handler</code>, over the last 5 minutes, with the <code>code</code> label summed away.</li>
+<li>Run the query. Look at the Table tab. You see 4 rows, one for each Deployment. Look at the Graph tab. The 4 lines lie on top of each other at 1.</li>
+<li>Now make it move. Stop the <code>ratings</code> service:
+<pre><code>kubectl -n bookinfo scale deploy/ratings-v1 --replicas=0</code></pre></li>
+<li>Wait 1 minute. Press Execute again.</li>
+<li>Bring it back. Flux may do this for you within 10 minutes, but do it now:
+<pre><code>kubectl -n bookinfo scale deploy/ratings-v1 --replicas=1</code></pre></li>
 </ol>
-<p><span class="done">Done when:</span> the result has one series for each <code>handler</code>, no series has a <code>code</code> label, and the values are small numbers (well below 10).</p></div>
+<p><span class="done">Done when:</span> you see the <code>ratings-v1</code> line fall to 0 and then return to 1. This is the main thing about a gauge: it goes both ways, and you read it as it is.</p></div>
 
-<div class="ex"><h3>Exercise 1.3: your own load test (2 min)</h3>
-<p>This needs the Traefik scrape from step 2 of the exercise in the handoff. Run <code>count by (code, service) (traefik_service_requests_total)</code>.</p>
+<h2><span class="time">3 min</span>Panel 2. Gauge: which service uses the most memory?</h2>
+<p><strong>Question:</strong> how much memory does each service use now? Memory is also a fuel gauge. It rises and falls slowly.</p>
+<pre><code>sum by (pod) (container_memory_working_set_bytes{namespace="bookinfo", container!=""}) / 1024 / 1024</code></pre>
 <ul>
-<li>If the result is empty, the scrape does not exist yet. Skip this exercise. Come back when the target <code>traefik</code> is up on <code>/targets</code>.</li>
-<li>If you get series, write a query for the request rate of the Bookinfo service. The k6 test sends 1 request each second.</li>
+<li><code>container_memory_working_set_bytes</code>: the memory of each container, in bytes.</li>
+<li><code>container!=""</code>: keep only real containers.</li>
+<li><code>sum by (pod)</code>: add the containers of one pod into one line.</li>
+<li><code>/ 1024 / 1024</code>: turn bytes into MiB, so the numbers are easy to read.</li>
 </ul>
-<p><span class="done">Done when:</span> the value is close to 1. If it is not, find out what else sends requests, and say what you learned.</p></div>
+<div class="ex"><h3>Do it</h3>
+<p><span class="done">Done when:</span> you have one line for each pod, and you name the service that uses the most memory. Then guess why a service written in Java (<code>reviews</code>) is a good suspect.</p></div>
 
-<h2><span class="time">5 min</span>3. Gauges: read the value as it is</h2>
-<p>A gauge is a snapshot. Its raw value is the answer: <code>go_goroutines</code> is the number now. Do not use <code>rate()</code> on it. The docs say <code>delta</code>, <code>deriv</code> and <code>predict_linear</code> “should only be used with gauges”. Use them to see change over a window.</p>
-<p>The most useful gauge is <code>up</code>. For each scrape target, <a href="https://prometheus.io/docs/concepts/jobs_instances/">it is <code>1</code> if the instance is reachable and <code>0</code> if the scrape failed</a>.</p>
+<h2><span class="time">3 min</span>Panel 3. Counter: the odometer of CPU time</h2>
+<p><strong>Question:</strong> how much CPU does <code>productpage</code> use? Look at the number that Prometheus keeps first:</p>
+<pre><code>container_cpu_usage_seconds_total{namespace="bookinfo", container="productpage"}</code></pre>
+<p>This is a <strong>counter</strong>: an odometer. It is the total seconds of CPU that the container used since it started. It only goes up. The name ends in <code>_total</code>.</p>
+<div class="ex"><h3>Do it</h3>
+<p>Look at the Graph tab.</p>
+<p><span class="done">Done when:</span> you see a line that climbs and never falls. Now answer for yourself: can you tell from this line how much CPU <code>productpage</code> uses <em>now</em>? You cannot. “The car has 84,000 km” does not tell you the speed. That is why this panel does not go on the dashboard.</p></div>
 
-<div class="ex"><h3>Exercise 1.4: find the dead targets (4 min)</h3>
+<h2><span class="time">5 min</span>Panel 4. Counter, with rate(): the speedometer</h2>
+<p>To get the speed, ask: how fast does the odometer grow? Prometheus does this with <code>rate()</code>. <code>[5m]</code> means “look at the last 5 minutes”. The result is the growth in each second.</p>
+<pre><code>rate(container_cpu_usage_seconds_total{namespace="bookinfo", container="productpage"}[5m])</code></pre>
+<p>The unit is “seconds of CPU in each second”. This is the number of CPU cores that the container uses. The value 0.05 means 5% of one core.</p>
+<div class="ex"><h3>Do it</h3>
 <ol>
-<li>Write a query that lists only the targets that are down.</li>
-<li>Write a query that shows how much <code>go_goroutines</code> of the <code>prometheus</code> job changed in the last 10 minutes.</li>
+<li><strong>Predict first.</strong> Each request to <code>productpage</code> makes it call <code>details</code> and <code>reviews</code>. <code>reviews</code> calls <code>ratings</code>. Which of the 4 services uses the most CPU? Write your guess.</li>
+<li>Run the query above. You see a nearly flat line with a small value.</li>
+<li>Now show all 4 services in one panel:
+<pre><code>sum by (pod) (rate(container_cpu_usage_seconds_total{namespace="bookinfo", container!=""}[5m]))</code></pre></li>
 </ol>
-<p><span class="done">Done when:</span> you name each <code>job</code> that is down. Then read the comment in <code>kube-prometheus-stack.yaml</code> and explain, in one sentence, why k3s makes some of them stay down.</p></div>
+<p><span class="done">Done when:</span> you see 4 lines, you know which one is on top, and you say if your guess was right. Compare panel 3 with panel 4. Same metric. One counter, two views. Only the second view tells you something.</p></div>
+
+<h2><span class="time">5 min</span>Panel 5. Counter: see the load test, then a burst</h2>
+<p><strong>Question:</strong> how much traffic reaches each pod? The kernel keeps a counter of the bytes that each pod received. Its speed is the traffic in bytes each second. The k6 test sends 1 request each second, so you see a steady line.</p>
+<pre><code>sum by (pod) (rate(container_network_receive_bytes_total{namespace="bookinfo"}[1m]))</code></pre>
+<p><code>[1m]</code> looks at only the last minute. The line reacts faster than with <code>[5m]</code>.</p>
+<div class="ex"><h3>Do it</h3>
+<ol>
+<li>Run the query. Find the line of <code>productpage</code>. It is steady.</li>
+<li><strong>Predict first.</strong> A burst of 200 requests arrives in a few seconds. Will the line of <code>productpage</code> rise or fall? Which other lines move?</li>
+<li>Send the burst. Kubernetes deletes the Pod when it ends:
+<pre><code>kubectl -n bookinfo run burst --rm -it --restart=Never --image=busybox:1.37 -- sh -c 'for i in $(seq 1 200); do wget -q -O /dev/null http://traefik.kube-system.svc/productpage; done'</code></pre></li>
+<li>Wait 2 minutes. Press Execute. Then open Panel 4 again and look at the CPU lines.</li>
+</ol>
+<p><span class="done">Done when:</span> you see a bump in the traffic line of <code>productpage</code>, and a bump in its CPU line. Say in one sentence why the bump is wider than the burst itself. Hint: look at the <code>[1m]</code> in the query.</p></div>
+
+<h2><span class="time">2 min</span>Bonus: a counter that should stay at zero</h2>
+<pre><code>increase(kube_pod_container_status_restarts_total{namespace="bookinfo"}[1h])</code></pre>
+<p><code>kube_pod_container_status_restarts_total</code> counts container restarts. <code>increase(…[1h])</code> gives the growth in the last hour, as a total, not each second. For a healthy service the line is 0. A counter that jumps tells you that something broke. Your alert in the next session works the same way.</p>
+
+<h2>Your dashboard</h2>
+<p>Prometheus keeps all panels of a page in the web address. Open this link to get the dashboard with 5 panels (replicas, memory, CPU, traffic, restarts). Bookmark it.</p>
+<p><a href="http://prometheus.agent-ops.test/graph?g0.expr=kube_deployment_status_replicas_available%7Bnamespace%3D%22bookinfo%22%7D&amp;g0.tab=graph&amp;g0.range_input=1h&amp;g1.expr=sum%20by%20%28pod%29%20%28container_memory_working_set_bytes%7Bnamespace%3D%22bookinfo%22%2C%20container%21%3D%22%22%7D%29%20%2F%201024%20%2F%201024&amp;g1.tab=graph&amp;g1.range_input=1h&amp;g2.expr=sum%20by%20%28pod%29%20%28rate%28container_cpu_usage_seconds_total%7Bnamespace%3D%22bookinfo%22%2C%20container%21%3D%22%22%7D%5B5m%5D%29%29&amp;g2.tab=graph&amp;g2.range_input=1h&amp;g3.expr=sum%20by%20%28pod%29%20%28rate%28container_network_receive_bytes_total%7Bnamespace%3D%22bookinfo%22%7D%5B1m%5D%29%29&amp;g3.tab=graph&amp;g3.range_input=1h&amp;g4.expr=increase%28kube_pod_container_status_restarts_total%7Bnamespace%3D%22bookinfo%22%7D%5B1h%5D%29&amp;g4.tab=graph&amp;g4.range_input=1h">Open the Bookinfo dashboard</a></p>
+<p class="note">The link works on your laptop, after the steps of section 0. The panels of this lesson will also work in Grafana. Grafana is off in your cluster. Tell your teacher if you want it on.</p>
 
 <h2>Check yourself</h2>
-<div class="quiz" data-answer="c" data-why="It only goes up, and it resets on restart."><p>1. <code>prometheus_http_requests_total</code> only goes up. It drops to 0 when Prometheus restarts. Which type?</p>
-<button data-k="a">Gauge</button><button data-k="b">Summary</button><button data-k="c">Counter</button><button data-k="d">Histogram</button><p class="fb"></p></div>
-<div class="quiz" data-answer="a" data-why="A value that rises and falls is a gauge."><p>2. <code>go_goroutines</code> shows goroutines now. It rises and falls. Which type?</p>
-<button data-k="a">Gauge</button><button data-k="b">Counter</button><button data-k="c">Summary</button><button data-k="d">Histogram</button><p class="fb"></p></div>
-<div class="quiz" data-answer="b" data-why="A counter starts again at zero when its process restarts."><p>3. A raw counter graph drops to zero and climbs again. What most likely happened?</p>
-<button data-k="a">Someone changed the scrape interval</button><button data-k="b">The target restarted and reset</button><button data-k="c">Prometheus deleted the old data</button><button data-k="d">Someone sorted the label values</button><p class="fb"></p></div>
-<div class="quiz" data-answer="d" data-why="rate() gives a per-second value and handles resets."><p>4. Which query gives requests per second for the counter <code>x_total</code>?</p>
-<button data-k="a"><code>increase(x_total[5m])</code></button><button data-k="b"><code>delta(x_total[5m])</code></button><button data-k="c"><code>x_total[5m] / 300</code></button><button data-k="d"><code>rate(x_total[5m])</code></button><p class="fb"></p></div>
+<div class="quiz" data-answer="a" data-why="A counter is an odometer. It shows the total so far."><p>1. The line of <code>container_cpu_usage_seconds_total</code> climbs forever. What does it show?</p>
+<button data-k="a">CPU seconds used since start</button><button data-k="b">CPU cores used right now</button><button data-k="c">Memory bytes used so far</button><button data-k="d">Free CPU cores right now</button><p class="fb"></p></div>
+<div class="quiz" data-answer="c" data-why="rate() turns the odometer into a speed."><p>2. Which function turns that line into the CPU cores that a pod uses now?</p>
+<button data-k="a"><code>sum</code></button><button data-k="b"><code>count</code></button><button data-k="c"><code>rate</code></button><button data-k="d"><code>up</code></button><p class="fb"></p></div>
+<div class="quiz" data-answer="b" data-why="Only a gauge can fall to 0 and rise again."><p>3. The replicas of <code>ratings</code> fell to 0 and returned to 1. Which type allows this?</p>
+<button data-k="a">Counter</button><button data-k="b">Gauge</button><button data-k="c">Histogram</button><button data-k="d">Summary</button><p class="fb"></p></div>
 
 <h2>Read next</h2>
-<p><strong>Primary source:</strong> <a href="https://prometheus.io/docs/concepts/metric_types/">Prometheus docs: Metric types</a>. It is one page. Read it in 5 minutes.</p>
-<p class="note">Stuck on an exercise? Ask your teacher in the chat. Ask for a hint, and you get a hint, not the answer. Ask any follow-up question at any time.</p>
+<p><strong>Primary source:</strong> <a href="https://prometheus.io/docs/concepts/metric_types/">Prometheus docs: Metric types</a> for counter and gauge. The docs of <a href="https://github.com/google/cadvisor/blob/master/docs/storage/prometheus.md">cAdvisor</a> and <a href="https://github.com/kubernetes/kube-state-metrics/blob/main/docs/metrics/workload/deployment-metrics.md">kube-state-metrics</a> list the metrics of this lesson.</p>
+<p class="note">Stuck, or a word is still unclear? Ask your teacher in the chat. You get a hint, not the answer. Ask any follow-up question at any time.</p>
 <p><a href="0002-histograms-and-summaries.html">Next: Lesson 2, histograms and summaries →</a></p>
-<p class="note">Check status: the author did not run these queries on a live cluster. The checks use the shape of the result.</p>
+<p class="note">Check status: the author did not run these queries on a live cluster. Not verified: the label <code>container</code> on the CPU series. Also not verified: that k3s exposes the container metrics through the default scrape, and that Flux restores the replica count of <code>ratings</code>. The names and types of the metrics are from the docs of cAdvisor and kube-state-metrics. The web address format of the dashboard is from the source of the Prometheus page on <code>main</code>, not from your version.</p>
 </main><script src="../assets/quiz.js"></script></body></html>
