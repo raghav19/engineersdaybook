@@ -6,7 +6,9 @@ check:
     set -euo pipefail
     # Without nullglob, a pattern with no folder stays a literal path and kustomize fails.
     shopt -s nullglob
-    for d in platform platform/addons/* platform/apps/*; do
-      kustomize build "$d" | flux-schema validate --schema-location default --schema-location ecosystem --verbose
+    # The catalogs have no schema for the k6 TestRun, so the check skips that kind.
+    # TODO: untested. Approach: write the schema of the TestRun CRD with `flux-schema extract` and add it with --schema-location. Check: `just check` reports the TestRun as valid without --skip-kind.
+    for d in platform platform/addons/* platform/apps/* platform/tests/*; do
+      kustomize build "$d" | flux-schema validate --schema-location default --schema-location ecosystem --skip-kind k6.io/v1alpha1/TestRun --verbose
     done
     flux-schema validate clusters/k3s --schema-location default --schema-location ecosystem --verbose

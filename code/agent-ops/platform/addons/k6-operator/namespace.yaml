@@ -1,0 +1,7 @@
+# The namespace of the k6 Operator. The annotation stops Flux from pruning it. Deleting a namespace deletes everything in it.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: k6-operator
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled

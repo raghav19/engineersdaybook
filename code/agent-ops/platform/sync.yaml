@@ -4,7 +4,8 @@
 # Flux ignores `healthChecks` when `wait` is on, so `wait` is off here.
 # addons-postgres waits for addons-cnpg, because the operator installs the CRD of the `Cluster`.
 # addons-cert-manager has no dependsOn on purpose: when its HelmRelease fails (scenario 1), nothing else stops.
-# A later PR adds apps-bookinfo, which waits for addons-traefik, and the agent with its notification Provider and Alert.
+# apps-bookinfo waits for addons-traefik, because its HTTPRoute needs the Gateway.
+# tests-bookinfo-load waits for apps-bookinfo and for addons-k6-operator. The operator installs the CRD of the `TestRun`.
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
@@ -122,3 +123,84 @@ spec:
       kind: HelmRelease
       name: kubernetes-mcp-server
       namespace: agent-ops
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: addons-k6-operator
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./code/agent-ops/platform/addons/k6-operator
+  prune: true
+  timeout: 10m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  healthChecks:
+    - apiVersion: helm.toolkit.fluxcd.io/v2
+      kind: HelmRelease
+      name: k6-operator
+      namespace: k6-operator
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: apps-bookinfo
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./code/agent-ops/platform/apps/bookinfo
+  prune: true
+  timeout: 10m
+  dependsOn:
+    - name: addons-traefik
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  healthChecks:
+    - apiVersion: apps/v1
+      kind: Deployment
+      name: productpage-v1
+      namespace: bookinfo
+    - apiVersion: apps/v1
+      kind: Deployment
+      name: details-v1
+      namespace: bookinfo
+    - apiVersion: apps/v1
+      kind: Deployment
+      name: reviews-v2
+      namespace: bookinfo
+    - apiVersion: apps/v1
+      kind: Deployment
+      name: ratings-v1
+      namespace: bookinfo
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: tests-bookinfo-load
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./code/agent-ops/platform/tests/bookinfo-load
+  prune: true
+  timeout: 10m
+  dependsOn:
+    - name: apps-bookinfo
+    - name: addons-k6-operator
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  healthChecks:
+    - apiVersion: k6.io/v1alpha1
+      kind: TestRun
+      name: load
+      namespace: bookinfo
+  # Flux does not know the status of a `TestRun`. These expressions name the healthy stage and the failed stage.
+  # TODO: untested. Check: `kubectl -n flux-system get kustomization tests-bookinfo-load` is Ready while the stage is `started`.
+  healthCheckExprs:
+    - apiVersion: k6.io/v1alpha1
+      kind: TestRun
+      current: "has(data.status) && has(data.status.stage) && data.status.stage == 'started'"
+      failed: "has(data.status) && has(data.status.stage) && data.status.stage == 'error'"
