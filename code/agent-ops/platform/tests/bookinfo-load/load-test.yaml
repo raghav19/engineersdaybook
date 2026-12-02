@@ -1,0 +1,48 @@
+# The load of Bookinfo: one request each second through Traefik. The 5xx counter of Traefik needs traffic to count.
+# The run lasts one year, because a TestRun does not repeat.
+# To start it again, delete it with `kubectl -n bookinfo delete testrun load`. Flux makes it again at the next reconcile.
+# Pin the images, because the operator default is `grafana/k6:latest`. The tag 2.3.0 is the k6 version of the operator 1.7.0.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: load-script
+  namespace: bookinfo
+data:
+  load.js: |
+    import http from 'k6/http';
+
+    export const options = {
+      scenarios: {
+        steady: {
+          executor: 'constant-arrival-rate',
+          rate: 1,
+          timeUnit: '1s',
+          duration: '8760h',
+          preAllocatedVUs: 1,
+          maxVUs: 5,
+        },
+      },
+    };
+
+    export default function () {
+      http.get('http://traefik.kube-system.svc/productpage');
+    }
+---
+# TODO: untested. Check: `kubectl -n bookinfo get testrun load -o jsonpath='{.status.stage}'` prints `started`, and `kubectl -n bookinfo get pods` lists a running runner pod.
+apiVersion: k6.io/v1alpha1
+kind: TestRun
+metadata:
+  name: load
+  namespace: bookinfo
+spec:
+  parallelism: 1
+  script:
+    configMap:
+      name: load-script
+      file: load.js
+  initializer:
+    image: grafana/k6:2.3.0
+  runner:
+    image: grafana/k6:2.3.0
+  starter:
+    image: ghcr.io/grafana/k6-operator:starter-v1.7.0

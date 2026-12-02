@@ -1,0 +1,31 @@
+# The k6 Operator. It runs the load test of Bookinfo from a `TestRun` object (tests/bookinfo-load). The chart installs the CRD.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: grafana
+  namespace: k6-operator
+spec:
+  type: oci
+  interval: 10m
+  url: oci://ghcr.io/grafana/helm-charts
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: k6-operator
+  namespace: k6-operator
+spec:
+  interval: 10m
+  releaseName: k6-operator
+  chart:
+    spec:
+      chart: k6-operator
+      version: "4.7.0"
+      sourceRef:
+        kind: HelmRepository
+        name: grafana
+        namespace: k6-operator
+  values:
+    # The chart creates its namespace by default. This folder owns the namespace.
+    namespace:
+      create: false

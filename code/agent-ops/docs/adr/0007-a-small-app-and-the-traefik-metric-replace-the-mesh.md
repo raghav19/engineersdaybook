@@ -11,7 +11,7 @@ Scenario 2 needs an app and a metric that sees a run-time fault. The first desig
 - The demo app is Bookinfo, deployed without a mesh. It has 4 Deployments: `productpage`, `details`, `reviews-v2` and `ratings`.
 - A patch deletes `reviews-v1` and `reviews-v3`. `reviews-v2` serves the Service `reviews`, and it calls `ratings`.
 - All services stay in one namespace under their original names, so they find each other by their short names.
-- A load loop sends one request each second through Traefik.
+- A k6 load test sends one request each second through Traefik. The k6 Operator runs it from a `TestRun`.
 - Prometheus scrapes the metrics port of Traefik. The 5xx alert reads this counter.
 - The break of scenario 2 adds a wrong `targetPort` to the Service `productpage`.
 
@@ -21,6 +21,7 @@ Scenario 2 needs an app and a metric that sees a run-time fault. The first desig
 - **One small app such as podinfo.** It is light, but it shows no calls between services.
 - **A trimmed Online Boutique.** The frontend needs most services. Its behavior with missing services is not known.
 - **A break on `reviews` or `details`.** `productpage` answers 200 when they fail, so the edge sees no 5xx.
+- **A busybox loop in a Deployment.** This was the first choice. It sends the same traffic, but it has no test script, no k6 metrics and no run state.
 
 ## Consequences
 
