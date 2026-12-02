@@ -5,6 +5,8 @@
 # addons-postgres waits for addons-cnpg, because the operator installs the CRD of the `Cluster`.
 # addons-cert-manager has no dependsOn on purpose: when its HelmRelease fails (scenario 1), nothing else stops.
 # apps-bookinfo waits for addons-traefik, because its HTTPRoute needs the Gateway.
+# apps-bookinfo waits for addons-k6-operator, because the operator installs the CRD of the `TestRun`.
+# The health checks of apps-bookinfo list the Deployments. They do not list the `TestRun`, which has no check here.
 # A later PR adds the agent with its notification Provider and Alert.
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
@@ -127,6 +129,25 @@ spec:
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
+  name: addons-k6-operator
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./code/agent-ops/platform/addons/k6-operator
+  prune: true
+  timeout: 10m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  healthChecks:
+    - apiVersion: helm.toolkit.fluxcd.io/v2
+      kind: HelmRelease
+      name: k6-operator
+      namespace: k6-operator
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
   name: apps-bookinfo
   namespace: flux-system
 spec:
@@ -136,6 +157,7 @@ spec:
   timeout: 10m
   dependsOn:
     - name: addons-traefik
+    - name: addons-k6-operator
   sourceRef:
     kind: GitRepository
     name: flux-system
@@ -155,8 +177,4 @@ spec:
     - apiVersion: apps/v1
       kind: Deployment
       name: ratings-v1
-      namespace: bookinfo
-    - apiVersion: apps/v1
-      kind: Deployment
-      name: load
       namespace: bookinfo

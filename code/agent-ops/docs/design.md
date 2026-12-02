@@ -66,12 +66,13 @@ In the cluster:
 
 - **Flux** (`flux-system`): four controllers.
   - **source-controller** reads Git and the OCI chart repositories.
-  - **kustomize-controller** applies the 7 folders of `platform/` in the order of `dependsOn`.
-  - **helm-controller** installs the 4 HelmReleases: cert-manager, the CloudNativePG operator, kube-prometheus-stack and the MCP server.
+  - **kustomize-controller** applies the 8 folders of `platform/` in the order of `dependsOn`.
+  - **helm-controller** installs the 5 HelmReleases: cert-manager, the CloudNativePG operator, kube-prometheus-stack, the k6 Operator and the MCP server.
   - **notification-controller** sends the error events to the agent.
 - **Traefik** (`kube-system`): the ingress of k3s. Flux applies its config from Git. It counts the 5xx responses, because no request reaches a pod with a wrong `targetPort`.
 - **Prometheus and Alertmanager** (`monitoring`): the metrics and the alert routing. The chart kube-prometheus-stack installs both with the Prometheus Operator. Grafana is off.
-- **Bookinfo** (`bookinfo`): the demo app. `productpage` calls `details` and `reviews`, and `reviews` calls `ratings`. A load loop sends traffic through Traefik.
+- **Bookinfo** (`bookinfo`): the demo app. `productpage` calls `details` and `reviews`, and `reviews` calls `ratings`. A k6 load test sends one request each second through Traefik.
+- **k6 Operator** (`k6-operator`): runs the load test of Bookinfo from a `TestRun` object.
 - **cert-manager** (`cert-manager`): the chart that scenario 1 breaks.
 - **CloudNativePG operator** (`cnpg-system`): runs the database from a `Cluster` object. It makes the Secret with the database password.
 - **agent-ops-db** (`agent-ops`): the Postgres database of the checkpoints. A CloudNativePG `Cluster` with one instance and a local-path volume.
@@ -97,7 +98,7 @@ flowchart LR
   A[Install k3s] --> B[just clusters/k3s/up]
   B --> C[Flux Operator and FluxInstance]
   C --> D[GitRepository on main]
-  D --> E[7 Kustomizations apply the platform in order]
+  D --> E[8 Kustomizations apply the platform in order]
 ```
 
 The host installs k3s and runs `up` once. After that, Flux does the work. It reads `main` every minute and applies each folder of `platform/`. The order is in `platform/sync.yaml`. cert-manager has no dependency on purpose, so its failure in scenario 1 stops no other folder.
@@ -289,18 +290,19 @@ code/agent-ops/
 │   ├── flux-instance.yaml      # Flux with 4 controllers, synced from main
 │   └── justfile                # up and down
 ├── platform/                   # the folder that Flux syncs from Git
-│   ├── kustomization.yaml      # the root: the namespace and the 7 Flux Kustomizations
+│   ├── kustomization.yaml      # the root: the namespace and the 8 Flux Kustomizations
 │   ├── namespace.yaml          # the namespace agent-ops
-│   ├── sync.yaml               # the 7 Flux Kustomizations and their order
+│   ├── sync.yaml               # the 8 Flux Kustomizations and their order
 │   ├── addons/
 │   │   ├── traefik/            # the Gateway API config of the packaged Traefik
 │   │   ├── cert-manager/       # the chart that scenario 1 breaks
 │   │   ├── cnpg/               # the CloudNativePG operator, a HelmRelease
+│   │   ├── k6-operator/        # the k6 Operator, a HelmRelease
 │   │   ├── observability/      # kube-prometheus-stack: Prometheus and Alertmanager in monitoring
 │   │   ├── postgres/           # one CloudNativePG Cluster
 │   │   └── mcp/                # kubernetes-mcp-server, read-only
 │   └── apps/
-│       └── bookinfo/           # the demo app, its route and a load loop
+│       └── bookinfo/           # the demo app, its route and a k6 load test
 ├── docs/                       # this doc, the ADRs and the diagram
 └── agent/, platform/agent/     # the agent and its manifests, in a later PR
 .github/workflows/agent-ops.yaml   # CI: just check on each PR
