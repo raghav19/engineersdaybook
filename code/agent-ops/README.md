@@ -102,7 +102,25 @@ curl -ik https://<EXTERNAL-IP>                 # 404, with the certificate CN=TR
 
 The `curl` request goes through ServiceLB to Traefik. Traefik has no route for this request, so `404` is the correct answer. Use `-k` because the default certificate is self-signed.
 
-### Firewall
+### Firewall (optional)
+
+Skip this section if the host has no host firewall, or if the firewall of the provider already blocks the public ports.
+
+The k3s docs recommend `ufw disable`. To keep `ufw`, k3s needs these rules (source: `docs.k3s.io/installation/requirements`):
+
+```sh
+sudo ufw allow 6443/tcp                   # the API server
+sudo ufw allow from 10.42.0.0/16 to any   # the pods
+sudo ufw allow from 10.43.0.0/16 to any   # the services
+```
+
+The two ranges are the k3s defaults. `firewalld` needs the same port and ranges. The page above has its commands.
+
+On a host with a public IP, replace the first rule. Allow `6443` only from the machine that runs `kubectl`:
+
+```sh
+sudo ufw allow from <your-ip> to any port 6443 proto tcp
+```
 
 ServiceLB publishes the ports 80 and 443 and the NodePorts of Traefik with iptables rules, not with a listening socket. So `ss` does not show them. These rules run before the input rules of a host firewall such as `ufw`. Because of this, `ufw` may not close these ports to the public.
 
