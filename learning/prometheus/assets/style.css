@@ -1,6 +1,7 @@
 /* Shared style of all lessons and references. Tufte-like: one column, serif text, little color. */
 :root{--bg:#fffff8;--fg:#111;--mute:#666;--rule:#ddd;--accent:#a00000;--code:#f3f1e7;--ok:#1b6e2f;--bad:#a00000}
-@media (prefers-color-scheme:dark){:root{--bg:#15161a;--fg:#e8e6df;--mute:#9a9a9a;--rule:#333;--accent:#ff8a7a;--code:#1f2127;--ok:#6fd08c;--bad:#ff8a7a}}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#15161a;--fg:#e8e6df;--mute:#9a9a9a;--rule:#333;--accent:#ff8a7a;--code:#1f2127;--ok:#6fd08c;--bad:#ff8a7a}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#15161a;--fg:#e8e6df;--mute:#9a9a9a;--rule:#333;--accent:#ff8a7a;--code:#1f2127;--ok:#6fd08c;--bad:#ff8a7a}
 body{background:var(--bg);color:var(--fg);font:18px/1.55 Georgia,"Times New Roman",serif;margin:0;padding:2rem 1.25rem 5rem}
 main{max-width:42rem;margin:0 auto}
 h1{font-size:2rem;line-height:1.2;margin:.2em 0}
