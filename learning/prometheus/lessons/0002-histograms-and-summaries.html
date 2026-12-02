@@ -4,7 +4,7 @@
 <link rel="stylesheet" href="../assets/style.css"></head><body><main>
 <nav class="lessons"><a href="0001-counters-and-gauges.html">Lesson 1</a> · Lesson 2 of 3 · <a href="0003-dashboards-and-the-load-test.html">Lesson 3</a> · <a href="../reference/metric-types.html">Cheat sheet</a></nav>
 <h1>Histograms and summaries</h1>
-<p class="meta">About 20 minutes. Needs the port-forward from <a href="0001-counters-and-gauges.html">lesson 1</a>.</p>
+<p class="meta">About 20 minutes. Needs the route to Prometheus from <a href="0001-counters-and-gauges.html">lesson 1</a>.</p>
 
 <p><strong>Your win today:</strong> you write the p95 latency query, and you say why you cannot average quantiles.</p>
 
@@ -24,7 +24,7 @@ http_request_duration_seconds_count 144320</code></pre>
 <p>The docs recommend native histograms when you can use them. They need no bucket choice. This lesson uses classic <code>_bucket</code> series, because you see them in the Graph tab.</p>
 
 <div class="ex"><h3>Exercise 2.1: read the buckets (3 min)</h3>
-<pre><code>curl -s localhost:9090/metrics | grep 'prometheus_http_request_duration_seconds.*handler="/api/v1/query"'</code></pre>
+<pre><code>curl -s prometheus.agent-ops.test/metrics | grep 'prometheus_http_request_duration_seconds.*handler="/api/v1/query"'</code></pre>
 <p><span class="done">Done when:</span> you list every <code>le</code> value. You check that each bucket is at least as big as the one before it. You check that <code>+Inf</code> equals <code>_count</code>.</p></div>
 
 <h2><span class="time">4 min</span>2. Average from sum and count</h2>

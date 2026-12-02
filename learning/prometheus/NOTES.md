@@ -1,6 +1,7 @@
 # Notes
 
 - The owner learns by typing the config or query. Give a done check, not the answer. Give a hint when asked.
+- The lessons use the Traefik route `prometheus.agent-ops.test` (PR 486). The port-forward is the fallback.
 - The sandbox and the host have no browser. Push the branch. The owner opens the HTML on a laptop.
 - The author did not run the queries on a live cluster. The sandbox has no cluster. The checks use the shape of the result.
 - Unverified: the live port and the labels of the Traefik metrics. Also unverified: the Traefik scrape. It is step 2 of the handoff exercise.

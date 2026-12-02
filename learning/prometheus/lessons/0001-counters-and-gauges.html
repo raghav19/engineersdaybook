@@ -8,10 +8,16 @@
 
 <p><strong>Your win today:</strong> you read the type of a metric from the raw output, and you turn a counter into a rate with one query.</p>
 
-<h2><span class="time">3 min</span>0. Set up</h2>
-<p>Run this on your laptop. Keep it open for the whole session. The Service name comes from the release name <code>kube-prometheus-stack</code>.</p>
-<pre><code>kubectl -n monitoring port-forward svc/kube-prometheus-stack-prometheus 9090:9090</code></pre>
-<p>Open <code>http://localhost:9090/graph</code>. Then check the load test in a second terminal:</p>
+<h2><span class="time">5 min</span>0. Set up</h2>
+<p>Traefik serves Prometheus on the hostname <code>prometheus.agent-ops.test</code>. The route is in <a href="https://github.com/raghav19/engineersdaybook/pull/486">PR 486</a>. Do these steps in order.</p>
+<ol>
+<li>On the host, apply the route. After the merge of the PR, run <code>just clusters/k3s/up</code>. To test the branch first, run <code>just clusters/k3s/up refs/heads/agent-ops/prometheus-route</code>.</li>
+<li>On your laptop, add the hostname to <code>/etc/hosts</code>. Use the Tailscale address of the node:
+<pre><code>echo "&lt;Tailscale address of the node&gt; prometheus.agent-ops.test" | sudo tee -a /etc/hosts</code></pre></li>
+<li>Open <code>http://prometheus.agent-ops.test/graph</code>.</li>
+</ol>
+<p class="note">The route is not tested on a cluster. If it does not work, run <code>kubectl -n monitoring port-forward svc/kube-prometheus-stack-prometheus 9090:9090</code>. Then use <code>localhost:9090</code> in place of <code>prometheus.agent-ops.test</code> in every command and URL of the lessons.</p>
+<p>Then check the load test in a second terminal:</p>
 <pre><code>kubectl -n bookinfo get testrun,pods</code></pre>
 <p class="ex"><span class="done">Done when:</span> the page opens, and a k6 runner pod has the status <code>Running</code>. The k6 pod sends 1 request each second through Traefik (<code>rate: 1</code> in <code>load-test.yaml</code>).</p>
 
@@ -31,8 +37,8 @@
 <p>First, write your guess of the type for each name. Use only the name.</p>
 <ul><li><code>go_goroutines</code></li><li><code>go_gc_duration_seconds</code></li><li><code>prometheus_http_requests_total</code></li><li><code>prometheus_http_request_duration_seconds</code></li></ul>
 <p>Then ask Prometheus about itself:</p>
-<pre><code>curl -s localhost:9090/metrics | grep '^# TYPE' | awk '{print $4}' | sort | uniq -c
-curl -s localhost:9090/metrics | grep -E '^# TYPE (go_goroutines|go_gc_duration_seconds|prometheus_http_requests_total|prometheus_http_request_duration_seconds) '</code></pre>
+<pre><code>curl -s prometheus.agent-ops.test/metrics | grep '^# TYPE' | awk '{print $4}' | sort | uniq -c
+curl -s prometheus.agent-ops.test/metrics | grep -E '^# TYPE (go_goroutines|go_gc_duration_seconds|prometheus_http_requests_total|prometheus_http_request_duration_seconds) '</code></pre>
 <p><span class="done">Done when:</span> you know the type of all four, and you can say which guess was wrong and why.</p></div>
 
 <h2><span class="time">6 min</span>2. Counters: never graph the raw value</h2>
