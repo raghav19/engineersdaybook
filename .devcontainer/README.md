@@ -228,14 +228,11 @@ The recipe runs `docker compose -p sandbox down` and then `devcontainer up --wor
 
 ## Plugins
 
-Herdr loads two plugins. `agent/Dockerfile` pins each one to a commit. Neither plugin makes a network call.
+Herdr loads one plugin. `agent/Dockerfile` pins it to a commit. The plugin makes no network call.
 
 | Plugin | What it does | How to use it |
 |---|---|---|
 | Token usage (`pseudovar.token-usage`) | Shows the tokens and the cost of each agent pane in the Herdr sidebar. It reads the logs of Claude Code. The cost is an estimate from list prices. | Press `prefix+u` for the dashboard. Run `tu report --month` for a table in the terminal. |
-| Review (`persiyanov.reviewr`) | Shows the diff of the agent in a pane beside it. You comment on lines, and the agent gets your comments. | Press `prefix+d` to open or close the pane. A new worktree opens it too. Select lines with `v`, write a comment with `c`, and send all comments with `s`. Press `?` for all keys. |
-
-The review pane keeps your comments only while it is open. Its PR tab needs `gh`, and the image has no `gh`.
 
 ### Claude Code plugins
 
