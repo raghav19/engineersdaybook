@@ -4,7 +4,8 @@
 # Flux ignores `healthChecks` when `wait` is on, so `wait` is off here.
 # addons-postgres waits for addons-cnpg, because the operator installs the CRD of the `Cluster`.
 # addons-cert-manager has no dependsOn on purpose: when its HelmRelease fails (scenario 1), nothing else stops.
-# A later PR adds apps-bookinfo, which waits for addons-traefik, and the agent with its notification Provider and Alert.
+# apps-bookinfo waits for addons-traefik, because its HTTPRoute needs the Gateway.
+# A later PR adds the agent with its notification Provider and Alert.
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
@@ -122,3 +123,40 @@ spec:
       kind: HelmRelease
       name: kubernetes-mcp-server
       namespace: agent-ops
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: apps-bookinfo
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./code/agent-ops/platform/apps/bookinfo
+  prune: true
+  timeout: 10m
+  dependsOn:
+    - name: addons-traefik
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  healthChecks:
+    - apiVersion: apps/v1
+      kind: Deployment
+      name: productpage-v1
+      namespace: bookinfo
+    - apiVersion: apps/v1
+      kind: Deployment
+      name: details-v1
+      namespace: bookinfo
+    - apiVersion: apps/v1
+      kind: Deployment
+      name: reviews-v2
+      namespace: bookinfo
+    - apiVersion: apps/v1
+      kind: Deployment
+      name: ratings-v1
+      namespace: bookinfo
+    - apiVersion: apps/v1
+      kind: Deployment
+      name: load
+      namespace: bookinfo
