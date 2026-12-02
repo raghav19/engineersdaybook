@@ -1,0 +1,28 @@
+/* Shared style of all lessons and references. Tufte-like: one column, serif text, little color. */
+:root{--bg:#fffff8;--fg:#111;--mute:#666;--rule:#ddd;--accent:#a00000;--code:#f3f1e7;--ok:#1b6e2f;--bad:#a00000}
+@media (prefers-color-scheme:dark){:root{--bg:#15161a;--fg:#e8e6df;--mute:#9a9a9a;--rule:#333;--accent:#ff8a7a;--code:#1f2127;--ok:#6fd08c;--bad:#ff8a7a}}
+body{background:var(--bg);color:var(--fg);font:18px/1.55 Georgia,"Times New Roman",serif;margin:0;padding:2rem 1.25rem 5rem}
+main{max-width:42rem;margin:0 auto}
+h1{font-size:2rem;line-height:1.2;margin:.2em 0}
+h2{font-size:1.3rem;margin:2.2em 0 .4em;border-top:1px solid var(--rule);padding-top:.8em}
+.meta{color:var(--mute);font-size:.9rem}
+a{color:var(--accent)}
+code,pre{font:.85rem/1.45 ui-monospace,Menlo,Consolas,monospace;background:var(--code)}
+code{padding:.1em .3em;border-radius:3px}
+pre{padding:.8em 1em;overflow-x:auto;border-radius:4px}
+pre code{padding:0;background:none}
+table{border-collapse:collapse;width:100%;font-size:.92rem;margin:1em 0}
+th,td{border-bottom:1px solid var(--rule);padding:.4em .5em;text-align:left;vertical-align:top}
+.time{float:right;color:var(--mute);font-size:.85rem}
+.ex{border-left:3px solid var(--accent);padding:.2em 1em;margin:1.2em 0;background:var(--code)}
+.ex h3{margin:.4em 0;font-size:1rem}
+.done{color:var(--ok);font-weight:bold}
+.warn{color:var(--bad);font-weight:bold}
+.note{color:var(--mute);font-size:.9rem}
+nav.lessons{font-size:.9rem;color:var(--mute)}
+.quiz{border:1px solid var(--rule);padding:.6em 1em;margin:1em 0;border-radius:4px}
+.quiz button{display:block;width:100%;text-align:left;margin:.3em 0;padding:.4em .6em;font:inherit;font-size:.92rem;background:var(--bg);color:var(--fg);border:1px solid var(--rule);border-radius:3px;cursor:pointer}
+.quiz button.ok{border-color:var(--ok);color:var(--ok)}
+.quiz button.no{border-color:var(--bad);color:var(--bad)}
+.quiz .fb{font-size:.9rem;min-height:1.2em;margin:.3em 0 0}
+@media print{body{font-size:11pt;background:#fff;color:#000}.quiz button{border:1px solid #999}}

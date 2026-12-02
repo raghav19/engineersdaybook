@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lesson 1: Counters and gauges</title>
+<link rel="stylesheet" href="../assets/style.css"></head><body><main>
+<nav class="lessons">Lesson 1 of 3 · <a href="0002-histograms-and-summaries.html">Lesson 2</a> · <a href="0003-dashboards-and-the-load-test.html">Lesson 3</a> · <a href="../reference/metric-types.html">Cheat sheet</a></nav>
+<h1>Counters and gauges</h1>
+<p class="meta">About 20 minutes. Mission: <a href="../MISSION.md">write the 5xx query for Bookinfo yourself</a>.</p>
+
+<p><strong>Your win today:</strong> you read the type of a metric from the raw output, and you turn a counter into a rate with one query.</p>
+
+<h2><span class="time">3 min</span>0. Set up</h2>
+<p>Run this on your laptop. Keep it open for the whole session. The Service name comes from the release name <code>kube-prometheus-stack</code>.</p>
+<pre><code>kubectl -n monitoring port-forward svc/kube-prometheus-stack-prometheus 9090:9090</code></pre>
+<p>Open <code>http://localhost:9090/graph</code>. Then check the load test in a second terminal:</p>
+<pre><code>kubectl -n bookinfo get testrun,pods</code></pre>
+<p class="ex"><span class="done">Done when:</span> the page opens, and a k6 runner pod has the status <code>Running</code>. The k6 pod sends 1 request each second through Traefik (<code>rate: 1</code> in <code>load-test.yaml</code>).</p>
+
+<h2><span class="time">4 min</span>1. Four types, one rule</h2>
+<p>A metric has one of four types. Prometheus <a href="https://prometheus.io/docs/concepts/metric_types/">defines them</a> like this:</p>
+<table>
+<tr><th>Type</th><th>What it is</th><th>You use it for</th></tr>
+<tr><td>Counter</td><td>A cumulative value that only increases. It resets to zero on restart.</td><td>Requests served, errors, tasks done</td></tr>
+<tr><td>Gauge</td><td>One number that can go up and down.</td><td>Memory in use, running pods, queue length</td></tr>
+<tr><td>Histogram</td><td>Counts observations in buckets. Keeps a sum and a count.</td><td>Request duration, response size (<a href="0002-histograms-and-summaries.html">lesson 2</a>)</td></tr>
+<tr><td>Summary</td><td>Like a histogram, but the app computes the quantiles.</td><td>Quantiles of one app (<a href="0002-histograms-and-summaries.html">lesson 2</a>)</td></tr>
+</table>
+<p>The type is not stored in the series. The app prints it on a <code>/metrics</code> line that starts with <code># TYPE</code>. The <a href="https://prometheus.io/docs/instrumenting/exposition_formats/">text format</a> requires that line before the first sample of the metric. So you never need to guess a type: you read it.</p>
+<p>The name helps too. The <a href="https://prometheus.io/docs/practices/naming/">naming rules</a> say that a counter name ends in <code>_total</code>. A unit in plural form comes before it, for example <code>_seconds</code> or <code>_bytes</code>.</p>
+
+<div class="ex"><h3>Exercise 1.1: read the wire (3 min)</h3>
+<p>First, write your guess of the type for each name. Use only the name.</p>
+<ul><li><code>go_goroutines</code></li><li><code>go_gc_duration_seconds</code></li><li><code>prometheus_http_requests_total</code></li><li><code>prometheus_http_request_duration_seconds</code></li></ul>
+<p>Then ask Prometheus about itself:</p>
+<pre><code>curl -s localhost:9090/metrics | grep '^# TYPE' | awk '{print $4}' | sort | uniq -c
+curl -s localhost:9090/metrics | grep -E '^# TYPE (go_goroutines|go_gc_duration_seconds|prometheus_http_requests_total|prometheus_http_request_duration_seconds) '</code></pre>
+<p><span class="done">Done when:</span> you know the type of all four, and you can say which guess was wrong and why.</p></div>
+
+<h2><span class="time">6 min</span>2. Counters: never graph the raw value</h2>
+<p>A counter only grows. A graph of the raw value is a rising line, and the line tells you nothing about speed. You want the rate of change.</p>
+<p>The <a href="https://prometheus.io/docs/prometheus/latest/querying/functions/">function docs</a> say: “<code>rate</code> should only be used with counters.” They also say that “breaks in monotonicity (such as counter resets due to target restarts) are automatically adjusted for.” So a restart does not show as a huge negative rate.</p>
+<p>A range selector such as <code>[5m]</code> gives each series the samples of the last 5 minutes. <code>rate()</code> turns those samples into a per-second average for that window (<a href="https://prometheus.io/docs/prometheus/latest/querying/basics/">querying basics</a>).</p>
+
+<div class="ex"><h3>Exercise 1.2: raw, then rate (4 min)</h3>
+<ol>
+<li>In the Graph tab, run <code>prometheus_http_requests_total{handler="/api/v1/query"}</code>. Press Execute 3 times, 10 seconds apart. Each Execute is itself a request.</li>
+<li>Write one query that gives requests per second for each <code>handler</code>, over the last 5 minutes, with the <code>code</code> label summed away.</li>
+</ol>
+<p><span class="done">Done when:</span> the result has one series for each <code>handler</code>, no series has a <code>code</code> label, and the values are small numbers (well below 10).</p></div>
+
+<div class="ex"><h3>Exercise 1.3: your own load test (2 min)</h3>
+<p>This needs the Traefik scrape from step 2 of the exercise in the handoff. Run <code>count by (code, service) (traefik_service_requests_total)</code>.</p>
+<ul>
+<li>If the result is empty, the scrape does not exist yet. Skip this exercise. Come back when the target <code>traefik</code> is up on <code>/targets</code>.</li>
+<li>If you get series, write a query for the request rate of the Bookinfo service. The k6 test sends 1 request each second.</li>
+</ul>
+<p><span class="done">Done when:</span> the value is close to 1. If it is not, find out what else sends requests, and say what you learned.</p></div>
+
+<h2><span class="time">5 min</span>3. Gauges: read the value as it is</h2>
+<p>A gauge is a snapshot. Its raw value is the answer: <code>go_goroutines</code> is the number now. Do not use <code>rate()</code> on it. The docs say <code>delta</code>, <code>deriv</code> and <code>predict_linear</code> “should only be used with gauges”. Use them to see change over a window.</p>
+<p>The most useful gauge is <code>up</code>. For each scrape target, <a href="https://prometheus.io/docs/concepts/jobs_instances/">it is <code>1</code> if the instance is reachable and <code>0</code> if the scrape failed</a>.</p>
+
+<div class="ex"><h3>Exercise 1.4: find the dead targets (4 min)</h3>
+<ol>
+<li>Write a query that lists only the targets that are down.</li>
+<li>Write a query that shows how much <code>go_goroutines</code> of the <code>prometheus</code> job changed in the last 10 minutes.</li>
+</ol>
+<p><span class="done">Done when:</span> you name each <code>job</code> that is down. Then read the comment in <code>kube-prometheus-stack.yaml</code> and explain, in one sentence, why k3s makes some of them stay down.</p></div>
+
+<h2>Check yourself</h2>
+<div class="quiz" data-answer="c" data-why="It only goes up, and it resets on restart."><p>1. <code>prometheus_http_requests_total</code> only goes up. It drops to 0 when Prometheus restarts. Which type?</p>
+<button data-k="a">Gauge</button><button data-k="b">Summary</button><button data-k="c">Counter</button><button data-k="d">Histogram</button><p class="fb"></p></div>
+<div class="quiz" data-answer="a" data-why="A value that rises and falls is a gauge."><p>2. <code>go_goroutines</code> shows goroutines now. It rises and falls. Which type?</p>
+<button data-k="a">Gauge</button><button data-k="b">Counter</button><button data-k="c">Summary</button><button data-k="d">Histogram</button><p class="fb"></p></div>
+<div class="quiz" data-answer="b" data-why="A counter starts again at zero when its process restarts."><p>3. A raw counter graph drops to zero and climbs again. What most likely happened?</p>
+<button data-k="a">Someone changed the scrape interval</button><button data-k="b">The target restarted and reset</button><button data-k="c">Prometheus deleted the old data</button><button data-k="d">Someone sorted the label values</button><p class="fb"></p></div>
+<div class="quiz" data-answer="d" data-why="rate() gives a per-second value and handles resets."><p>4. Which query gives requests per second for the counter <code>x_total</code>?</p>
+<button data-k="a"><code>increase(x_total[5m])</code></button><button data-k="b"><code>delta(x_total[5m])</code></button><button data-k="c"><code>x_total[5m] / 300</code></button><button data-k="d"><code>rate(x_total[5m])</code></button><p class="fb"></p></div>
+
+<h2>Read next</h2>
+<p><strong>Primary source:</strong> <a href="https://prometheus.io/docs/concepts/metric_types/">Prometheus docs: Metric types</a>. It is one page. Read it in 5 minutes.</p>
+<p class="note">Stuck on an exercise? Ask your teacher in the chat. Ask for a hint, and you get a hint, not the answer. Ask any follow-up question at any time.</p>
+<p><a href="0002-histograms-and-summaries.html">Next: Lesson 2, histograms and summaries →</a></p>
+<p class="note">Check status: the author did not run these queries on a live cluster. The checks use the shape of the result.</p>
+</main><script src="../assets/quiz.js"></script></body></html>

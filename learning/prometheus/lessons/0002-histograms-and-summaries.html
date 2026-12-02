@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lesson 2: Histograms and summaries</title>
+<link rel="stylesheet" href="../assets/style.css"></head><body><main>
+<nav class="lessons"><a href="0001-counters-and-gauges.html">Lesson 1</a> · Lesson 2 of 3 · <a href="0003-dashboards-and-the-load-test.html">Lesson 3</a> · <a href="../reference/metric-types.html">Cheat sheet</a></nav>
+<h1>Histograms and summaries</h1>
+<p class="meta">About 20 minutes. Needs the port-forward from <a href="0001-counters-and-gauges.html">lesson 1</a>.</p>
+
+<p><strong>Your win today:</strong> you write the p95 latency query, and you say why you cannot average quantiles.</p>
+
+<h2><span class="time">5 min</span>1. What a histogram exposes</h2>
+<p>An average hides slow requests. A histogram keeps the shape. It counts each observation (for example a request duration) in a bucket. A classic histogram <a href="https://prometheus.io/docs/concepts/metric_types/">exposes three kinds of series</a>:</p>
+<ul>
+<li><code>_bucket{le="X"}</code>: a counter. It counts the observations that are less than or equal to X. Buckets are cumulative.</li>
+<li><code>_sum</code>: a counter. It is the sum of all observed values.</li>
+<li><code>_count</code>: a counter. It is the number of observations. It equals the <code>+Inf</code> bucket.</li>
+</ul>
+<p>All three are counters. So you use <code>rate()</code> on them, as in lesson 1. This is the example from the <a href="https://prometheus.io/docs/instrumenting/exposition_formats/">exposition format docs</a>:</p>
+<pre><code>http_request_duration_seconds_bucket{le="0.05"} 24054
+http_request_duration_seconds_bucket{le="0.1"} 33444
+http_request_duration_seconds_bucket{le="+Inf"} 144320
+http_request_duration_seconds_sum 53423
+http_request_duration_seconds_count 144320</code></pre>
+<p>The docs recommend native histograms when you can use them. They need no bucket choice. This lesson uses classic <code>_bucket</code> series, because you see them in the Graph tab.</p>
+
+<div class="ex"><h3>Exercise 2.1: read the buckets (3 min)</h3>
+<pre><code>curl -s localhost:9090/metrics | grep 'prometheus_http_request_duration_seconds.*handler="/api/v1/query"'</code></pre>
+<p><span class="done">Done when:</span> you list every <code>le</code> value. You check that each bucket is at least as big as the one before it. You check that <code>+Inf</code> equals <code>_count</code>.</p></div>
+
+<h2><span class="time">4 min</span>2. Average from sum and count</h2>
+<p>The average duration in a window is the sum of durations divided by the count of observations, both as rates. The <a href="https://prometheus.io/docs/practices/histograms/">histogram guide</a> has a section on this, “Count and sum of observations”.</p>
+
+<div class="ex"><h3>Exercise 2.2: average latency (4 min)</h3>
+<p>Write a query for the average duration of <code>/api/v1/query</code> over 5 minutes.</p>
+<p><span class="done">Done when:</span> you get one value in seconds, and it is small. Then say in one sentence what a slow 1 request in 100 does to the average.</p></div>
+
+<h2><span class="time">6 min</span>3. Quantiles from buckets</h2>
+<p>A quantile answers “95% of requests were faster than this value”. Prometheus computes it from the buckets, on the server. The docs show this example:</p>
+<pre><code>histogram_quantile(0.9, sum by (job, le) (rate(http_request_duration_seconds_bucket[10m])))</code></pre>
+<p>Read it from the inside out. <code>rate()</code> makes each bucket a per-second value. <code>sum by (job, le)</code> adds the series of all instances and keeps the labels you name. <code>histogram_quantile()</code> turns the buckets into one number. The function needs the label <code>le</code>: <a href="https://prometheus.io/docs/prometheus/latest/querying/functions/">“Each float sample must have a label <code>le</code>”</a>.</p>
+<p>The result is an estimate. The <a href="https://prometheus.io/docs/practices/histograms/">guide</a> says: “Error is limited by the width of the bucket the quantile is located in.” Wide buckets give a coarse answer. This is the cost of a histogram, and the reason that you choose buckets around your target.</p>
+
+<div class="ex"><h3>Exercise 2.3: p95 for each handler (6 min)</h3>
+<ol>
+<li><strong>Predict first.</strong> The buckets are 0.1, 0.2, 0.4, 1 seconds and more. Suppose every request is faster than 0.1 seconds. What value do you expect for p95?</li>
+<li>Write the p95 of <code>prometheus_http_request_duration_seconds</code> for each <code>handler</code> over 5 minutes.</li>
+<li>Change the query so <code>le</code> is not in the <code>by</code> list. Look at the result and say what broke.</li>
+</ol>
+<p><span class="done">Done when:</span> step 2 gives one series for each handler. You explain why fast handlers show a value near 0.1 and not near 0.005.</p></div>
+
+<h2><span class="time">4 min</span>4. Summaries: quantiles that the app computed</h2>
+<p>A summary exposes <code>{quantile="0.5"}</code>, <code>_sum</code> and <code>_count</code>. The app computes the quantiles itself. You read them. You cannot change them later. The guide is direct: “aggregating the precomputed quantiles from a summary rarely makes sense.” And: “Only if aggregation isn't needed, you can start thinking about summaries.”</p>
+<p><code>go_gc_duration_seconds</code> is a summary. The Go client library fills it with the quantiles 0, 0.25, 0.5, 0.75 and 1 of the garbage-collection pauses.</p>
+
+<div class="ex"><h3>Exercise 2.4: the trap (4 min)</h3>
+<ol>
+<li>Run <code>go_gc_duration_seconds{quantile="0.5"}</code>. Count the series and name the jobs.</li>
+<li>Run <code>avg(go_gc_duration_seconds{quantile="0.5"})</code>.</li>
+</ol>
+<p><span class="done">Done when:</span> you explain in one sentence why this average is not a median of all the pauses. Then explain why <code>sum by (le)</code> over histogram buckets does not have this problem.</p></div>
+
+<div class="ex"><h3>Exercise 2.5: Bookinfo latency (3 min, needs the Traefik scrape)</h3>
+<p>Run <code>count by (le) (traefik_service_request_duration_seconds_bucket)</code>. The <a href="https://doc.traefik.io/traefik/reference/install-configuration/observability/metrics/">Traefik reference</a> lists the default buckets 0.1, 0.3, 1.2 and 5 seconds. Then write a query for the fraction of Bookinfo requests that finished in 0.3 seconds or less.</p>
+<p><span class="done">Done when:</span> the value is between 0 and 1. Say what p95 can tell you with only 4 buckets, and name one bucket you would add for a 500 ms target.</p></div>
+
+<h2>Check yourself</h2>
+<div class="quiz" data-answer="b" data-why="Bucket counters add across instances. Precomputed quantiles do not."><p>1. You run 3 replicas. You need one p95 across all of them. Which type allows it?</p>
+<button data-k="a">Summary</button><button data-k="b">Histogram</button><button data-k="c">Gauge</button><button data-k="d">Counter</button><p class="fb"></p></div>
+<div class="quiz" data-answer="d" data-why="The error is limited by the width of the bucket that holds the quantile."><p>2. The buckets are 0.1, 0.3, 1.2 and 5 seconds. The true p95 is 0.12 s. What does <code>histogram_quantile</code> guarantee?</p>
+<button data-k="a">Exactly 0.12 seconds, every time</button><button data-k="b">Below 0.1 seconds, every time</button><button data-k="c">Above 1.2 seconds, every time</button><button data-k="d">Between 0.1 and 0.3 seconds</button><p class="fb"></p></div>
+<div class="quiz" data-answer="a" data-why="histogram_quantile needs the le label. Keep it in the by list."><p>3. <code>histogram_quantile(0.95, sum(rate(x_bucket[5m])))</code> gives no useful result. Which label did the <code>sum</code> drop?</p>
+<button data-k="a"><code>le</code></button><button data-k="b"><code>job</code></button><button data-k="c"><code>code</code></button><button data-k="d"><code>handler</code></button><p class="fb"></p></div>
+<div class="quiz" data-answer="c" data-why="The +Inf bucket counts every observation, so it equals _count."><p>4. In a classic histogram, which series always equals <code>_count</code>?</p>
+<button data-k="a"><code>_sum</code></button><button data-k="b"><code>_bucket{le="0.1"}</code></button><button data-k="c"><code>_bucket{le="+Inf"}</code></button><button data-k="d"><code>{quantile="1"}</code></button><p class="fb"></p></div>
+
+<h2>Read next</h2>
+<p><strong>Primary source:</strong> <a href="https://prometheus.io/docs/practices/histograms/">Prometheus docs: Histograms and summaries</a>. Read the sections “Bucketing”, “Quantiles” and “Errors of quantile estimation”.</p>
+<p class="note">Stuck? Ask your teacher in the chat. You get a hint, not the answer. Ask any follow-up question at any time.</p>
+<p><a href="0003-dashboards-and-the-load-test.html">Next: Lesson 3, dashboards and the load test →</a></p>
+<p class="note">Check status: the author did not run these queries on a live cluster. The checks use the shape of the result.</p>
+</main><script src="../assets/quiz.js"></script></body></html>

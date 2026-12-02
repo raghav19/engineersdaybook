@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lesson 3: Dashboards and the load test</title>
+<link rel="stylesheet" href="../assets/style.css"></head><body><main>
+<nav class="lessons"><a href="0001-counters-and-gauges.html">Lesson 1</a> · <a href="0002-histograms-and-summaries.html">Lesson 2</a> · Lesson 3 of 3 · <a href="../reference/metric-types.html">Cheat sheet</a></nav>
+<h1>Dashboards and the load test</h1>
+<p class="meta">About 20 minutes. Needs the port-forward from <a href="0001-counters-and-gauges.html">lesson 1</a> and the Traefik scrape (step 2 of the handoff exercise).</p>
+
+<p><strong>Your win today:</strong> you build three panels for Bookinfo, and you predict how a traffic burst looks in them before you run it.</p>
+
+<h2><span class="time">4 min</span>1. A panel is a query</h2>
+<p>A dashboard panel is one PromQL query and one drawing. Nothing more. The query decides what the panel shows. The metric type decides which query makes sense.</p>
+<table>
+<tr><th>Type</th><th>Panel query</th><th>The line shows</th></tr>
+<tr><td>Counter</td><td><code>rate(x_total[5m])</code></td><td>Events per second</td></tr>
+<tr><td>Gauge</td><td><code>x</code></td><td>The value now</td></tr>
+<tr><td>Histogram</td><td><code>histogram_quantile(…)</code> over <code>rate(x_bucket[5m])</code></td><td>One quantile, in the unit of the metric</td></tr>
+<tr><td>Summary</td><td><code>x{quantile="0.5"}</code></td><td>The quantile that the app computed</td></tr>
+</table>
+<p>Grafana is off in your cluster: <code>grafana.enabled: false</code> in <code>kube-prometheus-stack.yaml</code>. So the <strong>Graph tab of Prometheus is your dashboard</strong>. A Grafana panel would take the same query. If you turn Grafana on later, you paste the queries that you write today.</p>
+<p>Three questions cover a web service: how much traffic arrives, how much of it fails, and how slow it is. You answer each one with a different type.</p>
+<table>
+<tr><th>Question</th><th>Traefik metric</th><th>Type</th></tr>
+<tr><td>How much?</td><td><code>traefik_service_requests_total</code></td><td>Counter</td></tr>
+<tr><td>How much fails?</td><td><code>traefik_service_requests_total</code> with <code>code=~"5.."</code></td><td>Counter</td></tr>
+<tr><td>How slow?</td><td><code>traefik_service_request_duration_seconds</code></td><td>Histogram</td></tr>
+</table>
+<p>The names and types are from the <a href="https://doc.traefik.io/traefik/reference/install-configuration/observability/metrics/">Traefik reference</a>. The labels are <code>code</code>, <code>method</code>, <code>protocol</code> and <code>service</code>.</p>
+
+<div class="ex"><h3>Exercise 3.1: three panels (8 min)</h3>
+<ol>
+<li>Run <code>count by (service) (traefik_service_requests_total)</code>. Find the name of the Bookinfo <code>productpage</code> service. Use it in every query below.</li>
+<li>Panel “how much”: the request rate of that service.</li>
+<li>Panel “how much fails”: the ratio of 5xx answers to all answers. Use a regex matcher (<code>=~</code>) for the code.</li>
+<li>Panel “how slow”: the p95 duration of that service.</li>
+</ol>
+<p><span class="done">Done when:</span> panel 1 is close to 1 request each second. Panel 3 is a number in seconds. For panel 2, run the 5xx numerator alone. Write down what the Graph tab shows when no 5xx series exists. Your alert rule in the next session meets this same case.</p></div>
+
+<h2><span class="time">8 min</span>2. Burst and predict</h2>
+<p>The k6 test is a steady 1 request each second. A steady line teaches little. You now add a burst, and you watch it in two windows.</p>
+<div class="ex"><h3>Exercise 3.2: the window decides the peak</h3>
+<ol>
+<li><strong>Predict first.</strong> Write two numbers: the peak of your “how much” query with <code>[1m]</code>, and with <code>[5m]</code>, if 200 extra requests arrive within a few seconds. Use the total of requests divided by the window in seconds.</li>
+<li>Run the burst (Kubernetes deletes the Pod when it ends):
+<pre><code>kubectl -n bookinfo run burst --rm -it --restart=Never --image=busybox:1.37 -- sh -c 'for i in $(seq 1 200); do wget -q -O /dev/null http://traefik.kube-system.svc/productpage; done'</code></pre></li>
+<li>Wait 2 minutes. In the Graph tab, plot your “how much” query with <code>[1m]</code> and again with <code>[5m]</code>. Set the range to 15 minutes.</li>
+<li>Now send answers with another code. The route sends every path to <code>productpage</code>, and the app has no page called <code>/nope</code>:
+<pre><code>kubectl -n bookinfo run notfound --rm -it --restart=Never --image=busybox:1.37 -- sh -c 'for i in $(seq 1 60); do wget -q -O /dev/null http://traefik.kube-system.svc/nope; done'</code></pre></li>
+<li>Plot the request rate summed by <code>code</code>, with <code>[1m]</code>.</li>
+</ol>
+<p><span class="done">Done when:</span> the peaks match your prediction within about a factor of 2, and you say why the longer window has the lower peak. A line for another <code>code</code> appears after step 4. Say in one sentence why it is a new series (hint: look at the label set).</p></div>
+<p class="note">If the line for the other code does not appear, run <code>count by (code) (traefik_service_requests_total)</code> and tell your teacher what you see. The answer of the app to <code>/nope</code> is not verified.</p>
+
+<h2>Check yourself</h2>
+<div class="quiz" data-answer="c" data-why="Errors are counted by the requests counter, split by the code label."><p>1. Which Traefik metric feeds the error-ratio panel?</p>
+<button data-k="a"><code>traefik_service_request_duration_seconds</code></button><button data-k="b"><code>traefik_service_server_up</code></button><button data-k="c"><code>traefik_service_requests_total</code></button><button data-k="d"><code>traefik_service_retries_total</code></button><p class="fb"></p></div>
+<div class="quiz" data-answer="a" data-why="The same 200 requests spread over fewer seconds give a higher rate."><p>2. A burst of 200 requests arrives in 5 seconds. Which window shows the highest peak?</p>
+<button data-k="a"><code>rate(x_total[1m])</code></button><button data-k="b"><code>rate(x_total[5m])</code></button><button data-k="c"><code>rate(x_total[15m])</code></button><button data-k="d"><code>rate(x_total[1h])</code></button><p class="fb"></p></div>
+<div class="quiz" data-answer="d" data-why="Each different set of labels is its own series."><p>3. A <code>404</code> answer starts to appear. Why is it a new series?</p>
+<button data-k="a">Prometheus made a new job</button><button data-k="b">Someone changed the metric type</button><button data-k="c">The scrape interval got shorter</button><button data-k="d">The label set is new</button><p class="fb"></p></div>
+
+<h2>What you can do now, and what comes next</h2>
+<ul>
+<li>Read a type from a <code># TYPE</code> line, and pick the right function for it.</li>
+<li>Write the rate, the ratio and the p95 queries for a service.</li>
+</ul>
+<p>The next session is the alert rule. It uses your 5xx query with a <code>for:</code> time. The plan is in <code>code/agent-ops/docs/handoff/agent-ops-2026-12-02.md</code>, steps 3 to 5. Tell your teacher what you found today. Then the teacher adds the terms you now use to a glossary and records what you learned.</p>
+<p><strong>Primary source:</strong> <a href="https://doc.traefik.io/traefik/reference/install-configuration/observability/metrics/">Traefik: metrics reference</a>, and <a href="https://prometheus.io/docs/prometheus/latest/querying/basics/">Prometheus: querying basics</a> for the selectors.</p>
+<p class="note">Stuck? Ask your teacher in the chat. You get a hint, not the answer. Ask any follow-up question at any time.</p>
+<p class="note">Check status: the author did not run these queries on a live cluster. The label of the Bookinfo service in Traefik is not verified. Step 1 of exercise 3.1 finds it.</p>
+</main><script src="../assets/quiz.js"></script></body></html>

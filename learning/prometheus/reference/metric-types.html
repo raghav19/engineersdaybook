@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cheat sheet: Prometheus metric types</title>
+<link rel="stylesheet" href="../assets/style.css"></head><body><main>
+<nav class="lessons"><a href="../lessons/0001-counters-and-gauges.html">Lesson 1</a> · <a href="../lessons/0002-histograms-and-summaries.html">Lesson 2</a> · <a href="../lessons/0003-dashboards-and-the-load-test.html">Lesson 3</a></nav>
+<h1>Cheat sheet: metric types</h1>
+<p class="meta">Sources: <a href="https://prometheus.io/docs/concepts/metric_types/">metric types</a>, <a href="https://prometheus.io/docs/practices/histograms/">histograms</a>, <a href="https://prometheus.io/docs/prometheus/latest/querying/functions/">functions</a>.</p>
+<table>
+<tr><th>Type</th><th>Series</th><th>Query</th><th>Example in your cluster</th></tr>
+<tr><td>Counter</td><td><code>x_total</code></td><td><code>rate(x_total[5m])</code></td><td><code>traefik_service_requests_total</code>, <code>prometheus_http_requests_total</code></td></tr>
+<tr><td>Gauge</td><td><code>x</code></td><td><code>x</code>, <code>delta(x[10m])</code></td><td><code>up</code>, <code>go_goroutines</code>, <code>traefik_service_server_up</code></td></tr>
+<tr><td>Histogram</td><td><code>x_bucket{le}</code>, <code>x_sum</code>, <code>x_count</code></td><td><code>histogram_quantile(0.95, sum by (le) (rate(x_bucket[5m])))</code></td><td><code>traefik_service_request_duration_seconds</code>, <code>prometheus_http_request_duration_seconds</code></td></tr>
+<tr><td>Summary</td><td><code>x{quantile}</code>, <code>x_sum</code>, <code>x_count</code></td><td><code>x{quantile="0.5"}</code></td><td><code>go_gc_duration_seconds</code></td></tr>
+</table>
+<h2>Rules</h2>
+<ul>
+<li>Read the type from the <code># TYPE</code> line of <code>/metrics</code>.</li>
+<li><code>rate</code> and <code>increase</code>: counters only. <code>delta</code> and <code>deriv</code>: gauges only.</li>
+<li>Average latency: <code>rate(x_sum[5m]) / rate(x_count[5m])</code>.</li>
+<li>Keep <code>le</code> in the <code>by</code> list of <code>histogram_quantile</code>.</li>
+<li>Do not average or sum summary quantiles. Prefer a histogram when you must aggregate.</li>
+<li>A quantile from buckets is an estimate. The error is at most the width of its bucket.</li>
+<li>Each label set is its own series. Do not put unbounded values in labels.</li>
+</ul>
+</main></body></html>
