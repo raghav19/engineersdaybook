@@ -1,6 +1,10 @@
 # Prometheus and Alertmanager, with the Prometheus Operator, from the chart kube-prometheus-stack.
 # The release name decides the Service names: kube-prometheus-stack-prometheus (port 9090) and kube-prometheus-stack-alertmanager (port 9093). The MCP server uses both.
-# Alertmanager keeps the default config of the chart, and that config sends nothing. The route and the receiver `agent` are not here yet. A later change adds them as `alertmanager.config`.
+# The values are the chart defaults, except Grafana. Three parts are not here on purpose. You write them:
+# - The scrape job for Traefik: `prometheus.prometheusSpec.additionalScrapeConfigs`.
+# - The alert for 5xx answers of Traefik: `additionalPrometheusRulesMap`.
+# - The route and the receiver `agent` of Alertmanager: `alertmanager.config`.
+# The defaults also turn on node exporter, kube-state-metrics, the default rules and the scrapes of the control plane. k3s runs the control plane inside its own process, so some of these targets stay down.
 # Renovate updates `version` here. Both objects set metadata.namespace, because the Renovate flux manager needs it.
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: HelmRepository
@@ -29,53 +33,5 @@ spec:
         name: prometheus-community
         namespace: monitoring
   values:
-    # The agent needs only Prometheus and Alertmanager.
     grafana:
       enabled: false
-    nodeExporter:
-      enabled: false
-    kubeStateMetrics:
-      enabled: false
-    defaultRules:
-      create: false
-    # k3s runs these parts inside its own process. The chart finds no pods for them, and their targets stay down.
-    kubeControllerManager:
-      enabled: false
-    kubeScheduler:
-      enabled: false
-    kubeProxy:
-      enabled: false
-    kubeEtcd:
-      enabled: false
-    prometheus:
-      prometheusSpec:
-        additionalScrapeConfigs:
-          # TODO: untested. Check: the target `traefik` is up on the page /targets, after `kubectl -n monitoring port-forward svc/kube-prometheus-stack-prometheus 9090`.
-          # The metrics entrypoint of Traefik. It counts the requests that no pod sees, such as those for a Service with a wrong targetPort.
-          # The job picks the container port named `metrics`. The chart declares 9100 and k3s annotates the pod with 8082, so the job names no number.
-          - job_name: traefik
-            kubernetes_sd_configs:
-              - role: pod
-                namespaces:
-                  names:
-                    - kube-system
-            relabel_configs:
-              - action: keep
-                regex: traefik
-                source_labels:
-                  - __meta_kubernetes_pod_label_app_kubernetes_io_name
-              - action: keep
-                regex: metrics
-                source_labels:
-                  - __meta_kubernetes_pod_container_port_name
-    additionalPrometheusRulesMap:
-      traefik:
-        groups:
-          - name: traefik
-            rules:
-              # The trigger of scenario 2. A Service with a wrong targetPort gives a 5xx at Traefik, and every pod stays Ready.
-              - alert: TraefikServerErrors
-                expr: sum by (service) (rate(traefik_service_requests_total{code=~"5.."}[1m])) > 0
-                for: 1m
-                annotations:
-                  summary: Traefik answers 5xx for {{ $labels.service }}
