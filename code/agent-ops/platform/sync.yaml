@@ -5,7 +5,7 @@
 # addons-postgres waits for addons-cnpg, because the operator installs the CRD of the `Cluster`.
 # addons-cert-manager has no dependsOn on purpose: when its HelmRelease fails (scenario 1), nothing else stops.
 # apps-bookinfo waits for addons-traefik, because its HTTPRoute needs the Gateway.
-# apps-bookinfo-load waits for apps-bookinfo and for addons-k6-operator. The operator installs the CRD of the `TestRun`.
+# tests-bookinfo-load waits for apps-bookinfo and for addons-k6-operator. The operator installs the CRD of the `TestRun`.
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
@@ -179,11 +179,11 @@ spec:
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: apps-bookinfo-load
+  name: tests-bookinfo-load
   namespace: flux-system
 spec:
   interval: 10m
-  path: ./code/agent-ops/platform/apps/bookinfo-load
+  path: ./code/agent-ops/platform/tests/bookinfo-load
   prune: true
   timeout: 10m
   dependsOn:
@@ -198,7 +198,7 @@ spec:
       name: load
       namespace: bookinfo
   # Flux does not know the status of a `TestRun`. These expressions name the healthy stage and the failed stage.
-  # TODO: untested. Check: `kubectl -n flux-system get kustomization apps-bookinfo-load` is Ready while the stage is `started`.
+  # TODO: untested. Check: `kubectl -n flux-system get kustomization tests-bookinfo-load` is Ready while the stage is `started`.
   healthCheckExprs:
     - apiVersion: k6.io/v1alpha1
       kind: TestRun

@@ -1,4 +1,4 @@
-# The k6 Operator. It runs the load test of Bookinfo from a `TestRun` object (apps/bookinfo-load). The chart installs the CRD.
+# The k6 Operator. It runs the load test of Bookinfo from a `TestRun` object (tests/bookinfo-load). The chart installs the CRD.
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: HelmRepository
 metadata:

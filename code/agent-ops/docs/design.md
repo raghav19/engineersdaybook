@@ -301,8 +301,9 @@ code/agent-ops/
 │   │   ├── observability/      # kube-prometheus-stack: Prometheus and Alertmanager in monitoring
 │   │   ├── postgres/           # one CloudNativePG Cluster
 │   │   └── mcp/                # kubernetes-mcp-server, read-only
-│   └── apps/
-│       ├── bookinfo/           # the demo app and its route
+│   ├── apps/
+│   │   └── bookinfo/           # the demo app and its route
+│   └── tests/
 │       └── bookinfo-load/      # the k6 load test of Bookinfo, a TestRun
 ├── docs/                       # this doc, the ADRs and the diagram
 └── agent/, platform/agent/     # the agent and its manifests, in a later PR

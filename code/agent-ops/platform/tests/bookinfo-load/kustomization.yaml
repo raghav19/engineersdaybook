@@ -1,5 +1,5 @@
 # The k6 load test of Bookinfo. It has its own folder, so the app and the test deploy and fail apart.
-# The namespace `bookinfo` comes from apps/bookinfo, so apps-bookinfo-load waits for apps-bookinfo.
+# The namespace `bookinfo` comes from apps/bookinfo, so tests-bookinfo-load waits for apps-bookinfo.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
