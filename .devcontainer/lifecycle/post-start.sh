@@ -34,8 +34,9 @@ rg --generate complete-bash >"$COMPLETIONS_DIR/rg"
 echo complete -C terraform terraform >"$COMPLETIONS_DIR/terraform"
 echo complete -C terragrunt terragrunt >"$COMPLETIONS_DIR/terragrunt"
 
-# Reads the session files into the page cache, so `claude -r` starts from a warm cache. The job runs in the background, so the healthcheck does not wait for it.
-nohup find "$HOME/.claude/projects" -name '*.jsonl' -exec cat {} + >/dev/null 2>&1 &
+# Reads the session files and the binaries that a new Herdr pane starts (mise, starship, fzf, Claude, Herdr) into the page cache. The job runs in the background, so the healthcheck does not wait for it.
+# TODO: The cache loses these files while the container is idle. Test a loop that repeats the read. Check: time `bash -lic exit` and `claude --version` after one idle hour.
+nohup find -H "$HOME/.claude/projects" /usr/local/bin/mise /opt/mise/installs/{claude,starship,fzf,herdr} -type f \( -name '*.jsonl' -o -size +1M \) -exec cat {} + >/dev/null 2>&1 &
 
 # The healthcheck in ../compose.yaml waits for this file. /tmp is a tmpfs, so a restart empties it.
 touch /tmp/sandbox-ready
