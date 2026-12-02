@@ -145,7 +145,7 @@ services:
   agent:
     # The tag is the git tree sha of agent/, and the digest pins the content. Update: README.md#update-the-agent-image
     # yq -i writes this line. Keep the format of yq in this file, so the update changes only this line.
-    image: ghcr.io/raghav19/engineersdaybook/sandbox-dev:19ea841b060db0f710651b9b59af29aa9a8b29e8@sha256:fd3149e76ebd771ceb563649b64b68bab3787db1413b032c7ebc62bda399764b
+    image: ghcr.io/raghav19/engineersdaybook/sandbox-dev:f4596a23d538214c2a7543a003e2715b2d6863b4@sha256:c993a2eca4535bc9a527890036325677e0953768b9d40a2f19ccc6867300452b
     # gVisor with --host-uds=open: the agent can connect to the BuildKit socket. See README.md#prerequisites.
     runtime: runsc-uds
     user: agent
