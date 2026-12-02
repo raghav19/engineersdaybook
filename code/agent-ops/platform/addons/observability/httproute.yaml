@@ -1,0 +1,24 @@
+# The route of the Prometheus UI through Traefik. You open it on your laptop and need no port-forward.
+# Only the Host header prometheus.agent-ops.test selects this route. The route of Bookinfo has no hostname, and the Gateway API gives the longer hostname the priority.
+# Add a line to /etc/hosts on your laptop: `<address of the node> prometheus.agent-ops.test`. Use the Tailscale address.
+# Prometheus has no login. Keep the ports 80 and 443 of the node closed to the public (see the firewall section of the README).
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: prometheus
+  namespace: monitoring
+spec:
+  parentRefs:
+    - name: traefik-gateway
+      namespace: kube-system
+      sectionName: web
+  hostnames:
+    - prometheus.agent-ops.test
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: kube-prometheus-stack-prometheus
+          port: 9090
