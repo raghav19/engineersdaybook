@@ -35,6 +35,8 @@ openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 365 \
     -keyout "$secrets/ca.key" -out "$secrets/ca.crt" 2>/dev/null
 # openssl makes the key with mode 0600, and that mode blocks the default ACL. This line gives the proxy its read access again.
 setfacl -m "u:$proxy_uid:r" "$secrets/ca.key"
+# Lets the agent (uid 1000) read the CA. The CA is public.
+chmod 0644 "$secrets/ca.crt"
 
 # Fetch the API tokens from Bitwarden. The access token stays in this script and in bws, and bws exits after the call.
 # Must equal the file sources in policy/agent.yaml.
