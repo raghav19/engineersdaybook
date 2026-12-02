@@ -1,6 +1,7 @@
 # The MCP server that the agent uses to read the cluster. It is read-only. Docs: https://github.com/containers/kubernetes-mcp-server/blob/main/docs/configuration.md
 # The ClusterRole below is the real access control. `read_only`, `toolsets` and `denied_resources` only hide tools and reject some calls. The role has no Secrets.
 # The chart makes no ClusterRole of its own, so rbac.extraClusterRoles defines it. The chart turns `ingress` on by default, so it is off here.
+# The chart sets the image tag: chart 0.1.3 uses the image v0.1.3. A bump of the chart bumps the image.
 # The MCP endpoint is http://kubernetes-mcp-server.agent-ops.svc:8080/mcp.
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: HelmRepository

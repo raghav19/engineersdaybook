@@ -1,6 +1,6 @@
-# cert-manager is the demo of scenario 1: the bump v1.20.5 -> v1.21.x passes CI, but the Helm upgrade fails. Evidence: docs/research/helm-breaking-chart-bump.md
-# `targetPort` is a valid key at v1.20.5. v1.21.0 removed it, and the values schema rejects unknown keys. Do not remove the key: the demo needs it.
-# Renovate (renovate.json) updates `version` here. Both objects set metadata.namespace, because the Renovate flux manager needs it.
+# cert-manager is the base of scenario 1. The bump from v1.20.5 to v1.21.x passes CI, but the Helm upgrade fails.
+# Chart v1.20.5 accepts the key `targetPort`. Chart v1.21.3 has no such key, and its values schema rejects unknown keys. Keep the key: the demo needs it.
+# Renovate bumps `version` here. Set metadata.namespace on both objects: the Renovate flux manager needs it.
 # Docs: https://docs.renovatebot.com/modules/manager/flux/
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: HelmRepository
@@ -29,11 +29,10 @@ spec:
         name: jetstack
         namespace: cert-manager
   values:
+    # The chart installs no CRDs by default.
     crds:
       enabled: true
     prometheus:
-      enabled: true
       servicemonitor:
-        # The demo needs the key `targetPort`, and it needs no ServiceMonitor.
-        enabled: false
+        # Scenario 1 needs this key in the values. The chart default is `http-metrics`.
         targetPort: 9402

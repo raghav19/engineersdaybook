@@ -7,7 +7,7 @@ metadata:
   namespace: agent-ops
 spec:
   instances: 1
-  # The tag 17.11 exists in the registry. A bump of the tag is a change of the Postgres version of the data on the volume.
+  # Pin the tag. A bump of the major version needs an upgrade of the data on the volume.
   imageName: ghcr.io/cloudnative-pg/postgresql:17.11
   storage:
     size: 1Gi

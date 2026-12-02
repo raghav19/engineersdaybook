@@ -1,4 +1,4 @@
-# The namespace of Prometheus and Alertmanager. Flux must never prune it: deleting a namespace deletes everything in it.
+# The namespace of Prometheus and Alertmanager. The annotation stops Flux from pruning it. Deleting a namespace deletes everything in it.
 apiVersion: v1
 kind: Namespace
 metadata:
