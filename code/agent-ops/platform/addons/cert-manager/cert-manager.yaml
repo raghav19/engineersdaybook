@@ -34,6 +34,6 @@ spec:
     prometheus:
       enabled: true
       servicemonitor:
-        # No prometheus-operator CRDs on this cluster.
+        # The demo needs the key `targetPort`, and it needs no ServiceMonitor.
         enabled: false
         targetPort: 9402

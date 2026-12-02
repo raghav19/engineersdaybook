@@ -67,10 +67,10 @@ In the cluster:
 - **Flux** (`flux-system`): four controllers.
   - **source-controller** reads Git and the OCI chart repositories.
   - **kustomize-controller** applies the 7 folders of `platform/` in the order of `dependsOn`.
-  - **helm-controller** installs the 3 HelmReleases: cert-manager, the CloudNativePG operator and the MCP server.
+  - **helm-controller** installs the 4 HelmReleases: cert-manager, the CloudNativePG operator, kube-prometheus-stack and the MCP server.
   - **notification-controller** sends the error events to the agent.
 - **Traefik** (`kube-system`): the ingress of k3s. Flux applies its config from Git. It counts the 5xx responses, because no request reaches a pod with a wrong `targetPort`.
-- **Prometheus and Alertmanager** (`monitoring`): the metrics and the alert routing. Plain manifests, not HelmReleases.
+- **Prometheus and Alertmanager** (`monitoring`): the metrics and the alert routing. The chart kube-prometheus-stack installs both with the Prometheus Operator. Grafana is off.
 - **Bookinfo** (`bookinfo`): the demo app. `productpage` calls `details` and `reviews`, and `reviews` calls `ratings`. A load loop sends traffic through Traefik.
 - **cert-manager** (`cert-manager`): the chart that scenario 1 breaks.
 - **CloudNativePG operator** (`cnpg-system`): runs the database from a `Cluster` object. It makes the Secret with the database password.
@@ -178,7 +178,7 @@ flowchart LR
 
 One group is one incident. It gets one thread and one fix PR. The `diagnose` step reads all failing objects of the group and returns one set of edits.
 
-- **Alertmanager** groups the alerts. `group_by` is `[alertname, namespace]` in `alertmanager.yaml`. The thread id is `groupKey@startsAt`, with the earliest `startsAt` of the group.
+- **Alertmanager** groups the alerts. `group_by` is `[alertname, namespace]` in the value `alertmanager.config` of the HelmRelease `kube-prometheus-stack`. The thread id is `groupKey@startsAt`, with the earliest `startsAt` of the group.
 - **Flux** sends one event for each object. The collector waits 60 s, then groups the events by the Git commit that Flux applied. The thread id is that Git revision. A Kustomization event carries the revision in the metadata key `kustomize.toolkit.fluxcd.io/revision`. For a HelmRelease event, the collector reads the commit from the Kustomization that owns the release.
 - **A known thread id** is a duplicate, and the agent drops it. A Flux event that arrives after the PR is open is a duplicate. `check_health` reports the object after the merge if it still fails.
 - **A restart** loses the triggers that did not yet start a thread. Flux retries a failed release, and Alertmanager repeats after `repeat_interval`, so the triggers return.
@@ -296,7 +296,7 @@ code/agent-ops/
 │   │   ├── traefik/            # the Gateway API config of the packaged Traefik
 │   │   ├── cert-manager/       # the chart that scenario 1 breaks
 │   │   ├── cnpg/               # the CloudNativePG operator, a HelmRelease
-│   │   ├── observability/      # Prometheus and Alertmanager in monitoring
+│   │   ├── observability/      # kube-prometheus-stack: Prometheus and Alertmanager in monitoring
 │   │   ├── postgres/           # one CloudNativePG Cluster
 │   │   └── mcp/                # kubernetes-mcp-server, read-only
 │   └── apps/
