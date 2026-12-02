@@ -10,7 +10,7 @@ A Flux change can pass CI and still break the cluster. An agent finds the cause 
 - Two triggers start the agent: a Flux error event and a Prometheus alert.
 - The agent diagnoses with an LLM through a read-only MCP server. It checks its fix and opens a fix PR.
 - A human merges the fix PR. Flux applies the merge, and the agent checks the result.
-- Postgres keeps each wait across a restart of the agent.
+- Postgres, run by the CloudNativePG operator, keeps each wait across a restart of the agent.
 
 ## Get started
 
@@ -96,7 +96,41 @@ kubectl -n flux-system get fluxinstance flux   # READY True
 kubectl -n flux-system get gitrepository       # READY True, with a revision of main
 kubectl -n flux-system get kustomization       # READY True
 kubectl get namespace agent-ops                # Active
+kubectl -n kube-system get svc traefik         # EXTERNAL-IP lists an address of the node
+curl -ik https://<EXTERNAL-IP>                 # 404, with the certificate CN=TRAEFIK DEFAULT CERT
 ```
+
+The `curl` request goes through ServiceLB to Traefik. Traefik has no route for this request, so `404` is the correct answer. Use `-k` because the default certificate is self-signed.
+
+### Firewall (optional)
+
+Skip this section if the host has no host firewall, or if the firewall of the provider already blocks the public ports.
+
+The k3s docs recommend `ufw disable`. To keep `ufw`, k3s needs these rules (source: `docs.k3s.io/installation/requirements`):
+
+```sh
+sudo ufw allow 6443/tcp                   # the API server
+sudo ufw allow from 10.42.0.0/16 to any   # the pods
+sudo ufw allow from 10.43.0.0/16 to any   # the services
+```
+
+The two ranges are the k3s defaults. `firewalld` needs the same port and ranges. The page above has its commands.
+
+On a host with a public IP, replace the first rule. Allow `6443` only from the machine that runs `kubectl`:
+
+```sh
+sudo ufw allow from <your-ip> to any port 6443 proto tcp
+```
+
+ServiceLB publishes the ports 80 and 443 and the NodePorts of Traefik with iptables rules, not with a listening socket. So `ss` does not show them. These rules run before the input rules of a host firewall such as `ufw`. Because of this, `ufw` may not close these ports to the public.
+
+If the host has a public IP, test from the public internet, for example from a mobile hotspot:
+
+```sh
+curl -m 5 -sk -o /dev/null -w "%{http_code}\n" https://<public-ip>
+```
+
+Check: the command prints `000`. If it prints `404`, close the ports in the firewall of the provider. Test each NodePort of `kubectl -n kube-system get svc traefik` the same way.
 
 ### Tear down
 

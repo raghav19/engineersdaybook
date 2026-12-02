@@ -54,7 +54,7 @@ Source: [`diagrams/agent-ops.drawio`](diagrams/agent-ops.drawio).
 On the host:
 
 - **k3s**: one node. It includes Traefik, ServiceLB, local-path storage and the Gateway API CRDs.
-- **`just clusters/k3s/up`**: installs the Flux Operator, writes the Secrets `agent-ops` and `agent-ops-db` and applies the FluxInstance.
+- **`just clusters/k3s/up`**: installs the Flux Operator, writes the Secret `agent-ops` and applies the FluxInstance.
 
 On GitHub:
 
@@ -66,14 +66,15 @@ In the cluster:
 
 - **Flux** (`flux-system`): four controllers.
   - **source-controller** reads Git and the OCI chart repositories.
-  - **kustomize-controller** applies the 6 folders of `platform/` in the order of `dependsOn`.
-  - **helm-controller** installs the 2 HelmReleases: cert-manager and the MCP server.
+  - **kustomize-controller** applies the 7 folders of `platform/` in the order of `dependsOn`.
+  - **helm-controller** installs the 3 HelmReleases: cert-manager, the CloudNativePG operator and the MCP server.
   - **notification-controller** sends the error events to the agent.
 - **Traefik** (`kube-system`): the ingress of k3s. Flux applies its config from Git. It counts the 5xx responses, because no request reaches a pod with a wrong `targetPort`.
 - **Prometheus and Alertmanager** (`monitoring`): the metrics and the alert routing. Plain manifests, not HelmReleases.
 - **Bookinfo** (`bookinfo`): the demo app. `productpage` calls `details` and `reviews`, and `reviews` calls `ratings`. A load loop sends traffic through Traefik.
 - **cert-manager** (`cert-manager`): the chart that scenario 1 breaks.
-- **agent-ops-db** (`agent-ops`): the Postgres database of the checkpoints. One plain Deployment with a volume.
+- **CloudNativePG operator** (`cnpg-system`): runs the database from a `Cluster` object. It makes the Secret with the database password.
+- **agent-ops-db** (`agent-ops`): the Postgres database of the checkpoints. A CloudNativePG `Cluster` with one instance and a local-path volume.
 - **kubernetes-mcp-server** (`agent-ops`): the read-only view of the cluster and of Prometheus.
 - **agent-ops** (`agent-ops`): one pod with four parts.
   - **Collector**: groups the triggers.
@@ -96,7 +97,7 @@ flowchart LR
   A[Install k3s] --> B[just clusters/k3s/up]
   B --> C[Flux Operator and FluxInstance]
   C --> D[GitRepository on main]
-  D --> E[6 Kustomizations apply the platform in order]
+  D --> E[7 Kustomizations apply the platform in order]
 ```
 
 The host installs k3s and runs `up` once. After that, Flux does the work. It reads `main` every minute and applies each folder of `platform/`. The order is in `platform/sync.yaml`. cert-manager has no dependency on purpose, so its failure in scenario 1 stops no other folder.
@@ -251,7 +252,7 @@ A paused thread holds no process, no memory and no Claude call. It is rows in Po
 - **The wait for the reconcile**: 15 min. Then the agent reports "not applied".
 - **The collector window**: 60 s for a Flux group.
 - **The Secret `agent-ops`**: until the next `up` or `down`. Nothing rotates the tokens.
-- **The Secret `agent-ops-db`**: until `down`. A rerun of `up` keeps it, because the volume holds the old password.
+- **The Secret `agent-ops-db-app`**: the operator makes it with the `Cluster`. It lives until `down` removes the `Cluster`. A rerun of `up` does not touch it.
 - **The database**: a local-path volume, until `down` deletes the namespace `agent-ops`.
 
 ## Why the design looks like this
@@ -259,12 +260,12 @@ A paused thread holds no process, no memory and no Claude call. It is rows in Po
 - **The graph is fixed. Only `diagnose` uses an LLM.** The LLM decides only the steps that need judgment. Fixed code runs each side effect. [ADR 0001](adr/0001-the-outer-flow-is-a-fixed-graph-with-one-llm-step.md)
 - **The agent reads the cluster through a read-only MCP server only.** The agent has no Kubernetes RBAC. It reads untrusted text (logs, events, alerts), so its worst result is a bad fix PR. The check fix and the review stop it before the cluster. [ADR 0002](adr/0002-the-read-only-mcp-server-is-the-only-cluster-access.md)
 - **The merge of the fix PR is the approval.** The agent has no merge call. The owner merges. The waits are polls, because the demo has no public URL. [ADR 0003](adr/0003-the-merge-of-the-fix-pr-is-the-approval.md)
-- **The checkpoints stay in Postgres.** One plain Deployment runs it. A move to a remote database changes only a Secret. [ADR 0004](adr/0004-checkpoints-in-postgres.md)
+- **The checkpoints stay in Postgres.** The CloudNativePG operator runs it. A move to a remote database changes only a Secret. [ADR 0004](adr/0004-checkpoints-in-postgres.md)
 - **Flux syncs from Git.** A merge reaches the cluster with no publish step. [ADR 0005](adr/0005-flux-syncs-from-git.md)
 - **One incident is one thread, and a cap limits the diagnoses.** One cause then gives one fix PR. [ADR 0006](adr/0006-one-incident-one-thread-and-a-cap.md)
 - **The demo app is Bookinfo, and the 5xx metric comes from Traefik.** The platform needs no mesh. [ADR 0007](adr/0007-a-small-app-and-the-traefik-metric-replace-the-mesh.md)
 - **The repo is public.** A fix PR shows evidence from logs and events. Run the demo only on a cluster with no sensitive data.
-- **The tokens and the database password go from the host into Secrets.** `just clusters/k3s/up` makes them. No file and no commit holds them.
+- **The tokens go from the host into a Secret, and the operator makes the database password.** `just clusters/k3s/up` makes the Secret `agent-ops`. The operator makes the Secret `agent-ops-db-app` in the cluster. No file and no commit holds them.
 
 ## The names
 
@@ -288,14 +289,15 @@ code/agent-ops/
 │   ├── flux-instance.yaml      # Flux with 4 controllers, synced from main
 │   └── justfile                # up and down
 ├── platform/                   # the folder that Flux syncs from Git
-│   ├── kustomization.yaml      # the root: the namespace and the 6 Flux Kustomizations
+│   ├── kustomization.yaml      # the root: the namespace and the 7 Flux Kustomizations
 │   ├── namespace.yaml          # the namespace agent-ops
-│   ├── sync.yaml               # the 6 Flux Kustomizations and their order
+│   ├── sync.yaml               # the 7 Flux Kustomizations and their order
 │   ├── addons/
 │   │   ├── traefik/            # the Gateway API config of the packaged Traefik
 │   │   ├── cert-manager/       # the chart that scenario 1 breaks
+│   │   ├── cnpg/               # the CloudNativePG operator, a HelmRelease
 │   │   ├── observability/      # Prometheus and Alertmanager in monitoring
-│   │   ├── postgres/           # one Deployment, a volume and a Service
+│   │   ├── postgres/           # one CloudNativePG Cluster
 │   │   └── mcp/                # kubernetes-mcp-server, read-only
 │   └── apps/
 │       └── bookinfo/           # the demo app, its route and a load loop
@@ -304,7 +306,7 @@ code/agent-ops/
 .github/workflows/agent-ops.yaml   # CI: just check on each PR
 ```
 
-Each folder under `addons/` and `apps/` is one Flux Kustomization, named in `platform/sync.yaml`. `addons-traefik` goes first, and `apps-bookinfo` waits for it. The other four Kustomizations have no dependency.
+Each folder under `addons/` and `apps/` is one Flux Kustomization, named in `platform/sync.yaml`. `addons-traefik` goes first, and `apps-bookinfo` waits for it. `addons-postgres` waits for `addons-cnpg`, because the operator installs the CRD of the `Cluster`. The other four Kustomizations have no dependency.
 
 | Part | File |
 |---|---|
