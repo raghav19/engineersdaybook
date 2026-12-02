@@ -1,5 +1,5 @@
 # The load of Bookinfo: one request each second through Traefik. The 5xx counter of Traefik needs traffic to count.
-# The k6 Operator runs the `TestRun`. The run lasts one year, because a TestRun does not repeat.
+# The run lasts one year, because a TestRun does not repeat.
 # To start it again, delete it with `kubectl -n bookinfo delete testrun load`. Flux makes it again at the next reconcile.
 # Pin the images, because the operator default is `grafana/k6:latest`. The tag 2.3.0 is the k6 version of the operator 1.7.0.
 apiVersion: v1

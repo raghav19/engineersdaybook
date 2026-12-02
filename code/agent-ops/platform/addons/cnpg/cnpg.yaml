@@ -1,5 +1,4 @@
 # The CloudNativePG operator. It runs the Postgres database of the checkpoints from a `Cluster` object (addons/postgres). ADR 0004.
-# Renovate bumps `version` here. Set metadata.namespace on both objects: the Renovate flux manager needs it.
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: HelmRepository
 metadata:

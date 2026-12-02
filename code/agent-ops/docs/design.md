@@ -66,7 +66,7 @@ In the cluster:
 
 - **Flux** (`flux-system`): four controllers.
   - **source-controller** reads Git and the OCI chart repositories.
-  - **kustomize-controller** applies the 8 folders of `platform/` in the order of `dependsOn`.
+  - **kustomize-controller** applies the 9 folders of `platform/` in the order of `dependsOn`.
   - **helm-controller** installs the 5 HelmReleases: cert-manager, the CloudNativePG operator, kube-prometheus-stack, the k6 Operator and the MCP server.
   - **notification-controller** sends the error events to the agent.
 - **Traefik** (`kube-system`): the ingress of k3s. Flux applies its config from Git. It counts the 5xx responses, because no request reaches a pod with a wrong `targetPort`.
@@ -98,7 +98,7 @@ flowchart LR
   A[Install k3s] --> B[just clusters/k3s/up]
   B --> C[Flux Operator and FluxInstance]
   C --> D[GitRepository on main]
-  D --> E[8 Kustomizations apply the platform in order]
+  D --> E[9 Kustomizations apply the platform in order]
 ```
 
 The host installs k3s and runs `up` once. After that, Flux does the work. It reads `main` every minute and applies each folder of `platform/`. The order is in `platform/sync.yaml`. cert-manager has no dependency on purpose, so its failure in scenario 1 stops no other folder.
@@ -290,9 +290,9 @@ code/agent-ops/
 │   ├── flux-instance.yaml      # Flux with 4 controllers, synced from main
 │   └── justfile                # up and down
 ├── platform/                   # the folder that Flux syncs from Git
-│   ├── kustomization.yaml      # the root: the namespace and the 8 Flux Kustomizations
+│   ├── kustomization.yaml      # the root: the namespace and the 9 Flux Kustomizations
 │   ├── namespace.yaml          # the namespace agent-ops
-│   ├── sync.yaml               # the 8 Flux Kustomizations and their order
+│   ├── sync.yaml               # the 9 Flux Kustomizations and their order
 │   ├── addons/
 │   │   ├── traefik/            # the Gateway API config of the packaged Traefik
 │   │   ├── cert-manager/       # the chart that scenario 1 breaks
@@ -302,7 +302,8 @@ code/agent-ops/
 │   │   ├── postgres/           # one CloudNativePG Cluster
 │   │   └── mcp/                # kubernetes-mcp-server, read-only
 │   └── apps/
-│       └── bookinfo/           # the demo app, its route and a k6 load test
+│       ├── bookinfo/           # the demo app and its route
+│       └── bookinfo-load/      # the k6 load test of Bookinfo, a TestRun
 ├── docs/                       # this doc, the ADRs and the diagram
 └── agent/, platform/agent/     # the agent and its manifests, in a later PR
 .github/workflows/agent-ops.yaml   # CI: just check on each PR

@@ -6,7 +6,6 @@
 # - The route and the receiver `agent` of Alertmanager: `alertmanager.config`.
 # The defaults also turn on node exporter, kube-state-metrics, the default alert rules and the scrapes of the control plane. k3s runs the control plane inside its own process, so some of these targets stay down.
 # The default Alertmanager config sends every alert to the receiver `null`. You see the alerts in Alertmanager, and nothing leaves the cluster.
-# Renovate bumps `version` here. Set metadata.namespace on both objects: the Renovate flux manager needs it.
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: HelmRepository
 metadata:
