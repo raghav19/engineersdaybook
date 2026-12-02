@@ -28,12 +28,12 @@
 <text x="580" y="217" font-size="10.5" text-anchor="middle" fill="#000000">and the chart repositories</text>
 <rect x="380" y="346" width="400" height="60" rx="8" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1"/>
 <text x="580" y="367" font-size="13" font-weight="bold" text-anchor="middle" fill="#000000">kustomize-controller</text>
-<text x="580" y="383" font-size="10.5" text-anchor="middle" fill="#000000">applies the 7 Kustomizations</text>
+<text x="580" y="383" font-size="10.5" text-anchor="middle" fill="#000000">applies the 9 Kustomizations</text>
 <text x="580" y="397" font-size="10.5" text-anchor="middle" fill="#000000">in the order of dependsOn</text>
 <rect x="380" y="486" width="400" height="60" rx="8" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1"/>
 <text x="580" y="507" font-size="13" font-weight="bold" text-anchor="middle" fill="#000000">helm-controller</text>
-<text x="580" y="523" font-size="10.5" text-anchor="middle" fill="#000000">installs the 4 HelmReleases</text>
-<text x="580" y="537" font-size="10.5" text-anchor="middle" fill="#000000">cert-manager, CNPG, Prometheus, MCP</text>
+<text x="580" y="523" font-size="10.5" text-anchor="middle" fill="#000000">installs the 5 HelmReleases</text>
+<text x="580" y="537" font-size="10.5" text-anchor="middle" fill="#000000">cert-manager, CNPG, Prometheus, k6, MCP</text>
 <rect x="380" y="626" width="400" height="60" rx="8" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1"/>
 <text x="580" y="647" font-size="13" font-weight="bold" text-anchor="middle" fill="#000000">notification-controller</text>
 <text x="580" y="663" font-size="10.5" text-anchor="middle" fill="#000000">sends the error events of</text>
@@ -45,7 +45,7 @@
 <rect x="900" y="234" width="280" height="60" rx="8" fill="#d5e8d4" stroke="#82b366" stroke-width="1"/>
 <text x="1040" y="255" font-size="13" font-weight="bold" text-anchor="middle" fill="#000000">apps-bookinfo</text>
 <text x="1040" y="271" font-size="10.5" text-anchor="middle" fill="#000000">Bookinfo: 4 services</text>
-<text x="1040" y="285" font-size="10.5" text-anchor="middle" fill="#000000">and a load loop</text>
+<text x="1040" y="285" font-size="10.5" text-anchor="middle" fill="#000000">and its route</text>
 <rect x="900" y="342" width="280" height="60" rx="8" fill="#d5e8d4" stroke="#82b366" stroke-width="1"/>
 <text x="1040" y="370" font-size="13" font-weight="bold" text-anchor="middle" fill="#000000">addons-cert-manager</text>
 <text x="1040" y="386" font-size="10.5" text-anchor="middle" fill="#000000">cert-manager (scenario 1 breaks it)</text>
