@@ -9,3 +9,5 @@
 - Text style: ASD-STE100. Short sentences. One action in each sentence.
 - The owner learns best from a use case first. Give a question about the app, then the type, then the query. Use pictures from real life. Give a worked query when the concept is new.
 - Build with the real services of the cluster. Add one panel and one idea at a time. Show the result in a graph. The owner rejected lessons that only list terms and small queries.
+- The owner wants a golden-signals table that grows with each lesson (`reference/golden-signals.html`), more solved examples, and an incident drill at the end of each lesson. The sandbox has no cluster, so each query gets a link that runs it on the laptop.
+- The sandbox proxy refuses `sre.google`. Treat the golden-signals wording as not checked until the owner approves that host.

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Golden signals for Bookinfo</title>
+<link rel="stylesheet" href="../assets/style.css"></head><body><main>
+<nav class="lessons"><a href="../index.html">Home</a> · <a href="../lessons/0001-counters-and-gauges.html">Lesson 1</a> · <a href="../lessons/0002-histograms-and-summaries.html">Lesson 2</a> · <a href="../lessons/0003-dashboards-and-the-load-test.html">Lesson 3</a> · <a href="metric-types.html">Cheat sheet</a></nav>
+<h1>Golden signals for Bookinfo</h1>
+<p class="meta">This table grows with each lesson. A row is complete when it has a real metric from your cluster. Source of the four signals: the <a href="https://sre.google/sre-book/monitoring-distributed-systems/">Google SRE book</a>. The sandbox blocks that page, so the wording is from a search summary and is not checked.</p>
+<table>
+<tr><th>Signal</th><th>Your question</th><th>Type</th><th>Metric in your cluster</th><th>Query shape</th><th>Lesson</th></tr>
+<tr><td>Traffic</td><td>How much load reaches each service?</td><td>Counter</td><td><code>container_network_receive_bytes_total</code> (bytes, a proxy)</td><td><code>sum by (pod) (rate(x[1m]))</code></td><td>1: done</td></tr>
+<tr><td>Traffic</td><td>How many requests each second?</td><td>Counter</td><td><code>traefik_service_requests_total</code></td><td><code>sum(rate(x[5m]))</code></td><td>3: open</td></tr>
+<tr><td>Saturation</td><td>How much memory does each service use?</td><td>Gauge</td><td><code>container_memory_working_set_bytes</code></td><td><code>sum by (pod) (x)</code></td><td>1: done</td></tr>
+<tr><td>Saturation</td><td>How much CPU does each service use?</td><td>Counter</td><td><code>container_cpu_usage_seconds_total</code></td><td><code>sum by (pod) (rate(x[5m]))</code></td><td>1: done</td></tr>
+<tr><td>Saturation</td><td>How close is the memory to its limit?</td><td>Gauge</td><td><code>container_spec_memory_limit_bytes</code></td><td>memory ÷ limit</td><td>1: task 6</td></tr>
+<tr><td>Errors</td><td>Is each service up?</td><td>Gauge</td><td><code>kube_deployment_status_replicas_available</code></td><td><code>x{namespace="bookinfo"}</code></td><td>1: done</td></tr>
+<tr><td>Errors</td><td>Do containers restart?</td><td>Counter</td><td><code>kube_pod_container_status_restarts_total</code></td><td><code>increase(x[1h])</code></td><td>1: done</td></tr>
+<tr><td>Errors</td><td>What share of requests fail?</td><td>Counter</td><td><code>traefik_service_requests_total</code> with <code>code</code></td><td>5xx rate ÷ all rate</td><td>3: open</td></tr>
+<tr><td>Latency</td><td>How slow is the page?</td><td>Histogram</td><td><code>traefik_service_request_duration_seconds</code></td><td><code>histogram_quantile(0.95, sum by (le) (rate(x_bucket[5m])))</code></td><td>2: open</td></tr>
+</table>
+<h2>Gap that lesson 1 shows</h2>
+<p>A stopped service can leave the page at status 200, with a message in the page. The share of 5xx answers stays at 0. The replica gauge shows the failure. The SRE book calls this an implicit error. This is not verified on your cluster.</p>
+</main></body></html>
