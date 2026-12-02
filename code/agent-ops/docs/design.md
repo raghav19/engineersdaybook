@@ -306,7 +306,7 @@ code/agent-ops/
 .github/workflows/agent-ops.yaml   # CI: just check on each PR
 ```
 
-Each folder under `addons/` and `apps/` is one Flux Kustomization, named in `platform/sync.yaml`. `addons-traefik` goes first, and `apps-bookinfo` waits for it. `addons-postgres` waits for `addons-cnpg`, because the operator brings the CRD of the `Cluster`. The other four Kustomizations have no dependency.
+Each folder under `addons/` and `apps/` is one Flux Kustomization, named in `platform/sync.yaml`. `addons-traefik` goes first, and `apps-bookinfo` waits for it. `addons-postgres` waits for `addons-cnpg`, because the operator installs the CRD of the `Cluster`. The other four Kustomizations have no dependency.
 
 | Part | File |
 |---|---|

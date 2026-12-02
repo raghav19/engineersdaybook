@@ -100,13 +100,13 @@ kubectl -n kube-system get svc traefik         # EXTERNAL-IP lists an address of
 curl -ik https://<EXTERNAL-IP>                 # 404, with the certificate CN=TRAEFIK DEFAULT CERT
 ```
 
-The `curl` request goes through ServiceLB to Traefik. Traefik has no route yet, so `404` is the correct answer. Use `-k` because the default certificate is self-signed.
+The `curl` request goes through ServiceLB to Traefik. Traefik has no route for this request, so `404` is the correct answer. Use `-k` because the default certificate is self-signed.
 
 ### Firewall
 
-ServiceLB publishes the ports 80 and 443 and the NodePorts of Traefik with iptables rules, not with a listening socket. So `ss` does not show them. These rules can act before the input rules of a host firewall such as `ufw`. So `ufw` may not close these ports to the public.
+ServiceLB publishes the ports 80 and 443 and the NodePorts of Traefik with iptables rules, not with a listening socket. So `ss` does not show them. These rules run before the input rules of a host firewall such as `ufw`. Because of this, `ufw` may not close these ports to the public.
 
-If the host has a public IP, test from a network that you do not trust:
+If the host has a public IP, test from the public internet, for example from a mobile hotspot:
 
 ```sh
 curl -m 5 -sk -o /dev/null -w "%{http_code}\n" https://<public-ip>

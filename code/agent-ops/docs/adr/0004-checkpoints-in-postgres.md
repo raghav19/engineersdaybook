@@ -11,7 +11,7 @@ A thread can wait for hours. The wait must survive a restart of the agent.
 - The graph uses `PostgresSaver` with `durability="sync"`.
 - The CloudNativePG operator runs from a HelmRelease in `platform/addons/cnpg`.
 - One `Cluster` named `agent-ops-db` in `platform/addons/postgres` runs Postgres. It has one instance and a 1Gi local-path volume.
-- `addons-postgres` waits for `addons-cnpg`, because the operator brings the CRD of the `Cluster`.
+- `addons-postgres` waits for `addons-cnpg`, because the operator installs the CRD of the `Cluster`.
 - The operator makes the Secret `agent-ops-db-app`. It has the keys `password` and `uri`. `just clusters/k3s/up` makes no database Secret. No file in Git holds the password.
 - The agent reads only `DATABASE_URI`, the key `uri` of that Secret.
 - Unit tests use `InMemorySaver`.
@@ -26,7 +26,6 @@ A thread can wait for hours. The wait must survive a restart of the agent.
 ## Consequences
 
 - One more HelmRelease and one more namespace (`cnpg-system`) run. A chart bump of the operator is a change that CI does not render.
-- The operator makes and keeps the password. `up` makes one Secret less.
 - A move to a remote Postgres changes the Secret and nothing in the code.
 - The `Cluster` can get more instances for a failover. The demo runs one instance and has no backup.
 - The checkpoints of a finished thread stay. Nothing deletes them, and they are the duplicate key of the thread id.
