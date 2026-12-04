@@ -245,6 +245,8 @@ services:
       CLAUDE_CONFIG_DIR: /home/agent/.claude
       # Must equal the folder that agent/Dockerfile copies the seed to.
       CLAUDE_CODE_PLUGIN_SEED_DIR: /opt/claude-seed
+      # Claude Code runs `npm ci` for a plugin at the first start. The mermaid-render plugin lists only devDependencies, so `npm ci` installs 1288 files that it does not use. Claude Code reads all of them at each start. This setting skips them.
+      NPM_CONFIG_OMIT: dev
       DISABLE_UPDATES: "1"
       # Qwen Code reads its model from these. configs/qwen-settings.json keeps the auth type and the MCP servers.
       OPENAI_BASE_URL: https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1
