@@ -25,9 +25,8 @@ proxy-reload:
     docker compose -p sandbox exec -T proxy sh -c 'wget -q -O /dev/null --header "Authorization: Bearer $IRON_MANAGEMENT_API_KEY" --post-data "" http://127.0.0.1:{{ management_port }}/v1/reload'
 
 # restart the sandbox after you edit compose.yaml, devcontainer.json or a policy, or after a new agent image or a new gVisor. Run it on the host, in your main checkout. See .devcontainer/README.md#restart-the-sandbox
-sandbox-restart:
+sandbox-restart: && _sandbox-up
     docker compose -p sandbox down
-    {{ just_executable() }} _sandbox-up
 
 # start the four services of the sandbox
 _sandbox-up:
