@@ -15,18 +15,15 @@ fail() {
     exit 1
 }
 
-# A running proxy has its CA and tokens. Only a new proxy needs them.
+# A running proxy already holds its CA and tokens.
 if [ -n "$(docker compose -p sandbox -f compose.yaml ps -q --status running proxy)" ]; then
     exit 0
 fi
 
-# The folder is in RAM, so a reboot empties it.
 install -d -m 0700 "$secrets"
-# The default ACL (d:) gives the proxy read access to each new file.
-# An ACL adds one user without root. chown needs root.
+# The default ACL (d:) gives the proxy read access to new files. chown needs root.
 setfacl -m "u:$proxy_uid:rx,d:u:$proxy_uid:r" "$secrets"
 
-# A new CA for each new proxy. The agent trusts only ca.crt.
 # Trap: gVisor can keep the old ca.crt in a running agent. Stop the whole sandbox.
 openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 365 \
     -subj '/CN=sandbox egress proxy CA' \
@@ -35,7 +32,7 @@ openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 365 \
     -keyout "$secrets/ca.key" -out "$secrets/ca.crt" 2>/dev/null
 # Trap: the key has mode 0600, which blocks the default ACL. This line fixes it.
 setfacl -m "u:$proxy_uid:r" "$secrets/ca.key"
-# The agent (uid 1000) reads the CA. The CA is public.
+# The CA is public.
 chmod 0644 "$secrets/ca.crt"
 
 # The Bitwarden access token stays in this script and in bws.
@@ -45,7 +42,6 @@ if ! json=$(BWS_ACCESS_TOKEN="$(systemd-creds --user decrypt --name=bws-token "$
     fail "bws cannot read the secrets (step: token)"
 fi
 
-# One file for each token. The default ACL gives the proxy read access.
 for name in "${names[@]}"; do
     value=$(jq -r --arg key "$name" '.[] | select(.key == $key) | .value' <<<"$json")
     [ -n "$value" ] || fail "Bitwarden has no secret $name"
@@ -53,5 +49,5 @@ for name in "${names[@]}"; do
     printf '%s' "$value" >"$secrets/$name"
 done
 
-# The key of the reload API. Compose gives it to the proxy only.
+# The reload API key. Only the proxy gets it.
 printf 'IRON_MANAGEMENT_API_KEY=%s\n' "$(openssl rand -hex 32)" >"$secrets/proxy.env"

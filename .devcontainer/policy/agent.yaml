@@ -1,10 +1,8 @@
 # The policy of the proxy (service proxy in ../compose.yaml). Docs: https://github.com/ironsh/iron-proxy
 # Add a host: ../README.md#allow-a-host
 # An unlisted host gets 403. A private address gets 403, except the Docker networks.
-# The sandbox holds placeholders. The proxy swaps each for a real value from /run/secrets.
-# This file holds names, never values. init.sh writes the value files.
+# The sandbox holds placeholders. This file holds names, never values.
 # Each placeholder in ../compose.yaml and ../configs/ must equal a proxy_value below.
-# Only the tunnel listens on the internal network.
 # iron-proxy requires the DNS, HTTP and HTTPS listeners. They stay on the loopback.
 dns:
   listen: "127.0.0.1:18084"
@@ -56,8 +54,7 @@ transforms:
         # MCP servers
         - mcp.draw.io
         - schemas.fluxoperator.dev
-        # Container images. Docker Hub needs the registry, the token service and a CDN.
-        # The CDN host changes, so *.docker.com covers it.
+        # Docker Hub: registry, token service and CDN. The CDN host changes, so use *.docker.com.
         - registry-1.docker.io
         - auth.docker.io
         - "*.docker.com"
@@ -74,8 +71,7 @@ transforms:
         - pypi.org
         - files.pythonhosted.org
         - registry.npmjs.org
-        # Chart and OCI registries of the cluster.
-        # blob.istio.io redirects to istio-release.r2.istio.io.
+        # Chart and OCI registries. blob.istio.io redirects to istio-release.r2.istio.io.
         - istio.io
         - "*.istio.io"
         - istio-release.storage.googleapis.com
@@ -119,7 +115,6 @@ transforms:
         - {host: ghcr.io, methods: [GET, HEAD], paths: ["/token", "/v2/", "/v2/*"]}
         - {host: ghcr.io, methods: [POST, PATCH, PUT], paths: ["/v2/raghav19/*"]}
         # GitHub: reads are open. Writes go to raghav19/engineersdaybook only.
-        # So an injected agent cannot send data to another repository, a gist or an issue.
         # The proxy cannot read the body of a request.
         # Static hosts: reads only.
         - {host: "*.githubusercontent.com", methods: [CONNECT, GET, HEAD]}
@@ -132,8 +127,6 @@ transforms:
         - {host: github.com, methods: [POST], paths: ["/*/*/git-upload-pack"]}
         - {host: github.com, methods: [POST], paths: ["/raghav19/engineersdaybook/git-receive-pack", "/raghav19/engineersdaybook.git/git-receive-pack"]}
         # REST API: reads are open. Writes: issues and pulls of this repository only.
-        # A merge is a PUT, so it gets 403.
-        # Every other write gets 403 (file, branch, release, workflow, gist, fork).
         # GraphQL gets 403: its path does not show what a query writes.
         - {host: api.github.com, methods: [CONNECT]}
         - {host: api.github.com, methods: [GET, HEAD]}

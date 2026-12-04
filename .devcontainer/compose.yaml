@@ -10,8 +10,7 @@ networks:
     # Blocks calls to the host, for example to LocalSend.
     driver_opts:
       com.docker.network.bridge.inhibit_ipv4: "true"
-    # Containers get .2 to .6 of the /29. .1 is the gateway.
-    # Fixed IPs: gVisor cannot find a proxy by name through Docker DNS.
+    # Fixed IPs .2 to .6: gVisor cannot find a proxy by name through Docker DNS.
     ipam:
       config: [{subnet: 10.200.0.0/29}]
   # Same settings as sandbox, with the next /29. The builder and agent share no network.
@@ -25,10 +24,8 @@ volumes:
   # Holds the clone, the logins and the Herdr sessions. Never run `down` with -v.
   sandbox-home:
     name: sandbox-home
-  # The builder socket. The agent sends builds through it.
   buildkit-sock: {}
-# Both proxies: the upstream iron-proxy image on runc, with a dedicated uid.
-# init.sh sets ACLs so that uid reads the CA and the secret files.
+# Both proxies: the upstream iron-proxy image. init.sh sets ACLs for the proxy uid.
 x-proxy: &proxy
   image: docker.io/ironsh/iron-proxy:0.61.0@sha256:973b7adf44a12ded3b58cf67af35a80a8304d82bef0fb943e6467fe4f4020573
   # The entrypoint of the image is iron-proxy.
@@ -42,14 +39,12 @@ x-proxy: &proxy
   # No start at boot: a reboot empties the secrets folder (RAM). devcontainer up starts them.
   restart: "no"
   tmpfs: ["/tmp:size=16m,mode=1777,noexec,nosuid,nodev"]
-  # A fork bomb stops at this limit. A proxy runs iron-proxy only.
   pids_limit: 256
   # No core dumps. A dump would put real tokens on the host disk.
   ulimits: {core: 0}
   environment:
     HOME: /tmp
   working_dir: /tmp
-  # /healthz answers only after iron-proxy starts.
   healthcheck:
     test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:18083/healthz"]
     interval: 2s
@@ -68,31 +63,26 @@ services:
       default: {}
       # Must equal tunnel_listen in policy/builder.yaml, HTTPS_PROXY of the builder and proxies in configs/docker-config.json.
       build: {ipv4_address: 10.200.0.10}
-  # BuildKit for the builds of the agent.
-  # Any holder of the socket can run any step. The container is the wall.
+  # Any holder of the socket runs any step, so the container is the wall.
   # Flags: https://github.com/moby/buildkit/blob/master/docs/rootless.md
   builder:
-    # The rootless image runs as uid 1000 with 3 capabilities. Rootful needs privileged.
+    # Rootless: uid 1000, 3 capabilities. Rootful needs privileged.
     image: docker.io/moby/buildkit:v0.35.1-rootless@sha256:7d02292556e66feea6d2d89b7ec143503b57e4f59a4efc6b7ece8547e4d3e5be
     # gVisor with --host-uds=create: buildkitd makes its socket in the volume. See README.md#prerequisites
     runtime: runsc-builder
     user: "1000:1000"
     cap_drop: [ALL]
     cap_add: [SETUID, SETGID, SYS_CHROOT]
-    # Turns off the Docker seccomp filter, so rootlesskit can make a user namespace.
-    # gVisor loads that filter by default (runsc --oci-seccomp). Without CAP_SYS_ADMIN, it blocks the namespace.
-    # Trade-off: a build step can make any system call.
-    # gVisor still gets each call, so the host kernel never sees it.
+    # Lets rootlesskit make a user namespace: gVisor loads the Docker seccomp filter, which blocks it.
+    # Trade-off: a build step can make any system call. gVisor still gets each call.
     security_opt: ["seccomp=unconfined"]
     restart: "no"
     command:
       - --addr
       - unix:///run/user/1000/buildkit/buildkitd.sock
-      # Turns off the process sandbox. The kernel refuses its new /proc.
-      # Docker hides sensitive /proc entries, and a new /proc would show them.
-      # Trade-off: a RUN step can kill buildkitd. The worst case is a failed build.
+      # Turns off the process sandbox: Docker hides /proc entries, so a new /proc fails.
+      # Trade-off: a RUN step can kill buildkitd.
       - --oci-worker-no-process-sandbox
-      # Stores each image layer as a full copy.
       # Trade-off: builds are slower, and the cache tmpfs fills faster.
       # TODO: try overlayfs. Check: a build of the agent image passes under gVisor.
       - --oci-worker-snapshotter=native
@@ -114,8 +104,7 @@ services:
     cpus: 2
     # Higher than a proxy: RUN steps run in parallel.
     pids_limit: 1024
-    # Trap: the volume takes the owner of /run/user/1000 (uid 1000) from the image.
-    # Mounted elsewhere, buildkitd cannot make its socket.
+    # Trap: mount at /run/user/1000. The volume takes the owner of that folder from the image.
     volumes:
       - buildkit-sock:/run/user/1000
     networks:
@@ -127,12 +116,11 @@ services:
     <<: *proxy
     # Must equal the mount target of ./policy below, plus the file name.
     command: ["-config", "/etc/iron-proxy/agent.yaml"]
-    # Gives the proxy the key of the reload API. init.sh writes this file.
+    # init.sh writes this file.
     env_file: ${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/sandbox-secrets/proxy.env
     # Points the name kubernetes to the host gateway, where the k3s API listens.
     # Must match policy/agent.yaml: it has no deny entry for the Docker networks. README.md#read-the-cluster
-    # Trap: the name must be in the certificate of the API.
-    # Every k3s certificate holds `kubernetes`. Another name needs tls-san.
+    # Trap: use a name in the API certificate. k3s certificates hold `kubernetes`.
     extra_hosts: ["kubernetes:host-gateway"]
     # Adds the CA of the k3s API to the system CAs of the proxy.
     # Trap: this map replaces the environment of x-proxy, so it repeats HOME.
@@ -143,20 +131,16 @@ services:
     # Swap would put real tokens on disk. memswap_limit equal to mem_limit turns it off.
     memswap_limit: 256m
     volumes:
-      # Trap: mount a folder. A file mount shows old content after an editor replaces agent.yaml.
-      # A reload would then load the old policy.
+      # Mount the folder. A file mount keeps old content after an editor replaces the file.
       - ./policy:/etc/iron-proxy:ro
-      # The CA and the API tokens, one file each. init.sh makes the folder.
-      # Docker must not make the folder as root.
+      # init.sh makes this folder. Docker must not make it as root.
       - type: bind
         source: ${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/sandbox-secrets
         target: /run/secrets
         read_only: true
         bind: {create_host_path: false}
-      # The public CA of the k3s API. Mount the file, never the folder.
-      # The folder holds the keys of k3s.
-      # Trap: the proxy uid cannot read the file without mode 0644.
-      # Must equal SSL_CERT_DIR above.
+      # Mount the file only. The folder holds the keys of k3s.
+      # Trap: the proxy uid cannot read it without mode 0644. Must equal SSL_CERT_DIR above.
       - type: bind
         source: /var/lib/rancher/k3s/server/tls/server-ca.crt
         target: /etc/k3s-ca/server-ca.crt
@@ -167,7 +151,6 @@ services:
       # Must equal tunnel_listen in policy/agent.yaml and HTTPS_PROXY of the agent.
       sandbox: {ipv4_address: 10.200.0.2}
   agent:
-    # The tag is the git tree sha of agent/. The digest pins the content.
     # Update: README.md#update-the-agent-image. yq -i writes this line, so keep the yq format.
     image: ghcr.io/raghav19/engineersdaybook/sandbox-dev:7bfd92c0d1cbab6180bbfc62bee80eb083e8ba00@sha256:e935e63bab672de8775226235f6b753325b807f40a149061ca583477cec61491
     # gVisor with --host-uds=open: the agent can connect to the BuildKit socket.
@@ -183,13 +166,11 @@ services:
     mem_limit: 6g
     # No swap. See the proxy service.
     memswap_limit: 6g
-    # The quota counts the threads of the gVisor kernel too.
     # A low quota lets CFS freeze the whole sandbox when many agents are busy.
     cpus: 8
     # The limit counts the threads of the gVisor kernel too, so it is high.
     pids_limit: 2048
     # Each tmpfs size is a cap on memory: tmpfs data counts against mem_limit.
-    # /run holds only mount points.
     tmpfs: ["/tmp:size=512m", "/run:size=64m"]
     # Healthy after lifecycle/post-start.sh writes the file.
     healthcheck:
@@ -221,14 +202,12 @@ services:
       NODE_OPTIONS: --use-system-ca
       # wiring: the kubeconfig of kubectl and the Kubernetes MCP server. It holds a placeholder token.
       KUBECONFIG: /run/sandbox/configs/kubeconfig
-      # wiring: the home and the clone
       HOME: /home/agent
       TMPDIR: /tmp
       SANDBOX_WORKSPACE: /home/agent/engineersdaybook
       REPO_URL: https://github.com/raghav19/engineersdaybook
       MISE_TRUSTED_CONFIG_PATHS: /home/agent/engineersdaybook
       MISE_IGNORED_CONFIG_PATHS: /home/agent/engineersdaybook/mise.toml
-      # base
       EDITOR: fresh
       COLORTERM: truecolor
       DO_NOT_TRACK: "1"
@@ -243,10 +222,8 @@ services:
       GIT_CONFIG_VALUE_0: "*"
       GIT_CONFIG_KEY_1: credential.https://github.com.helper
       GIT_CONFIG_VALUE_1: '!f() { echo username=x-access-token; echo "password=$$GH_TOKEN"; }; f'
-      # runtimes
       HF_HUB_OFFLINE: "1"
-      # The plugin folders are read-only, so Python cannot save .pyc files there.
-      # Without a cache, each TokenEconomizer hook call compiles its code. The home volume keeps it.
+      # The plugin folders are read-only, so each hook call recompiles. This cache avoids that.
       PYTHONPYCACHEPREFIX: /home/agent/.cache/pycache
       # infra: lifecycle/on-create.sh links ~/.docker/config.json and defines the builder that BUILDX_BUILDER names.
       BUILDX_BUILDER: sandbox
@@ -254,13 +231,10 @@ services:
       CHECKPOINT_DISABLE: "1"
       # catppuccin-mocha or tokyo-night (configs/k9s-skin-*.yaml)
       K9S_SKIN: catppuccin-mocha
-      # agents
       CLAUDE_CONFIG_DIR: /home/agent/.claude
       # Must equal the folder that agent/Dockerfile copies the seed to.
       CLAUDE_CODE_PLUGIN_SEED_DIR: /opt/claude-seed
-      # Claude Code runs `npm ci` for a plugin at the first start.
-      # mermaid-render lists only devDependencies. Claude Code would read their files at each start.
-      # This setting skips them.
+      # Skips the devDependencies of mermaid-render. Claude Code reads them at each start.
       NPM_CONFIG_OMIT: dev
       DISABLE_UPDATES: "1"
       # Qwen Code reads its model from these. The auth type is in configs/qwen-settings.json.
@@ -274,19 +248,17 @@ services:
       # lsp: marksman runs on .NET, and the image has no ICU library.
       DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: "1"
     volumes:
-      # Only the CA certificate. Docker must not make a folder if the file is missing.
       - type: bind
         source: ${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/sandbox-secrets/ca.crt
         target: /etc/ssl/certs/ca-certificates.crt
         read_only: true
         bind: {create_host_path: false}
-      # Only the socket folder of the builder. Must equal the builder socket path in lifecycle/on-create.sh.
+      # Must equal the builder socket path in lifecycle/on-create.sh.
       - type: volume
         source: buildkit-sock
         target: /run/sandbox/buildkit
         read_only: true
         volume: {subpath: buildkit}
-      # The .git folder of this checkout. lifecycle/on-create.sh clones it once.
       # Trap: in a worktree .git is a file. Run the sandbox from the main checkout.
       - ../.git:/run/sandbox/source:ro
       - sandbox-home:/home/agent

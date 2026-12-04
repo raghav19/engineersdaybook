@@ -10,9 +10,7 @@ fail() {
     exit 1
 }
 
-# Copies the home skeleton of the image into the home volume at each new container.
-# The rest of the home stays: the clone, .claude, .qwen, .herdr and .cache.
-# The old plugins go first, so only the plugins of this image stay.
+# Copies the home skeleton into the volume at each new container. Old plugins go first.
 rm -rf "$HOME/.claude/plugins"
 # Trap: cp needs -f. The git pack files of the plugins have mode 0444.
 cp -af /usr/share/sandbox/home/. "$HOME/" || fail "could not copy the home skeleton"
@@ -20,8 +18,8 @@ mkdir -p "$HOME/.claude" "$HOME/.qwen" "$HOME/.herdr" "$HOME/.cache/terraform-pr
 
 # Clone once. /run/sandbox/source is read-only, so the agent pushes from its own clone.
 # SANDBOX_BRANCH is optional. The default is the branch of the host checkout.
-# Trap: the source can have a uid other than agent. Git then refuses it.
-# git clone removes GIT_CONFIG_COUNT, so ../compose.yaml cannot set safe.directory here.
+# Trap: the source uid can differ, so git needs safe.directory in ~/.gitconfig.
+# git clone removes GIT_CONFIG_COUNT, so ../compose.yaml cannot set it.
 if [ ! -d "$ws/.git" ]; then
     git config --global safe.directory /run/sandbox/source || fail "could not trust /run/sandbox/source"
     git clone --no-hardlinks ${SANDBOX_BRANCH:+--branch "$SANDBOX_BRANCH"} /run/sandbox/source "$ws" || fail "git clone failed (branch: ${SANDBOX_BRANCH:-the default})"

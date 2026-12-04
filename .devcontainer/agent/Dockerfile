@@ -115,11 +115,9 @@ COPY --from=stage9-token-economizer /home/agent/token-economizer /opt/token-econ
 RUN mkdir -p /home/agent/.tokeneconomizer /home/agent/.qwen
 
 USER root
-# Keeps the plugins read-only for the agent.
 RUN chmod -R go-w /opt/claude-seed /opt/token-economizer
 # Skeleton: the home is a volume at run time. ../lifecycle/on-create.sh copies it.
-# Docker copies the empty clone folder into a new home volume.
-# The first hook then finds the workspaceFolder of ../devcontainer.json.
+# The empty clone folder must exist before the first hook (workspaceFolder).
 RUN mkdir -p /usr/share/sandbox \
  && mv /home/agent /usr/share/sandbox/home \
  && mkdir -p /home/agent/engineersdaybook \
