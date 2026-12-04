@@ -1,0 +1,7 @@
+# The namespace of the ServiceAccount that the agent sandbox uses to read the cluster. The annotation stops Flux from pruning it.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: sandbox-access
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
