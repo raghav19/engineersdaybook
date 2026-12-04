@@ -10,11 +10,67 @@ Typing and pane switching lag in Herdr when many panes are open. The host has mu
 
 | Item | State |
 |---|---|
-| Cause of the lag | Not found. Two leads below. |
+| Cause of the lag | Found in part: CFS throttling of the agent container at `cpus: 4`. See "Update, later on 2026-12-04". |
 | Herdr setting that removes the lag | None. The Herdr 0.9.5 docs have no such key. |
 | PR #505 (tool pins) | Merged. `resvg` stays at 0.49. |
 | PR #506 (direct chords for pane, tab and agent switching) | Open. It adds shortcuts. It does not fix the lag. |
-| gVisor tests on the host | Not started. This document has the plan. |
+| `cpus: 8` | Branch `sandbox-cpus-8`. Not tested by typing yet. |
+| `kvm` platform (variant A) | Closed. The host has no `/dev/kvm`. |
+| Other gVisor options | None needed now. See the update. |
+
+## Update, later on 2026-12-04
+
+The owner ran the sandbox on a remote host, `rana-devbox`: a cloud KVM guest with 16 vCPUs, 62 GB of memory and Debian 13. Five subagents then tested the leads. Check each number on your host before you rely on it.
+
+### Cause found: CFS throttling
+
+The cgroup of `sandbox-agent-1` showed `nr_throttled` 5594 of `nr_periods` 53463 (10.4%). The gVisor kernel, the gofer and the app threads are all in this cgroup (about 410 threads). A burst of busy agents uses the quota of 400 ms in a few milliseconds. CFS then freezes every thread until the next 100 ms period. The `docker stats` snapshot of 28% hides these bursts. gVisor docs state that all Sentry threads are subject to the container cgroup. No gVisor source says that a throttle freezes pty handling. That part is an inference.
+
+A test on throwaway containers (same image, `runsc-uds`) gave these medians of 3 runs:
+
+| Setting | Throttled periods | Work, 4 workers | Work, 8 workers |
+|---|---|---|---|
+| `cpus: 4` | about 30% | 3.3x | 3.3x |
+| `cpus: 8` | 0 to 3% | 4.2x | 7.1x |
+| `cpus: 16` | 0% | 3.9x | 7.0x |
+| No quota, 4 cores pinned | 0% | 3.4x | 3.9x |
+
+The plateau at 3x in the first test comes from the quota. The sentry uses part of it.
+
+The test did not separate the settings by keystroke latency. The host was busy (CPU pressure about 25), and the run-to-run change was larger than the change between settings. Only typing in a pane can show the effect.
+
+### The `kvm` platform is closed
+
+The host has no `/dev/kvm`, and `svm` is not in `/proc/cpuinfo`. A microVM or the `kvm` platform needs nested virtualization. gVisor docs say that the `kvm` platform runs poorly when nested, and that systrap is the platform for a VM. The sandbox already uses systrap.
+
+### Other gVisor options
+
+None needs a change now. Keep `directfs` and `cpu-num-from-quota` on. The one flag worth a test is `--systrap-disable-fast-path`, if lag remains after `cpus: 8`. It needs a second runtime entry in `daemon.json`. Upstream PR #16532 (the fast-path spin) is not merged. The file options (`--overlay2`, `--file-access-mounts=exclusive`, `--dcache`) have no evidence behind them.
+
+### Outside the sandbox
+
+- The Tailscale path to the laptop is direct but jittery: 26 to 127 ms round trips. This delay is the same for any container. The 5.6 ms in `tailscale netcheck` is the DERP relay latency, not the laptop path.
+- At light host load, a keystroke echo through `docker exec -it` took about 1.1 ms (p50) on gVisor and on runc. A gap of 1.3x to 1.9x showed only under heavy host load.
+- `dockerd` used about 140% and `containerd` 120% to 190% of a core. The cause is not found. Three `lazydocker` instances are the likely candidate. Healthchecks cost 5% to 8% of one core. Test: close the extra `lazydocker` instances and compare `containerd` CPU over 60 seconds.
+- Herdr at idle used 4% to 6% of a core. The busy numbers were not reproduced. The tick rates and the 60 fps render limit are fixed in the code. No upgrade helps: 0.9.5 is the latest release.
+- `mosh` on the host would hide the jitter of the laptop path. It is not installed.
+
+### Not a way forward
+
+A microVM (Firecracker or Kata) and a change of the container runtime are not worth it now. The note `docs/research/microvm-vs-gvisor-agent-sandbox.md` has the evidence. It is on the branch `research-microvm-vs-gvisor`, not on `main`. A host with `/dev/kvm` is the one fact that would change the result. Docker cannot run without containerd. Podman has no containerd, but ADR 0002 records that rootless Podman cannot enforce limits under gVisor.
+
+### Next steps
+
+1. Merge the PR for `cpus: 8`. Run `just sandbox-restart`.
+2. Type in the panes with several agents busy. Compare `nr_throttled` in `/sys/fs/cgroup/system.slice/docker-<id>.scope/cpu.stat` before and after.
+3. If lag remains, check the laptop path first, then `lazydocker`, then `--systrap-disable-fast-path`.
+
+### Not checked
+
+- Keystroke latency before and after `cpus: 8`.
+- Herdr and `claude` CPU during a busy period. The sampler script is not in the repo.
+- The cause of the `dockerd` and `containerd` load.
+- Whether the `runsc` release has the fix for CVE-2026-96812.
 
 ## The setup, from the repo files
 
@@ -90,6 +146,8 @@ Source: the Herdr 0.9.5 config reference and the troubleshooting page, read on 2
 The CPU limit is not the cause. At the owner's snapshot the sandbox used 28% of the limit of 400%.
 
 ## gVisor options to test
+
+The update above closes the `kvm` platform. The `cpus` test is done.
 
 The agent did not read the gVisor docs. The list below comes from memory. Check each option on https://gvisor.dev/docs/ first. The host must approve `gvisor.dev` for the agent, if the agent does the research (see `docs/agents/sandbox-network.md`).
 
