@@ -292,11 +292,11 @@ Gaps:
 
 ## Read the cluster
 
-The agent reads the k3s cluster through the agent proxy. The sandbox holds a placeholder token. The proxy replaces it with the real token (`KUBE_TOKEN`, from Bitwarden) for the name `k3s-api` only.
+The agent reads the k3s cluster through the agent proxy. The sandbox holds a placeholder token. The proxy replaces it with the real token (`KUBE_TOKEN`, from Bitwarden) for the name `kubernetes` only.
 
 | Part | What it does |
 |---|---|
-| `extra_hosts` in `compose.yaml` | Points the name `k3s-api` to the host gateway. k3s listens there on port 6443. |
+| `extra_hosts` in `compose.yaml` | Points the name `kubernetes` to the host gateway. k3s listens there on port 6443. |
 | Mount and `SSL_CERT_DIR` in `compose.yaml` | Mount `/var/lib/rancher/k3s/server/tls/server-ca.crt` read-only. The proxy then trusts the CA of k3s, and the system CAs. |
 | Deny list in `policy/agent.yaml` | Has no entry for `172.16.0.0/12` (the Docker networks). The host gateway `172.17.0.1` is in this range. |
 | Rules in `policy/agent.yaml` | Allow `CONNECT`, and `GET` and `HEAD` for the Kubernetes API paths. A write gets `403`. |
@@ -306,28 +306,29 @@ Limits to know:
 
 - The agent has no direct route to the host. The proxy connects for the agent after the allowlist accepts the request.
 - The allowlist is default deny. A request to an IP address gets `403`.
-- The deny list no longer covers the Docker networks. Only a name that resolves into them can use this. Today that is `k3s-api`.
-- The proxy cannot match a port. A rule for `k3s-api` matches every port of the host gateway. The path rules limit the other ports. `/metrics` also matches the node exporter on port 9100.
+- The deny list no longer covers the Docker networks. Only a name that resolves into them can use this. Today that is `kubernetes`.
+- The proxy cannot match a port. A rule for `kubernetes` matches every port of the host gateway. The path rules limit the other ports. `/metrics` also matches the node exporter on port 9100.
 
 The kubeconfig is `configs/kubeconfig`, a read-only mount. `KUBECONFIG` in `compose.yaml` points to it, for `kubectl` and for the MCP server. It holds the placeholder, so the agent cannot change the server or the user.
 
 Do these steps once:
 
 1. Flux applies `code/agent-ops/platform/addons/sandbox-access`. On the host, make the token and store it in Bitwarden as `KUBE_TOKEN`: `kubectl -n sandbox-access create token sandbox-reader --duration=2160h`.
-2. On the host, run `docker run --rm --add-host=k3s-api:host-gateway busybox getent hosts k3s-api`. The address must be inside `172.16.0.0/12`, usually `172.17.0.1`.
+2. On the host, run `docker run --rm --add-host=kubernetes:host-gateway busybox getent hosts kubernetes`. The address must be inside `172.16.0.0/12`, usually `172.17.0.1`.
 3. If the host runs `ufw`, allow the Docker networks on port 6443: `sudo ufw allow from 172.16.0.0/12 to any port 6443 proto tcp`. Without this rule, `ufw` drops the packets of the proxy and each call waits until it times out.
-4. On the host, add `tls-san: k3s-api` to `/etc/rancher/k3s/config.yaml` and restart k3s. The certificate of the API has no name `k3s-api` by default, and the proxy answers `502 bad gateway`.
-5. Merge the image update ([Update the agent image](#update-the-agent-image)). Run `just sandbox-restart`.
-6. Check it:
+4. Merge the image update ([Update the agent image](#update-the-agent-image)). Run `just sandbox-restart`.
+5. Check it:
    - `kubectl get namespaces` lists the namespaces. The placeholder alone gets `401`.
    - `kubectl delete pod -n <ns> <pod>` gets `403` from the proxy.
    - `kubectl get secrets -A` gets `403` from the cluster.
    - `curl -sS -m 5 -o /dev/null -w '%{http_code}\n' https://172.17.0.2:6443/api` prints `403`. The allowlist rejects an unlisted host.
-   - `curl -sS -m 5 https://k3s-api:9100/metrics` shows the port limit. The node exporter answers if it listens on all interfaces. A path outside the list, for example `/`, gets `403`.
+   - `curl -sS -m 5 https://kubernetes:9100/metrics` shows the port limit. The node exporter answers if it listens on all interfaces. A path outside the list, for example `/`, gets `403`.
 
    Do not use `kubectl auth whoami` or `kubectl auth can-i`. They send a `POST`, and the proxy refuses it.
 
 A `502 bad gateway` means that the proxy cannot check the certificate of the API. Run `docker logs sandbox-proxy-1 2>&1 | tail -20` and read the text after `x509`. Not verified: whether the proxy honors `SSL_CERT_DIR`.
+
+The name of the API must be in its certificate. The name `kubernetes` is in the certificate of every k3s server. For another name, add `tls-san: <name>` to `/etc/rancher/k3s/config.yaml` and restart k3s.
 
 The file `server-ca.crt` must have mode 0644. Check it with `sudo ls -l /var/lib/rancher/k3s/server/tls/server-ca.crt`. Never mount the folder: it holds the keys of k3s.
 

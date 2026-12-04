@@ -126,9 +126,10 @@ services:
     command: ["-config", "/etc/iron-proxy/agent.yaml"]
     # Gives the proxy the key of the reload API. init.sh writes this file.
     env_file: ${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/sandbox-secrets/proxy.env
-    # Points the name k3s-api to the host gateway, where the k3s API listens.
+    # Points the name kubernetes to the host gateway, where the k3s API listens.
     # Must match policy/agent.yaml: it has no deny entry for the Docker networks. README.md#read-the-cluster
-    extra_hosts: ["k3s-api:host-gateway"]
+    # Trap: the name must be in the certificate of the API. Every k3s certificate holds `kubernetes`. Another name needs tls-san.
+    extra_hosts: ["kubernetes:host-gateway"]
     # Adds the CA of the k3s API to the system CAs of the proxy. The mount is below. README.md#read-the-cluster
     # Trap: this map replaces the environment of x-proxy, so it repeats HOME.
     # TODO: untested. iron-proxy has no option for an upstream CA. Approach: Go reads SSL_CERT_DIR. Check: `kubectl get namespaces` in the agent lists the namespaces after `docker compose -p sandbox up -d proxy`.

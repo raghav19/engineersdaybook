@@ -132,8 +132,8 @@ transforms:
         - {host: api.githubcopilot.com, methods: [GET, POST, DELETE], paths: ["/mcp", "/mcp/"]}
         # The k3s API on the host. Reads only. The ClusterRole sandbox-reader limits the kinds.
         # The proxy cannot match a port, so these paths also limit the other ports of the host. /metrics also matches the node exporter.
-        - {host: k3s-api, methods: [CONNECT]}
-        - {host: k3s-api, methods: [GET, HEAD], paths: ["/api", "/api/*", "/apis", "/apis/*", "/openapi", "/openapi/*", "/version", "/metrics", "/healthz", "/livez", "/readyz"]}
+        - {host: kubernetes, methods: [CONNECT]}
+        - {host: kubernetes, methods: [GET, HEAD], paths: ["/api", "/api/*", "/apis", "/apis/*", "/openapi", "/openapi/*", "/version", "/metrics", "/healthz", "/livez", "/readyz"]}
   - name: secrets
     config:
       secrets:
@@ -159,10 +159,10 @@ transforms:
           replace: {proxy_value: sandbox-placeholder-GHCR_PUSH_TOKEN, match_headers: [Authorization]}
           rules:
             - {host: ghcr.io}
-        # The k3s API. Replaces the placeholder of configs/kubeconfig for k3s-api only.
+        # The k3s API. Replaces the placeholder of configs/kubeconfig for kubernetes only.
         - source: {type: file, path: /run/secrets/KUBE_TOKEN}
           replace: {proxy_value: sandbox-placeholder-KUBE_TOKEN, match_headers: [Authorization]}
           rules:
-            - {host: k3s-api}
+            - {host: kubernetes}
 log:
   level: info
