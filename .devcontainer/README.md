@@ -175,6 +175,8 @@ devcontainer up --workspace-folder .                # pull the agent image if ne
 devcontainer exec --workspace-folder . herdr        # open Herdr, a terminal workspace manager
 ```
 
+`just sandbox-start` runs these two commands.
+
 `docker compose -p sandbox ps` then shows four services: `builder-proxy`, `builder`, `proxy` and `agent`.
 
 ## Update the agent image
@@ -215,6 +217,8 @@ The `mise.toml` file pins gVisor to `latest`. Docker runs the copy in `/usr/loca
 2. Copy it. Run the two `install` commands of [step 4 of the prerequisites](#prerequisites). Do not run `runsc install` again: the runtimes `runsc-uds` and `runsc-builder` stay and point to the same path. Run `sudo systemctl restart docker` only if you changed a flag of a runtime.
 3. Apply it: [Restart the sandbox](#restart-the-sandbox). A running container keeps the old `runsc` until Docker creates it again.
 4. Check it: `runsc --version`.
+
+`just gvisor-update` does steps 1, 2 and 4, and then step 3. It asks for `sudo` first. Step 3 stops the running agent.
 
 ## Restart the sandbox
 
@@ -339,6 +343,8 @@ The proxy reads the file again and swaps in the new policy. The agent can retry 
 | `devcontainer exec --workspace-folder . <command>` | Runs your command in the agent sandbox. |
 | `docker compose -p sandbox stop` | Stops the four containers. `devcontainer up` starts them again, and `init.sh` gives the proxy a new CA and its tokens. |
 | `docker compose -p sandbox down` | Removes the four containers and the networks. The volume `sandbox-home` stays. Never add `-v`: it removes the clone and the logins. |
+| `just sandbox-start` | Runs `devcontainer up --workspace-folder .`, then opens Herdr in the agent sandbox. See [Quick start](#quick-start). |
+| `just gvisor-update` | Installs a new gVisor on the host, then runs `just sandbox-restart`. It asks for `sudo` first. See [Update gVisor](#update-gvisor). |
 | `just sandbox-restart` | Runs the command of the next row. See [Restart the sandbox](#restart-the-sandbox). |
 | `docker compose -p sandbox down && devcontainer up --workspace-folder .` | Applies an edit of `compose.yaml`, `devcontainer.json` or a policy. `devcontainer up` alone keeps the old containers. |
 | The reload call of [Allow a host](#allow-a-host) | Applies an edit under `transforms` in `policy/agent.yaml` at once, with no restart. |
