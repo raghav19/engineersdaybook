@@ -1,8 +1,7 @@
-# The settings of the kubernetes MCP server in the sandbox (configs/managed-mcp.json starts it). Docs: https://github.com/containers/kubernetes-mcp-server/blob/main/docs/configuration.md
-# It reads ~/.kube/config. That file holds only a placeholder token: README.md#read-the-cluster.
-# The real limit is the ClusterRole sandbox-reader (no Secrets, no write verbs) and the proxy rule (GET and HEAD only). These settings only hide tools.
-# The same keys as the in-cluster server: code/agent-ops/platform/addons/mcp/kubernetes-mcp-server.yaml.
-# TODO: untested. Check: after the image update, `claude mcp list` shows `kubernetes` as connected, and a pod list returns pods. The page of v0.1.3 says `--config` is for HTTP mode only, so check that stdio mode reads it too.
+# Settings of the Kubernetes MCP server in the sandbox. configs/managed-mcp.json starts it.
+# Docs: https://github.com/containers/kubernetes-mcp-server/blob/main/docs/configuration.md
+# These settings only hide tools. The proxy and the ClusterRole set the real limits.
+# TODO: untested. Check: `claude mcp list` shows `kubernetes` as connected. The docs of v0.1.3 name `--config` for HTTP mode only.
 read_only = true
 toolsets = ["core"]
 

@@ -292,26 +292,28 @@ Gaps:
 
 ## Read the cluster
 
-The agent reads the k3s cluster through the agent proxy. The sandbox holds a placeholder token. The proxy swaps in the real token (`KUBE_TOKEN`, from Bitwarden) for the name `k3s-api` only.
+The agent reads the k3s cluster through the agent proxy. The sandbox holds a placeholder token. The proxy replaces it with the real token (`KUBE_TOKEN`, from Bitwarden) for the name `k3s-api` only.
 
-How it works:
+| Part | What it does |
+|---|---|
+| `extra_hosts` in `compose.yaml` | Points the name `k3s-api` to the host gateway. k3s listens there on port 6443. |
+| Deny list in `policy/agent.yaml` | Has no entry for `172.16.0.0/12` (the Docker networks). The host gateway `172.17.0.1` is in this range. |
+| Rules in `policy/agent.yaml` | Allow `CONNECT`, and `GET` and `HEAD` for the Kubernetes API paths. A write gets `403`. |
+| ClusterRole `sandbox-reader` | Limits what the token can read. It has no Secrets and no write verbs. |
 
-- `compose.yaml` gives the `proxy` service `extra_hosts: ["k3s-api:host-gateway"]`. The name `k3s-api` then resolves to the host gateway. k3s listens on `*:6443` on the host.
-- `policy/agent.yaml` has no entry for `172.16.0.0/12` (the Docker networks) in `upstream_deny_cidrs`, so the proxy may dial them. That range holds the host gateway (`172.17.0.1`). This is the only hole in the wall to the host. The explicit allowlist limits it: rules for the one name `k3s-api` allow `CONNECT`, and `GET` and `HEAD` for the paths of the Kubernetes API. A write gets `403` from the proxy.
-- The ClusterRole `sandbox-reader` has no Secrets and no write verbs. It limits what the token can read.
+Limits to know:
 
-The proxy cannot limit the port. It removes the port before it matches a rule (iron-proxy v0.61.0, `internal/hostmatch/rule.go`), and a rule has no port field. So a rule for `k3s-api` matches every port of the host gateway. The path rules are the only limit for the other ports: a `GET` to another port works only for the API paths. `/metrics` (the metrics of the API server) also matches `/metrics` of the node exporter on port 9100. A `ufw` rule for the sandbox bridge can close this. This design does not use one.
-
-The agent has no direct route to the host. The proxy connects for the agent, and only after the allowlist accepts the request. The allowlist is default deny, so a request to another address of `172.16.0.0/12` by its IP gets `403`. Only an allowed name that resolves into that range could use it. The dial guard is the backstop for that case, and it no longer covers the Docker networks of the host, for example the containers of another Compose project.
+- The agent has no direct route to the host. The proxy connects for the agent after the allowlist accepts the request.
+- The allowlist is default deny. A request to an IP address gets `403`.
+- The deny list no longer covers the Docker networks. Only a name that resolves into them can use this. Today that is `k3s-api`.
+- The proxy cannot match a port. A rule for `k3s-api` matches every port of the host gateway. The path rules limit the other ports. `/metrics` also matches the node exporter on port 9100.
 
 Do these steps once:
 
-1. Apply `code/agent-ops/platform/addons/sandbox-access` with Flux. On the host, make a 90-day token and store it in Bitwarden as `KUBE_TOKEN`: `kubectl -n sandbox-access create token sandbox-reader --duration=2160h`.
-2. Check the host gateway. On the host, run `docker run --rm --add-host=k3s-api:host-gateway busybox getent hosts k3s-api`. The address must be inside `172.16.0.0/12` (usually `172.17.0.1`). If it is not, the deny list does not cover it, and the proxy may dial it as well. Tell the owner of the policy, because the hole is then in another range.
-
-3. Merge the image update (see [Update the agent image](#update-the-agent-image)). Run `just sandbox-restart`. `init.sh` writes `KUBE_TOKEN`, Compose applies `extra_hosts`, and the proxy reads the new policy.
-4. The certificate of k3s has no name `k3s-api`. The agent sees the certificate of the proxy, so this matters only if the proxy checks the certificate of the API. I did not verify that. If a call fails with a certificate error, add `tls-san: k3s-api` to `/etc/rancher/k3s/config.yaml` on the host and restart k3s. The proxy may also refuse the CA of k3s.
-5. In the sandbox, write the kubeconfig. It holds the placeholder, not the token. `kubectl` trusts the proxy CA from the system bundle:
+1. Flux applies `code/agent-ops/platform/addons/sandbox-access`. On the host, make the token and store it in Bitwarden as `KUBE_TOKEN`: `kubectl -n sandbox-access create token sandbox-reader --duration=2160h`.
+2. On the host, run `docker run --rm --add-host=k3s-api:host-gateway busybox getent hosts k3s-api`. The address must be inside `172.16.0.0/12`, usually `172.17.0.1`.
+3. Merge the image update ([Update the agent image](#update-the-agent-image)). Run `just sandbox-restart`.
+4. In the sandbox, write the kubeconfig. It holds the placeholder, not the token:
 
    ```shell
    kubectl config set-cluster k3s --server=https://k3s-api:6443
@@ -320,13 +322,16 @@ Do these steps once:
    kubectl config use-context k3s
    ```
 
-6. Check it:
-   - `kubectl get namespaces` lists the namespaces. The placeholder alone gets `401`, so a list proves that the swap used the real token.
+5. Check it:
+   - `kubectl get namespaces` lists the namespaces. The placeholder alone gets `401`.
    - `kubectl delete pod -n <ns> <pod>` gets `403` from the proxy.
-   - `curl -sS -m 5 -o /dev/null -w '%{http_code}\n' https://172.17.0.2:6443/api` prints `403`. The allowlist rejects an unlisted host. On the host, `docker logs sandbox-proxy-1 2>&1 | grep rejected_by | tail -3` shows the rejection.
    - `kubectl get secrets -A` gets `403` from the cluster.
-   - Do not use `kubectl auth whoami` or `kubectl auth can-i`. They send a `POST`, and the proxy refuses it.
-7. To see the limit of the port rule, run `curl -sS -m 5 https://k3s-api:9100/metrics` in the sandbox. If the node exporter listens on all interfaces, it answers with its metrics. A path outside the list, for example `/`, gets `403`.
+   - `curl -sS -m 5 -o /dev/null -w '%{http_code}\n' https://172.17.0.2:6443/api` prints `403`. The allowlist rejects an unlisted host.
+   - `curl -sS -m 5 https://k3s-api:9100/metrics` shows the port limit. The node exporter answers if it listens on all interfaces. A path outside the list, for example `/`, gets `403`.
+
+   Do not use `kubectl auth whoami` or `kubectl auth can-i`. They send a `POST`, and the proxy refuses it.
+
+6. If a call fails with a certificate error, add `tls-san: k3s-api` to `/etc/rancher/k3s/config.yaml` on the host and restart k3s. Not verified: whether the proxy checks the certificate of the API, and whether it trusts the CA of k3s.
 
 The token expires after 90 days, and the API then returns `401`. To rotate it, make a new token, update `KUBE_TOKEN` in Bitwarden, and run `just sandbox-restart`. To see a refused call, run `docker logs sandbox-proxy-1 2>&1 | grep rejected_by`.
 

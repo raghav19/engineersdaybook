@@ -119,7 +119,7 @@ sequenceDiagram
     end
 ```
 
-The proxy reads the method and the path after it ends TLS with its CA. A host in `domains` takes every method and every path. A host in `rules` takes only the methods and the paths of its rules, so a write goes to one GitHub repository only. The proxy refuses to connect to a private address (`upstream_deny_cidrs`), also for a listed host. One range is an exception: `172.16.0.0/12`, the Docker networks, with the host gateway that the name `k3s-api` resolves to ([Read the cluster](../README.md#read-the-cluster)). The builder proxy has no path rules, because it cannot see a path.
+The proxy reads the method and the path after it ends TLS with its CA. A host in `domains` takes every method and every path. A host in `rules` takes only the methods and the paths of its rules, so a write goes to one GitHub repository only. The proxy refuses to connect to a private address (`upstream_deny_cidrs`), also for a listed host. The Docker networks (`172.16.0.0/12`) are the one exception: [Read the cluster](../README.md#read-the-cluster). The builder proxy has no path rules, because it cannot see a path.
 
 ## Each new host
 
