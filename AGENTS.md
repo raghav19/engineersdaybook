@@ -39,6 +39,7 @@
 | write or edit Python | `docs/agents/python.md` |
 | write or edit a code comment | `docs/agents/code-comments.md` |
 | write or edit a topic doc in the `docs/` folder of a project | `docs/agents/project-docs.md` |
+| write or edit a README | invoke `/writing-for-agents`, then `/asd-ste100`. Use short words. Link to `docs/` for the detail. |
 | research a topic, add or edit a note in `docs/research/`, or lint the notes | `docs/agents/research-wiki.md` |
 | add or remove a tool or LSP server in `.devcontainer/agent/` | `.devcontainer/AGENTS.md` |
 | create or edit a skill, `AGENTS.md`, or a doc that `AGENTS.md` points to | invoke `/writing-for-agents` |
