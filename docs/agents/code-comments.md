@@ -1,7 +1,6 @@
 # Code comments
 
-Write each comment as a one-line signpost. It gives a reason, a trap or a link. The code gives the rest.
-
+- Write each comment as a one-line signpost. It gives a reason, a trap or a link. The code gives the rest.
 - Limit each comment line to 15 words.
 - Write in ASD-STE100: short sentences, simple words. Before you finish, run `/writing-for-agents` and `/asd-ste100` on the comments that you add.
 - Lead with the effect in plain words. Example: `# Blocks calls to the internet.` Put a trade-off on its own line. In a chain of commands, comment only what a reader cannot guess.
