@@ -44,3 +44,9 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 
 - Added `agentic-aiops-k3s.md` and its index line. A new index section, Agent ops, holds it.
 - Added a `Related:` line to `agent-substrate.md`. Both notes say that kagent 1.x runs on Substrate.
+
+## [2026-12-04] ingest | MicroVM or gVisor for the agent sandbox
+
+- Added `microvm-vs-gvisor-agent-sandbox.md` and its index line.
+- Added a `Related:` line to `podman-sandbox-runtimes.md`, `agent-substrate.md`, `agent-benchmark-low-memory.md`, `agent-sandbox-build-capability.md`, `microvm-workload-attestation-spire.md` and `agent-sandbox-devcontainer-spike.md`.
+- Found no contradiction. One correction of scope: the `kvm` platform and `/dev/kvm` of `podman-sandbox-runtimes.md` are true for the Arch host only, not for the Debian VM.
