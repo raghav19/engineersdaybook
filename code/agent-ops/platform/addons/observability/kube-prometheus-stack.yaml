@@ -1,7 +1,6 @@
 # Prometheus and Alertmanager, with the Prometheus Operator, from the chart kube-prometheus-stack.
 # The release name decides the Service names: kube-prometheus-stack-prometheus (port 9090) and kube-prometheus-stack-alertmanager (port 9093). The MCP server uses both.
-# The values are the chart defaults, except Grafana. Three parts are not here on purpose. You write them:
-# - The scrape job for Traefik: `prometheus.prometheusSpec.additionalScrapeConfigs`.
+# The values are the chart defaults, except Grafana and the scrape job for Traefik. Two parts are not here on purpose. You write them:
 # - The alert for 5xx answers of Traefik: `additionalPrometheusRulesMap`.
 # - The route and the receiver `agent` of Alertmanager: `alertmanager.config`.
 # The defaults also turn on node exporter, kube-state-metrics, the default alert rules and the scrapes of the control plane. k3s runs the control plane inside its own process, so some of these targets stay down.
@@ -35,3 +34,21 @@ spec:
   values:
     grafana:
       enabled: false
+    prometheus:
+      prometheusSpec:
+        additionalScrapeConfigs:
+          # Scrapes the pod of Traefik, because the Service of the chart does not list the metrics port.
+          # Traefik names the container port `metrics`. Do not use the pod annotation of k3s (port 8082).
+          - job_name: traefik
+            kubernetes_sd_configs:
+              - role: pod
+                namespaces:
+                  names:
+                    - kube-system
+            relabel_configs:
+              - source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_name]
+                action: keep
+                regex: traefik
+              - source_labels: [__meta_kubernetes_pod_container_port_name]
+                action: keep
+                regex: metrics
