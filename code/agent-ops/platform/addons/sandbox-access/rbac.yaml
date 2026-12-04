@@ -14,7 +14,10 @@ metadata:
   name: sandbox-reader
 rules:
   - apiGroups: [""]
-    resources: [pods, pods/log, events, services, endpoints, namespaces, nodes, persistentvolumeclaims]
+    resources: [pods, pods/log, events, services, endpoints, namespaces, nodes, persistentvolumeclaims, configmaps, serviceaccounts]
+    verbs: [get, list, watch]
+  - apiGroups: [networking.k8s.io]
+    resources: [ingresses, networkpolicies]
     verbs: [get, list, watch]
   - apiGroups: [apps]
     resources: [deployments, replicasets, statefulsets, daemonsets]
