@@ -4,6 +4,8 @@ Question: How can a SPIRE agent attest a microVM as the workload? The microVM ru
 
 Source: SPIRE docs and source at tag `v1.15.5` (read on raw.githubusercontent.com). Also the SPIRE plugin SDK, the SPIRE agent API SDK, and the SPIFFE Workload Endpoint and Broker specs. Also the Kata Containers and Firecracker docs, and SPIRE GitHub issues. Research date: 2026-11-06. Local repo state: `main` at `c6a9dc2`. Update of 2026-11-07: the section "Spike results" adds the results of a test on the host.
 
+Related: [microvm-vs-gvisor-agent-sandbox](microvm-vs-gvisor-agent-sandbox.md): agrees on the Kata vsock and virtiofs design. It adds the 2026 `virtiofsd` and annotation advisories, and says the Docker path of Kata `4.4.0` rests on the Go runtime.
+
 Evidence tags: **[spike]** is a result in the spike handoff `code/mcp-sandbox/part-3-mcp-guardrails/docs/handoff/microvm-attestation-spike.md`. The spike ran on the host with a throwaway SPIRE server on localhost. It did not use the cluster. **[spire-doc]** is a file in `spiffe/spire/doc/` at `v1.15.5`. **[spire-src]** is Go source in `spiffe/spire` at `v1.15.5`. **[sdk]** is a file in `spiffe/spire-plugin-sdk` or `spiffe/spire-api-sdk` (branch `main`). **[spiffe-spec]** is a spec in `spiffe/spiffe` (branch `main`). **[kata]** is a doc in `kata-containers/kata-containers`. **[firecracker]** is a doc in `firecracker-microvm/firecracker`. **[vmm-doc]** is a doc or header in another VMM repo, read on raw.githubusercontent.com. **[issue]** is a GitHub issue. **[secondary]** is a blog or talk (none used). **[inference]** is my own conclusion.
 
 ## Verdict

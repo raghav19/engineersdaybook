@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# The postStartCommand of ../devcontainer.json: it runs after each start of the agent container, as the user agent. ../compose.yaml mounts it read-only.
-# It writes the shell setup and the bash completions into the home volume, then the ready file for the healthcheck in ../compose.yaml.
+# The postStartCommand of ../devcontainer.json. It runs after each start of the agent container.
+# It writes the shell setup, the completions and the ready file.
 set -euo pipefail
 
-# Deletes the "install not finished" marker files of mise. The home volume keeps them between starts.
-# With a marker, mise thinks the tool is not installed, so it tries to install the tool again. That fails: /opt/mise is read-only.
+# Trap: the home volume keeps the mise "install not finished" markers.
+# With a marker, mise installs the tool again. That fails: /opt/mise is read-only.
 rm -rf "$HOME/.local/state/mise/incomplete-installs"
 
-# The shell setup. ~/.bashrc of Debian loads ~/.bash_aliases. The script writes the file again at each start, so the lines never add up.
-# The alias k is kubectl with completion. The alias tu is the launcher of the token usage plugin of Herdr. Herdr writes it at each start.
+# Debian ~/.bashrc loads ~/.bash_aliases. Each start writes the file again, so lines never add up.
+# tu runs the Herdr token usage plugin. Herdr writes that script at each start.
 cat >"$HOME/.bash_aliases" <<'EOF'
 eval "$(mise activate bash)"
 eval "$(starship init bash)"
@@ -18,7 +18,7 @@ alias k=kubectl
 alias tu=~/.local/state/herdr/plugins/pseudovar.token-usage/bin/tu
 EOF
 
-# The bash completions of the tools in ../agent/tools/*.toml. Add one line for each new tool that has a completion.
+# One line for each tool in ../agent/tools/*.toml that has a completion. See ../AGENTS.md.
 mkdir -p "$COMPLETIONS_DIR"
 kubectl completion bash >"$COMPLETIONS_DIR/kubectl"
 helm completion bash >"$COMPLETIONS_DIR/helm"
@@ -38,8 +38,10 @@ rg --generate complete-bash >"$COMPLETIONS_DIR/rg"
 echo complete -C terraform terraform >"$COMPLETIONS_DIR/terraform"
 echo complete -C terragrunt terragrunt >"$COMPLETIONS_DIR/terragrunt"
 
-# Reads the session files into the page cache, so `claude -r` starts from a warm cache. The job runs in the background, so the healthcheck does not wait for it.
+# Reads the session files into the page cache, so `claude -r` starts warm.
+# In the background, so the healthcheck does not wait.
 nohup find "$HOME/.claude/projects" -name '*.jsonl' -exec cat {} + >/dev/null 2>&1 &
 
-# The healthcheck in ../compose.yaml waits for this file. /tmp is a tmpfs, so a restart empties it.
+# The healthcheck in ../compose.yaml waits for this file.
+# /tmp is a tmpfs, so each restart removes the file.
 touch /tmp/sandbox-ready

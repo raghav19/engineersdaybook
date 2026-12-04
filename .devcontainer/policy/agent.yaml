@@ -1,37 +1,42 @@
-# The policy of the proxy (service proxy in ../compose.yaml), the only way out of the agent sandbox. Docs: https://github.com/ironsh/iron-proxy. Flow: ../docs/flows.md#egress-request-flow
-# The proxy ends TLS with its own CA. It allows only the hosts below. An unlisted host gets 403. A private address gets 403, except the Docker networks (k3s API). Add a host: ../README.md#allow-a-host
-# The sandbox holds placeholders. The proxy swaps each one for the real value from a file in /run/secrets, which init.sh writes. This file has names, never values.
-# Each placeholder in ../compose.yaml, managed-settings.json, docker-config.json and configs/kubeconfig must equal a proxy_value line below.
-# Only the tunnel listens on the internal network. iron-proxy requires the DNS, HTTP and HTTPS listeners. They stay on the loopback, where the sandbox cannot reach them.
+# The policy of the proxy (service proxy in ../compose.yaml). Docs: https://github.com/ironsh/iron-proxy
+# Add a host: ../README.md#allow-a-host
+# An unlisted host gets 403. A private address gets 403, except the Docker networks.
+# The sandbox holds placeholders. The proxy swaps each for a real value from /run/secrets.
+# This file holds names, never values. init.sh writes the value files.
+# Each placeholder in ../compose.yaml and ../configs/ must equal a proxy_value below.
+# Only the tunnel listens on the internal network.
+# iron-proxy requires the DNS, HTTP and HTTPS listeners. They stay on the loopback.
 dns:
   listen: "127.0.0.1:18084"
   proxy_ip: "127.0.0.1"
 proxy:
   http_listen: "127.0.0.1:18081"
   https_listen: "127.0.0.1:18082"
-  # The tunnel takes CONNECT and SOCKS5. It must equal the proxy IP and port of HTTPS_PROXY in ../compose.yaml.
+  # Takes CONNECT and SOCKS5. Must equal the HTTPS_PROXY address in ../compose.yaml.
   tunnel_listen: "10.200.0.2:18080"
-  # Blocks the loopback, the LAN, the host and the cloud metadata address, also for a listed host. A list here replaces the default list.
+  # Blocks loopback, LAN, host and cloud metadata addresses, even for a listed host.
+  # A list here replaces the default list.
   # fc00::/7 covers the IPv6 metadata addresses. 169.254.0.0/16 covers 169.254.169.254.
   upstream_deny_cidrs:
     - 127.0.0.0/8
     - "::1/128"
     - 10.0.0.0/8
-    # 172.16.0.0/12 is not here on purpose: the k3s API listens on the host gateway 172.17.0.1.
+    # 172.16.0.0/12 is absent on purpose: the k3s API listens on the host gateway 172.17.0.1.
     # Trap: this lets the proxy dial every Docker network. README.md#read-the-cluster
-    # TODO: when iron-proxy can allow one address in the dial guard, restore 172.16.0.0/12 here and allow only 172.17.0.1. Check: the proxy still reaches the API and refuses 172.18.0.1. v0.61.0 has no such option.
+    # TODO: allow only 172.17.0.1 and restore 172.16.0.0/12 here, when iron-proxy has a per-address allow option.
+    # Check: the proxy still reaches the API and refuses 172.18.0.1.
     - 192.168.0.0/16
     - 100.64.0.0/10
     - 169.254.0.0/16
     - "fc00::/7"
     - "fe80::/10"
 tls:
-  # init.sh makes a new CA in the secrets folder for each new proxy.
+  # init.sh writes both files for each new proxy.
   ca_cert: /run/secrets/ca.crt
   ca_key: /run/secrets/ca.key
 metrics:
   listen: "127.0.0.1:18083"
-# Reloads this file with no restart. The sandbox cannot reach this loopback. The key comes from the env_file in ../compose.yaml.
+# Reloads this file with no restart. The key comes from env_file in ../compose.yaml.
 # The port must equal management_port in ../../justfile.
 management:
   listen: "127.0.0.1:18085"
@@ -51,7 +56,8 @@ transforms:
         # MCP servers
         - mcp.draw.io
         - schemas.fluxoperator.dev
-        # Container images. Docker Hub needs the registry, the token service and a CDN. The CDN host changes, so *.docker.com covers it.
+        # Container images. Docker Hub needs the registry, the token service and a CDN.
+        # The CDN host changes, so *.docker.com covers it.
         - registry-1.docker.io
         - auth.docker.io
         - "*.docker.com"
@@ -68,7 +74,8 @@ transforms:
         - pypi.org
         - files.pythonhosted.org
         - registry.npmjs.org
-        # Chart and OCI registries that the cluster uses. blob.istio.io redirects to istio-release.r2.istio.io.
+        # Chart and OCI registries of the cluster.
+        # blob.istio.io redirects to istio-release.r2.istio.io.
         - istio.io
         - "*.istio.io"
         - istio-release.storage.googleapis.com
@@ -106,32 +113,38 @@ transforms:
         # Other
         - crl.microsoft.com
       # ghcr.io: reads in any namespace, writes in the namespace raghav19 only. Other writes get 403.
-      # The proxy decides at the CONNECT, before it sees a path, so each host needs a CONNECT rule.
+      # The proxy decides at CONNECT, before any path. Each host needs a CONNECT rule.
       rules:
         - {host: ghcr.io, methods: [CONNECT]}
         - {host: ghcr.io, methods: [GET, HEAD], paths: ["/token", "/v2/", "/v2/*"]}
         - {host: ghcr.io, methods: [POST, PATCH, PUT], paths: ["/v2/raghav19/*"]}
-        # GitHub: reads are open. Writes go to raghav19/engineersdaybook only, so an injected agent cannot send data to another repository, a gist or an issue elsewhere.
+        # GitHub: reads are open. Writes go to raghav19/engineersdaybook only.
+        # So an injected agent cannot send data to another repository, a gist or an issue.
         # The proxy cannot read the body of a request.
         # Static hosts: reads only.
         - {host: "*.githubusercontent.com", methods: [CONNECT, GET, HEAD]}
         - {host: github.githubassets.com, methods: [CONNECT, GET, HEAD]}
         - {host: www.githubstatus.com, methods: [CONNECT, GET, HEAD]}
-        # Git over HTTPS. A clone or a pull is a POST of git-upload-pack (any repository). A push is a POST of git-receive-pack (this repository only).
+        # Git over HTTPS. A clone or pull POSTs git-upload-pack (any repository).
+        # A push POSTs git-receive-pack (this repository only).
         - {host: github.com, methods: [CONNECT]}
         - {host: github.com, methods: [GET, HEAD]}
         - {host: github.com, methods: [POST], paths: ["/*/*/git-upload-pack"]}
         - {host: github.com, methods: [POST], paths: ["/raghav19/engineersdaybook/git-receive-pack", "/raghav19/engineersdaybook.git/git-receive-pack"]}
-        # REST API: reads are open. Writes are limited to issues and pulls of this repository. A merge is a PUT, so it gets 403.
-        # Every other write gets 403 (file, branch, release, workflow, gist, fork). GraphQL gets 403 too, because its path does not show what a query writes.
+        # REST API: reads are open. Writes: issues and pulls of this repository only.
+        # A merge is a PUT, so it gets 403.
+        # Every other write gets 403 (file, branch, release, workflow, gist, fork).
+        # GraphQL gets 403: its path does not show what a query writes.
         - {host: api.github.com, methods: [CONNECT]}
         - {host: api.github.com, methods: [GET, HEAD]}
         - {host: api.github.com, methods: [POST, PATCH], paths: ["/repos/raghav19/engineersdaybook/issues", "/repos/raghav19/engineersdaybook/issues/*", "/repos/raghav19/engineersdaybook/pulls", "/repos/raghav19/engineersdaybook/pulls/*"]}
-        # The GitHub MCP server. Only the URL /mcp/ is open. The proxy does not limit the tools. The settings files and the central gateway do.
+        # The GitHub MCP server. Only the URL /mcp/ is open.
+        # The proxy does not limit the tools. The settings files and the central gateway do.
         - {host: api.githubcopilot.com, methods: [CONNECT]}
         - {host: api.githubcopilot.com, methods: [GET, POST, DELETE], paths: ["/mcp", "/mcp/"]}
         # The k3s API on the host. Reads only. The ClusterRole sandbox-reader limits the kinds.
-        # The proxy cannot match a port, so these paths also limit the other ports of the host. /metrics also matches the node exporter.
+        # The proxy cannot match a port, so these paths also limit other host ports.
+        # /metrics also matches the node exporter.
         - {host: kubernetes, methods: [CONNECT]}
         - {host: kubernetes, methods: [GET, HEAD], paths: ["/api", "/api/*", "/apis", "/apis/*", "/openapi", "/openapi/*", "/version", "/metrics", "/healthz", "/livez", "/readyz"]}
   - name: secrets

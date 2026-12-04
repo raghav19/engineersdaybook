@@ -1,15 +1,15 @@
-# The policy of the builder proxy (service builder-proxy in ../compose.yaml). It holds no token and no CA. Docs: https://github.com/ironsh/iron-proxy
-# The mode sni-only passes TLS through to the real host and checks only the host name. A build step cannot get a token, and the builder cannot reach the proxy of the agent sandbox.
-# The other listeners use the same loopback ports as agent.yaml, each in its own container.
+# The policy of the builder proxy (service builder-proxy in ../compose.yaml). Docs: https://github.com/ironsh/iron-proxy
+# Same loopback ports as agent.yaml. Each proxy has its own container.
 dns:
   listen: "127.0.0.1:18084"
   proxy_ip: "127.0.0.1"
 proxy:
   http_listen: "127.0.0.1:18081"
   https_listen: "127.0.0.1:18082"
-  # The tunnel takes CONNECT. It must equal the builder proxy IP and port in ../compose.yaml and ../configs/docker-config.json.
+  # Must equal the builder proxy IP and port in ../compose.yaml and ../configs/docker-config.json.
   tunnel_listen: "10.200.0.10:18080"
 tls:
+  # Passes TLS to the real host. Checks only the host name. No CA, no token.
   mode: sni-only
 metrics:
   listen: "127.0.0.1:18083"
