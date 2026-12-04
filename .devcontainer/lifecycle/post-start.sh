@@ -7,20 +7,19 @@ set -euo pipefail
 # With a marker, mise thinks the tool is not installed, so it tries to install the tool again. That fails: /opt/mise is read-only.
 rm -rf "$HOME/.local/state/mise/incomplete-installs"
 
-# The init scripts of mise, starship and fzf, written once here. Each new pane then reads files and starts no process.
-# `mise activate` would run `mise hook-env` before each prompt, and `eval "$(starship init bash)"` starts starship twice at each pane start. A process start is slow under gVisor.
+# The init scripts of mise and fzf, written once here. Each new pane then reads files and starts no process.
+# `mise activate` would run `mise hook-env` before each prompt, and a process start is slow under gVisor. The prompt is ../configs/prompt.sh, which starts no process.
 # The tool folders in /opt/mise are read-only and pinned, so a static PATH is safe. mise runs in /, so it reads no mise.toml of the repo. In a Herdr worktree, `mise hook-env` read the repo mise.toml: it took about 3 s at each prompt and put the wrong tools in PATH.
 INIT_DIR="$HOME/.cache/shell-init"
 mkdir -p "$INIT_DIR"
 echo "export PATH=\"$(cd / && mise bin-paths | paste -sd:):\$PATH\"" >"$INIT_DIR/mise.sh"
-starship init bash --print-full-init >"$INIT_DIR/starship.sh"
 fzf --bash >"$INIT_DIR/fzf.sh"
 
 # The shell setup. ~/.bashrc of Debian loads ~/.bash_aliases. The script writes the file again at each start, so the lines never add up.
 # The alias k is kubectl with completion. The alias tu is the launcher of the token usage plugin of Herdr. Herdr writes it at each start.
 cat >"$HOME/.bash_aliases" <<EOF
 . $INIT_DIR/mise.sh
-. $INIT_DIR/starship.sh
+. /run/sandbox/configs/prompt.sh
 . $INIT_DIR/fzf.sh
 alias k=kubectl
 . "\$COMPLETIONS_DIR/kubectl" && complete -F __start_kubectl k
