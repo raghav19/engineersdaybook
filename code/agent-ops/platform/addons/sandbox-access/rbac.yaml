@@ -1,7 +1,7 @@
-# Read-only access to the cluster for the agent sandbox. The sandbox reaches the API through its proxy, which swaps a placeholder for the token.
-# The token is not in Git. Make it on the host: `kubectl -n sandbox-access create token sandbox-reader --duration=2160h` (90 days). Store it in Bitwarden as KUBE_TOKEN.
-# The ClusterRole is the real access control. It has no Secrets and no write verbs. It extends the `reader` role in ../mcp/kubernetes-mcp-server.yaml: it reads every kind of the Flux groups and watches the CRDs.
-# To remove the access at once, delete the ServiceAccount. This invalidates every token that it made.
+# Read-only access for the agent sandbox. The proxy replaces a placeholder with the token of this ServiceAccount.
+# Steps to make the token: .devcontainer/README.md#read-the-cluster
+# The ClusterRole is the real limit: no Secrets, no write verbs. It extends the `reader` role in ../mcp/kubernetes-mcp-server.yaml.
+# The Prometheus Role is in ../observability/sandbox-reader-rbac.yaml. Delete the ServiceAccount to stop all access.
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -41,6 +41,9 @@ rules:
   - apiGroups: [gateway.networking.k8s.io]
     resources: [gateways, httproutes]
     verbs: [get, list, watch]
+  # The metrics of the API server itself. A rule cannot mix nonResourceURLs with resources, so this is its own rule.
+  - nonResourceURLs: [/metrics]
+    verbs: [get]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
