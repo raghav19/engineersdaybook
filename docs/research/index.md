@@ -17,6 +17,7 @@ Search the notes with the commands in the Search section of that guide.
 - [agent-substrate](agent-substrate.md): "Agent Substrate" is a real project (`agent-substrate/substrate`, Apache-2.0) for agents on Kubernetes.
 - [kubernetes-agent-sandbox](kubernetes-agent-sandbox.md): `kubernetes-sigs/agent-sandbox` is a controller with four CRDs for isolated, stateful, singleton workloads.
 - [microsandbox-credential-injection](microsandbox-credential-injection.md): microsandbox injects secrets but holds no login. A live rotation reaches only new connections.
+- [microvm-vs-gvisor-agent-sandbox](microvm-vs-gvisor-agent-sandbox.md): Stay on gVisor. The host has no `/dev/kvm`, so no microVM can start. The Firecracker Docker path is dead. Kata breaks the shared builder socket.
 - [podman-sandbox-runtimes](podman-sandbox-runtimes.md): One Compose file can replace the microVM. The final design is Docker with gVisor. The spikes G1 and G2 replaced the early verdict that gVisor does not fit.
 - [remote-buildkit-for-agent-sandbox](remote-buildkit-for-agent-sandbox.md): `podman build` cannot use a remote BuildKit. Use `buildctl`.
 - [sandbox-least-privilege-kubeconfig](sandbox-least-privilege-kubeconfig.md): Remove the admin kubeconfig. Give the agent one ServiceAccount with a custom ClusterRole and short-lived tokens.

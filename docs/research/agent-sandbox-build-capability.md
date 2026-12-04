@@ -2,6 +2,8 @@
 
 Question: Sources on agent sandboxing cover isolation, network control and credentials. They seem silent on builds. What do primary sources say about code builds (compile, install packages, run tests) and container image builds (`docker build`) inside the agent sandbox? What is the best practice? Is "no build in the sandbox" the common answer? How do the sources get images built when the agent changes code?
 
+Related: [microvm-vs-gvisor-agent-sandbox](microvm-vs-gvisor-agent-sandbox.md): agrees that Kata can run BuildKit. It adds one limit. A Unix socket on a shared volume is not expected to work between two Kata VMs. The builder link of this sandbox would break.
+
 Research date: 2026-11-18. Local repo state: branch `research-agent-build-capability`, based on `main` at `b4c9525`.
 
 Versions read (all primary sources):
