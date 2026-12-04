@@ -266,7 +266,7 @@ These settings are the second layer. A check inside the agent can fail ([The pro
 |---|---|---|
 | A branch that you check out holds a hook in `.claude/settings.json`. Claude Code runs the hook when you start it, without a prompt. See the example below. | `allowManagedHooksOnly` | Runs only hooks from the managed file and from the three enabled plugins. |
 | A file in the repo allows a tool that asks you first, for example `push_files`. The prompt never appears. | `allowManagedPermissionRulesOnly` | Applies only the permission rules of the managed file. |
-| A `.mcp.json` in the repo adds an MCP server. The server gets the data that the agent sends and gives the agent new tools. | `allowManagedMcpServersOnly`, `allowedMcpServers`, `managedMcpServers` | Connects only three MCP servers: draw.io, the Flux schema catalog and GitHub. The GitHub server offers five toolsets. |
+| A `.mcp.json` in the repo adds an MCP server. The server gets the data that the agent sends and gives the agent new tools. | `allowManagedMcpServersOnly`, `allowedMcpServers`, `managedMcpServers` | Connects only four MCP servers: draw.io, the Flux schema catalog, GitHub and the read-only Kubernetes server of `managed-mcp.json`. The GitHub server offers five toolsets. `managed-mcp.json` also blocks the MCP servers of plugins. |
 | A hostile issue tells the agent to merge a pull request or delete a file. It can also tell the agent to copy your code into a new repository. | `permissions.deny` | Refuses these GitHub tools: merge a pull request, delete a file, and delete, create or fork a repository. |
 | The agent pushes to `main`, or forces a push. | `permissions.deny` | Refuses `git push origin main`, `git push origin HEAD:main` and force pushes. |
 | Someone enables a mode with no prompts. The agent then calls MCP tools without asking you. | `permissions.disableBypassPermissionsMode` | Blocks the `bypassPermissions` mode. |
@@ -289,6 +289,46 @@ Gaps:
 - Each `Bash` deny rule matches the text of a command. `git -C . push origin main`, `/usr/bin/git push origin main` and `sh -c 'git push origin main'` pass the rule. The Claude Code docs say that a deny rule is not a security boundary.
 - No deny rule covers the GitHub tools `push_files` and `create_or_update_file`. The branch protection of `main` on GitHub must block a direct write ([What is out of scope](#what-is-out-of-scope)).
 - Skills and `CLAUDE.md` files in `~/.claude` and in the clone still load. No setting in this file blocks them. Read `.claude/` in each diff, as [What is out of scope](#what-is-out-of-scope) says.
+
+## Read the cluster
+
+The agent reads the k3s cluster through the agent proxy. The sandbox holds a placeholder token. The proxy swaps in the real token, and it allows `GET` and `HEAD` only, so a write gets `403`. The ClusterRole `sandbox-reader` has no Secrets and no write verbs.
+
+The API address must be outside the deny list of the proxy. The proxy blocks loopback, private and Tailscale (`100.64.0.0/10`) addresses. Do not edit that list. Use a public name or IP, and limit port 6443 with `ufw` to the public IP of your laptop. The certificate of k3s must list that name (`tls-san`).
+
+Do these steps once:
+
+1. Apply `code/agent-ops/platform/addons/sandbox-access` with Flux. On the host, make a 90-day token and store it in Bitwarden as `KUBE_TOKEN`: `kubectl -n sandbox-access create token sandbox-reader --duration=2160h`.
+2. Merge the image update (see [Update the agent image](#update-the-agent-image)). Run `just sandbox-restart`. `init.sh` then writes `KUBE_TOKEN` for the proxy.
+3. Add these lines to `policy/agent.yaml` as a local edit. Do not commit them: the repo is public, and the API host is yours. Replace `<api-host>` with the name or IP. Then run `just proxy-reload`.
+
+   ```yaml
+   # under domains:
+   - <api-host>
+   # under rules:
+   - {host: <api-host>, methods: [CONNECT]}
+   - {host: <api-host>, methods: [GET, HEAD]}
+   # under secrets:
+   - source: {type: file, path: /run/secrets/KUBE_TOKEN}
+     replace: {proxy_value: sandbox-placeholder-KUBE_TOKEN, match_headers: [Authorization]}
+     rules:
+       - {host: <api-host>}
+   ```
+
+4. In the sandbox, write the kubeconfig. It holds the placeholder, not the token. `kubectl` trusts the proxy CA from the system bundle:
+
+   ```shell
+   kubectl config set-cluster k3s --server=https://<api-host>:6443
+   kubectl config set-credentials sandbox-reader --token=sandbox-placeholder-KUBE_TOKEN
+   kubectl config set-context k3s --cluster=k3s --user=sandbox-reader
+   kubectl config use-context k3s
+   ```
+
+5. Check it. `kubectl get pods -A` lists pods. `kubectl delete pod -n <ns> <pod>` gets `403`. `kubectl get secrets -A` gets `403` from the cluster.
+
+The token expires after 90 days, and the API then returns `401`. To rotate it, make a new token, update `KUBE_TOKEN` in Bitwarden, and run `just sandbox-restart`.
+
+Unverified: the rules of the proxy may need the port in the host (`<api-host>:6443`). If a call gets `403`, read `docker logs sandbox-proxy-1 2>&1 | grep rejected_by`. The proxy may also refuse the certificate of k3s. If so, put the API behind a certificate that a public CA signed.
 
 ## Allow a host
 

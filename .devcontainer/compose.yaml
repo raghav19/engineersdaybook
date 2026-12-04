@@ -255,6 +255,7 @@ services:
       - ./lifecycle:/run/sandbox/lifecycle:ro
       - ./configs:/run/sandbox/configs:ro
       - ./configs/managed-settings.json:/etc/claude-code/managed-settings.json:ro
+      - ./configs/managed-mcp.json:/etc/claude-code/managed-mcp.json:ro
       - ./configs/qwen-settings.json:/etc/qwen-code/settings.json:ro
     networks:
       sandbox: {ipv4_address: 10.200.0.3}
