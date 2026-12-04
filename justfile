@@ -29,12 +29,12 @@ sandbox-restart:
     docker compose -p sandbox down
     {{ just_executable() }} _sandbox-up
 
-# start the four services of the sandbox. sandbox-start and sandbox-restart run it.
+# start the four services of the sandbox
 _sandbox-up:
     devcontainer up --workspace-folder .
 
-# Herdr stops waiting for its server after 15 s. A session with many workspaces takes longer to restore, so the first try can fail. The server keeps starting, so the second try connects.
-# TODO: wait for `herdr status server` to show a running server instead of a second try. Check: its output when the server runs, then a start with 17 workspaces.
+# Herdr gives up after 15 s, but the server keeps starting. A large session needs longer, so the second run connects.
+# TODO: wait for `herdr status server` to show a running server. Check: its output while the server runs.
 # start the sandbox and open Herdr in it. Run it on the host, in your main checkout. A running sandbox keeps its old containers, so an edit does not apply. To apply an edit, run sandbox-restart. See .devcontainer/README.md#quick-start
 [script('bash')]
 sandbox-start: _sandbox-up
