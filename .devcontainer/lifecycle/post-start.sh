@@ -7,23 +7,15 @@ set -euo pipefail
 # With a marker, mise installs the tool again. That fails: /opt/mise is read-only.
 rm -rf "$HOME/.local/state/mise/incomplete-installs"
 
-# Write the init of mise, starship and fzf once. A new pane then reads files and starts no process.
-# Trap: `mise activate` runs `mise hook-env` before each prompt. In a Herdr worktree it read the repo mise.toml: 3 s at each prompt, and the wrong tools in PATH.
-# The PATH is static. The folders in /opt/mise are read-only and pinned. mise runs in / so it reads no mise.toml.
-INIT_DIR="$HOME/.cache/shell-init"
-mkdir -p "$INIT_DIR"
-echo "export PATH=\"$(cd / && mise bin-paths | paste -sd:):\$PATH\"" >"$INIT_DIR/mise.sh"
-starship init bash --print-full-init >"$INIT_DIR/starship.sh"
-fzf --bash >"$INIT_DIR/fzf.sh"
-
 # Debian ~/.bashrc loads ~/.bash_aliases. Each start writes the file again, so lines never add up.
 # tu runs the Herdr token usage plugin. Herdr writes that script at each start.
-cat >"$HOME/.bash_aliases" <<EOF
-. $INIT_DIR/mise.sh
-. $INIT_DIR/starship.sh
-. $INIT_DIR/fzf.sh
+# The PATH is static, so mise does not run at each prompt. In a Herdr worktree, `mise activate` read the repo mise.toml: 3 s at each prompt, and the wrong tools in PATH.
+echo "export PATH=\"$(cd / && mise bin-paths | paste -sd:):\$PATH\"" >"$HOME/.bash_aliases"
+cat >>"$HOME/.bash_aliases" <<'EOF'
+eval "$(starship init bash)"
+eval "$(fzf --bash)"
 alias k=kubectl
-. "\$COMPLETIONS_DIR/kubectl" && complete -F __start_kubectl k
+. "$COMPLETIONS_DIR/kubectl" && complete -F __start_kubectl k
 alias tu=~/.local/state/herdr/plugins/pseudovar.token-usage/bin/tu
 EOF
 
