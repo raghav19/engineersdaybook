@@ -129,6 +129,12 @@ services:
     # Points the name k3s-api to the host gateway, where the k3s API listens.
     # Must match policy/agent.yaml: it has no deny entry for the Docker networks. README.md#read-the-cluster
     extra_hosts: ["k3s-api:host-gateway"]
+    # Adds the CA of the k3s API to the system CAs of the proxy. The mount is below. README.md#read-the-cluster
+    # Trap: this map replaces the environment of x-proxy, so it repeats HOME.
+    # TODO: untested. iron-proxy has no option for an upstream CA. Approach: Go reads SSL_CERT_DIR. Check: `kubectl get namespaces` in the agent lists the namespaces after `docker compose -p sandbox up -d proxy`.
+    environment:
+      HOME: /tmp
+      SSL_CERT_DIR: /etc/ssl/certs:/etc/k3s-ca
     mem_limit: 256m
     # Swap would put the real tokens on the disk. A memswap_limit equal to mem_limit turns off swap.
     memswap_limit: 256m
@@ -139,6 +145,13 @@ services:
       - type: bind
         source: ${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/sandbox-secrets
         target: /run/secrets
+        read_only: true
+        bind: {create_host_path: false}
+      # The public CA of the k3s API. Mount this file only, never its folder: the folder holds the keys of k3s.
+      # Trap: the file needs mode 0644, or the uid of the proxy cannot read it. Must equal SSL_CERT_DIR above.
+      - type: bind
+        source: /var/lib/rancher/k3s/server/tls/server-ca.crt
+        target: /etc/k3s-ca/server-ca.crt
         read_only: true
         bind: {create_host_path: false}
     networks:
