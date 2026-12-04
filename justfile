@@ -38,6 +38,7 @@ sandbox-start:
 [script('bash')]
 gvisor-update:
     set -euo pipefail
+    sudo -v -p 'sudo password (gvisor-update installs runsc into /usr/local/bin)> '
     mise upgrade github:google/gvisor
     g=$(mise where github:google/gvisor)
     sudo install -m 0755 "$g/runsc" /usr/local/bin/runsc
