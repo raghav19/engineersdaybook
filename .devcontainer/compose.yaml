@@ -132,7 +132,6 @@ services:
     extra_hosts: ["kubernetes:host-gateway"]
     # Adds the CA of the k3s API to the system CAs of the proxy. The mount is below. README.md#read-the-cluster
     # Trap: this map replaces the environment of x-proxy, so it repeats HOME.
-    # TODO: untested. iron-proxy has no option for an upstream CA. Approach: Go reads SSL_CERT_DIR. Check: `kubectl get namespaces` in the agent lists the namespaces after `docker compose -p sandbox up -d proxy`.
     environment:
       HOME: /tmp
       SSL_CERT_DIR: /etc/ssl/certs:/etc/k3s-ca

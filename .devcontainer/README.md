@@ -326,20 +326,6 @@ Do these steps once:
 
    Do not use `kubectl auth whoami` or `kubectl auth can-i`. They send a `POST`, and the proxy refuses it.
 
-A `502 bad gateway` means that the proxy cannot check the certificate of the API. Run `docker logs sandbox-proxy-1 2>&1 | tail -20` and read the text after `x509`. Not verified: whether the proxy honors `SSL_CERT_DIR`.
-
-The name of the API must be in its certificate. The name `kubernetes` is in the certificate of every k3s server. For another name, add `tls-san: <name>` to `/etc/rancher/k3s/config.yaml` and restart k3s.
-
-The file `server-ca.crt` must have mode 0644. Check it with `sudo ls -l /var/lib/rancher/k3s/server/tls/server-ca.crt`. Never mount the folder: it holds the keys of k3s.
-
-To give a running proxy the CA, run this on the host in the repo root. The sandbox keeps running. Do not run `init.sh` or `just sandbox-start` for this: a stopped proxy gets a new CA, and the agent keeps the old one.
-
-```shell
-docker compose -p sandbox -f .devcontainer/compose.yaml up -d proxy
-```
-
-To rotate the CA of k3s, run the same command.
-
 The token expires after 90 days, and the API then returns `401`. To rotate it, make a new token, update `KUBE_TOKEN` in Bitwarden, and run `just sandbox-restart`. To see a refused call, run `docker logs sandbox-proxy-1 2>&1 | grep rejected_by`.
 
 ## Allow a host
