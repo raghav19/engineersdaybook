@@ -175,7 +175,9 @@ services:
     mem_limit: 6g
     # No swap. See the proxy service.
     memswap_limit: 6g
-    cpus: 4
+    # The quota counts the threads of the gVisor kernel too. At 4, a burst of 5 busy agents used the quota in a few ms and CFS froze the whole sandbox until the next 100 ms period: 10% of the busy periods were throttled.
+    # At 8 the throttle count was near 0 in a test, and 8 busy workers got 7x the work of one (4 got 3.3x at cpus: 4).
+    cpus: 8
     # The PID limit also counts the threads of the gVisor kernel on the host, so it is higher than the agent processes need.
     pids_limit: 2048
     # The data of a tmpfs counts against mem_limit, so each size is a cap on memory. /run holds only mount points.
