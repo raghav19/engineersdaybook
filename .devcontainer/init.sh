@@ -40,7 +40,7 @@ chmod 0644 "$secrets/ca.crt"
 
 # Fetch the API tokens from Bitwarden. The access token stays in this script and in bws, and bws exits after the call.
 # Must equal the file sources in policy/agent.yaml.
-names=(GH_TOKEN CLAUDE_CODE_OAUTH_TOKEN QWEN_API_KEY GITHUB_TOKEN)
+names=(GH_TOKEN CLAUDE_CODE_OAUTH_TOKEN QWEN_API_KEY GITHUB_TOKEN KUBE_TOKEN)
 if ! json=$(BWS_ACCESS_TOKEN="$(systemd-creds --user decrypt --name=bws-token "$credential" -)" bws secret list --output json); then
     fail "bws cannot read the secrets (step: token)"
 fi

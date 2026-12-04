@@ -126,6 +126,9 @@ services:
     command: ["-config", "/etc/iron-proxy/agent.yaml"]
     # Gives the proxy the key of the reload API. init.sh writes this file.
     env_file: ${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/sandbox-secrets/proxy.env
+    # Points the name k3s-api to the host gateway, where the k3s API listens.
+    # Must match policy/agent.yaml: it has no deny entry for the Docker networks. README.md#read-the-cluster
+    extra_hosts: ["k3s-api:host-gateway"]
     mem_limit: 256m
     # Swap would put the real tokens on the disk. A memswap_limit equal to mem_limit turns off swap.
     memswap_limit: 256m
@@ -192,6 +195,8 @@ services:
       GIT_SSL_CAINFO: /etc/ssl/certs/ca-certificates.crt
       NODE_EXTRA_CA_CERTS: /etc/ssl/certs/ca-certificates.crt
       NODE_OPTIONS: --use-system-ca
+      # wiring: the kubeconfig of kubectl and of the Kubernetes MCP server. It holds a placeholder token: README.md#read-the-cluster
+      KUBECONFIG: /run/sandbox/configs/kubeconfig
       # wiring: the home and the clone
       HOME: /home/agent
       TMPDIR: /tmp
@@ -255,6 +260,7 @@ services:
       - ./lifecycle:/run/sandbox/lifecycle:ro
       - ./configs:/run/sandbox/configs:ro
       - ./configs/managed-settings.json:/etc/claude-code/managed-settings.json:ro
+      - ./configs/managed-mcp.json:/etc/claude-code/managed-mcp.json:ro
       - ./configs/qwen-settings.json:/etc/qwen-code/settings.json:ro
     networks:
       sandbox: {ipv4_address: 10.200.0.3}

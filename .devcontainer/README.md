@@ -31,7 +31,7 @@ The sandbox keeps the agent useful and limits what a fooled agent can do. It has
 |---|---|
 | Private data | The agent works in a private clone. It holds placeholders, not real tokens. The real tokens stay in the agent proxy. |
 | Untrusted content | The sandbox cannot stop it, because the agent must read. The other two steps limit the damage. |
-| Outside communication | The agent is on an internal Docker network with no route out. The only address that it can reach is the agent proxy. The proxy allows listed hosts, methods and paths, and it refuses private addresses. An unlisted host gets 403. You add a host with one command: [Allow a host](#allow-a-host). |
+| Outside communication | The agent is on an internal Docker network with no route out. The only address that it can reach is the agent proxy. The proxy allows listed hosts, methods and paths, and it refuses private addresses, except the Docker networks for the k3s API ([Read the cluster](#read-the-cluster)). An unlisted host gets 403. You add a host with one command: [Allow a host](#allow-a-host). |
 | Builds | A second container, the builder, runs the build steps. It has no token, and it is on its own internal network. It uses its own proxy, the builder proxy. |
 
 The [sandbox of Claude Code](https://www.anthropic.com/engineering/claude-code-sandboxing) uses the same idea: a proxy outside the sandbox is the only way out, and it enforces approved domains.
@@ -48,7 +48,7 @@ This sandbox applies each concept as follows:
 |---|---|
 | 1 The wall | A Docker container on gVisor, a user-space kernel. The root file system is read-only. The container has no capabilities. |
 | 2 Workspace | A private clone of the repo. The `.git` folder of your checkout is a read-only mount. |
-| 3 Network gate | An internal Docker network leads only to the agent proxy. The proxy allows listed hosts, methods and paths, and it refuses private addresses. An unlisted host gets 403. |
+| 3 Network gate | An internal Docker network leads only to the agent proxy. The proxy allows listed hosts, methods and paths, and it refuses private addresses, except the Docker networks for the k3s API ([Read the cluster](#read-the-cluster)). An unlisted host gets 403. |
 | 4 Key holder | Bitwarden Secrets Manager, outside the host, holds the real tokens. `init.sh` fetches them into `$XDG_RUNTIME_DIR/sandbox-secrets`, a tmpfs, and the agent proxy swaps a placeholder for the real token. |
 | 5 Saved state | The volume `sandbox-home` keeps the clone, the logins and the histories. Herdr restores the panes. |
 | 6 You | You approve tool calls in Claude Code and follow the panes in Herdr and the audit log. `docker compose -p sandbox stop` stops the sandbox. Each task has its own worktree and branch. |
@@ -266,7 +266,7 @@ These settings are the second layer. A check inside the agent can fail ([The pro
 |---|---|---|
 | A branch that you check out holds a hook in `.claude/settings.json`. Claude Code runs the hook when you start it, without a prompt. See the example below. | `allowManagedHooksOnly` | Runs only hooks from the managed file and from the three enabled plugins. |
 | A file in the repo allows a tool that asks you first, for example `push_files`. The prompt never appears. | `allowManagedPermissionRulesOnly` | Applies only the permission rules of the managed file. |
-| A `.mcp.json` in the repo adds an MCP server. The server gets the data that the agent sends and gives the agent new tools. | `allowManagedMcpServersOnly`, `allowedMcpServers`, `managedMcpServers` | Connects only three MCP servers: draw.io, the Flux schema catalog and GitHub. The GitHub server offers five toolsets. |
+| A `.mcp.json` in the repo adds an MCP server. The server gets the data that the agent sends and gives the agent new tools. | `allowManagedMcpServersOnly`, `allowedMcpServers`, `managedMcpServers` | Connects only four MCP servers: draw.io, the Flux schema catalog, GitHub and the read-only Kubernetes server of `managed-mcp.json`. The GitHub server offers five toolsets. `allowedMcpServers` lists all four: three URLs and the command of the Kubernetes server. `managedMcpServers` takes only remote servers, so `managed-mcp.json` defines the local one. Keep its command and arguments equal to the `serverCommand` entry. `managed-mcp.json` also blocks the MCP servers of plugins. |
 | A hostile issue tells the agent to merge a pull request or delete a file. It can also tell the agent to copy your code into a new repository. | `permissions.deny` | Refuses these GitHub tools: merge a pull request, delete a file, and delete, create or fork a repository. |
 | The agent pushes to `main`, or forces a push. | `permissions.deny` | Refuses `git push origin main`, `git push origin HEAD:main` and force pushes. |
 | Someone enables a mode with no prompts. The agent then calls MCP tools without asking you. | `permissions.disableBypassPermissionsMode` | Blocks the `bypassPermissions` mode. |
@@ -289,6 +289,44 @@ Gaps:
 - Each `Bash` deny rule matches the text of a command. `git -C . push origin main`, `/usr/bin/git push origin main` and `sh -c 'git push origin main'` pass the rule. The Claude Code docs say that a deny rule is not a security boundary.
 - No deny rule covers the GitHub tools `push_files` and `create_or_update_file`. The branch protection of `main` on GitHub must block a direct write ([What is out of scope](#what-is-out-of-scope)).
 - Skills and `CLAUDE.md` files in `~/.claude` and in the clone still load. No setting in this file blocks them. Read `.claude/` in each diff, as [What is out of scope](#what-is-out-of-scope) says.
+
+## Read the cluster
+
+The agent reads the k3s cluster through the agent proxy. The sandbox holds a placeholder token. The proxy replaces it with the real token (`KUBE_TOKEN`, from Bitwarden) for the name `k3s-api` only.
+
+| Part | What it does |
+|---|---|
+| `extra_hosts` in `compose.yaml` | Points the name `k3s-api` to the host gateway. k3s listens there on port 6443. |
+| Deny list in `policy/agent.yaml` | Has no entry for `172.16.0.0/12` (the Docker networks). The host gateway `172.17.0.1` is in this range. |
+| Rules in `policy/agent.yaml` | Allow `CONNECT`, and `GET` and `HEAD` for the Kubernetes API paths. A write gets `403`. |
+| ClusterRole `sandbox-reader` | Limits what the token can read. It has no Secrets and no write verbs. |
+
+Limits to know:
+
+- The agent has no direct route to the host. The proxy connects for the agent after the allowlist accepts the request.
+- The allowlist is default deny. A request to an IP address gets `403`.
+- The deny list no longer covers the Docker networks. Only a name that resolves into them can use this. Today that is `k3s-api`.
+- The proxy cannot match a port. A rule for `k3s-api` matches every port of the host gateway. The path rules limit the other ports. `/metrics` also matches the node exporter on port 9100.
+
+The kubeconfig is `configs/kubeconfig`, a read-only mount. `KUBECONFIG` in `compose.yaml` points to it, for `kubectl` and for the MCP server. It holds the placeholder, so the agent cannot change the server or the user.
+
+Do these steps once:
+
+1. Flux applies `code/agent-ops/platform/addons/sandbox-access`. On the host, make the token and store it in Bitwarden as `KUBE_TOKEN`: `kubectl -n sandbox-access create token sandbox-reader --duration=2160h`.
+2. On the host, run `docker run --rm --add-host=k3s-api:host-gateway busybox getent hosts k3s-api`. The address must be inside `172.16.0.0/12`, usually `172.17.0.1`.
+3. Merge the image update ([Update the agent image](#update-the-agent-image)). Run `just sandbox-restart`.
+4. Check it:
+   - `kubectl get namespaces` lists the namespaces. The placeholder alone gets `401`.
+   - `kubectl delete pod -n <ns> <pod>` gets `403` from the proxy.
+   - `kubectl get secrets -A` gets `403` from the cluster.
+   - `curl -sS -m 5 -o /dev/null -w '%{http_code}\n' https://172.17.0.2:6443/api` prints `403`. The allowlist rejects an unlisted host.
+   - `curl -sS -m 5 https://k3s-api:9100/metrics` shows the port limit. The node exporter answers if it listens on all interfaces. A path outside the list, for example `/`, gets `403`.
+
+   Do not use `kubectl auth whoami` or `kubectl auth can-i`. They send a `POST`, and the proxy refuses it.
+
+5. If a call fails with a certificate error, add `tls-san: k3s-api` to `/etc/rancher/k3s/config.yaml` on the host and restart k3s. Not verified: whether the proxy checks the certificate of the API, and whether it trusts the CA of k3s.
+
+The token expires after 90 days, and the API then returns `401`. To rotate it, make a new token, update `KUBE_TOKEN` in Bitwarden, and run `just sandbox-restart`. To see a refused call, run `docker logs sandbox-proxy-1 2>&1 | grep rejected_by`.
 
 ## Allow a host
 
