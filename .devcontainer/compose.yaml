@@ -195,6 +195,8 @@ services:
       GIT_SSL_CAINFO: /etc/ssl/certs/ca-certificates.crt
       NODE_EXTRA_CA_CERTS: /etc/ssl/certs/ca-certificates.crt
       NODE_OPTIONS: --use-system-ca
+      # wiring: the kubeconfig of kubectl and of the Kubernetes MCP server. It holds a placeholder token: README.md#read-the-cluster
+      KUBECONFIG: /run/sandbox/configs/kubeconfig
       # wiring: the home and the clone
       HOME: /home/agent
       TMPDIR: /tmp

@@ -308,21 +308,14 @@ Limits to know:
 - The deny list no longer covers the Docker networks. Only a name that resolves into them can use this. Today that is `k3s-api`.
 - The proxy cannot match a port. A rule for `k3s-api` matches every port of the host gateway. The path rules limit the other ports. `/metrics` also matches the node exporter on port 9100.
 
+The kubeconfig is `configs/kubeconfig`, a read-only mount. `KUBECONFIG` in `compose.yaml` points to it, for `kubectl` and for the MCP server. It holds the placeholder, so the agent cannot change the server or the user.
+
 Do these steps once:
 
 1. Flux applies `code/agent-ops/platform/addons/sandbox-access`. On the host, make the token and store it in Bitwarden as `KUBE_TOKEN`: `kubectl -n sandbox-access create token sandbox-reader --duration=2160h`.
 2. On the host, run `docker run --rm --add-host=k3s-api:host-gateway busybox getent hosts k3s-api`. The address must be inside `172.16.0.0/12`, usually `172.17.0.1`.
 3. Merge the image update ([Update the agent image](#update-the-agent-image)). Run `just sandbox-restart`.
-4. In the sandbox, write the kubeconfig. It holds the placeholder, not the token:
-
-   ```shell
-   kubectl config set-cluster k3s --server=https://k3s-api:6443
-   kubectl config set-credentials sandbox-reader --token=sandbox-placeholder-KUBE_TOKEN
-   kubectl config set-context k3s --cluster=k3s --user=sandbox-reader
-   kubectl config use-context k3s
-   ```
-
-5. Check it:
+4. Check it:
    - `kubectl get namespaces` lists the namespaces. The placeholder alone gets `401`.
    - `kubectl delete pod -n <ns> <pod>` gets `403` from the proxy.
    - `kubectl get secrets -A` gets `403` from the cluster.
@@ -331,7 +324,7 @@ Do these steps once:
 
    Do not use `kubectl auth whoami` or `kubectl auth can-i`. They send a `POST`, and the proxy refuses it.
 
-6. If a call fails with a certificate error, add `tls-san: k3s-api` to `/etc/rancher/k3s/config.yaml` on the host and restart k3s. Not verified: whether the proxy checks the certificate of the API, and whether it trusts the CA of k3s.
+5. If a call fails with a certificate error, add `tls-san: k3s-api` to `/etc/rancher/k3s/config.yaml` on the host and restart k3s. Not verified: whether the proxy checks the certificate of the API, and whether it trusts the CA of k3s.
 
 The token expires after 90 days, and the API then returns `401`. To rotate it, make a new token, update `KUBE_TOKEN` in Bitwarden, and run `just sandbox-restart`. To see a refused call, run `docker logs sandbox-proxy-1 2>&1 | grep rejected_by`.
 

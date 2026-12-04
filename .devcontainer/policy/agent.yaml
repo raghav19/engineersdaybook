@@ -1,7 +1,7 @@
 # The policy of the proxy (service proxy in ../compose.yaml), the only way out of the agent sandbox. Docs: https://github.com/ironsh/iron-proxy. Flow: ../docs/flows.md#egress-request-flow
 # The proxy ends TLS with its own CA. It allows only the hosts below. An unlisted host gets 403. A private address gets 403, except the Docker networks (k3s API). Add a host: ../README.md#allow-a-host
 # The sandbox holds placeholders. The proxy swaps each one for the real value from a file in /run/secrets, which init.sh writes. This file has names, never values.
-# Each placeholder in ../compose.yaml, managed-settings.json and docker-config.json must equal a proxy_value line below.
+# Each placeholder in ../compose.yaml, managed-settings.json, docker-config.json and configs/kubeconfig must equal a proxy_value line below.
 # Only the tunnel listens on the internal network. iron-proxy requires the DNS, HTTP and HTTPS listeners. They stay on the loopback, where the sandbox cannot reach them.
 dns:
   listen: "127.0.0.1:18084"
@@ -158,7 +158,7 @@ transforms:
           replace: {proxy_value: sandbox-placeholder-GHCR_PUSH_TOKEN, match_headers: [Authorization]}
           rules:
             - {host: ghcr.io}
-        # The k3s API. Replaces the placeholder of ~/.kube/config for k3s-api only.
+        # The k3s API. Replaces the placeholder of configs/kubeconfig for k3s-api only.
         - source: {type: file, path: /run/secrets/KUBE_TOKEN}
           replace: {proxy_value: sandbox-placeholder-KUBE_TOKEN, match_headers: [Authorization]}
           rules:
