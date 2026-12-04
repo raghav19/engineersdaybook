@@ -1,5 +1,5 @@
 # The policy of the proxy (service proxy in ../compose.yaml), the only way out of the agent sandbox. Docs: https://github.com/ironsh/iron-proxy. Flow: ../docs/flows.md#egress-request-flow
-# The proxy ends TLS with its own CA. It allows only the hosts below. An unlisted host gets 403. A private address gets 403. Add a host: ../README.md#allow-a-host
+# The proxy ends TLS with its own CA. It allows only the hosts below. An unlisted host gets 403. A private address gets 403, except the Docker bridge for k3s-api. Add a host: ../README.md#allow-a-host
 # The sandbox holds placeholders. The proxy swaps each one for the real value from a file in /run/secrets, which init.sh writes. This file has names, never values.
 # Each placeholder in ../compose.yaml, managed-settings.json and docker-config.json must equal a proxy_value line below.
 # Only the tunnel listens on the internal network. iron-proxy requires the DNS, HTTP and HTTPS listeners. They stay on the loopback, where the sandbox cannot reach them.
@@ -17,7 +17,13 @@ proxy:
     - 127.0.0.0/8
     - "::1/128"
     - 10.0.0.0/8
-    - 172.16.0.0/12
+    # 172.16.0.0/12 without 172.17.0.0/16. That /16 is the Docker bridge. It holds the host gateway (172.17.0.1), where the k3s API listens (the name k3s-api, extra_hosts of the proxy in ../compose.yaml).
+    # This is the only hole in the wall to the host. The explicit allowlist below limits it: the one name k3s-api, with fixed methods and API paths. The proxy cannot limit the port (it removes the port before it matches).
+    # Another bridge needs other ranges: README.md#read-the-cluster.
+    - 172.16.0.0/16
+    - 172.18.0.0/15
+    - 172.20.0.0/14
+    - 172.24.0.0/13
     - 192.168.0.0/16
     - 100.64.0.0/10
     - 169.254.0.0/16
@@ -127,6 +133,10 @@ transforms:
         # The GitHub MCP server. Only the URL /mcp/ is open. The proxy does not limit the tools. The settings files and the central gateway do.
         - {host: api.githubcopilot.com, methods: [CONNECT]}
         - {host: api.githubcopilot.com, methods: [GET, POST, DELETE], paths: ["/mcp", "/mcp/"]}
+        # The k3s API on the host (the name k3s-api, port 6443). Read only: GET and HEAD of the paths of the Kubernetes API. The ClusterRole sandbox-reader limits the kinds.
+        # The proxy cannot see the port, so these paths are also the limit for the other ports of the host. /metrics is the metrics of the API server, and it also matches /metrics of the node exporter (port 9100).
+        - {host: k3s-api, methods: [CONNECT]}
+        - {host: k3s-api, methods: [GET, HEAD], paths: ["/api", "/api/*", "/apis", "/apis/*", "/openapi", "/openapi/*", "/version", "/metrics", "/healthz", "/livez", "/readyz"]}
   - name: secrets
     config:
       secrets:
@@ -152,5 +162,10 @@ transforms:
           replace: {proxy_value: sandbox-placeholder-GHCR_PUSH_TOKEN, match_headers: [Authorization]}
           rules:
             - {host: ghcr.io}
+        # The k3s API: a ServiceAccount token of 90 days. The sandbox holds only the placeholder, in ~/.kube/config. The swap works for k3s-api only.
+        - source: {type: file, path: /run/secrets/KUBE_TOKEN}
+          replace: {proxy_value: sandbox-placeholder-KUBE_TOKEN, match_headers: [Authorization]}
+          rules:
+            - {host: k3s-api}
 log:
   level: info
