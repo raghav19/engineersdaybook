@@ -1,5 +1,5 @@
 add_newline = true
-# Git runs slowly on the gVisor file system. A limit below 1000 ms can make starship print a timeout warning and drop the git status.
+# Git is slow on gVisor. A lower limit can drop the git status.
 command_timeout = 1000
 format = "[$directory$git_branch$git_status]($style)$character"
 
