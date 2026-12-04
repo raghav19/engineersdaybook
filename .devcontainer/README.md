@@ -31,7 +31,7 @@ The sandbox keeps the agent useful and limits what a fooled agent can do. It has
 |---|---|
 | Private data | The agent works in a private clone. It holds placeholders, not real tokens. The real tokens stay in the agent proxy. |
 | Untrusted content | The sandbox cannot stop it, because the agent must read. The other two steps limit the damage. |
-| Outside communication | The agent is on an internal Docker network with no route out. The only address that it can reach is the agent proxy. The proxy allows listed hosts, methods and paths, and it refuses private addresses, except the Docker bridge for the k3s API ([Read the cluster](#read-the-cluster)). An unlisted host gets 403. You add a host with one command: [Allow a host](#allow-a-host). |
+| Outside communication | The agent is on an internal Docker network with no route out. The only address that it can reach is the agent proxy. The proxy allows listed hosts, methods and paths, and it refuses private addresses, except the Docker networks for the k3s API ([Read the cluster](#read-the-cluster)). An unlisted host gets 403. You add a host with one command: [Allow a host](#allow-a-host). |
 | Builds | A second container, the builder, runs the build steps. It has no token, and it is on its own internal network. It uses its own proxy, the builder proxy. |
 
 The [sandbox of Claude Code](https://www.anthropic.com/engineering/claude-code-sandboxing) uses the same idea: a proxy outside the sandbox is the only way out, and it enforces approved domains.
@@ -48,7 +48,7 @@ This sandbox applies each concept as follows:
 |---|---|
 | 1 The wall | A Docker container on gVisor, a user-space kernel. The root file system is read-only. The container has no capabilities. |
 | 2 Workspace | A private clone of the repo. The `.git` folder of your checkout is a read-only mount. |
-| 3 Network gate | An internal Docker network leads only to the agent proxy. The proxy allows listed hosts, methods and paths, and it refuses private addresses, except the Docker bridge for the k3s API ([Read the cluster](#read-the-cluster)). An unlisted host gets 403. |
+| 3 Network gate | An internal Docker network leads only to the agent proxy. The proxy allows listed hosts, methods and paths, and it refuses private addresses, except the Docker networks for the k3s API ([Read the cluster](#read-the-cluster)). An unlisted host gets 403. |
 | 4 Key holder | Bitwarden Secrets Manager, outside the host, holds the real tokens. `init.sh` fetches them into `$XDG_RUNTIME_DIR/sandbox-secrets`, a tmpfs, and the agent proxy swaps a placeholder for the real token. |
 | 5 Saved state | The volume `sandbox-home` keeps the clone, the logins and the histories. Herdr restores the panes. |
 | 6 You | You approve tool calls in Claude Code and follow the panes in Herdr and the audit log. `docker compose -p sandbox stop` stops the sandbox. Each task has its own worktree and branch. |
@@ -297,21 +297,17 @@ The agent reads the k3s cluster through the agent proxy. The sandbox holds a pla
 How it works:
 
 - `compose.yaml` gives the `proxy` service `extra_hosts: ["k3s-api:host-gateway"]`. The name `k3s-api` then resolves to the host gateway. k3s listens on `*:6443` on the host.
-- `policy/agent.yaml` leaves the Docker bridge range `172.17.0.0/16` out of `upstream_deny_cidrs`. The range holds the host gateway (`172.17.0.1`). This is the only hole in the wall to the host. The explicit allowlist limits it: rules for the one name `k3s-api` allow `CONNECT`, and `GET` and `HEAD` for the paths of the Kubernetes API. A write gets `403` from the proxy.
+- `policy/agent.yaml` has no entry for `172.16.0.0/12` (the Docker networks) in `upstream_deny_cidrs`, so the proxy may dial them. That range holds the host gateway (`172.17.0.1`). This is the only hole in the wall to the host. The explicit allowlist limits it: rules for the one name `k3s-api` allow `CONNECT`, and `GET` and `HEAD` for the paths of the Kubernetes API. A write gets `403` from the proxy.
 - The ClusterRole `sandbox-reader` has no Secrets and no write verbs. It limits what the token can read.
 
 The proxy cannot limit the port. It removes the port before it matches a rule (iron-proxy v0.61.0, `internal/hostmatch/rule.go`), and a rule has no port field. So a rule for `k3s-api` matches every port of the host gateway. The path rules are the only limit for the other ports: a `GET` to another port works only for the API paths. `/metrics` (the metrics of the API server) also matches `/metrics` of the node exporter on port 9100. A `ufw` rule for the sandbox bridge can close this. This design does not use one.
 
-The agent has no direct route to the host. The proxy connects for the agent, and only after the allowlist accepts the request. The allowlist is default deny, so a request to another address of `172.17.0.0/16` by its IP gets `403`. Only an allowed name that resolves into that range could use the open range. The dial guard is the backstop for that case, and it no longer covers this range.
+The agent has no direct route to the host. The proxy connects for the agent, and only after the allowlist accepts the request. The allowlist is default deny, so a request to another address of `172.16.0.0/12` by its IP gets `403`. Only an allowed name that resolves into that range could use it. The dial guard is the backstop for that case, and it no longer covers the Docker networks of the host, for example the containers of another Compose project.
 
 Do these steps once:
 
 1. Apply `code/agent-ops/platform/addons/sandbox-access` with Flux. On the host, make a 90-day token and store it in Bitwarden as `KUBE_TOKEN`: `kubectl -n sandbox-access create token sandbox-reader --duration=2160h`.
-2. Check the host gateway. On the host, run `docker run --rm --add-host=k3s-api:host-gateway busybox getent hosts k3s-api`. The address must be inside `172.17.0.0/16`. For another range, the deny list must leave out that range instead. Make the new ranges with this command (it works for a range inside `172.16.0.0/12`):
-
-   ```shell
-   python3 -c "import ipaddress as i; print(*sorted(i.ip_network('172.16.0.0/12').address_exclude(i.ip_network('<bridge-cidr>'))), sep='\n')"
-   ```
+2. Check the host gateway. On the host, run `docker run --rm --add-host=k3s-api:host-gateway busybox getent hosts k3s-api`. The address must be inside `172.16.0.0/12` (usually `172.17.0.1`). If it is not, the deny list does not cover it, and the proxy may dial it as well. Tell the owner of the policy, because the hole is then in another range.
 
 3. Merge the image update (see [Update the agent image](#update-the-agent-image)). Run `just sandbox-restart`. `init.sh` writes `KUBE_TOKEN`, Compose applies `extra_hosts`, and the proxy reads the new policy.
 4. The certificate of k3s has no name `k3s-api`. The agent sees the certificate of the proxy, so this matters only if the proxy checks the certificate of the API. I did not verify that. If a call fails with a certificate error, add `tls-san: k3s-api` to `/etc/rancher/k3s/config.yaml` on the host and restart k3s. The proxy may also refuse the CA of k3s.

@@ -127,7 +127,7 @@ services:
     # Gives the proxy the key of the reload API. init.sh writes this file.
     env_file: ${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/sandbox-secrets/proxy.env
     # The name k3s-api is the host gateway. The k3s API listens on the host, at port 6443. The proxy dials it only for the rules of k3s-api in policy/agent.yaml.
-    # The deny list of that policy leaves out the Docker bridge range that holds this address (usually 172.17.0.0/16): README.md#read-the-cluster
+    # The deny list of that policy has no entry for 172.16.0.0/12, so the proxy may dial this address (usually 172.17.0.1): README.md#read-the-cluster
     extra_hosts: ["k3s-api:host-gateway"]
     mem_limit: 256m
     # Swap would put the real tokens on the disk. A memswap_limit equal to mem_limit turns off swap.
