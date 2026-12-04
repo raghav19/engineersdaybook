@@ -1,6 +1,7 @@
 # Read-only access for the agent sandbox. The proxy replaces a placeholder with the token of this ServiceAccount.
 # Steps to make the token: .devcontainer/README.md#read-the-cluster
 # The ClusterRole is the real limit: no Secrets, no write verbs. It extends the `reader` role in ../mcp/kubernetes-mcp-server.yaml.
+# When you install a new operator, run `kubectl get crd` and add its API group to the rule of CRD groups.
 # The Prometheus Role is in ../observability/sandbox-reader-rbac.yaml. Delete the ServiceAccount to stop all access.
 apiVersion: v1
 kind: ServiceAccount
@@ -15,9 +16,6 @@ metadata:
 rules:
   - apiGroups: [""]
     resources: [pods, pods/log, events, services, endpoints, namespaces, nodes, persistentvolumeclaims, configmaps, serviceaccounts]
-    verbs: [get, list, watch]
-  - apiGroups: [networking.k8s.io]
-    resources: [ingresses, networkpolicies]
     verbs: [get, list, watch]
   - apiGroups: [apps]
     resources: [deployments, replicasets, statefulsets, daemonsets]
@@ -37,12 +35,19 @@ rules:
   - apiGroups: [apiextensions.k8s.io]
     resources: [customresourcedefinitions]
     verbs: [get, list, watch]
-  # The Flux groups that FluxInstance installs (flux-instance.yaml), plus the groups of the Flux Operator. They hold no Secrets, so `*` is safe here.
+  # Groups with no Secret kind. `*` also covers a CRD that a later install adds to the group, so the role needs no edit for it.
+  # Do not add the core group here: its `*` includes Secrets. Do not add pods/exec, pods/portforward or nodes/proxy. A GET on them can run a command.
+  # Flux: the groups that FluxInstance installs (flux-instance.yaml), plus the groups of the Flux Operator.
   - apiGroups: [source.toolkit.fluxcd.io, kustomize.toolkit.fluxcd.io, helm.toolkit.fluxcd.io, notification.toolkit.fluxcd.io, fluxcd.controlplane.io]
     resources: ["*"]
     verbs: [get, list, watch]
-  - apiGroups: [gateway.networking.k8s.io]
-    resources: [gateways, httproutes]
+  # The other CRD groups of the cluster: k6, Traefik, Prometheus Operator, CloudNativePG, cert-manager, Gateway API and k3s.
+  - apiGroups: [k6.io, traefik.io, hub.traefik.io, monitoring.coreos.com, postgresql.cnpg.io, cert-manager.io, acme.cert-manager.io, gateway.networking.k8s.io, k3s.cattle.io, helm.cattle.io]
+    resources: ["*"]
+    verbs: [get, list, watch]
+  # Built-in groups with no Secret kind.
+  - apiGroups: [networking.k8s.io, policy, autoscaling, storage.k8s.io, rbac.authorization.k8s.io]
+    resources: ["*"]
     verbs: [get, list, watch]
   # The metrics of the API server itself. A rule cannot mix nonResourceURLs with resources, so this is its own rule.
   - nonResourceURLs: [/metrics]
