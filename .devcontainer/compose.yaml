@@ -218,7 +218,6 @@ services:
       REQUESTS_CA_BUNDLE: /etc/ssl/certs/ca-certificates.crt
       GIT_SSL_CAINFO: /etc/ssl/certs/ca-certificates.crt
       NODE_EXTRA_CA_CERTS: /etc/ssl/certs/ca-certificates.crt
-      NODE_OPTIONS: --use-system-ca
       # wiring: the kubeconfig of kubectl and the Kubernetes MCP server. It holds a placeholder token.
       KUBECONFIG: /run/sandbox/configs/kubeconfig
       # wiring: the home and the clone
@@ -227,7 +226,7 @@ services:
       SANDBOX_WORKSPACE: /home/agent/engineersdaybook
       REPO_URL: https://github.com/raghav19/engineersdaybook
       MISE_TRUSTED_CONFIG_PATHS: /home/agent/engineersdaybook
-      MISE_IGNORED_CONFIG_PATHS: /home/agent/engineersdaybook/mise.toml
+      MISE_IGNORED_CONFIG_PATHS: /home/agent/engineersdaybook/mise.toml:/home/agent/.herdr/worktrees
       # base
       EDITOR: fresh
       COLORTERM: truecolor
