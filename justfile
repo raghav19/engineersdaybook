@@ -25,14 +25,20 @@ proxy-reload:
     docker compose -p sandbox exec -T proxy sh -c 'wget -q -O /dev/null --header "Authorization: Bearer $IRON_MANAGEMENT_API_KEY" --post-data "" http://127.0.0.1:{{ management_port }}/v1/reload'
 
 # restart the sandbox after you edit compose.yaml, devcontainer.json or a policy, or after a new agent image or a new gVisor. Run it on the host, in your main checkout. See .devcontainer/README.md#restart-the-sandbox
-sandbox-restart:
+sandbox-restart: && _sandbox-up
     docker compose -p sandbox down
+
+# start the four services of the sandbox
+_sandbox-up:
     devcontainer up --workspace-folder .
 
+# Herdr gives up after 15 s, but the server keeps starting. A large session needs longer, so the second run connects.
+# TODO: wait for `herdr status server` to show a running server. Check: its output while the server runs.
 # start the sandbox and open Herdr in it. Run it on the host, in your main checkout. A running sandbox keeps its old containers, so an edit does not apply. To apply an edit, run sandbox-restart. See .devcontainer/README.md#quick-start
-sandbox-start:
-    devcontainer up --workspace-folder .
-    devcontainer exec --workspace-folder . herdr
+[script('bash')]
+sandbox-start: _sandbox-up
+    herdr() { devcontainer exec --workspace-folder . herdr; }
+    herdr || herdr
 
 # install a new gVisor on the host and restart the sandbox. It asks for sudo first. The restart stops a running agent. Run it on the host, in your main checkout. See .devcontainer/README.md#update-gvisor
 [script('bash')]

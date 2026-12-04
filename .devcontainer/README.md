@@ -175,7 +175,7 @@ devcontainer up --workspace-folder .                # pull the agent image if ne
 devcontainer exec --workspace-folder . herdr        # open Herdr, a terminal workspace manager
 ```
 
-`just sandbox-start` runs these two commands.
+`just sandbox-start` runs these two commands. If Herdr prints `server did not become ready within 15s`, the server needs more time to restore a large session. The recipe then tries `herdr` a second time.
 
 `docker compose -p sandbox ps` then shows four services: `builder-proxy`, `builder`, `proxy` and `agent`.
 
@@ -381,7 +381,7 @@ The proxy reads the file again and swaps in the new policy. The agent can retry 
 | `devcontainer exec --workspace-folder . <command>` | Runs your command in the agent sandbox. |
 | `docker compose -p sandbox stop` | Stops the four containers. `devcontainer up` starts them again, and `init.sh` gives the proxy a new CA and its tokens. |
 | `docker compose -p sandbox down` | Removes the four containers and the networks. The volume `sandbox-home` stays. Never add `-v`: it removes the clone and the logins. |
-| `just sandbox-start` | Runs `devcontainer up --workspace-folder .`, then opens Herdr in the agent sandbox. See [Quick start](#quick-start). |
+| `just sandbox-start` | Runs `devcontainer up --workspace-folder .`, then opens Herdr in the agent sandbox. If Herdr fails, it tries a second time. See [Quick start](#quick-start). |
 | `just gvisor-update` | Installs a new gVisor on the host, then runs `just sandbox-restart`. It asks for `sudo` first. See [Update gVisor](#update-gvisor). |
 | `just sandbox-restart` | Runs the command of the next row. See [Restart the sandbox](#restart-the-sandbox). |
 | `docker compose -p sandbox down && devcontainer up --workspace-folder .` | Applies an edit of `compose.yaml`, `devcontainer.json` or a policy. `devcontainer up` alone keeps the old containers. |
