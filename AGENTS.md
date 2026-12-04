@@ -23,6 +23,13 @@
 - Commit in the worktree. Push the feature branch. Never push to `main`.
 - The user runs `herdr worktree remove` when the work is complete.
 
+## Research
+
+- Before you research an outside tool, spec or product, check `docs/research/`. Do the Search section of `docs/agents/research-wiki.md`. If a note answers the question, cite it. Do not get the same facts again.
+- Research again only when the note does not cover the question, or when its facts can have changed. For a tool that changes fast, check the key fact at its primary source. Write a new note, and add a `Related:` line to the old note.
+- When you answer a question about an outside tool, spec or product from primary sources, write a note in `docs/research/` in the same session. Do the Ingest section. Do not wait for the user to ask. Skip the note only in these cases: the answer is one fact, such as a version or a date. You read no primary source. A note already answers the question.
+- In a handoff, link the research notes. Do not copy them.
+
 ## Before you finish
 
 - Invoke `/asd-ste100` on all text you produced.
@@ -40,7 +47,7 @@
 | write or edit a code comment | `docs/agents/code-comments.md` |
 | write or edit a topic doc in the `docs/` folder of a project | `docs/agents/project-docs.md` |
 | write or edit a README | invoke `/writing-for-agents`, then `/asd-ste100`. Use short words. Link to `docs/` for the detail. |
-| research a topic, add or edit a note in `docs/research/`, or lint the notes | `docs/agents/research-wiki.md` |
+| research a topic, get an outside source (`WebFetch`, `WebSearch`), answer a question about an outside tool, add or edit a note in `docs/research/`, or lint the notes | `docs/agents/research-wiki.md` |
 | add or remove a tool or LSP server in `.devcontainer/agent/` | `.devcontainer/AGENTS.md` |
 | create or edit a skill, `AGENTS.md`, or a doc that `AGENTS.md` points to | invoke `/writing-for-agents` |
 
