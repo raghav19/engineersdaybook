@@ -183,7 +183,9 @@ services:
     mem_limit: 6g
     # No swap. See the proxy service.
     memswap_limit: 6g
-    cpus: 4
+    # The quota counts the threads of the gVisor kernel too.
+    # A low quota lets CFS freeze the whole sandbox when many agents are busy.
+    cpus: 8
     # The limit counts the threads of the gVisor kernel too, so it is high.
     pids_limit: 2048
     # Each tmpfs size is a cap on memory: tmpfs data counts against mem_limit.

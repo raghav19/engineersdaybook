@@ -2,6 +2,8 @@
 
 Question: The owner plans to compare agent workloads on one k3s node without KVM. What does each stack cost when idle? What does each agent cost? Which metrics show API server load on k3s? How do you measure cold start? At what scale do the differences show clearly?
 
+Related: [microvm-vs-gvisor-agent-sandbox](microvm-vs-gvisor-agent-sandbox.md): agrees on the Kata pod overhead (120Mi and 250m). It adds that the Kata default VM is 2048 MiB, and that no microVM can start on a host without `/dev/kvm`.
+
 The research covered three variants: A is plain Kubernetes, B is agent-sandbox with gVisor, and C is Agent Substrate with gVisor. After the research, the owner dropped variant A from the benchmark. The data for A stays here as context. The owner's node has about 13.4 GiB of RAM and about 20 cores (`kubectl top node` on 2026-11-23: 6195 Mi at 45 %, 1226m at 6 %). So the 16 GiB column of the verdict table is the nearest fit.
 
 Research date: 2026-11-23. Local repo state: branch `main` at `160d789`.
