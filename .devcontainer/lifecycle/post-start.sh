@@ -3,6 +3,10 @@
 # It writes the shell setup and the bash completions into the home volume, then the ready file for the healthcheck in ../compose.yaml.
 set -euo pipefail
 
+# Deletes the "install not finished" marker files of mise. The home volume keeps them between starts.
+# With a marker, mise thinks the tool is not installed, so it tries to install the tool again. That fails: /opt/mise is read-only.
+rm -rf "$HOME/.local/state/mise/incomplete-installs"
+
 # The shell setup. ~/.bashrc of Debian loads ~/.bash_aliases. The script writes the file again at each start, so the lines never add up.
 # The alias k is kubectl with completion. The alias tu is the launcher of the token usage plugin of Herdr. Herdr writes it at each start.
 cat >"$HOME/.bash_aliases" <<'EOF'
