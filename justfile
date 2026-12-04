@@ -29,14 +29,14 @@ sandbox-restart:
     docker compose -p sandbox down
     devcontainer up --workspace-folder .
 
-# start the sandbox and open Herdr in it. Run it on the host, in your main checkout. A running sandbox keeps its old containers: to apply an edit, run sandbox-restart. See .devcontainer/README.md#quick-start
+# start the sandbox and open Herdr in it. Run it on the host, in your main checkout. A running sandbox keeps its old containers, so an edit does not apply. To apply an edit, run sandbox-restart. See .devcontainer/README.md#quick-start
 sandbox-start:
     devcontainer up --workspace-folder .
     devcontainer exec --workspace-folder . herdr
 
-# install a new gVisor on the host. It asks for sudo. Run it on the host, in your main checkout, and then run sandbox-restart. See .devcontainer/README.md#update-gvisor
+# install a new gVisor on the host and restart the sandbox. It asks for sudo first. The restart stops a running agent. Run it on the host, in your main checkout. See .devcontainer/README.md#update-gvisor
 [script('bash')]
-gvisor-update:
+gvisor-update: && sandbox-restart
     set -euo pipefail
     sudo -v -p 'sudo password (gvisor-update installs runsc into /usr/local/bin)> '
     mise upgrade github:google/gvisor
