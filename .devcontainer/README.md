@@ -302,6 +302,8 @@ How it works:
 
 The proxy cannot limit the port. It removes the port before it matches a rule (iron-proxy v0.61.0, `internal/hostmatch/rule.go`), and a rule has no port field. So a rule for `k3s-api` matches every port of the host gateway. The path rules are the only limit for the other ports: a `GET` to another port works only for the API paths. `/metrics` (the metrics of the API server) also matches `/metrics` of the node exporter on port 9100. A `ufw` rule for the sandbox bridge can close this. This design does not use one.
 
+The agent has no direct route to the host. The proxy connects for the agent, and only after the allowlist accepts the request. The allowlist is default deny, so a request to another address of `172.17.0.0/16` by its IP gets `403`. Only an allowed name that resolves into that range could use the open range. The dial guard is the backstop for that case, and it no longer covers this range.
+
 Do these steps once:
 
 1. Apply `code/agent-ops/platform/addons/sandbox-access` with Flux. On the host, make a 90-day token and store it in Bitwarden as `KUBE_TOKEN`: `kubectl -n sandbox-access create token sandbox-reader --duration=2160h`.
@@ -325,6 +327,7 @@ Do these steps once:
 6. Check it:
    - `kubectl get namespaces` lists the namespaces. The placeholder alone gets `401`, so a list proves that the swap used the real token.
    - `kubectl delete pod -n <ns> <pod>` gets `403` from the proxy.
+   - `curl -sS -m 5 -o /dev/null -w '%{http_code}\n' https://172.17.0.2:6443/api` prints `403`. The allowlist rejects an unlisted host. On the host, `docker logs sandbox-proxy-1 2>&1 | grep rejected_by | tail -3` shows the rejection.
    - `kubectl get secrets -A` gets `403` from the cluster.
    - Do not use `kubectl auth whoami` or `kubectl auth can-i`. They send a `POST`, and the proxy refuses it.
 7. To see the limit of the port rule, run `curl -sS -m 5 https://k3s-api:9100/metrics` in the sandbox. If the node exporter listens on all interfaces, it answers with its metrics. A path outside the list, for example `/`, gets `403`.
