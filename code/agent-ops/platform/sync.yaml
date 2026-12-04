@@ -212,9 +212,11 @@ spec:
       name: load
       namespace: bookinfo
   # Flux does not know the status of a `TestRun`. These expressions name the healthy stage and the failed stage.
+  # The input of an expression is the object itself, so write `status.stage`. `data.status` does not exist and the check never ends.
+  # Before the operator writes a status, the expression gives an error. Flux then waits, and the next reconcile reads the status.
   # TODO: untested. Check: `kubectl -n flux-system get kustomization tests-bookinfo-load` is Ready while the stage is `started`.
   healthCheckExprs:
     - apiVersion: k6.io/v1alpha1
       kind: TestRun
-      current: "has(data.status) && has(data.status.stage) && data.status.stage == 'started'"
-      failed: "has(data.status) && has(data.status.stage) && data.status.stage == 'error'"
+      current: "has(status.stage) && status.stage == 'started'"
+      failed: "has(status.stage) && status.stage == 'error'"
