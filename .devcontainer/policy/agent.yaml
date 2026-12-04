@@ -19,6 +19,7 @@ proxy:
     - 10.0.0.0/8
     # 172.16.0.0/12 is not here on purpose: the k3s API listens on the host gateway 172.17.0.1.
     # Trap: this lets the proxy dial every Docker network. README.md#read-the-cluster
+    # TODO: when iron-proxy can allow one address in the dial guard, restore 172.16.0.0/12 here and allow only 172.17.0.1. Check: the proxy still reaches the API and refuses 172.18.0.1. v0.61.0 has no such option.
     - 192.168.0.0/16
     - 100.64.0.0/10
     - 169.254.0.0/16
