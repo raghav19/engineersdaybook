@@ -146,6 +146,20 @@ spec:
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
+  name: addons-sandbox-access
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./code/agent-ops/platform/addons/sandbox-access
+  prune: true
+  timeout: 10m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
   name: apps-bookinfo
   namespace: flux-system
 spec:

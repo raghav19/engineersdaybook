@@ -1,0 +1,56 @@
+# Read-only access to the cluster for the agent sandbox. The sandbox reaches the API through its proxy, which swaps a placeholder for the token.
+# The token is not in Git. Make it on the host: `kubectl -n sandbox-access create token sandbox-reader --duration=2160h` (90 days). Store it in Bitwarden as KUBE_TOKEN.
+# The ClusterRole is the real access control. It has no Secrets and no write verbs. It extends the `reader` role in ../mcp/kubernetes-mcp-server.yaml: it reads every kind of the Flux groups and watches the CRDs.
+# To remove the access at once, delete the ServiceAccount. This invalidates every token that it made.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sandbox-reader
+  namespace: sandbox-access
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: sandbox-reader
+rules:
+  - apiGroups: [""]
+    resources: [pods, pods/log, events, services, endpoints, namespaces, nodes, persistentvolumeclaims]
+    verbs: [get, list, watch]
+  - apiGroups: [apps]
+    resources: [deployments, replicasets, statefulsets, daemonsets]
+    verbs: [get, list, watch]
+  - apiGroups: [batch]
+    resources: [jobs, cronjobs]
+    verbs: [get, list, watch]
+  - apiGroups: [discovery.k8s.io]
+    resources: [endpointslices]
+    verbs: [get, list, watch]
+  - apiGroups: [events.k8s.io]
+    resources: [events]
+    verbs: [get, list, watch]
+  - apiGroups: [metrics.k8s.io]
+    resources: [pods, nodes]
+    verbs: [get, list]
+  - apiGroups: [apiextensions.k8s.io]
+    resources: [customresourcedefinitions]
+    verbs: [get, list, watch]
+  # The Flux groups that FluxInstance installs (flux-instance.yaml), plus the groups of the Flux Operator. They hold no Secrets, so `*` is safe here.
+  - apiGroups: [source.toolkit.fluxcd.io, kustomize.toolkit.fluxcd.io, helm.toolkit.fluxcd.io, notification.toolkit.fluxcd.io, fluxcd.controlplane.io]
+    resources: ["*"]
+    verbs: [get, list, watch]
+  - apiGroups: [gateway.networking.k8s.io]
+    resources: [gateways, httproutes]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: sandbox-reader
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: sandbox-reader
+subjects:
+  - kind: ServiceAccount
+    name: sandbox-reader
+    namespace: sandbox-access
