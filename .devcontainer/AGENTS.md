@@ -27,7 +27,7 @@ When adding a language server to `agent/tools/lsp.toml`, also add it to `configs
 
 A plugin change edits three files in one commit:
 
-1. `agent/Dockerfile`: the `claude plugin marketplace add` and `claude plugin install` lines, and the plugin list in the comment above them.
+1. `agent/Dockerfile`: the `claude plugin marketplace add` and `claude plugin install` lines.
 2. `configs/managed-settings.json`: the entries in `enabledPlugins`, `extraKnownMarketplaces`, `appendPlugins` and `strictKnownMarketplaces`.
 3. `README.md`: the row in the table "Claude Code plugins" and the row in the table of pinned versions.
 

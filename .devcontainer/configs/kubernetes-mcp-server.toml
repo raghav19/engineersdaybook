@@ -1,7 +1,8 @@
-# Settings of the Kubernetes MCP server in the sandbox. configs/managed-mcp.json starts it.
+# The Kubernetes MCP server settings. configs/managed-mcp.json starts it.
 # Docs: https://github.com/containers/kubernetes-mcp-server/blob/main/docs/configuration.md
-# These settings only hide tools. The proxy and the ClusterRole set the real limits.
-# TODO: untested. Check: `claude mcp list` shows `kubernetes` as connected and a pod list works. The docs of v0.1.3 do not name `KUBECONFIG`, and name `--config` for HTTP mode only.
+# These settings only hide tools. The proxy and the ClusterRole set the limits.
+# TODO: untested. Check: `claude mcp list` shows `kubernetes` connected and a pod list works.
+# The docs do not name `KUBECONFIG`, and name `--config` for HTTP mode only.
 read_only = true
 toolsets = ["core"]
 
