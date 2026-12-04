@@ -1,0 +1,29 @@
+# Lets the agent sandbox query Prometheus (PromQL) through the API server. The ServiceAccount is in ../sandbox-access/rbac.yaml.
+# The request is `GET /api/v1/namespaces/monitoring/services/kube-prometheus-stack-prometheus:9090/proxy/api/v1/query`. The API server checks `get` on `services/proxy`.
+# The Role names one Service, so the sandbox cannot reach Alertmanager or the exporters through the API server.
+# The binding is here, not in sandbox-access, so a failed install of this stack never blocks the base access. A binding may name a ServiceAccount that does not exist yet.
+# TODO: untested. Check: with the token of sandbox-reader, `kubectl get --raw '/api/v1/namespaces/monitoring/services/kube-prometheus-stack-prometheus:9090/proxy/api/v1/query?query=up'` returns JSON, and the same call for `kube-prometheus-stack-alertmanager:9093` returns 403. The resource name may need the port name instead of 9090.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: sandbox-reader-prometheus
+  namespace: monitoring
+rules:
+  - apiGroups: [""]
+    resources: [services/proxy]
+    resourceNames: [kube-prometheus-stack-prometheus, "kube-prometheus-stack-prometheus:9090"]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: sandbox-reader-prometheus
+  namespace: monitoring
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: sandbox-reader-prometheus
+subjects:
+  - kind: ServiceAccount
+    name: sandbox-reader
+    namespace: sandbox-access
