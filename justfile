@@ -1,4 +1,4 @@
-# The recipes of the repo: the agent skills, the diagram PNGs and proxy-reload and sandbox-restart for the sandbox. The rest of the sandbox needs no recipe: see .devcontainer/README.md.
+# The recipes of the repo: the agent skills, the diagram PNGs and proxy-reload, sandbox-start, sandbox-restart and gvisor-update for the sandbox. The rest of the sandbox needs no recipe: see .devcontainer/README.md.
 # Part 3 has its own justfiles under code/mcp-sandbox/part-3-mcp-guardrails/; they do not fall back to this one.
 
 set quiet
@@ -28,6 +28,21 @@ proxy-reload:
 sandbox-restart:
     docker compose -p sandbox down
     devcontainer up --workspace-folder .
+
+# start the sandbox and open Herdr in it. Run it on the host, in your main checkout. A running sandbox keeps its old containers: to apply an edit, run sandbox-restart. See .devcontainer/README.md#quick-start
+sandbox-start:
+    devcontainer up --workspace-folder .
+    devcontainer exec --workspace-folder . herdr
+
+# install a new gVisor on the host. It asks for sudo. Run it on the host, in your main checkout, and then run sandbox-restart. See .devcontainer/README.md#update-gvisor
+[script('bash')]
+gvisor-update:
+    set -euo pipefail
+    mise upgrade github:google/gvisor
+    g=$(mise where github:google/gvisor)
+    sudo install -m 0755 "$g/runsc" /usr/local/bin/runsc
+    sudo install -D -m 0755 -t /usr/local/bin/gvisor-bin "$g"/gvisor-bin/*
+    runsc --version
 
 # list the installed skills and where each one comes from
 skills-list:

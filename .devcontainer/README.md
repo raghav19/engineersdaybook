@@ -175,6 +175,8 @@ devcontainer up --workspace-folder .                # pull the agent image if ne
 devcontainer exec --workspace-folder . herdr        # open Herdr, a terminal workspace manager
 ```
 
+`just sandbox-start` runs these two commands.
+
 `docker compose -p sandbox ps` then shows four services: `builder-proxy`, `builder`, `proxy` and `agent`.
 
 ## Update the agent image
@@ -215,6 +217,8 @@ The `mise.toml` file pins gVisor to `latest`. Docker runs the copy in `/usr/loca
 2. Copy it. Run the two `install` commands of [step 4 of the prerequisites](#prerequisites). Do not run `runsc install` again: the runtimes `runsc-uds` and `runsc-builder` stay and point to the same path. Run `sudo systemctl restart docker` only if you changed a flag of a runtime.
 3. Apply it: [Restart the sandbox](#restart-the-sandbox). A running container keeps the old `runsc` until Docker creates it again.
 4. Check it: `runsc --version`.
+
+`just gvisor-update` does steps 1, 2 and 4. It asks for `sudo`. Then run `just sandbox-restart`.
 
 ## Restart the sandbox
 
