@@ -12,7 +12,7 @@ default_shell = "/bin/bash"
 shell_mode = "login"
 new_cwd = "/home/agent/engineersdaybook"
 
-# Direct chords next to the prefix keys: one key press in place of two. ctrl+alt is free in Ghostty and in most desktops. https://herdr.dev/docs/keyboard/#going-prefix-free
+# Direct chords next to the prefix keys: one key press in place of two. ctrl+alt is free in Ghostty and in most desktops. https://herdr.dev/tui/docs/keyboard/#going-prefix-free
 # A chord that does nothing is taken by the host. Then pick another chord. Apply: herdr server reload-config
 [keys]
 focus_pane_left = ["prefix+h", "ctrl+alt+h"]
