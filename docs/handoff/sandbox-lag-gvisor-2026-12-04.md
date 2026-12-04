@@ -14,7 +14,7 @@ Typing and pane switching lag in Herdr when many panes are open. The host has mu
 | Herdr setting that removes the lag | None. The Herdr 0.9.5 docs have no such key. |
 | PR #505 (tool pins) | Merged. `resvg` stays at 0.49. |
 | PR #506 (direct chords for pane, tab and agent switching) | Open. It adds shortcuts. It does not fix the lag. |
-| `cpus: 8` | Branch `sandbox-cpus-8`. Not tested by typing yet. |
+| `cpus: 8` | PR #509, merged. The running sandbox needs `just sandbox-restart`. Not tested by typing yet. |
 | `kvm` platform (variant A) | Closed. The host has no `/dev/kvm`. |
 | Other gVisor options | None needed now. See the update. |
 
@@ -61,7 +61,7 @@ A microVM (Firecracker or Kata) and a change of the container runtime are not wo
 
 ### Next steps
 
-1. Merge the PR for `cpus: 8`. Run `just sandbox-restart`.
+1. Run `just sandbox-restart`. PR #509 (`cpus: 8`) is merged.
 2. Type in the panes with several agents busy. Compare `nr_throttled` in `/sys/fs/cgroup/system.slice/docker-<id>.scope/cpu.stat` before and after.
 3. If lag remains, check the laptop path first, then `lazydocker`, then `--systrap-disable-fast-path`.
 
