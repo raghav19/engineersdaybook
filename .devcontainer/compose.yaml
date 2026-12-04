@@ -226,7 +226,7 @@ services:
       SANDBOX_WORKSPACE: /home/agent/engineersdaybook
       REPO_URL: https://github.com/raghav19/engineersdaybook
       MISE_TRUSTED_CONFIG_PATHS: /home/agent/engineersdaybook
-      MISE_IGNORED_CONFIG_PATHS: /home/agent/engineersdaybook/mise.toml
+      MISE_IGNORED_CONFIG_PATHS: /home/agent/engineersdaybook/mise.toml:/home/agent/.herdr/worktrees
       # base
       EDITOR: fresh
       COLORTERM: truecolor

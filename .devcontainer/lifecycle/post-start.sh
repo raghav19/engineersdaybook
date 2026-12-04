@@ -9,9 +9,10 @@ rm -rf "$HOME/.local/state/mise/incomplete-installs"
 
 # Debian ~/.bashrc loads ~/.bash_aliases. Each start writes the file again, so lines never add up.
 # tu runs the Herdr token usage plugin. Herdr writes that script at each start.
-# The PATH is static, so mise does not run at each prompt. In a Herdr worktree, `mise activate` read the repo mise.toml: 3 s at each prompt, and the wrong tools in PATH.
-echo "export PATH=\"$(cd / && mise bin-paths | paste -sd:):\$PATH\"" >"$HOME/.bash_aliases"
-cat >>"$HOME/.bash_aliases" <<'EOF'
+# Trap: `mise activate` runs `mise hook-env` before each prompt, a process start of 0.1 to 0.4 s under gVisor. Run it once here instead. The sandbox ignores the mise.toml files, so the PATH never changes.
+cat >"$HOME/.bash_aliases" <<'EOF'
+eval "$(mise activate bash --no-hook-env)"
+eval "$(mise hook-env -s bash)"
 eval "$(starship init bash)"
 eval "$(fzf --bash)"
 alias k=kubectl
