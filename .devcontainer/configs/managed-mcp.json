@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "kubernetes": {
+      "type": "stdio",
+      "command": "kubernetes-mcp-server",
+      "args": ["--config", "/run/sandbox/configs/kubernetes-mcp-server.toml"]
+    }
+  }
+}

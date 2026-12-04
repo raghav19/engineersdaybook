@@ -60,7 +60,8 @@
   "allowedMcpServers": [
     { "serverUrl": "https://mcp.draw.io/mcp" },
     { "serverUrl": "https://schemas.fluxoperator.dev/mcp" },
-    { "serverUrl": "https://api.githubcopilot.com/mcp/" }
+    { "serverUrl": "https://api.githubcopilot.com/mcp/" },
+    { "serverCommand": ["kubernetes-mcp-server", "--config", "/run/sandbox/configs/kubernetes-mcp-server.toml"] }
   ],
   "managedMcpServers": {
     "drawio": {
