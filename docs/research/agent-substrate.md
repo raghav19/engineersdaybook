@@ -4,6 +4,8 @@ Question: LinkedIn posts and blogs talk about an "agent substrate" for AI agents
 
 Related: [agentic-aiops-k3s](agentic-aiops-k3s.md): agrees that kagent 1.x runs on Substrate. It adds that kagent 1.x is high effort on a k3s node.
 
+Related: [microvm-vs-gvisor-agent-sandbox](microvm-vs-gvisor-agent-sandbox.md): agrees that the microVM class needs `/dev/kvm` and that a cloud VM needs nested virtualization. It adds the provider flags, the cost of a nested exit and the checks.
+
 Research date: 2026-11-23. Local repo state: `main` at `160d789`.
 
 Versions read (all primary sources):

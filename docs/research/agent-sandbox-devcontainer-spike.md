@@ -6,6 +6,8 @@ Spike date: 2026-11-26. Host: rootful Docker (iptables firewall driver), Compose
 
 Related: [`.devcontainer/devcontainer.json`](../../.devcontainer/devcontainer.json): #425 set `workspaceFolder` to `/home/agent/engineersdaybook`, so the clone is the workspace folder. S5 design change 2 records the earlier value.
 
+Related: [microvm-vs-gvisor-agent-sandbox](microvm-vs-gvisor-agent-sandbox.md): agrees that the Docker internal network is the wall for any runtime. It adds that a microVM puts a guest kernel on the bridge and breaks the shared Unix socket of the builder.
+
 ## Short answer
 
 Yes. All six stages pass. Only the proxy tunnel is reachable from the agent. The host is unreachable by three independent layers. The proxy runs as uid 10001 with no capabilities. The bws token file is gone after the proxy starts, and no token shows in `docker inspect`, the logs or the agent env. Builds run in the gVisor builder through the tokenless builder proxy. The devcontainer CLI runs the workflow with three design changes (see S5).
