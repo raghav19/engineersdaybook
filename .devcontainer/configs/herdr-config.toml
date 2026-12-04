@@ -12,6 +12,20 @@ default_shell = "/bin/bash"
 shell_mode = "login"
 new_cwd = "/home/agent/engineersdaybook"
 
+# Direct chords next to the prefix keys: one key press in place of two. ctrl+alt is free in Ghostty and in most desktops. https://herdr.dev/docs/keyboard/#going-prefix-free
+# A chord that does nothing is taken by the host. Then pick another chord. Apply: herdr server reload-config
+[keys]
+focus_pane_left = ["prefix+h", "ctrl+alt+h"]
+focus_pane_down = ["prefix+j", "ctrl+alt+j"]
+focus_pane_up = ["prefix+k", "ctrl+alt+k"]
+focus_pane_right = ["prefix+l", "ctrl+alt+l"]
+previous_tab = ["prefix+p", "ctrl+alt+["]
+next_tab = ["prefix+n", "ctrl+alt+]"]
+# Unset by default. Jumps back to the last focused pane, also in another workspace or tab.
+last_pane = "ctrl+alt+o"
+# Unset by default. Jumps to agent 1 to 9 of the agent panel.
+focus_agent = ["prefix+alt+1..9", "ctrl+alt+1..9"]
+
 # Token usage plugin (pseudovar.token-usage). The rows show the usage of each agent pane in the sidebar. The prefix+u key opens the dashboard.
 # The plugin writes more settings with `tu setup --apply` (tab bar, workspace rows, alert toasts). The image does not use them.
 # The colors in the rules are Catppuccin Mocha: red, yellow and green. A rule accepts only hex colors. These colors do not follow the terminal theme.
