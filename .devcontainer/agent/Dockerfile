@@ -139,18 +139,16 @@ COPY --chown=agent:agent agent/.bashrc /home/agent/.bashrc
 
 USER root
 # Keeps the plugins read-only for the agent.
-RUN chmod -R go-w /opt/claude-seed /opt/token-economizer /opt/vscode-extensions
+RUN chmod -R go-w /opt/claude-seed /opt/token-economizer
 # Skeleton: the home is a volume at run time. ../lifecycle/on-create.sh copies it.
 # Docker copies the empty clone folder into a new home volume.
 # The first hook then finds the workspaceFolder of ../devcontainer.json.
 # The agent mounts its home as a volume. Docker copies the folders of this skeleton, with their owner, into a new volume.
 # Without them, Docker makes the parent folders as root, and VS Code Server cannot write there.
-# The link makes VS Code Server read its extensions from /opt/vscode-extensions.
 RUN mkdir -p /usr/share/sandbox \
  && mv /home/agent /usr/share/sandbox/home \
  && mkdir -p /home/agent/engineersdaybook /home/agent/.herdr/worktrees /home/agent/.vscode-server /home/agent/.docker \
  && echo '{}' > /home/agent/.docker/config.json \
- && ln -s /opt/vscode-extensions /home/agent/.vscode-server/extensions \
  && chown -R agent:agent /home/agent
 
 # Build-time env only. The run-time env and the command are in ../compose.yaml.
