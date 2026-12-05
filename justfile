@@ -24,7 +24,7 @@ management_port := '18085'
 proxy-reload:
     docker compose -p sandbox exec -T proxy sh -c 'wget -q -O /dev/null --header "Authorization: Bearer $IRON_MANAGEMENT_API_KEY" --post-data "" http://127.0.0.1:{{ management_port }}/v1/reload'
 
-# install a new gVisor on the host. It asks for sudo first. Run it on the host, in your main checkout. Restart the sandbox after: see .devcontainer/README.md#restart-the-sandbox
+# install a new gVisor on the host and restart Docker. It asks for sudo first. The restart stops every running container, including the sandbox. Run it on the host, in your main checkout. See .devcontainer/README.md#update-gvisor
 [script('bash')]
 gvisor-update:
     set -euo pipefail
@@ -34,6 +34,12 @@ gvisor-update:
     sudo install -m 0755 "$g/runsc" /usr/local/bin/runsc
     sudo install -D -m 0755 -t /usr/local/bin/gvisor-bin "$g"/gvisor-bin/*
     runsc --version
+    just _docker-restart
+
+# restart the Docker daemon. Stops every running container, including the sandbox
+[confirm('Restart Docker? Running containers (including the sandbox) will stop.')]
+_docker-restart:
+    sudo systemctl restart docker
 
 # list the installed skills and where each one comes from
 skills-list:
