@@ -22,6 +22,12 @@
   "onCreateCommand": "bash /run/sandbox/lifecycle/on-create.sh",
   // Runs after each start. The healthcheck waits for its ready file.
   "postStartCommand": "bash /run/sandbox/lifecycle/post-start.sh",
+  // Image build config. Use with: devcontainer build --config .devcontainer/devcontainer.json
+  "build": {
+    "dockerfile": "./agent/Dockerfile",
+    "context": ".",
+    "cacheFrom": "ghcr.io/raghav19/engineersdaybook/sandbox-dev:cache"
+  },
   "customizations": {
     "vscode": {
       "settings": {

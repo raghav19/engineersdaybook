@@ -103,7 +103,6 @@ A file in `agent/` goes into the agent image. Every other file stays in your che
 .devcontainer/
 ├── devcontainer.json    # run config of the agent: VS Code lists this file
 ├── agent-run.json       # run config of the agent: compose.yaml, init.sh first, the lifecycle hooks. Use it with --config
-├── agent-build.json     # build config of the agent image: Dockerfile and layer cache. Use it with --config
 ├── init.sh              # host: a new CA, the API tokens and the reload key in a tmpfs, for a new proxy
 ├── compose.yaml         # the containers, the networks, the limits and the mounts
 ├── policy/
@@ -111,14 +110,14 @@ A file in `agent/` goes into the agent image. Every other file stays in your che
 │   └── builder.yaml     # builder proxy: host names only
 ├── lifecycle/           # on-create.sh and post-start.sh, a read-only mount in the agent
 ├── configs/             # tool and agent settings, a read-only mount in the agent
-└── agent/               # the agent image. Its git tree sha and agent-build.json make the image tag.
+└── agent/               # the agent image. Its git tree sha and the build key in devcontainer.json make the image tag.
     ├── Dockerfile
     └── tools/*.toml         # the tools that mise installs
 ```
 
 A change outside `agent/` needs a restart of the sandbox: [Restart the sandbox](#restart-the-sandbox). The exception is a new host: [Allow a host](#allow-a-host). A change in `agent/` needs a new image, a push and a new pin in `compose.yaml`. See [Update the agent image](#update-the-agent-image).
 
-There are two devcontainer configs. `devcontainer.json` runs the agent — VS Code auto-detects it. `agent-build.json` builds the image, because the devcontainer CLI refuses `--push` for a Compose config. Pass it with `--config`. The run config holds the lifecycle hooks. They run the scripts from the read-only mount of `lifecycle/`, so a change of a script needs no new image.
+`devcontainer.json` is the single config: it runs the agent (VS Code auto-detects it) and holds the `build` key for image builds. The lifecycle hooks run the scripts from the read-only mount of `lifecycle/`, so a change of a script needs no new image.
 
 ## Prerequisites
 
@@ -274,7 +273,7 @@ A merge that changes `agent/` starts the workflow `publish-sandbox-image`. It bu
      && tag=$(git rev-parse HEAD:.devcontainer/agent HEAD:.devcontainer/devcontainer.json | sha1sum | cut -c1-40) \
      && devcontainer build \
           --workspace-folder . \
-          --config .devcontainer/agent-build.json \
+          --config .devcontainer/devcontainer.json \
           --image-name "$img:$tag" \
           --output "type=image,push=true,compression=zstd,compression-level=9,force-compression=true,oci-mediatypes=true" \
           --cache-to "type=registry,ref=$img:cache,mode=max" \
