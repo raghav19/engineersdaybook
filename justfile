@@ -17,8 +17,8 @@ skills_cli := 'DISABLE_TELEMETRY=1 DO_NOT_TRACK=1 npx -y skills@1.7.4'
 diagram-png svg:
     resvg --zoom 2 --background white --sans-serif-family 'Liberation Sans' {{ svg }} {{ without_extension(svg) }}.png
 
-# The run config of the agent. VS Code lists only .devcontainer/devcontainer.json, which is the workbench. Every devcontainer command for the agent needs this --config.
-agent_config := '.devcontainer/agent-run.json'
+# The agent config. VS Code auto-detects devcontainer.json. The --config flag is needed only for agent-build.json.
+agent_config := '.devcontainer/devcontainer.json'
 
 # The port of the reload API of the agent proxy. It must equal the port of management.listen in .devcontainer/policy/agent.yaml.
 management_port := '18085'

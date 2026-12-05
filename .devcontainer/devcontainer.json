@@ -1,56 +1,25 @@
-// Entry of the workbench: the container that VS Code attaches to. In VS Code run "Dev Containers: Reopen in Container". Start the sandbox first.
-// This is the only devcontainer.json that VS Code lists. The agent configs are agent-run.json and agent-build.json, named so VS Code does not auto-detect them.
+// Entry of the agent sandbox. VS Code lists this file. Run `just sandbox-start` or "Dev Containers: Reopen in Container".
 // Spec: https://containers.dev/implementors/json_reference/
 {
-  "name": "sandbox-workbench",
-  "dockerComposeFile": "compose.yaml",
-  "service": "workbench",
-  // Only the workbench. The agent and its proxy keep running as they are.
-  "runServices": ["workbench"],
-  // Must equal the clone mount of the workbench service in compose.yaml.
+  // Trap: the CLI has no stop. Use `docker compose -p sandbox stop` or `down`.
+  "name": "sandbox",
+  "dockerComposeFile": "./compose.yaml",
+  "service": "agent",
+  // The builder and its proxy are in the profile `build`: `just sandbox-build` starts them.
+  // `agent` pulls in buildkit-sock-init through depends_on.
+  "runServices": ["proxy", "agent"],
+  // The clone. The image makes the empty folder, because the CLI enters it before on-create.sh.
+  // Must equal SANDBOX_WORKSPACE in compose.yaml.
   "workspaceFolder": "/home/agent/engineersdaybook",
   "remoteUser": "agent",
   "updateRemoteUserUID": false,
-  // Keeps the command of compose.yaml.
+  // Keeps the command of compose.yaml. The default runs bash, which exits without a TTY.
   "overrideCommand": false,
-  // Runs on the host, in the repo root. It does nothing while the proxy runs.
-  "initializeCommand": ".devcontainer/init.sh",
-  // Trap: the settings below reach only the container. The host User settings decide the rest.
-  // The host settings that this setup needs are in README.md#edit-in-vs-code.
-  "customizations": {
-    "vscode": {
-      "settings": {
-        "telemetry.telemetryLevel": "off",
-        // A folder of the agent can hold a task that runs when you open it. Never run it.
-        "task.allowAutomaticTasks": "off",
-        "security.workspace.trust.enabled": true,
-        // Git gets no credential from VS Code.
-        "github.gitAuthentication": false,
-        "git.terminalAuthentication": false,
-        // No port opens in the browser of the host unless you forward it.
-        "remote.autoForwardPorts": false,
-        "remote.restoreForwardedPorts": false,
-        "extensions.autoUpdate": false,
-        "extensions.autoCheckUpdates": false,
-        // Disables the built-in AI panels (Chat, Agents, Copilot command center).
-        // The Copilot extension is not installed, but VS Code ships these panels natively.
-        "chat.commandCenter.enabled": false,
-        "chat.agent.enabled": false,
-        "github.copilot.chat.agent.enabled": false
-      },
-      // The one list of the extensions. The image build installs them into /opt/vscode-extensions: agent/install-vscode-extensions.sh.
-      // The container has no network, so the attach cannot install. An id that the image lacks fails at the attach.
-      // After a change here, build the image again: README.md#update-the-agent-image.
-      "extensions": [
-        "redhat.vscode-yaml",
-        "tamasfe.even-better-toml",
-        "timonwong.shellcheck",
-        "hashicorp.terraform",
-        "charliermarsh.ruff",
-        "astral-sh.ty",
-        "nefrob.vscode-just-syntax",
-        "docker.docker"
-      ]
-    }
-  }
+  // Runs on the host, in the repo root.
+  "initializeCommand": "./init.sh",
+  // The scripts come from the read-only lifecycle/ mount in compose.yaml.
+  // Runs once in each new container.
+  "onCreateCommand": "bash /run/sandbox/lifecycle/on-create.sh",
+  // Runs after each start. The healthcheck waits for its ready file.
+  "postStartCommand": "bash /run/sandbox/lifecycle/post-start.sh"
 }

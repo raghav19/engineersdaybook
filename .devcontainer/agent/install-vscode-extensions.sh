@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs once at image build time: ../Dockerfile, stage vscode-extensions.
-# It installs the extensions of ../devcontainer.json into /opt/vscode-extensions. The workbench reads them from there, read-only, with no network.
+# It installs the extensions of ../devcontainer.json into /opt/vscode-extensions. The agent reads them from there, read-only, with no network.
 # The VS Code Server of the pinned commit does the install. It writes the extensions.json manifest, which needs no network later.
 set -euo pipefail
 : "${VSCODE_COMMIT:?VSCODE_COMMIT is not set}" "${VSCODE_SERVER_SHA256:?VSCODE_SERVER_SHA256 is not set}"

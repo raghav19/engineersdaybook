@@ -27,9 +27,6 @@ volumes:
     name: sandbox-home
   # The builder socket. The agent sends builds through it.
   buildkit-sock: {}
-  # The home of the workbench, with VS Code Server and its state. The agent never mounts it.
-  workbench-home:
-    name: workbench-home
 # Both proxies: the upstream iron-proxy image on runc, with a dedicated uid.
 # init.sh sets ACLs so that uid reads the CA and the secret files.
 x-proxy: &proxy
@@ -321,89 +318,3 @@ services:
     networks:
       sandbox: {ipv4_address: 10.200.0.3}
   # The editor side. VS Code attaches here, never to the agent. Start the sandbox first: the clone must exist.
-  # Network goes through the proxy only. The proxy allowlist and path rules are the wall.
-  # No real tokens in this container: the proxy swaps placeholders for real tokens on the way out.
-  # The agent never mounts its home. They share only the clone and the worktrees.
-  # The extensions of VS Code are in the image, in /opt/vscode-extensions, and root owns them. The home links to them.
-  # Treat it as untrusted like the agent: its tools read files that the agent wrote.
-  # No depends_on: VS Code runs a plain `compose up`, and a dependency could recreate the running agent.
-  workbench:
-    profiles: [workbench]
-    image: *agent-image
-    # TODO: use a plain runsc runtime. runsc-uds also lets a sandbox open a host Unix socket, but this container mounts none. Check: `runsc install` adds a runtime without flags, and the workbench starts on it.
-    runtime: runsc-uds
-    user: agent
-    working_dir: /home/agent/engineersdaybook
-    command: ["sleep", "infinity"]
-    read_only: true
-    cap_drop: [ALL]
-    security_opt: ['no-new-privileges:true']
-    init: true
-    mem_limit: 3g
-    # No swap. See the proxy service.
-    memswap_limit: 3g
-    cpus: 2
-    pids_limit: 1024
-    # /usr/local/bin: VS Code Dev Containers writes a credential helper there. The read-only rootfs blocks it without this tmpfs.
-    tmpfs: ["/tmp:size=256m", "/run:size=16m", "/usr/local/bin:size=16m"]
-    environment:
-      HOME: /home/agent
-      TMPDIR: /tmp
-      COLORTERM: truecolor
-      DO_NOT_TRACK: "1"
-      # The same mise settings as the agent: the sandbox ignores the mise.toml files.
-      MISE_TRUSTED_CONFIG_PATHS: /home/agent/engineersdaybook
-      MISE_IGNORED_CONFIG_PATHS: /home/agent/engineersdaybook/mise.toml:/home/agent/.herdr/worktrees
-      # wiring: the workbench holds a placeholder. The proxy swaps it for the real token on the way out.
-      GH_TOKEN: sandbox-placeholder-GH_TOKEN
-      # wiring: the proxy is the only route out. Tools that ignore these variables get "network unreachable".
-      HTTP_PROXY: http://10.200.0.2:18080
-      HTTPS_PROXY: http://10.200.0.2:18080
-      http_proxy: http://10.200.0.2:18080
-      https_proxy: http://10.200.0.2:18080
-      NO_PROXY: localhost,127.0.0.1
-      NODE_USE_ENV_PROXY: "1"
-      # wiring: the proxy CA. Each tool must read it.
-      SSL_CERT_FILE: /etc/ssl/certs/ca-certificates.crt
-      REQUESTS_CA_BUNDLE: /etc/ssl/certs/ca-certificates.crt
-      GIT_SSL_CAINFO: /etc/ssl/certs/ca-certificates.crt
-      NODE_EXTRA_CA_CERTS: /etc/ssl/certs/ca-certificates.crt
-      # git: the proxy allowlist and path rules are the wall. The credential helper below uses the
-      # placeholder GH_TOKEN, which the proxy swaps for the real token. No real token is in this container.
-      # See https://git-scm.com/docs/git-config#ENVIRONMENT
-      GIT_CONFIG_NOSYSTEM: "1"
-      # Redirects the system config from /etc/gitconfig (read-only rootfs) to a writable tmpfs path.
-      GIT_CONFIG_SYSTEM: /tmp/gitconfig
-      GIT_CONFIG_COUNT: "3"
-      GIT_CONFIG_KEY_0: safe.directory
-      GIT_CONFIG_VALUE_0: "*"
-      GIT_CONFIG_KEY_1: safe.directory
-      GIT_CONFIG_VALUE_1: "*"
-      # $$ keeps the $ from Compose, so git expands $GH_TOKEN at credential time.
-      GIT_CONFIG_KEY_2: credential.https://github.com.helper
-      GIT_CONFIG_VALUE_2: '!f() { echo username=x-access-token; echo "password=$$GH_TOKEN"; }; f'
-      GIT_AUTHOR_NAME: workbench
-      GIT_AUTHOR_EMAIL: workbench@localhost
-      GIT_COMMITTER_NAME: workbench
-      GIT_COMMITTER_EMAIL: workbench@localhost
-      GIT_TERMINAL_PROMPT: "0"
-    volumes:
-      # Only the CA certificate. Docker must not make a folder if the file is missing.
-      - type: bind
-        source: ${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/sandbox-secrets/ca.crt
-        target: /etc/ssl/certs/ca-certificates.crt
-        read_only: true
-        bind: {create_host_path: false}
-      # The clone and the worktrees, at the same paths as in the agent: a worktree file holds an absolute path.
-      # Trap: Docker refuses a subpath that does not exist. Start the sandbox first, so on-create.sh makes both.
-      - type: volume
-        source: sandbox-home
-        target: /home/agent/engineersdaybook
-        volume: {subpath: engineersdaybook}
-      - type: volume
-        source: sandbox-home
-        target: /home/agent/.herdr/worktrees
-        volume: {subpath: .herdr/worktrees}
-      - workbench-home:/home/agent
-    networks:
-      sandbox: {}

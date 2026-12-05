@@ -80,7 +80,7 @@ RUN export CLAUDE_CODE_PLUGIN_CACHE_DIR=/home/agent/claude-seed \
 RUN claude plugin marketplace add /opt/token-economizer && claude plugin install tokeneconomizer@tokeneconomizer \
  && find "$CLAUDE_CONFIG_DIR" -mindepth 1 -maxdepth 1 ! -name plugins -exec rm -rf {} +
 
-# The extensions of the workbench. The build has network, the workbench has none, so the image carries them.
+# The VS Code extensions. The build has network, the container has none, so the image carries them.
 # The list is customizations.vscode.extensions of ../devcontainer.json. The build installs the latest version of each id.
 # ARG: the commit of the VS Code Server that installs them, and the hash of its archive.
 # Bump the commit with the VS Code stable release. An extension needs a server at least as new as its engines.vscode.
@@ -127,7 +127,7 @@ COPY --from=stage8-plugins /home/agent/claude-seed /opt/claude-seed
 COPY --from=stage9-token-economizer /home/agent/token-economizer /opt/token-economizer
 RUN mkdir -p /home/agent/.tokeneconomizer /home/agent/.qwen
 
-# The extensions of the workbench belong to root, so a planted extension cannot change them.
+# The VS Code extensions belong to root, so a planted extension cannot change them.
 COPY --from=stage11-vscode-extensions --chown=root:root /opt/vscode-extensions /opt/vscode-extensions
 
 USER root
@@ -136,7 +136,7 @@ RUN chmod -R go-w /opt/claude-seed /opt/token-economizer /opt/vscode-extensions
 # Skeleton: the home is a volume at run time. ../lifecycle/on-create.sh copies it.
 # Docker copies the empty clone folder into a new home volume.
 # The first hook then finds the workspaceFolder of ../agent-run.json.
-# The workbench service mounts two folders into its home volume. Docker copies the folders of this skeleton, with their owner, into a new volume.
+# The agent mounts its home as a volume. Docker copies the folders of this skeleton, with their owner, into a new volume.
 # Without them, Docker makes the parent folders as root, and VS Code Server cannot write there.
 # The link makes VS Code Server read its extensions from /opt/vscode-extensions.
 RUN mkdir -p /usr/share/sandbox \

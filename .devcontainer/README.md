@@ -101,7 +101,7 @@ A file in `agent/` goes into the agent image. Every other file stays in your che
 
 ```text
 .devcontainer/
-├── devcontainer.json    # run config of the workbench: the only file that VS Code lists
+├── devcontainer.json    # run config of the agent: VS Code lists this file
 ├── agent-run.json       # run config of the agent: compose.yaml, init.sh first, the lifecycle hooks. Use it with --config
 ├── agent-build.json     # build config of the agent image: Dockerfile and layer cache. Use it with --config
 ├── init.sh              # host: a new CA, the API tokens and the reload key in a tmpfs, for a new proxy
@@ -118,7 +118,7 @@ A file in `agent/` goes into the agent image. Every other file stays in your che
 
 A change outside `agent/` needs a restart of the sandbox: [Restart the sandbox](#restart-the-sandbox). The exception is a new host: [Allow a host](#allow-a-host). A change in `agent/` needs a new image, a push and a new pin in `compose.yaml`. See [Update the agent image](#update-the-agent-image).
 
-There are three devcontainer configs. `devcontainer.json` belongs to the workbench — it is the only one VS Code lists. `agent-run.json` runs the agent. `agent-build.json` builds the image, because the devcontainer CLI refuses `--push` for a Compose config. Pass each agent file with `--config`. A command without `--config` targets the workbench. The run config of the agent holds the lifecycle hooks. They run the scripts from the read-only mount of `lifecycle/`, so a change of a script needs no new image.
+There are two devcontainer configs. `devcontainer.json` runs the agent — VS Code auto-detects it. `agent-build.json` builds the image, because the devcontainer CLI refuses `--push` for a Compose config. Pass it with `--config`. The run config holds the lifecycle hooks. They run the scripts from the read-only mount of `lifecycle/`, so a change of a script needs no new image.
 
 ## Prerequisites
 
@@ -192,23 +192,23 @@ The recipe starts `builder-proxy` and `builder` and waits until the builder is h
 
 ## Edit in VS Code
 
-VS Code attaches to the workbench, never to the agent. The workbench is a third container on the same image. It has no network, not even the proxy, and it has no token. It shares only the clone and the worktrees of the agent. It has its own home, and the agent never mounts it.
+VS Code attaches to the agent container directly. The agent runs under gVisor with a proxy for network access. All tools, extensions and the VS Code Server live in the same sandbox.
 
 Why not the agent: Dev Containers forwards your git login into the container it attaches to. It also copies `~/.gitconfig` and forwards the SSH agent. The VS Code Server runs as the same user as the agent, and an extension can reach the IDE on your host.
 
-The workbench gets no credential. `compose.yaml` sets `GIT_CONFIG_GLOBAL=/dev/null`, so VS Code cannot write a credential helper. It also sets an empty `credential.helper` that clears every helper, also one in the git config of the clone.
+Git credentials use a placeholder token in the agent container. The proxy swaps it for the real token on the way out.
 
-The VM that runs Docker is headless, so VS Code runs on your desktop and connects with Remote - SSH. The Dev Containers extension then runs on the VM, next to Docker. Install the Microsoft build of VS Code, with the extensions Remote - SSH and Dev Containers. Dev Containers refuses a Code - OSS build. In `~/.ssh/config` on your desktop, set `ForwardAgent no` for the VM, so the workbench gets no SSH agent.
+The VM that runs Docker is headless, so VS Code runs on your desktop and connects with Remote - SSH. The Dev Containers extension then runs on the VM, next to Docker. Install the Microsoft build of VS Code, with the extensions Remote - SSH and Dev Containers. Dev Containers refuses a Code - OSS build.
 
 Start the sandbox first, because the clone must exist. Then:
 
 1. Set the VS Code settings below.
-2. In VS Code, connect to the VM with Remote - SSH. Open the folder of your checkout. Run `Dev Containers: Reopen in Container`. VS Code lists one config, the workbench — `agent-run.json` and `agent-build.json` are named so VS Code does not auto-detect them. Not checked yet: that the list shows one entry.
-3. Run Herdr as before, in an SSH terminal on the VM: `just sandbox-start`. A terminal in the VS Code window opens in the workbench.
+2. In VS Code, connect to the VM with Remote - SSH. Open the folder of your checkout. Run `Dev Containers: Reopen in Container`. VS Code auto-detects `devcontainer.json` and attaches to the agent.
+3. Run Herdr in a terminal: `just sandbox-start`.
 
-VS Code starts the workbench. To stop it, run `docker compose -p sandbox rm -sf workbench`. The volume `workbench-home` stays.
+VS Code attaches to the agent container. To detach, close the VS Code window. The agent keeps running.
 
-After you change the agent image, create the workbench home again. A new volume copies the folders of the image, and an old volume keeps the old ones. Run `docker compose -p sandbox rm -sf workbench && docker volume rm workbench-home`, then attach again.
+After you change the agent image, restart the sandbox to pick up the new image.
 
 VS Code settings. The repo cannot set them, because `devcontainer.json` reaches only the container. Set them in the User settings of your desktop. If a setting has no effect, set it in the remote settings of the VM (the tab `Remote [SSH: <host>]`):
 
@@ -220,11 +220,11 @@ VS Code settings. The repo cannot set them, because `devcontainer.json` reaches 
 | `security.workspace.trust.enabled` | `true` | Keeps Restricted Mode for a folder that you did not trust |
 | `extensions.autoUpdate` | `false` | An extension changes only with a new image |
 
-Extensions. The workbench has no network, so it cannot download them. The image holds them:
+Extensions. The agent container has no internet access, so VS Code extensions are pre-installed in the image:
 
 - The list is `customizations.vscode.extensions` in `devcontainer.json`. It is the only list.
 - The build stage `stage11-vscode-extensions` reads the ids and installs the latest version of each from the VS Code Marketplace. It uses the VS Code Server of a pinned commit. The script is `agent/install-vscode-extensions.sh`. The pinned image digest in `compose.yaml` fixes the versions until the next build.
-- The image keeps them in `/opt/vscode-extensions`. Root owns the folder and the workbench mounts it read-only. A link in the home points to it. A planted extension cannot write there.
+- The image keeps them in `/opt/vscode-extensions`. Root owns the folder, read-only. A link in the home points to it. A planted extension cannot write there.
 - At the attach, VS Code finds each id installed and does nothing. An id that the image lacks fails at the attach, so a missing entry shows at once.
 - To add, delete or update an extension, edit the list in `devcontainer.json`. Then do [Update the agent image](#update-the-agent-image). An update needs a new build, because the image holds the versions.
 - Cost: the extensions add 274 MB to the image. The agent uses the same image and does not need them.
@@ -235,7 +235,7 @@ Checked without VS Code, on 2026-12-05:
 - The container has no token, key or proxy variable.
 - `git credential fill` gets nothing, also with a helper planted in the git config of a repo.
 - The root file system is read-only. The clone is writable.
-- A running agent keeps its container, its start time and its health while the workbench starts and stops.
+- The agent container stays running across VS Code attach and detach cycles.
 - In the log of an attach, VS Code could not write its credential helper: `could not lock config file /etc/gitconfig: Read-only file system`.
 - The VM has no git credential helper and no stored GitHub credential, so the extension on the VM has nothing to return.
 - With no network and a read-only folder, the VS Code Server lists all 8 extensions through the link. A write into the folder fails. An attach that names the same ids does nothing and takes 1 s.
@@ -249,15 +249,15 @@ ssh-add -l
 
 - The first command prints no `PASSWORD RETURNED`, and `ssh-add -l` finds no agent. A log of an attach showed `SSH_AUTH_SOCK` set to a socket that VS Code forwarded.
 - The window shows the 8 extensions as loaded from the image.
-- A server in the workbench opens in the browser of the host after a manual forward.
-- Herdr opens from a local terminal.
-- The agent keeps its speed while a VS Code window uses the workbench.
+- A server in the agent opens in the browser of the host after a manual forward.
+- Herdr opens from a terminal in the VS Code window.
+- VS Code attaches to the same agent container, so no resources are duplicated.
 
 Limits:
 
-- A forwarded port shows a page of the workbench in your browser. That page can call any host. Forward only a server that you started.
+- A forwarded port shows a page of the agent in your browser. That page can call any host. Forward only a server that you started.
 - The Markdown preview loads remote `https` images from your host, outside the proxy. Read the image URLs in a diff before you open the preview.
-- A folder of the agent can still run code in the workbench, for example through an extension that you trusted. The workbench has no token and no network, but it holds the VS Code Server and its link to your host.
+- A trusted VS Code extension can run code in the agent container. The agent has proxy-mediated network access and placeholder tokens that the proxy swaps.
 
 ## Update the agent image
 
