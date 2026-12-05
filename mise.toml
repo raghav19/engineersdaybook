@@ -19,11 +19,15 @@ qwen-code = "0.28"  # Qwen Code, the command qwen. It runs on node, which the ho
 devcontainer-cli = "0.91"
 "github:google/gvisor" = { version = "latest", asset_pattern = "gvisor-x86_64.tar.bz2" }
 
+# bash-completion reads this folder list on the first Tab for a command. Inside the repo it
+# also searches the first folder, which the hook below fills. The second folder is the default.
+[env]
+BASH_COMPLETION_USER_DIR = "{{env.HOME}}/.local/share/engineersdaybook-completions:{{env.HOME}}/.local/share/bash-completion"
+
 # Runs after `mise install`. It writes the bash completion file of each tool.
-# bash-completion loads a file on the first Tab for its command, so a cd costs nothing.
 [hooks]
 postinstall = """
-dir=~/.local/share/bash-completion/completions
+dir=~/.local/share/engineersdaybook-completions/completions
 mkdir -p "$dir"
 JUST_COMPLETE=bash just > "$dir/just"
 yq completion bash > "$dir/yq"
