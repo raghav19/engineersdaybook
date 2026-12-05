@@ -38,9 +38,7 @@ Install a GitHub plugin into the seed `/opt/claude-seed` with `CLAUDE_CODE_PLUGI
 
 ## VS Code extension coupling
 
-`devcontainer.json` is the one list of the VS Code extensions: `customizations.vscode.extensions`. To add or remove an extension, edit that list and build the image again.
-
-The container has no network, so the image build installs the extensions. `agent/install-vscode-extensions.sh` reads the ids with `sed` and `grep`. Keep each id on its own line, with no comment line inside the array.
+`devcontainer.json` is the one list of the VS Code extensions: `customizations.vscode.extensions`. To add or remove an extension, edit that list. VS Code installs them at first attach through the proxy, which allowlists the Marketplace hosts. No image rebuild is needed.
 
 ## Fresh theme
 

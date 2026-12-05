@@ -219,14 +219,10 @@ VS Code settings. The repo cannot set them, because `devcontainer.json` reaches 
 | `security.workspace.trust.enabled` | `true` | Keeps Restricted Mode for a folder that you did not trust |
 | `extensions.autoUpdate` | `false` | An extension changes only with a new image |
 
-Extensions. The agent container has no internet access, so VS Code extensions are pre-installed in the image:
+Extensions. VS Code installs them at first attach through the proxy, which allowlists the Marketplace hosts (`marketplace.visualstudio.com`, `*.gallery.vsassets.io`, `update.code.visualstudio.com`):
 
 - The list is `customizations.vscode.extensions` in `devcontainer.json`. It is the only list.
-- The build stage `stage11-vscode-extensions` reads the ids and installs the latest version of each from the VS Code Marketplace. It uses the VS Code Server of a pinned commit. The script is `agent/install-vscode-extensions.sh`. The pinned image digest in `compose.yaml` fixes the versions until the next build.
-- The image keeps them in `/opt/vscode-extensions`. Root owns the folder, read-only. A link in the home points to it. A planted extension cannot write there.
-- At the attach, VS Code finds each id installed and does nothing. An id that the image lacks fails at the attach, so a missing entry shows at once.
-- To add, delete or update an extension, edit the list in `devcontainer.json`. Then do [Update the agent image](#update-the-agent-image). An update needs a new build, because the image holds the versions.
-- Cost: the extensions add 274 MB to the image. The agent uses the same image and does not need them.
+- To add, delete or update an extension, edit the list in `devcontainer.json`. VS Code picks up the change at the next attach. No image rebuild is needed.
 
 Checked without VS Code, on 2026-12-05:
 
@@ -237,7 +233,7 @@ Checked without VS Code, on 2026-12-05:
 - The agent container stays running across VS Code attach and detach cycles.
 - In the log of an attach, VS Code could not write its credential helper: `could not lock config file /etc/gitconfig: Read-only file system`.
 - The VM has no git credential helper and no stored GitHub credential, so the extension on the VM has nothing to return.
-- With no network and a read-only folder, the VS Code Server lists all 8 extensions through the link. A write into the folder fails. An attach that names the same ids does nothing and takes 1 s.
+- Without VS Code attached, the agent has no extensions installed. VS Code installs them at first attach through the proxy.
 
 Not checked yet, because each needs the VS Code window. Run this in the VS Code terminal. It shows only whether a password came back, never the value:
 
@@ -247,7 +243,7 @@ ssh-add -l
 ```
 
 - The first command prints no `PASSWORD RETURNED`, and `ssh-add -l` finds no agent. A log of an attach showed `SSH_AUTH_SOCK` set to a socket that VS Code forwarded.
-- The window shows the 8 extensions as loaded from the image.
+- The window shows the extensions as loaded from the Marketplace at first attach.
 - A server in the agent opens in the browser of the host after a manual forward.
 - Herdr opens from a terminal in the VS Code window.
 - VS Code attaches to the same agent container, so no resources are duplicated.
