@@ -13,6 +13,9 @@ crane = "0.22"
 # The Kubernetes MCP server. configs/managed-mcp.json starts it.
 "github:containers/kubernetes-mcp-server" = "0.1"
 
+[shell_alias]
+k = "kubectl"
+
 [hooks]
 postinstall = """
 dir=$HOME/.local/share/bash-completion/completions

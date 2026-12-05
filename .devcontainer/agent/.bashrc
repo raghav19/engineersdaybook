@@ -10,4 +10,4 @@ eval "$(fzf --bash)"
 # [hooks] postinstall of each agent/tools/*.toml at image build time.
 # bash-completion discovers them on the first Tab.
 export BASH_COMPLETION_USER_DIR="$HOME/.local/share/bash-completion"
-alias k=kubectl
+# Shell aliases (like k=kubectl) come from [shell_alias] in the agent/tools/*.toml files.

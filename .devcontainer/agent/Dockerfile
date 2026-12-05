@@ -135,7 +135,7 @@ COPY --from=stage11-vscode-extensions --chown=root:root /opt/vscode-extensions /
 
 # Shell setup: mise activation, starship, fzf, aliases, completions dir.
 # Debian ~/.bashrc sources this. on-create.sh copies the skeleton into the home volume.
-COPY --chown=agent:agent agent/bashrc /home/agent/.bashrc
+COPY --chown=agent:agent agent/.bashrc /home/agent/.bashrc
 
 USER root
 # Keeps the plugins read-only for the agent.
