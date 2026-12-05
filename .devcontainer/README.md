@@ -115,8 +115,6 @@ A file in `agent/` goes into the agent image. Every other file stays in your che
     ├── build/
     │   └── devcontainer.json    # build config: Dockerfile and layer cache. Use it with --config
     ├── Dockerfile
-    ├── bash_aliases         # the ~/.bash_aliases of the agent
-    ├── completions.sh       # writes the bash completions at build time
     └── tools/*.toml         # the tools that mise installs
 ```
 

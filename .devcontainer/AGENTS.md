@@ -4,13 +4,12 @@ Guidance for agents working on `.devcontainer/agent/`.
 
 ## Tool/completion coupling
 
-When adding or removing tools in `agent/tools/*.toml`, update the completions in `agent/completions.sh`. Add one line for each tool that has a bash completion. Remove the line of each tool that you remove.
+When adding or removing tools in `agent/tools/*.toml`, update the `[hooks] postinstall` of the repo-root `mise.toml`. Add one completion line for each tool that has a bash completion. Remove the line of each tool that you remove. The `[env]` block sets `BASH_COMPLETION_USER_DIR` so bash reads those completions.
 
 Tools differ in how they print completions. Check `<tool> --help` for the syntax. Examples:
 - Most tools: `<tool> completion bash`
 - Some tools: `<tool> --completions bash` (e.g., `just`)
 - Others: `<tool> generate-shell-completion bash` (e.g., `uv`)
-- A few tools use other forms. Read the lines for `fd`, `yq`, `terraform` and `terragrunt`.
 
 ## LSP server coupling
 

@@ -6,8 +6,7 @@ ARG MISE_INSTALLER_URL=https://mise.run
 
 ENV MISE_DATA_DIR=/opt/mise \
     MISE_CACHE_DIR=/tmp/mise-cache \
-    MISE_INSTALL_PATH=/usr/local/bin/mise \
-    COMPLETIONS_DIR=/home/agent/.local/share/bash-completion/completions
+    MISE_INSTALL_PATH=/usr/local/bin/mise
 
 # No podman: the agent builds with docker buildx through the builder and pushes with crane.
 RUN apt-get update \
@@ -130,10 +129,6 @@ RUN mkdir -p /home/agent/.tokeneconomizer /home/agent/.qwen
 
 # The extensions of the workbench belong to root, so a planted extension cannot change them.
 COPY --from=stage11-vscode-extensions --chown=root:root /opt/vscode-extensions /opt/vscode-extensions
-
-# The shell setup and the completions are files of the image. Under gVisor, a process start costs 0.1 to 0.4 s, so 17 completion commands at each start were slow.
-COPY --chown=agent:agent agent/bash_aliases /home/agent/.bash_aliases
-RUN --mount=type=bind,source=agent/completions.sh,target=/tmp/completions.sh PATH=/opt/mise/shims:$PATH bash /tmp/completions.sh
 
 USER root
 # Keeps the plugins read-only for the agent.
