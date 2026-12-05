@@ -4,7 +4,7 @@ Guidance for agents working on `.devcontainer/agent/`.
 
 ## Tool/completion coupling
 
-When adding or removing tools in `agent/tools/*.toml`, update the completions in `lifecycle/post-start.sh`. Add one line for each tool that has a bash completion. Remove the line of each tool that you remove.
+When adding or removing tools in `agent/tools/*.toml`, update the completions in `agent/completions.sh`. Add one line for each tool that has a bash completion. Remove the line of each tool that you remove.
 
 Tools differ in how they print completions. Check `<tool> --help` for the syntax. Examples:
 - Most tools: `<tool> completion bash`
@@ -36,6 +36,12 @@ Pin a GitHub plugin to the full commit SHA of its release tag. Use the same SHA 
 Install a GitHub plugin into the seed `/opt/claude-seed` with `CLAUDE_CODE_PLUGIN_CACHE_DIR`, and list it in `appendPlugins`: `allowManagedHooksOnly` blocks a seeded plugin that no list names. Keep a local plugin in a folder of root under `/opt`. The agent then cannot change the plugin.
 
 `lifecycle/on-create.sh` removes `~/.claude/plugins` at each container create. The image is the only place that installs a plugin.
+
+## VS Code extension coupling
+
+`devcontainer.json` is the one list of the VS Code extensions: `customizations.vscode.extensions`. To add or remove an extension, edit that list and build the image again.
+
+The workbench has no network, so the image build installs the extensions. `agent/install-vscode-extensions.sh` reads the ids with `sed` and `grep`. Keep each id on its own line, with no comment line inside the array.
 
 ## Fresh theme
 

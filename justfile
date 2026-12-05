@@ -1,4 +1,4 @@
-# The recipes of the repo: the agent skills, the diagram PNGs and proxy-reload, sandbox-start, sandbox-restart and gvisor-update for the sandbox. The rest of the sandbox needs no recipe: see .devcontainer/README.md.
+# The recipes of the repo: the agent skills, the diagram PNGs and proxy-reload, sandbox-start, sandbox-build, sandbox-restart and gvisor-update for the sandbox. The rest of the sandbox needs no recipe: see .devcontainer/README.md.
 # Part 3 has its own justfiles under code/mcp-sandbox/part-3-mcp-guardrails/; they do not fall back to this one.
 
 set quiet
@@ -17,6 +17,9 @@ skills_cli := 'DISABLE_TELEMETRY=1 DO_NOT_TRACK=1 npx -y skills@1.7.4'
 diagram-png svg:
     resvg --zoom 2 --background white --sans-serif-family 'Liberation Sans' {{ svg }} {{ without_extension(svg) }}.png
 
+# The run config of the agent. VS Code lists only .devcontainer/devcontainer.json, which is the workbench. Every devcontainer command for the agent needs this --config.
+agent_config := '.devcontainer/run/agent/devcontainer.json'
+
 # The port of the reload API of the agent proxy. It must equal the port of management.listen in .devcontainer/policy/agent.yaml.
 management_port := '18085'
 
@@ -28,16 +31,20 @@ proxy-reload:
 sandbox-restart: && _sandbox-up
     docker compose -p sandbox down
 
-# start the four services of the sandbox
+# start the agent and its proxy. The builder is on demand: sandbox-build
 _sandbox-up:
-    devcontainer up --workspace-folder .
+    devcontainer up --workspace-folder . --config {{ agent_config }}
+
+# start the builder and its proxy for a `docker build` in the agent. The agent keeps running. The builder stays up until the next sandbox-restart. Run it on the host, in your main checkout. See .devcontainer/README.md#build-an-image
+sandbox-build:
+    docker compose -p sandbox -f .devcontainer/compose.yaml --profile build up -d --wait builder
 
 # Herdr gives up after 15 s, but the server keeps starting. A large session needs longer, so the second run connects.
 # TODO: wait for `herdr status server` to show a running server. Check: its output while the server runs.
 # start the sandbox and open Herdr in it. Run it on the host, in your main checkout. A running sandbox keeps its old containers, so an edit does not apply. To apply an edit, run sandbox-restart. See .devcontainer/README.md#quick-start
 [script('bash')]
 sandbox-start: _sandbox-up
-    herdr() { devcontainer exec --workspace-folder . herdr; }
+    herdr() { devcontainer exec --workspace-folder . --config {{ agent_config }} herdr; }
     herdr || herdr
 
 # install a new gVisor on the host and restart the sandbox. It asks for sudo first. The restart stops a running agent. Run it on the host, in your main checkout. See .devcontainer/README.md#update-gvisor

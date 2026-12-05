@@ -11,7 +11,7 @@ After the user approves, tell the user to run the command for the call on the ho
 
 | The call | The command |
 |---|---|
-| A `FROM` or `RUN` step of `docker build` | Add the host to `policy/builder.yaml`. Then run `docker compose -p sandbox down && devcontainer up --workspace-folder .` |
+| A `FROM` or `RUN` step of `docker build` | Add the host to `policy/builder.yaml`. Then run `just sandbox-restart` |
 | Every other call, including the registry login of `docker build` | Add the host under `domains` in `policy/agent.yaml`. Then run `just proxy-reload` |
 
 The reload applies the edit at once, so retry the call when the user confirms. The same two steps apply a wildcard (`*.example.com`) or a path rule.

@@ -1,6 +1,6 @@
 # Agent Sandbox
 
-A sandbox for AI agents. It runs Claude Code, Qwen Code and the Fresh editor in a hardened Docker container with gVisor. A second container, the builder, builds images for the agent. The devcontainer CLI starts both, with their proxies, from `compose.yaml`.
+A sandbox for AI agents. It runs Claude Code, Qwen Code and the Fresh editor in a hardened Docker container with gVisor. A second container, the builder, builds images for the agent. It starts on demand: [Build an image](#build-an-image). The devcontainer CLI starts the agent and its proxy from `compose.yaml`.
 
 ## The problem
 
@@ -101,23 +101,28 @@ A file in `agent/` goes into the agent image. Every other file stays in your che
 
 ```text
 .devcontainer/
-├── devcontainer.json    # run config: compose.yaml, the agent service, init.sh first, the lifecycle hooks
+├── devcontainer.json    # run config of the workbench: the only file that VS Code lists
+├── run/agent/
+│   └── devcontainer.json    # run config of the agent: compose.yaml, init.sh first, the lifecycle hooks. Use it with --config
 ├── init.sh              # host: a new CA, the API tokens and the reload key in a tmpfs, for a new proxy
-├── compose.yaml         # the four containers, the networks, the limits and the mounts
+├── compose.yaml         # the containers, the networks, the limits and the mounts
 ├── policy/
 │   ├── agent.yaml       # agent proxy: allowlist, path rules, token swap
 │   └── builder.yaml     # builder proxy: host names only
 ├── lifecycle/           # on-create.sh and post-start.sh, a read-only mount in the agent
 ├── configs/             # tool and agent settings, a read-only mount in the agent
-└── agent/               # the agent image. Its git tree sha is the image tag.
-    ├── devcontainer.json    # build config: Dockerfile and layer cache
+└── agent/               # the agent image. Its git tree sha and devcontainer.json make the image tag.
+    ├── build/
+    │   └── devcontainer.json    # build config: Dockerfile and layer cache. Use it with --config
     ├── Dockerfile
+    ├── bash_aliases         # the ~/.bash_aliases of the agent
+    ├── completions.sh       # writes the bash completions at build time
     └── tools/*.toml         # the tools that mise installs
 ```
 
 A change outside `agent/` needs a restart of the sandbox: [Restart the sandbox](#restart-the-sandbox). The exception is a new host: [Allow a host](#allow-a-host). A change in `agent/` needs a new image, a push and a new pin in `compose.yaml`. See [Update the agent image](#update-the-agent-image).
 
-There are two `devcontainer.json` files, because the devcontainer CLI refuses `--push` for a Compose config. The run config holds the lifecycle hooks. They run the scripts from the read-only mount of `lifecycle/`, so a change of a script needs no new image.
+There are three `devcontainer.json` files. The one in the root belongs to the workbench. It is the only one that VS Code lists. The agent has two. Both sit two folders deep, where VS Code does not look. `run/agent/` runs the agent. `agent/build/` builds the image, because the devcontainer CLI refuses `--push` for a Compose config. Pass each agent file with `--config`. A command without `--config` targets the workbench. The run config of the agent holds the lifecycle hooks. They run the scripts from the read-only mount of `lifecycle/`, so a change of a script needs no new image.
 
 ## Prerequisites
 
@@ -171,30 +176,109 @@ Do these steps once, in your main checkout.
 Run these commands in your main checkout. `init.sh` runs first: it gives a new proxy a new CA and its tokens.
 
 ```shell
-devcontainer up --workspace-folder .                # pull the agent image if needed, then start the four services
-devcontainer exec --workspace-folder . herdr        # open Herdr, a terminal workspace manager
+devcontainer up --workspace-folder . --config .devcontainer/run/agent/devcontainer.json            # pull the agent image if needed, then start the agent and its proxy
+devcontainer exec --workspace-folder . --config .devcontainer/run/agent/devcontainer.json herdr    # open Herdr, a terminal workspace manager
 ```
 
 `just sandbox-start` runs these two commands. If Herdr prints `server did not become ready within 15s`, the server needs more time to restore a large session. The recipe then tries `herdr` a second time.
 
-`docker compose -p sandbox ps` then shows four services: `builder-proxy`, `builder`, `proxy` and `agent`.
+`docker compose -p sandbox ps` then shows two services: `proxy` and `agent`. `buildkit-sock-init` makes the socket folder for the builder and exits. The builder and its proxy do not start: [Build an image](#build-an-image).
+
+## Build an image
+
+The builder and its proxy do not start with the sandbox. Start them when the agent must run `docker build`:
+
+```shell
+just sandbox-build
+```
+
+The recipe starts `builder-proxy` and `builder` and waits until the builder is healthy. The agent keeps running: the socket folder already exists, because `buildkit-sock-init` made it. The next `just sandbox-restart` stops the builder. To stop it at once, run `docker compose -p sandbox --profile build stop builder builder-proxy`.
+
+## Edit in VS Code
+
+VS Code attaches to the workbench, never to the agent. The workbench is a third container on the same image. It has no network, not even the proxy, and it has no token. It shares only the clone and the worktrees of the agent. It has its own home, and the agent never mounts it.
+
+Why not the agent: Dev Containers forwards your git login into the container it attaches to. It also copies `~/.gitconfig` and forwards the SSH agent. The VS Code Server runs as the same user as the agent, and an extension can reach the IDE on your host.
+
+The workbench gets no credential. `compose.yaml` sets `GIT_CONFIG_GLOBAL=/dev/null`, so VS Code cannot write a credential helper. It also sets an empty `credential.helper` that clears every helper, also one in the git config of the clone.
+
+The VM that runs Docker is headless, so VS Code runs on your desktop and connects with Remote - SSH. The Dev Containers extension then runs on the VM, next to Docker. Install the Microsoft build of VS Code, with the extensions Remote - SSH and Dev Containers. Dev Containers refuses a Code - OSS build. In `~/.ssh/config` on your desktop, set `ForwardAgent no` for the VM, so the workbench gets no SSH agent.
+
+Start the sandbox first, because the clone must exist. Then:
+
+1. Set the VS Code settings below.
+2. In VS Code, connect to the VM with Remote - SSH. Open the folder of your checkout. Run `Dev Containers: Reopen in Container`. VS Code lists one config, the workbench, because the agent configs sit two folders deep. Not checked yet: that the list shows one entry.
+3. Run Herdr as before, in an SSH terminal on the VM: `just sandbox-start`. A terminal in the VS Code window opens in the workbench.
+
+VS Code starts the workbench. To stop it, run `docker compose -p sandbox rm -sf workbench`. The volume `workbench-home` stays.
+
+After you change the agent image, create the workbench home again. A new volume copies the folders of the image, and an old volume keeps the old ones. Run `docker compose -p sandbox rm -sf workbench && docker volume rm workbench-home`, then attach again.
+
+VS Code settings. The repo cannot set them, because `devcontainer.json` reaches only the container. Set them in the User settings of your desktop. If a setting has no effect, set it in the remote settings of the VM (the tab `Remote [SSH: <host>]`):
+
+| Setting | Value | Why |
+|---|---|---|
+| `dev.containers.copyGitConfig` | `false` | Stops the copy of your `~/.gitconfig` |
+| `remote.autoForwardPorts` | `false` | A port opens in your browser only when you forward it |
+| `task.allowAutomaticTasks` | `"off"` | A `folderOpen` task in a folder of the agent never runs. The attack of 2026-04 used one |
+| `security.workspace.trust.enabled` | `true` | Keeps Restricted Mode for a folder that you did not trust |
+| `extensions.autoUpdate` | `false` | An extension changes only with a new image |
+
+Extensions. The workbench has no network, so it cannot download them. The image holds them:
+
+- The list is `customizations.vscode.extensions` in `devcontainer.json`. It is the only list.
+- The build stage `stage11-vscode-extensions` reads the ids and installs the latest version of each from the VS Code Marketplace. It uses the VS Code Server of a pinned commit. The script is `agent/install-vscode-extensions.sh`. The pinned image digest in `compose.yaml` fixes the versions until the next build.
+- The image keeps them in `/opt/vscode-extensions`. Root owns the folder and the workbench mounts it read-only. A link in the home points to it. A planted extension cannot write there.
+- At the attach, VS Code finds each id installed and does nothing. An id that the image lacks fails at the attach, so a missing entry shows at once.
+- To add, delete or update an extension, edit the list in `devcontainer.json`. Then do [Update the agent image](#update-the-agent-image). An update needs a new build, because the image holds the versions.
+- Cost: the extensions add 274 MB to the image. The agent uses the same image and does not need them.
+
+Checked without VS Code, on 2026-12-05:
+
+- The container reaches no address. A connection to the internet, to the agent proxy and to the host gateway fails, and so does DNS.
+- The container has no token, key or proxy variable.
+- `git credential fill` gets nothing, also with a helper planted in the git config of a repo.
+- The root file system is read-only. The clone is writable.
+- A running agent keeps its container, its start time and its health while the workbench starts and stops.
+- In the log of an attach, VS Code could not write its credential helper: `could not lock config file /etc/gitconfig: Read-only file system`.
+- The VM has no git credential helper and no stored GitHub credential, so the extension on the VM has nothing to return.
+- With no network and a read-only folder, the VS Code Server lists all 8 extensions through the link. A write into the folder fails. An attach that names the same ids does nothing and takes 1 s.
+
+Not checked yet, because each needs the VS Code window. Run this in the VS Code terminal. It shows only whether a password came back, never the value:
+
+```shell
+printf 'protocol=https\nhost=github.com\n\n' | node /tmp/vscode-remote-containers-*.js git-credential-helper get | awk '/^password=/{print "PASSWORD RETURNED, " length($0)-9 " chars"; next} {print}'
+ssh-add -l
+```
+
+- The first command prints no `PASSWORD RETURNED`, and `ssh-add -l` finds no agent. A log of an attach showed `SSH_AUTH_SOCK` set to a socket that VS Code forwarded.
+- The window shows the 8 extensions as loaded from the image.
+- A server in the workbench opens in the browser of the host after a manual forward.
+- Herdr opens from a local terminal.
+- The agent keeps its speed while a VS Code window uses the workbench.
+
+Limits:
+
+- A forwarded port shows a page of the workbench in your browser. That page can call any host. Forward only a server that you started.
+- The Markdown preview loads remote `https` images from your host, outside the proxy. Read the image URLs in a diff before you open the preview.
+- A folder of the agent can still run code in the workbench, for example through an extension that you trusted. The workbench has no token and no network, but it holds the VS Code Server and its link to your host.
 
 ## Update the agent image
 
 A merge that changes `agent/` starts the workflow `publish-sandbox-image`. It builds the image, pushes it, and opens a PR on the branch `pin-sandbox-image` that pins the new digest in `compose.yaml`. One PR stays open: a new run updates it. Merge that PR, then run `just sandbox-restart`. The steps below do the same by hand.
 
-1. Commit your change of `agent/`. The tag is the git tree sha of `agent/`, so the command stops if `agent/` has changes that are not committed.
+1. Commit your change of `agent/` and `devcontainer.json`. The tag comes from the git tree sha of `agent/` and the blob sha of `devcontainer.json`. The command stops if either has changes that are not committed.
 
 2. Build, push and pin, in one command. It builds the image, pushes the image and its layer cache, and writes the new digest into `compose.yaml`:
 
    ```shell
    cd "$(git rev-parse --show-toplevel)" \
-     && { [ -z "$(git status --porcelain -- .devcontainer/agent)" ] || { echo "Commit agent/ first." >&2; false; }; } \
+     && { [ -z "$(git status --porcelain -- .devcontainer/agent .devcontainer/devcontainer.json)" ] || { echo "Commit agent/ and devcontainer.json first." >&2; false; }; } \
      && img=ghcr.io/raghav19/engineersdaybook/sandbox-dev \
-     && tag=$(git rev-parse HEAD:.devcontainer/agent) \
+     && tag=$(git rev-parse HEAD:.devcontainer/agent HEAD:.devcontainer/devcontainer.json | sha1sum | cut -c1-40) \
      && devcontainer build \
           --workspace-folder . \
-          --config .devcontainer/agent/devcontainer.json \
+          --config .devcontainer/agent/build/devcontainer.json \
           --image-name "$img:$tag" \
           --output "type=image,push=true,compression=zstd,compression-level=9,force-compression=true,oci-mediatypes=true" \
           --cache-to "type=registry,ref=$img:cache,mode=max" \
@@ -228,7 +312,7 @@ Run this on the host, in your main checkout. It applies an edit of `compose.yaml
 just sandbox-restart
 ```
 
-The recipe runs `docker compose -p sandbox down` and then `devcontainer up --workspace-folder .`. `devcontainer up` alone keeps the old containers. The volume `sandbox-home` stays, so the clone and the logins stay. A new host in `policy/agent.yaml` needs no restart: [Allow a host](#allow-a-host).
+The recipe runs `docker compose -p sandbox down` and then `devcontainer up --workspace-folder . --config .devcontainer/run/agent/devcontainer.json`. `devcontainer up` alone keeps the old containers. The volume `sandbox-home` stays, so the clone and the logins stay. A new host in `policy/agent.yaml` needs no restart: [Allow a host](#allow-a-host).
 
 ## Plugins
 
@@ -353,38 +437,38 @@ The proxy reads the file again and swaps in the new policy. The agent can retry 
 
 | Symptom | Fix |
 |---|---|
-| `devcontainer up` stops at the start | Run `docker compose -p sandbox ps -a` and `docker compose -p sandbox logs proxy builder-proxy builder`. If the agent image is missing, see [Update the agent image](#update-the-agent-image). |
+| `devcontainer up` stops at the start | Run `docker compose -p sandbox ps -a` and `docker compose -p sandbox logs proxy buildkit-sock-init`. If the agent image is missing, see [Update the agent image](#update-the-agent-image). |
 | `unknown or invalid runtime name: runsc-uds` | Docker has no gVisor runtime of that name. Do [step 4](#prerequisites) again. |
 | `bind source path does not exist: .../sandbox-secrets` | `init.sh` did not run. Start the sandbox with `devcontainer up`, not with `docker compose up`. |
-| Compose cannot find `proxy.env` | `init.sh` skips a running proxy, so it wrote no key. Run `docker compose -p sandbox down && devcontainer up --workspace-folder .`. |
+| Compose cannot find `proxy.env` | `init.sh` skips a running proxy, so it wrote no key. Run `just sandbox-restart`. |
 | `Failed to read encrypted credential data: No such file or directory` | The file `~/.config/credstore.encrypted/bws-token` is missing or unreadable. Do [step 5](#prerequisites) again. |
 | `Failed to read encrypted credential data: Invalid argument` | `bws-token` holds the plain token. Remove it, then do [step 5](#prerequisites) again. |
 | `init.sh` says `bws cannot read the secrets` | The access token is wrong or expired. Remove `~/.config/credstore.encrypted/bws-token`, then do [step 5](#prerequisites) again. |
 | `init.sh` says `Bitwarden has no secret <name>` | The Bitwarden project has no secret of that name. Add it, or change the names in `init.sh` and `policy/agent.yaml`. |
 | `docker compose -p sandbox ps` shows `unhealthy` | Run `docker logs sandbox-agent-1` or `docker logs sandbox-builder-1`. The agent is healthy only after `lifecycle/post-start.sh` writes `/tmp/sandbox-ready`. |
-| `docker build` says `failed to connect to the docker API` | Check that `docker compose -p sandbox ps builder` shows `healthy`. `BUILDX_BUILDER` comes from `compose.yaml`, and `lifecycle/on-create.sh` defines that builder. |
-| A `FROM` or a `RUN` step gets `403` | The host is not in `policy/builder.yaml`. Add it, then run `docker compose -p sandbox down && devcontainer up --workspace-folder .`. The proxy reads its policy at start. |
+| `docker build` says `failed to connect to the docker API` | Run `just sandbox-build`, then check that `docker compose -p sandbox ps builder` shows `healthy`. `BUILDX_BUILDER` comes from `compose.yaml`, and `lifecycle/on-create.sh` defines that builder. |
+| A `FROM` or a `RUN` step gets `403` | The host is not in `policy/builder.yaml`. Add it, then run `just sandbox-restart`. The proxy reads its policy at start. |
 | A tool, download or API call in the agent gets `403` | The host is not in `policy/agent.yaml`. Add it, then call the reload API: [Allow a host](#allow-a-host). |
 | `crane push` gets `403` | The namespace is not `raghav19`. Push to `ghcr.io/raghav19/<NAME>:<TAG>`. |
-| A GitHub call gets `403` | The agent proxy allows a push to `raghav19/engineersdaybook` and a REST write on its issues and pull requests. It denies a merge, a file write, a removal and GraphQL. To change this, edit `policy/agent.yaml`, then run `docker compose -p sandbox down && devcontainer up --workspace-folder .`. |
+| A GitHub call gets `403` | The agent proxy allows a push to `raghav19/engineersdaybook` and a REST write on its issues and pull requests. It denies a merge, a file write, a removal and GraphQL. To change this, edit `policy/agent.yaml`, then run `just sandbox-restart`. |
 | Herdr opens its panes in `/home/agent`, not in the clone | Herdr restores the folders of its saved session. Close Herdr, run `rm ~/.herdr/session.json` in the sandbox, then open Herdr again. |
-| `docker compose -p sandbox ps -a` shows the agent as `exited` | Read `docker logs sandbox-agent-1`. A limit can stop the container. Run `devcontainer up --workspace-folder .` again. The clone stays in the volume `sandbox-home`. |
+| `docker compose -p sandbox ps -a` shows the agent as `exited` | Read `docker logs sandbox-agent-1`. A limit can stop the container. Run `just sandbox-start` again. The clone stays in the volume `sandbox-home`. |
 | The builder shows `exited (1)` after `docker compose -p sandbox stop` | This is normal. `buildkitd` exits with code 1 when it stops. |
 | A tool fails with `network unreachable` | The tool ignores `HTTPS_PROXY`. Set the proxy of the tool to `http://10.200.0.2:18080`. |
-| HTTPS calls in the agent fail with a certificate error | The agent proxy has a new CA, and the running agent still trusts the old one. Run `docker compose -p sandbox down && devcontainer up --workspace-folder .`. |
+| HTTPS calls in the agent fail with a certificate error | The agent proxy has a new CA, and the running agent still trusts the old one. Run `just sandbox-restart`. |
 
 ## Commands
 
 | Command | What it does |
 |---|---|
-| `devcontainer up --workspace-folder .` | Starts the sandbox. On stopped containers, it starts them as they were. |
-| `devcontainer exec --workspace-folder . <command>` | Runs your command in the agent sandbox. |
-| `docker compose -p sandbox stop` | Stops the four containers. `devcontainer up` starts them again, and `init.sh` gives the proxy a new CA and its tokens. |
-| `docker compose -p sandbox down` | Removes the four containers and the networks. The volume `sandbox-home` stays. Never add `-v`: it removes the clone and the logins. |
-| `just sandbox-start` | Runs `devcontainer up --workspace-folder .`, then opens Herdr in the agent sandbox. If Herdr fails, it tries a second time. See [Quick start](#quick-start). |
+| `devcontainer up --workspace-folder . --config .devcontainer/run/agent/devcontainer.json` | Starts the sandbox. On stopped containers, it starts them as they were. |
+| `devcontainer exec --workspace-folder . --config .devcontainer/run/agent/devcontainer.json <command>` | Runs your command in the agent sandbox. |
+| `docker compose -p sandbox stop` | Stops the containers. `devcontainer up` starts them again, and `init.sh` gives the proxy a new CA and its tokens. |
+| `docker compose -p sandbox down` | Removes the containers and the networks. The volume `sandbox-home` stays. Never add `-v`: it removes the clone and the logins. |
+| `just sandbox-start` | Runs `devcontainer up` with `--config`, then opens Herdr in the agent sandbox. If Herdr fails, it tries a second time. See [Quick start](#quick-start). |
 | `just gvisor-update` | Installs a new gVisor on the host, then runs `just sandbox-restart`. It asks for `sudo` first. See [Update gVisor](#update-gvisor). |
 | `just sandbox-restart` | Runs the command of the next row. See [Restart the sandbox](#restart-the-sandbox). |
-| `docker compose -p sandbox down && devcontainer up --workspace-folder .` | Applies an edit of `compose.yaml`, `devcontainer.json` or a policy. `devcontainer up` alone keeps the old containers. |
+| `docker compose -p sandbox down && devcontainer up --workspace-folder . --config .devcontainer/run/agent/devcontainer.json` | Applies an edit of `compose.yaml`, `devcontainer.json` or a policy. `devcontainer up` alone keeps the old containers. |
 | The reload call of [Allow a host](#allow-a-host) | Applies an edit under `transforms` in `policy/agent.yaml` at once, with no restart. |
 | `docker compose -p sandbox ps` | Shows `(starting)`, `(healthy)` or `(unhealthy)`. |
 | `docker logs -f sandbox-proxy-1` | Follows the audit log of the proxy: one JSON line for each request. |

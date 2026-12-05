@@ -25,23 +25,23 @@ USER agent
 
 
 FROM stage1-base AS stage2-runtimes
-COPY tools/runtimes.toml /etc/mise/conf.d/runtimes.toml
+COPY agent/tools/runtimes.toml /etc/mise/conf.d/runtimes.toml
 RUN mise install --yes && rm -rf /opt/mise/installs/node/*/include
 
 FROM stage1-base AS stage4-infra
-COPY tools/infra.toml /etc/mise/conf.d/infra.toml
+COPY agent/tools/infra.toml /etc/mise/conf.d/infra.toml
 RUN mise install --yes
 
 FROM stage1-base AS stage5-dev
-COPY tools/dev.toml /etc/mise/conf.d/dev.toml
+COPY agent/tools/dev.toml /etc/mise/conf.d/dev.toml
 RUN mise install --yes
 
 FROM stage1-base AS stage6-agents
-COPY tools/agents.toml /etc/mise/conf.d/agents.toml
+COPY agent/tools/agents.toml /etc/mise/conf.d/agents.toml
 RUN mise install --yes
 
 FROM stage1-base AS stage7-lsp
-COPY tools/lsp.toml /etc/mise/conf.d/lsp.toml
+COPY agent/tools/lsp.toml /etc/mise/conf.d/lsp.toml
 # Removes TypeScript. The JSON server, the only server Fresh uses, runs without it.
 RUN mise install --yes \
  && rm -rf /opt/mise/installs/npm-vscode-langservers-extracted/*/node_modules/.mise/typescript@*
@@ -55,7 +55,7 @@ RUN git clone $TE_REPO /home/agent/token-economizer \
 
 # A stage of its own, so a tool bump does not fetch the plugins again.
 FROM stage1-base AS stage8-plugins
-COPY tools/agents.toml /etc/mise/conf.d/agents.toml
+COPY agent/tools/agents.toml /etc/mise/conf.d/agents.toml
 COPY --from=stage6-agents /opt/mise/installs /opt/mise/installs
 COPY --from=stage9-token-economizer /home/agent/token-economizer /opt/token-economizer
 ENV PATH=/opt/mise/shims:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
@@ -81,6 +81,20 @@ RUN export CLAUDE_CODE_PLUGIN_CACHE_DIR=/home/agent/claude-seed \
 RUN claude plugin marketplace add /opt/token-economizer && claude plugin install tokeneconomizer@tokeneconomizer \
  && find "$CLAUDE_CONFIG_DIR" -mindepth 1 -maxdepth 1 ! -name plugins -exec rm -rf {} +
 
+# The extensions of the workbench. The build has network, the workbench has none, so the image carries them.
+# The list is customizations.vscode.extensions of ../devcontainer.json. The build installs the latest version of each id.
+# ARG: the commit of the VS Code Server that installs them, and the hash of its archive.
+# Bump the commit with the VS Code stable release. An extension needs a server at least as new as its engines.vscode.
+FROM stage1-base AS stage11-vscode-extensions
+ARG VSCODE_COMMIT=fd90a6deb021003d28f232fd2199a70348aa3d28
+ARG VSCODE_SERVER_SHA256=9d53e72323b76a9212b6bc0fff4eb167a04312eac9889589c7546060b30bcebc
+USER root
+RUN mkdir -p /opt/vscode-extensions && chown agent:agent /opt/vscode-extensions
+USER agent
+RUN --mount=type=bind,source=agent/install-vscode-extensions.sh,target=/tmp/install.sh \
+    --mount=type=bind,source=devcontainer.json,target=/tmp/devcontainer.json \
+    bash /tmp/install.sh
+
 FROM stage1-base AS stage10-final
 USER root
 RUN apt-get update \
@@ -99,7 +113,7 @@ COPY --from=stage4-infra --chown=agent:agent /opt/mise/installs /opt/mise/instal
 COPY --from=stage5-dev --chown=agent:agent /opt/mise/installs /opt/mise/installs
 COPY --from=stage6-agents --chown=agent:agent /opt/mise/installs /opt/mise/installs
 COPY --from=stage7-lsp --chown=agent:agent /opt/mise/installs /opt/mise/installs
-COPY tools/ /etc/mise/conf.d/
+COPY agent/tools/ /etc/mise/conf.d/
 RUN mise reshim
 
 # The config links of ../lifecycle/on-create.sh replace a stage8 file at the same path.
@@ -114,15 +128,27 @@ COPY --from=stage8-plugins /home/agent/claude-seed /opt/claude-seed
 COPY --from=stage9-token-economizer /home/agent/token-economizer /opt/token-economizer
 RUN mkdir -p /home/agent/.tokeneconomizer /home/agent/.qwen
 
+# The extensions of the workbench belong to root, so a planted extension cannot change them.
+COPY --from=stage11-vscode-extensions --chown=root:root /opt/vscode-extensions /opt/vscode-extensions
+
+# The shell setup and the completions are files of the image. Under gVisor, a process start costs 0.1 to 0.4 s, so 17 completion commands at each start were slow.
+COPY --chown=agent:agent agent/bash_aliases /home/agent/.bash_aliases
+RUN --mount=type=bind,source=agent/completions.sh,target=/tmp/completions.sh PATH=/opt/mise/shims:$PATH bash /tmp/completions.sh
+
 USER root
 # Keeps the plugins read-only for the agent.
-RUN chmod -R go-w /opt/claude-seed /opt/token-economizer
+RUN chmod -R go-w /opt/claude-seed /opt/token-economizer /opt/vscode-extensions
 # Skeleton: the home is a volume at run time. ../lifecycle/on-create.sh copies it.
 # Docker copies the empty clone folder into a new home volume.
-# The first hook then finds the workspaceFolder of ../devcontainer.json.
+# The first hook then finds the workspaceFolder of ../run/agent/devcontainer.json.
+# The workbench service mounts two folders into its home volume. Docker copies the folders of this skeleton, with their owner, into a new volume.
+# Without them, Docker makes the parent folders as root, and VS Code Server cannot write there.
+# The link makes VS Code Server read its extensions from /opt/vscode-extensions.
 RUN mkdir -p /usr/share/sandbox \
  && mv /home/agent /usr/share/sandbox/home \
- && mkdir -p /home/agent/engineersdaybook \
+ && mkdir -p /home/agent/engineersdaybook /home/agent/.herdr/worktrees /home/agent/.vscode-server /home/agent/.docker \
+ && echo '{}' > /home/agent/.docker/config.json \
+ && ln -s /opt/vscode-extensions /home/agent/.vscode-server/extensions \
  && chown -R agent:agent /home/agent
 
 # Build-time env only. The run-time env and the command are in ../compose.yaml.

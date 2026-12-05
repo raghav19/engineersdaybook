@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The onCreateCommand of ../devcontainer.json. It runs once in each new agent container.
+# The onCreateCommand of ../run/agent/devcontainer.json. It runs once in each new agent container.
 # Flow: ../docs/flows.md#start-flow
 set -euo pipefail
 # SANDBOX_WORKSPACE and REPO_URL come from ../compose.yaml.
@@ -16,7 +16,7 @@ fail() {
 rm -rf "$HOME/.claude/plugins"
 # Trap: cp needs -f. The git pack files of the plugins have mode 0444.
 cp -af /usr/share/sandbox/home/. "$HOME/" || fail "could not copy the home skeleton"
-mkdir -p "$HOME/.claude" "$HOME/.qwen" "$HOME/.herdr" "$HOME/.cache/terraform-providers" || fail "could not make the folders of the home"
+mkdir -p "$HOME/.claude" "$HOME/.qwen" "$HOME/.herdr/worktrees" "$HOME/.cache/terraform-providers" || fail "could not make the folders of the home"
 
 # Clone once. /run/sandbox/source is read-only, so the agent pushes from its own clone.
 # SANDBOX_BRANCH is optional. The default is the branch of the host checkout.

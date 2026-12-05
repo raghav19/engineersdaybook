@@ -1,0 +1,10 @@
+# The ~/.bash_aliases of the agent. Debian ~/.bashrc loads it. ../Dockerfile puts it in the home skeleton, and ../lifecycle/on-create.sh copies it.
+# tu runs the Herdr token usage plugin. Herdr writes that script at each start.
+# Trap: `mise activate` runs `mise hook-env` before each prompt, a process start of 0.1 to 0.4 s under gVisor. Run it once here instead. The sandbox ignores the mise.toml files, so the PATH never changes.
+eval "$(mise activate bash --no-hook-env)"
+eval "$(mise hook-env -s bash)"
+eval "$(starship init bash)"
+eval "$(fzf --bash)"
+alias k=kubectl
+. "$COMPLETIONS_DIR/kubectl" && complete -F __start_kubectl k
+alias tu=~/.local/state/herdr/plugins/pseudovar.token-usage/bin/tu
