@@ -4,7 +4,7 @@
 {
   // Trap: the CLI has no stop. Use `docker compose -p sandbox stop` or `down`.
   "name": "sandbox",
-  "dockerComposeFile": "../../compose.yaml",
+  "dockerComposeFile": "./compose.yaml",
   "service": "agent",
   // The builder and its proxy are in the profile `build`: `just sandbox-build` starts them.
   // `agent` pulls in buildkit-sock-init through depends_on.
@@ -17,7 +17,7 @@
   // Keeps the command of compose.yaml. The default runs bash, which exits without a TTY.
   "overrideCommand": false,
   // Runs on the host, in the repo root.
-  "initializeCommand": ".devcontainer/init.sh",
+  "initializeCommand": "./init.sh",
   // The scripts come from the read-only lifecycle/ mount in compose.yaml.
   // Runs once in each new container.
   "onCreateCommand": "bash /run/sandbox/lifecycle/on-create.sh",

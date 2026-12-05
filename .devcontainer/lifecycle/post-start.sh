@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The postStartCommand of ../run/agent/devcontainer.json. It runs after each start of the agent container.
+# The postStartCommand of ../agent-run.json. It runs after each start of the agent container.
 # It cleans one marker and writes the ready file. Shell setup and completions come from the mise.toml of the repo: its [env] and [hooks] postinstall.
 set -euo pipefail
 

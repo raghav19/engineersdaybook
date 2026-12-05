@@ -1,5 +1,5 @@
 // Entry of the workbench: the container that VS Code attaches to. In VS Code run "Dev Containers: Reopen in Container". Start the sandbox first.
-// This is the only devcontainer.json that VS Code lists. The agent configs are two folders deep, where VS Code does not look: run/agent/ and agent/build/.
+// This is the only devcontainer.json that VS Code lists. The agent configs are agent-run.json and agent-build.json, named so VS Code does not auto-detect them.
 // Spec: https://containers.dev/implementors/json_reference/
 {
   "name": "sandbox-workbench",

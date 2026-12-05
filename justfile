@@ -18,7 +18,7 @@ diagram-png svg:
     resvg --zoom 2 --background white --sans-serif-family 'Liberation Sans' {{ svg }} {{ without_extension(svg) }}.png
 
 # The run config of the agent. VS Code lists only .devcontainer/devcontainer.json, which is the workbench. Every devcontainer command for the agent needs this --config.
-agent_config := '.devcontainer/run/agent/devcontainer.json'
+agent_config := '.devcontainer/agent-run.json'
 
 # The port of the reload API of the agent proxy. It must equal the port of management.listen in .devcontainer/policy/agent.yaml.
 management_port := '18085'

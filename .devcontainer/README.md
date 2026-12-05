@@ -102,8 +102,8 @@ A file in `agent/` goes into the agent image. Every other file stays in your che
 ```text
 .devcontainer/
 ├── devcontainer.json    # run config of the workbench: the only file that VS Code lists
-├── run/agent/
-│   └── devcontainer.json    # run config of the agent: compose.yaml, init.sh first, the lifecycle hooks. Use it with --config
+├── agent-run.json       # run config of the agent: compose.yaml, init.sh first, the lifecycle hooks. Use it with --config
+├── agent-build.json     # build config of the agent image: Dockerfile and layer cache. Use it with --config
 ├── init.sh              # host: a new CA, the API tokens and the reload key in a tmpfs, for a new proxy
 ├── compose.yaml         # the containers, the networks, the limits and the mounts
 ├── policy/
@@ -111,16 +111,14 @@ A file in `agent/` goes into the agent image. Every other file stays in your che
 │   └── builder.yaml     # builder proxy: host names only
 ├── lifecycle/           # on-create.sh and post-start.sh, a read-only mount in the agent
 ├── configs/             # tool and agent settings, a read-only mount in the agent
-└── agent/               # the agent image. Its git tree sha and devcontainer.json make the image tag.
-    ├── build/
-    │   └── devcontainer.json    # build config: Dockerfile and layer cache. Use it with --config
+└── agent/               # the agent image. Its git tree sha and agent-build.json make the image tag.
     ├── Dockerfile
     └── tools/*.toml         # the tools that mise installs
 ```
 
 A change outside `agent/` needs a restart of the sandbox: [Restart the sandbox](#restart-the-sandbox). The exception is a new host: [Allow a host](#allow-a-host). A change in `agent/` needs a new image, a push and a new pin in `compose.yaml`. See [Update the agent image](#update-the-agent-image).
 
-There are three `devcontainer.json` files. The one in the root belongs to the workbench. It is the only one that VS Code lists. The agent has two. Both sit two folders deep, where VS Code does not look. `run/agent/` runs the agent. `agent/build/` builds the image, because the devcontainer CLI refuses `--push` for a Compose config. Pass each agent file with `--config`. A command without `--config` targets the workbench. The run config of the agent holds the lifecycle hooks. They run the scripts from the read-only mount of `lifecycle/`, so a change of a script needs no new image.
+There are three devcontainer configs. `devcontainer.json` belongs to the workbench — it is the only one VS Code lists. `agent-run.json` runs the agent. `agent-build.json` builds the image, because the devcontainer CLI refuses `--push` for a Compose config. Pass each agent file with `--config`. A command without `--config` targets the workbench. The run config of the agent holds the lifecycle hooks. They run the scripts from the read-only mount of `lifecycle/`, so a change of a script needs no new image.
 
 ## Prerequisites
 
@@ -174,8 +172,8 @@ Do these steps once, in your main checkout.
 Run these commands in your main checkout. `init.sh` runs first: it gives a new proxy a new CA and its tokens.
 
 ```shell
-devcontainer up --workspace-folder . --config .devcontainer/run/agent/devcontainer.json            # pull the agent image if needed, then start the agent and its proxy
-devcontainer exec --workspace-folder . --config .devcontainer/run/agent/devcontainer.json herdr    # open Herdr, a terminal workspace manager
+devcontainer up --workspace-folder . --config .devcontainer/agent-run.json            # pull the agent image if needed, then start the agent and its proxy
+devcontainer exec --workspace-folder . --config .devcontainer/agent-run.json herdr    # open Herdr, a terminal workspace manager
 ```
 
 `just sandbox-start` runs these two commands. If Herdr prints `server did not become ready within 15s`, the server needs more time to restore a large session. The recipe then tries `herdr` a second time.
@@ -205,7 +203,7 @@ The VM that runs Docker is headless, so VS Code runs on your desktop and connect
 Start the sandbox first, because the clone must exist. Then:
 
 1. Set the VS Code settings below.
-2. In VS Code, connect to the VM with Remote - SSH. Open the folder of your checkout. Run `Dev Containers: Reopen in Container`. VS Code lists one config, the workbench, because the agent configs sit two folders deep. Not checked yet: that the list shows one entry.
+2. In VS Code, connect to the VM with Remote - SSH. Open the folder of your checkout. Run `Dev Containers: Reopen in Container`. VS Code lists one config, the workbench — `agent-run.json` and `agent-build.json` are named so VS Code does not auto-detect them. Not checked yet: that the list shows one entry.
 3. Run Herdr as before, in an SSH terminal on the VM: `just sandbox-start`. A terminal in the VS Code window opens in the workbench.
 
 VS Code starts the workbench. To stop it, run `docker compose -p sandbox rm -sf workbench`. The volume `workbench-home` stays.
@@ -276,7 +274,7 @@ A merge that changes `agent/` starts the workflow `publish-sandbox-image`. It bu
      && tag=$(git rev-parse HEAD:.devcontainer/agent HEAD:.devcontainer/devcontainer.json | sha1sum | cut -c1-40) \
      && devcontainer build \
           --workspace-folder . \
-          --config .devcontainer/agent/build/devcontainer.json \
+          --config .devcontainer/agent-build.json \
           --image-name "$img:$tag" \
           --output "type=image,push=true,compression=zstd,compression-level=9,force-compression=true,oci-mediatypes=true" \
           --cache-to "type=registry,ref=$img:cache,mode=max" \
@@ -310,7 +308,7 @@ Run this on the host, in your main checkout. It applies an edit of `compose.yaml
 just sandbox-restart
 ```
 
-The recipe runs `docker compose -p sandbox down` and then `devcontainer up --workspace-folder . --config .devcontainer/run/agent/devcontainer.json`. `devcontainer up` alone keeps the old containers. The volume `sandbox-home` stays, so the clone and the logins stay. A new host in `policy/agent.yaml` needs no restart: [Allow a host](#allow-a-host).
+The recipe runs `docker compose -p sandbox down` and then `devcontainer up --workspace-folder . --config .devcontainer/agent-run.json`. `devcontainer up` alone keeps the old containers. The volume `sandbox-home` stays, so the clone and the logins stay. A new host in `policy/agent.yaml` needs no restart: [Allow a host](#allow-a-host).
 
 ## Plugins
 
@@ -459,14 +457,14 @@ The proxy reads the file again and swaps in the new policy. The agent can retry 
 
 | Command | What it does |
 |---|---|
-| `devcontainer up --workspace-folder . --config .devcontainer/run/agent/devcontainer.json` | Starts the sandbox. On stopped containers, it starts them as they were. |
-| `devcontainer exec --workspace-folder . --config .devcontainer/run/agent/devcontainer.json <command>` | Runs your command in the agent sandbox. |
+| `devcontainer up --workspace-folder . --config .devcontainer/agent-run.json` | Starts the sandbox. On stopped containers, it starts them as they were. |
+| `devcontainer exec --workspace-folder . --config .devcontainer/agent-run.json <command>` | Runs your command in the agent sandbox. |
 | `docker compose -p sandbox stop` | Stops the containers. `devcontainer up` starts them again, and `init.sh` gives the proxy a new CA and its tokens. |
 | `docker compose -p sandbox down` | Removes the containers and the networks. The volume `sandbox-home` stays. Never add `-v`: it removes the clone and the logins. |
 | `just sandbox-start` | Runs `devcontainer up` with `--config`, then opens Herdr in the agent sandbox. If Herdr fails, it tries a second time. See [Quick start](#quick-start). |
 | `just gvisor-update` | Installs a new gVisor on the host, then runs `just sandbox-restart`. It asks for `sudo` first. See [Update gVisor](#update-gvisor). |
 | `just sandbox-restart` | Runs the command of the next row. See [Restart the sandbox](#restart-the-sandbox). |
-| `docker compose -p sandbox down && devcontainer up --workspace-folder . --config .devcontainer/run/agent/devcontainer.json` | Applies an edit of `compose.yaml`, `devcontainer.json` or a policy. `devcontainer up` alone keeps the old containers. |
+| `docker compose -p sandbox down && devcontainer up --workspace-folder . --config .devcontainer/agent-run.json` | Applies an edit of `compose.yaml`, `devcontainer.json` or a policy. `devcontainer up` alone keeps the old containers. |
 | The reload call of [Allow a host](#allow-a-host) | Applies an edit under `transforms` in `policy/agent.yaml` at once, with no restart. |
 | `docker compose -p sandbox ps` | Shows `(starting)`, `(healthy)` or `(unhealthy)`. |
 | `docker logs -f sandbox-proxy-1` | Follows the audit log of the proxy: one JSON line for each request. |

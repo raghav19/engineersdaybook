@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The onCreateCommand of ../run/agent/devcontainer.json. It runs once in each new agent container.
+# The onCreateCommand of ../agent-run.json. It runs once in each new agent container.
 # Flow: ../docs/flows.md#start-flow
 set -euo pipefail
 # SANDBOX_WORKSPACE and REPO_URL come from ../compose.yaml.

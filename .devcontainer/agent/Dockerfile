@@ -135,7 +135,7 @@ USER root
 RUN chmod -R go-w /opt/claude-seed /opt/token-economizer /opt/vscode-extensions
 # Skeleton: the home is a volume at run time. ../lifecycle/on-create.sh copies it.
 # Docker copies the empty clone folder into a new home volume.
-# The first hook then finds the workspaceFolder of ../run/agent/devcontainer.json.
+# The first hook then finds the workspaceFolder of ../agent-run.json.
 # The workbench service mounts two folders into its home volume. Docker copies the folders of this skeleton, with their owner, into a new volume.
 # Without them, Docker makes the parent folders as root, and VS Code Server cannot write there.
 # The link makes VS Code Server read its extensions from /opt/vscode-extensions.
