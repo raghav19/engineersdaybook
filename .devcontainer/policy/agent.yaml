@@ -112,6 +112,11 @@ transforms:
         - "*.substack.com"
         # Other
         - crl.microsoft.com
+        # VS Code Marketplace: extension discovery, download and updates.
+        # The workbench needs these for the extension panel and VS Code Server updates.
+        - marketplace.visualstudio.com
+        - "*.gallery.vsassets.io"
+        - update.code.visualstudio.com
       # ghcr.io: reads in any namespace, writes in the namespace raghav19 only. Other writes get 403.
       # The proxy decides at CONNECT, before any path. Each host needs a CONNECT rule.
       rules:

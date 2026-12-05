@@ -223,7 +223,7 @@ crane push /tmp/image.tar ghcr.io/raghav19/<NAME>:<TAG>
 - `../compose.yaml`: the containers, the networks and the mounts.
 - `../lifecycle/`: `on-create.sh` and `post-start.sh`.
 - `../policy/agent.yaml` and `../policy/builder.yaml`: the rules of the proxies.
-- `../agent/devcontainer.json`: the build config of the agent image.
+- `../agent-build.json`: the build config of the agent image.
 
 ## What comes next
 

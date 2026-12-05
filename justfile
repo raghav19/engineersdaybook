@@ -1,4 +1,4 @@
-# The recipes of the repo: the agent skills, the diagram PNGs and proxy-reload, sandbox-start, sandbox-restart and gvisor-update for the sandbox. The rest of the sandbox needs no recipe: see .devcontainer/README.md.
+# The recipes of the repo: the agent skills, the diagram PNGs, proxy-reload and gvisor-update for the sandbox. The rest of the sandbox needs no recipe: see .devcontainer/README.md.
 # Part 3 has its own justfiles under code/mcp-sandbox/part-3-mcp-guardrails/; they do not fall back to this one.
 
 set quiet
@@ -24,25 +24,9 @@ management_port := '18085'
 proxy-reload:
     docker compose -p sandbox exec -T proxy sh -c 'wget -q -O /dev/null --header "Authorization: Bearer $IRON_MANAGEMENT_API_KEY" --post-data "" http://127.0.0.1:{{ management_port }}/v1/reload'
 
-# restart the sandbox after you edit compose.yaml, devcontainer.json or a policy, or after a new agent image or a new gVisor. Run it on the host, in your main checkout. See .devcontainer/README.md#restart-the-sandbox
-sandbox-restart: && _sandbox-up
-    docker compose -p sandbox down
-
-# start the four services of the sandbox
-_sandbox-up:
-    devcontainer up --workspace-folder .
-
-# Herdr gives up after 15 s, but the server keeps starting. A large session needs longer, so the second run connects.
-# TODO: wait for `herdr status server` to show a running server. Check: its output while the server runs.
-# start the sandbox and open Herdr in it. Run it on the host, in your main checkout. A running sandbox keeps its old containers, so an edit does not apply. To apply an edit, run sandbox-restart. See .devcontainer/README.md#quick-start
+# install a new gVisor on the host and restart Docker. It asks for sudo first. The restart stops every running container, including the sandbox. Run it on the host, in your main checkout. See .devcontainer/README.md#update-gvisor
 [script('bash')]
-sandbox-start: _sandbox-up
-    herdr() { devcontainer exec --workspace-folder . herdr; }
-    herdr || herdr
-
-# install a new gVisor on the host and restart the sandbox. It asks for sudo first. The restart stops a running agent. Run it on the host, in your main checkout. See .devcontainer/README.md#update-gvisor
-[script('bash')]
-gvisor-update: && sandbox-restart
+gvisor-update:
     set -euo pipefail
     sudo -v -p 'sudo password (gvisor-update installs runsc into /usr/local/bin)> '
     mise upgrade github:google/gvisor
@@ -50,6 +34,12 @@ gvisor-update: && sandbox-restart
     sudo install -m 0755 "$g/runsc" /usr/local/bin/runsc
     sudo install -D -m 0755 -t /usr/local/bin/gvisor-bin "$g"/gvisor-bin/*
     runsc --version
+    just _docker-restart
+
+# restart the Docker daemon. Stops every running container, including the sandbox
+[confirm('Restart Docker? Running containers (including the sandbox) will stop.')]
+_docker-restart:
+    sudo systemctl restart docker
 
 # list the installed skills and where each one comes from
 skills-list:

@@ -2,3 +2,11 @@
 node = "24"
 python = "3.13"
 uv = "0.13"
+
+# Bash completions. The Dockerfile invokes these after mise reshim in stage10-final.
+[hooks]
+postinstall = """
+dir=$HOME/.local/share/bash-completion/completions
+mkdir -p "$dir"
+uv generate-shell-completion bash > "$dir/uv"
+"""

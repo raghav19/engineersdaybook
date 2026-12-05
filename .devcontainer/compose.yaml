@@ -1,4 +1,4 @@
-# The agent sandbox: four services on rootful Docker. Flow: docs/flows.md#start-flow
+# The agent sandbox on rootful Docker: the agent and its proxy. The builder and its proxy are in the profile `build`. Flow: docs/flows.md#start-flow
 # Compose keys: https://docs.docker.com/reference/compose-file/
 name: sandbox
 # A tool reaches a proxy only through HTTP(S)_PROXY. Other connections get "network unreachable".
@@ -57,8 +57,10 @@ x-proxy: &proxy
     retries: 30
     start_period: 60s
 services:
+  # The builder and its proxy start on demand: `just sandbox-build`. A default start skips them.
   builder-proxy:
     <<: *proxy
+    profiles: [build]
     mem_limit: 256m
     # No swap. See the proxy service.
     memswap_limit: 256m
@@ -72,8 +74,9 @@ services:
   # Any holder of the socket can run any step. The container is the wall.
   # Flags: https://github.com/moby/buildkit/blob/master/docs/rootless.md
   builder:
+    profiles: [build]
     # The rootless image runs as uid 1000 with 3 capabilities. Rootful needs privileged.
-    image: docker.io/moby/buildkit:v0.35.1-rootless@sha256:7d02292556e66feea6d2d89b7ec143503b57e4f59a4efc6b7ece8547e4d3e5be
+    image: &buildkit-image docker.io/moby/buildkit:v0.35.1-rootless@sha256:7d02292556e66feea6d2d89b7ec143503b57e4f59a4efc6b7ece8547e4d3e5be
     # gVisor with --host-uds=create: buildkitd makes its socket in the volume. See README.md#prerequisites
     runtime: runsc-builder
     user: "1000:1000"
@@ -122,6 +125,24 @@ services:
       build: {ipv4_address: 10.200.0.11}
     depends_on:
       builder-proxy: {condition: service_healthy}
+  # Makes the socket folder in the volume, so the agent can mount it before the builder ever ran.
+  # Trap: Docker refuses a volume subpath that does not exist. Without this service, only buildkitd makes it.
+  # It runs once and exits. The image gives the volume root to uid 1000, so it needs no root and no capability.
+  buildkit-sock-init:
+    image: *buildkit-image
+    runtime: runc
+    user: "1000:1000"
+    entrypoint: ["mkdir", "-p", "/run/user/1000/buildkit"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    network_mode: none
+    restart: "no"
+    mem_limit: 32m
+    memswap_limit: 32m
+    pids_limit: 16
+    volumes:
+      - buildkit-sock:/run/user/1000
   # The only way out of the agent sandbox. Flow: docs/flows.md#egress-request-flow
   proxy:
     <<: *proxy
@@ -167,9 +188,9 @@ services:
       # Must equal tunnel_listen in policy/agent.yaml and HTTPS_PROXY of the agent.
       sandbox: {ipv4_address: 10.200.0.2}
   agent:
-    # The tag is the git tree sha of agent/. The digest pins the content.
+    # The tag is the sha1 of the git tree sha of agent/ and the blob sha of devcontainer.json. The digest pins the content.
     # Update: README.md#update-the-agent-image. yq -i writes this line, so keep the yq format.
-    image: ghcr.io/raghav19/engineersdaybook/sandbox-dev:e74538a7db3e56dc9528b49e1e89bc4493acd6ff@sha256:8846e87e0ef590984fd8f6684636f2b2285a32ac949de2fa2b0553a26520da6b
+    image: &agent-image ghcr.io/raghav19/engineersdaybook/sandbox-dev:e74538a7db3e56dc9528b49e1e89bc4493acd6ff@sha256:8846e87e0ef590984fd8f6684636f2b2285a32ac949de2fa2b0553a26520da6b
     # gVisor with --host-uds=open: the agent can connect to the BuildKit socket.
     runtime: runsc-uds
     user: agent
@@ -200,7 +221,7 @@ services:
       start_period: 180s
     depends_on:
       proxy: {condition: service_healthy}
-      builder: {condition: service_healthy}
+      buildkit-sock-init: {condition: service_completed_successfully}
     environment:
       # wiring: placeholders, not secrets. Each must equal a proxy_value in policy/agent.yaml.
       GH_TOKEN: sandbox-placeholder-GH_TOKEN
@@ -296,3 +317,4 @@ services:
       - ./configs/qwen-settings.json:/etc/qwen-code/settings.json:ro
     networks:
       sandbox: {ipv4_address: 10.200.0.3}
+  # The editor side. VS Code attaches here, never to the agent. Start the sandbox first: the clone must exist.
