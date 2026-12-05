@@ -1,5 +1,5 @@
 // Entry of the agent sandbox. Run `just sandbox-start` in the repo root. It passes this file with --config.
-// Trap: VS Code must not list this file. It sits two folders deep, where VS Code does not look. Every devcontainer command for the agent needs --config.
+// Trap: VS Code must not list this file. Named agent-run.json so VS Code does not auto-detect it. Every devcontainer command for the agent needs --config.
 // Spec: https://containers.dev/implementors/json_reference/
 {
   // Trap: the CLI has no stop. Use `docker compose -p sandbox stop` or `down`.
@@ -17,7 +17,7 @@
   // Keeps the command of compose.yaml. The default runs bash, which exits without a TTY.
   "overrideCommand": false,
   // Runs on the host, in the repo root.
-  "initializeCommand": "./init.sh",
+  "initializeCommand": ".devcontainer/init.sh",
   // The scripts come from the read-only lifecycle/ mount in compose.yaml.
   // Runs once in each new container.
   "onCreateCommand": "bash /run/sandbox/lifecycle/on-create.sh",
