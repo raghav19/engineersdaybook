@@ -13,25 +13,8 @@ flux2 = "2.10"
 uv = "0.13"
 ty = "0.0"
 k9s = "0.51"
-"github:dgunzy/flux9s" = { version = "1.5", asset_pattern = "flux9s-linux-x86_64-gnu.tar.gz" }
+"github:dgunzy/flux9s" = { version = "1.5", asset_pattern = "flux9s-linux-x86_64-musl.tar.gz" }
 qwen-code = "0.28"  # Qwen Code, the command qwen. It runs on node, which the host provides
 # Agent sandbox (.devcontainer/README.md#prerequisites). Docker runs runsc as root, so the README copies it to /usr/local/bin. Never point Docker at this copy.
 devcontainer-cli = "0.91"
 "github:google/gvisor" = { version = "latest", asset_pattern = "gvisor-x86_64.tar.bz2" }
-
-[hooks.enter]
-shell = "bash"
-script = """
-eval "$(just --completions bash 2>/dev/null)" 2>/dev/null || true
-eval "$(yq completion bash 2>/dev/null)" 2>/dev/null || true
-eval "$(kind completion bash 2>/dev/null)" 2>/dev/null || true
-eval "$(kubectl completion bash 2>/dev/null)" 2>/dev/null || true
-eval "$(kustomize completion bash 2>/dev/null)" 2>/dev/null || true
-eval "$(helm completion bash 2>/dev/null)" 2>/dev/null || true
-eval "$(flux completion bash 2>/dev/null)" 2>/dev/null || true
-eval "$(flate completion bash 2>/dev/null)" 2>/dev/null || true
-eval "$(flux-schema completion bash 2>/dev/null)" 2>/dev/null || true
-eval "$(uv generate-shell-completion bash 2>/dev/null)" 2>/dev/null || true
-eval "$(k9s completion bash 2>/dev/null)" 2>/dev/null || true
-eval "$(flux9s completions bash 2>/dev/null)" 2>/dev/null || true
-"""
