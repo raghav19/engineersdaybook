@@ -2,3 +2,10 @@
 claude = "2.1"
 qwen-code = "0.29"
 herdr = "0.9"
+
+[hooks]
+postinstall = """
+dir=$HOME/.local/share/bash-completion/completions
+mkdir -p "$dir"
+herdr completion bash > "$dir/herdr"
+"""

@@ -12,3 +12,17 @@ flux2 = "2.10"
 crane = "0.22"
 # The Kubernetes MCP server. configs/managed-mcp.json starts it.
 "github:containers/kubernetes-mcp-server" = "0.1"
+
+[hooks]
+postinstall = """
+dir=$HOME/.local/share/bash-completion/completions
+mkdir -p "$dir"
+kubectl completion bash > "$dir/kubectl"
+helm completion bash > "$dir/helm"
+kustomize completion bash > "$dir/kustomize"
+k9s completion bash > "$dir/k9s"
+flux completion bash > "$dir/flux"
+crane completion bash > "$dir/crane"
+echo complete -C terraform terraform > "$dir/terraform"
+echo complete -C terragrunt terragrunt > "$dir/terragrunt"
+"""

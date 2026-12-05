@@ -4,7 +4,7 @@ Guidance for agents working on `.devcontainer/agent/`.
 
 ## Tool/completion coupling
 
-When adding or removing tools in `agent/tools/*.toml`, update the `[hooks] postinstall` of the repo-root `mise.toml`. Add one completion line for each tool that has a bash completion. Remove the line of each tool that you remove. The `[env]` block sets `BASH_COMPLETION_USER_DIR` so bash reads those completions.
+When adding or removing tools in `agent/tools/*.toml`, update the `[hooks] postinstall` of the same file. Add one completion line for each tool that has a bash completion. Remove the line of each tool that you remove. Completions are written to `~/.local/share/bash-completion/completions` at image build time. The `.bashrc` sets `BASH_COMPLETION_USER_DIR` so bash reads them.
 
 Tools differ in how they print completions. Check `<tool> --help` for the syntax. Examples:
 - Most tools: `<tool> completion bash`

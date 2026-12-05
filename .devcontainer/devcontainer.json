@@ -21,5 +21,31 @@
   // Runs once in each new container.
   "onCreateCommand": "bash /run/sandbox/lifecycle/on-create.sh",
   // Runs after each start. The healthcheck waits for its ready file.
-  "postStartCommand": "bash /run/sandbox/lifecycle/post-start.sh"
+  "postStartCommand": "bash /run/sandbox/lifecycle/post-start.sh",
+  "customizations": {
+    "vscode": {
+      "settings": {
+        "telemetry.telemetryLevel": "off",
+        "task.allowAutomaticTasks": "off",
+        "security.workspace.trust.enabled": true,
+        "github.gitAuthentication": false,
+        "git.terminalAuthentication": false,
+        "remote.autoForwardPorts": false,
+        "remote.restoreForwardedPorts": false,
+        "extensions.autoUpdate": false,
+        "extensions.autoCheckUpdates": false
+      },
+      // The one list of VS Code extensions. The image build installs them into /opt/vscode-extensions.
+      // The container has no network, so the attach cannot install. An id that the image lacks fails at the attach.
+      "extensions": [
+        "redhat.vscode-yaml",
+        "tamasfe.even-better-toml",
+        "timonwong.shellcheck",
+        "hashicorp.terraform",
+        "charliermarsh.ruff",
+        "astral-sh.ty",
+        "nefrob.vscode-just-syntax"
+      ]
+    }
+  }
 }

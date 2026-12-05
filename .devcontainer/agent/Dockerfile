@@ -114,6 +114,9 @@ COPY --from=stage6-agents --chown=agent:agent /opt/mise/installs /opt/mise/insta
 COPY --from=stage7-lsp --chown=agent:agent /opt/mise/installs /opt/mise/installs
 COPY agent/tools/ /etc/mise/conf.d/
 RUN mise reshim
+# Triggers the [hooks] postinstall of each tools/*.toml. They write bash completions to
+# ~/.local/share/bash-completion/completions. The bashrc (below) points bash-completion there.
+RUN mise install --yes
 
 # The config links of ../lifecycle/on-create.sh replace a stage8 file at the same path.
 COPY --from=stage8-plugins --chown=agent:agent /home/agent/.config/fresh /home/agent/.config/fresh
@@ -130,12 +133,16 @@ RUN mkdir -p /home/agent/.tokeneconomizer /home/agent/.qwen
 # The VS Code extensions belong to root, so a planted extension cannot change them.
 COPY --from=stage11-vscode-extensions --chown=root:root /opt/vscode-extensions /opt/vscode-extensions
 
+# Shell setup: mise activation, starship, fzf, aliases, completions dir.
+# Debian ~/.bashrc sources this. on-create.sh copies the skeleton into the home volume.
+COPY --chown=agent:agent agent/bashrc /home/agent/.bashrc
+
 USER root
 # Keeps the plugins read-only for the agent.
 RUN chmod -R go-w /opt/claude-seed /opt/token-economizer /opt/vscode-extensions
 # Skeleton: the home is a volume at run time. ../lifecycle/on-create.sh copies it.
 # Docker copies the empty clone folder into a new home volume.
-# The first hook then finds the workspaceFolder of ../agent-run.json.
+# The first hook then finds the workspaceFolder of ../devcontainer.json.
 # The agent mounts its home as a volume. Docker copies the folders of this skeleton, with their owner, into a new volume.
 # Without them, Docker makes the parent folders as root, and VS Code Server cannot write there.
 # The link makes VS Code Server read its extensions from /opt/vscode-extensions.
