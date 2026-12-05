@@ -1,4 +1,4 @@
-# The recipes of the repo: the agent skills, the bash completions, the diagram PNGs and proxy-reload, sandbox-start, sandbox-restart and gvisor-update for the sandbox. The rest of the sandbox needs no recipe: see .devcontainer/README.md.
+# The recipes of the repo: the agent skills, the diagram PNGs and proxy-reload, sandbox-start, sandbox-restart and gvisor-update for the sandbox. The rest of the sandbox needs no recipe: see .devcontainer/README.md.
 # Part 3 has its own justfiles under code/mcp-sandbox/part-3-mcp-guardrails/; they do not fall back to this one.
 
 set quiet
@@ -8,30 +8,6 @@ set quiet
 [default]
 help:
     just --list
-
-# write the bash completions of the mise tools to the user completion folder. bash-completion loads a file on the first Tab for its command, so a `cd` costs nothing. Run it once, and again after a tool upgrade. Run it in the repo, where mise puts the tools on PATH.
-completions:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    dir="${XDG_DATA_HOME:-$HOME/.local/share}/bash-completion/completions"
-    mkdir -p "$dir"
-    gen() {
-        name=$1; shift
-        "$@" > "$dir/$name.tmp"
-        mv "$dir/$name.tmp" "$dir/$name"
-    }
-    gen just env JUST_COMPLETE=bash just
-    gen yq yq completion bash
-    gen kind kind completion bash
-    gen kubectl kubectl completion bash
-    gen kustomize kustomize completion bash
-    gen helm helm completion bash
-    gen flux flux completion bash
-    gen flate flate completion bash
-    gen flux-schema flux-schema completion bash
-    gen uv uv generate-shell-completion bash
-    gen k9s k9s completion bash
-    gen flux9s flux9s completions bash
 
 # The agent skills in .claude/skills. The `skills` CLI (vercel-labs/skills) installs them and records them in skills-lock.json. See docs/agents/skills.md
 # The CLI is third-party code from npm, so the version is pinned here. No telemetry. It needs Node (npx).

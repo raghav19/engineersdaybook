@@ -1,19 +1,19 @@
 [tools]
-just = "1.59"
-yq = "4.54"
+just = { version = "1.59", postinstall = "mkdir -p ~/.local/share/bash-completion/completions && env JUST_COMPLETE=bash just > ~/.local/share/bash-completion/completions/just" }
+yq = { version = "4.54", postinstall = "mkdir -p ~/.local/share/bash-completion/completions && yq completion bash > ~/.local/share/bash-completion/completions/yq" }
 jq = "1.8"
 bitwarden-secrets-manager = "2.1"
-kind = "0.33"
-kubectl = "1.37"
-kustomize = "5.8"
-helm = "4.3"
-flux2 = "2.10"
-"github:home-operations/flate" = "0.8"
-"github:fluxcd/flux-schema" = "0.18"
-uv = "0.13"
+kind = { version = "0.33", postinstall = "mkdir -p ~/.local/share/bash-completion/completions && kind completion bash > ~/.local/share/bash-completion/completions/kind" }
+kubectl = { version = "1.37", postinstall = "mkdir -p ~/.local/share/bash-completion/completions && kubectl completion bash > ~/.local/share/bash-completion/completions/kubectl" }
+kustomize = { version = "5.8", postinstall = "mkdir -p ~/.local/share/bash-completion/completions && kustomize completion bash > ~/.local/share/bash-completion/completions/kustomize" }
+helm = { version = "4.3", postinstall = "mkdir -p ~/.local/share/bash-completion/completions && helm completion bash > ~/.local/share/bash-completion/completions/helm" }
+flux2 = { version = "2.10", postinstall = "mkdir -p ~/.local/share/bash-completion/completions && flux completion bash > ~/.local/share/bash-completion/completions/flux" }
+"github:home-operations/flate" = { version = "0.8", postinstall = "mkdir -p ~/.local/share/bash-completion/completions && flate completion bash > ~/.local/share/bash-completion/completions/flate" }
+"github:fluxcd/flux-schema" = { version = "0.18", postinstall = "mkdir -p ~/.local/share/bash-completion/completions && flux-schema completion bash > ~/.local/share/bash-completion/completions/flux-schema" }
+uv = { version = "0.13", postinstall = "mkdir -p ~/.local/share/bash-completion/completions && uv generate-shell-completion bash > ~/.local/share/bash-completion/completions/uv" }
 ty = "0.0"
-k9s = "0.51"
-"github:dgunzy/flux9s" = { version = "1.5", asset_pattern = "flux9s-linux-x86_64-musl.tar.gz" }
+k9s = { version = "0.51", postinstall = "mkdir -p ~/.local/share/bash-completion/completions && k9s completion bash > ~/.local/share/bash-completion/completions/k9s" }
+"github:dgunzy/flux9s" = { version = "1.5", asset_pattern = "flux9s-linux-x86_64-musl.tar.gz", postinstall = "mkdir -p ~/.local/share/bash-completion/completions && flux9s completions bash > ~/.local/share/bash-completion/completions/flux9s" }
 qwen-code = "0.28"  # Qwen Code, the command qwen. It runs on node, which the host provides
 # Agent sandbox (.devcontainer/README.md#prerequisites). Docker runs runsc as root, so the README copies it to /usr/local/bin. Never point Docker at this copy.
 devcontainer-cli = "0.91"
