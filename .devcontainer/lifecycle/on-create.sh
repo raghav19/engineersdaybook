@@ -4,8 +4,6 @@
 set -euo pipefail
 # SANDBOX_WORKSPACE and REPO_URL come from ../compose.yaml.
 ws=${SANDBOX_WORKSPACE:?SANDBOX_WORKSPACE is not set}
-# shellcheck source=lib.sh
-source "${BASH_SOURCE[0]%/*}/lib.sh"
 
 fail() {
     echo "on-create: $*" >&2
@@ -44,7 +42,11 @@ if [ ! -d "$ws/.git" ]; then
     git clone --no-hardlinks ${SANDBOX_BRANCH:+--branch "$SANDBOX_BRANCH"} /run/sandbox/source "$ws" || fail "git clone failed (branch: ${SANDBOX_BRANCH:-the default})"
     git -C "$ws" remote set-url origin "$REPO_URL" || fail "could not set origin to $REPO_URL"
 fi
-(cd "$ws" && real prek install --allow-missing-config) || fail "prek install failed"
+# The real binary skips the mise shim, a start of about 1 s under gVisor.
+# With no match, use the shim.
+prek=(/opt/mise/installs/prek/*/.mise-bins/prek)
+[ -x "${prek[0]}" ] || prek=(prek)
+(cd "$ws" && "${prek[0]}" install --allow-missing-config) || fail "prek install failed"
 
 # The home volume keeps the Herdr session, so a new container restores the panes.
 mkdir -p "$HOME/.config/herdr" "$HOME/.herdr/session-snapshots"

@@ -2,8 +2,6 @@
 # The postStartCommand of ../agent-run.json. It runs after each start of the agent container.
 # It cleans one marker, writes the shell cache and writes the ready file.
 set -euo pipefail
-# shellcheck source=lib.sh
-source "${BASH_SOURCE[0]%/*}/lib.sh"
 
 # Trap: the home volume keeps the mise "install not finished" markers.
 # With a marker, mise installs the tool again. That fails: /opt/mise is read-only.
@@ -16,12 +14,11 @@ nohup find "$HOME/.claude/projects" -name '*.jsonl' -exec cat {} + >/dev/null 2>
 # Shell cache for ~/.bashrc. A program start is slow under gVisor.
 # It puts the real tool folders before the shims in PATH. Without it, each shell starts mise twice.
 cache=$HOME/.cache/shell-init
-# The two writes run at the same time: each one starts a program.
+# The two writes overlap, because each one starts a program.
 mise activate bash --no-hook-env >"$cache/mise-activate.bash" &
-pids=($!)
-mise hook-env -s bash >"$cache/mise-hook-env.bash" &
-pids+=($!)
-for pid in "${pids[@]}"; do wait "$pid"; done
+activate=$!
+mise hook-env -s bash >"$cache/mise-hook-env.bash"
+wait "$activate"
 
 # The healthcheck in ../compose.yaml waits for this file.
 # /tmp is a tmpfs, so each restart removes the file.

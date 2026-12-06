@@ -108,7 +108,7 @@ A file in `agent/` goes into the agent image. Every other file stays in your che
 ├── policy/
 │   ├── agent.yaml       # agent proxy: allowlist, path rules, token swap
 │   └── builder.yaml     # builder proxy: host names only
-├── lifecycle/           # on-create.sh, post-start.sh and lib.sh, a read-only mount in the agent
+├── lifecycle/           # on-create.sh and post-start.sh, a read-only mount in the agent
 ├── configs/             # tool and agent settings, a read-only mount in the agent
 └── agent/               # the agent image. Its git tree sha and the build key in devcontainer.json make the image tag.
     ├── Dockerfile

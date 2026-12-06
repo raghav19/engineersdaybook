@@ -221,7 +221,7 @@ crane push /tmp/image.tar ghcr.io/raghav19/<NAME>:<TAG>
 
 - `../init.sh`: the CA and the tokens.
 - `../compose.yaml`: the containers, the networks and the mounts.
-- `../lifecycle/`: `on-create.sh`, `post-start.sh` and `lib.sh` (shared by both).
+- `../lifecycle/`: `on-create.sh` and `post-start.sh`.
 - `../policy/agent.yaml` and `../policy/builder.yaml`: the rules of the proxies.
 - `../agent-build.json`: the build config of the agent image.
 
