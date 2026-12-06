@@ -29,11 +29,6 @@ if [ ! -d "$ws/.git" ]; then
 fi
 (cd "$ws" && prek install --allow-missing-config) || fail "prek install failed"
 
-# Shell init cache: copy from the image skeleton to the tmpfs.
-# The image has the cache at /usr/share/sandbox/home/.cache/shell-init/.
-# The tmpfs in compose.yaml is empty at start; this copy makes it available for sourcing.
-cp -a /usr/share/sandbox/home/.cache/shell-init/. "$HOME/.cache/shell-init/" || fail "could not copy shell init cache"
-
 # The home volume keeps the Herdr session, so a new container restores the panes.
 mkdir -p "$HOME/.config/herdr" "$HOME/.herdr/session-snapshots"
 ln -sfn "$HOME/.herdr/session.json" "$HOME/.config/herdr/session.json"

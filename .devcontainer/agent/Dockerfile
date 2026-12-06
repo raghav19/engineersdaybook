@@ -105,13 +105,11 @@ RUN mise reshim
 # Triggers the [hooks] postinstall of each tools/*.toml. They write bash completions to
 # ~/.local/share/bash-completion/completions. The bashrc (below) points bash-completion there.
 RUN mise install --yes
-# Shell init cache: pre-generate mise, starship and fzf init scripts in the image.
-# Sourcing a cached file is a bash builtin (~1 ms); spawning each tool is 0.3–1 s under gVisor.
-RUN mkdir -p /usr/share/sandbox/shell-init \
- && mise activate bash --no-hook-env > /usr/share/sandbox/shell-init/mise-activate.bash \
- && mise hook-env -s bash > /usr/share/sandbox/shell-init/mise-hook-env.bash \
- && starship init bash > /usr/share/sandbox/shell-init/starship.bash \
- && fzf --bash > /usr/share/sandbox/shell-init/fzf.bash
+# Shell init cache: agent/shell-cache.sh runs mise, starship, fzf and bash-completion once and checks its output.
+# Under gVisor a large program takes 0.1 to 1 s to start. ~/.bashrc sources the files instead.
+# The files go in the home skeleton: the home moves to /usr/share/sandbox/home below.
+RUN --mount=type=bind,source=agent/shell-cache.sh,target=/tmp/shell-cache.sh \
+    bash /tmp/shell-cache.sh /home/agent/.cache/shell-init
 
 # The config links of ../lifecycle/on-create.sh replace a stage8 file at the same path.
 COPY --from=stage8-plugins --chown=agent:agent /home/agent/.config/fresh /home/agent/.config/fresh
@@ -125,13 +123,16 @@ COPY --from=stage8-plugins /home/agent/claude-seed /opt/claude-seed
 COPY --from=stage9-token-economizer /home/agent/token-economizer /opt/token-economizer
 RUN mkdir -p /home/agent/.tokeneconomizer /home/agent/.qwen
 
-# Shell setup: mise activation, starship, fzf, aliases, completions dir.
+# Shell setup: mise, starship, fzf and bash-completion from the cache, aliases, completions dir.
 # Debian ~/.bashrc sources this. on-create.sh copies the skeleton into the home volume.
 COPY --chown=agent:agent agent/.bashrc /home/agent/.bashrc
 
 USER root
 # Keeps the plugins read-only for the agent.
 RUN chmod -R go-w /opt/claude-seed /opt/token-economizer
+# Login shells source this file. It loads the whole bash-completion framework (about 0.4 s under gVisor).
+# ~/.bashrc sources the cached copy of the framework instead.
+RUN rm -f /etc/profile.d/bash_completion.sh
 # Skeleton: the home is a volume at run time. ../lifecycle/on-create.sh copies it.
 # Docker copies the empty clone folder into a new home volume.
 # The first hook then finds the workspaceFolder of ../devcontainer.json.

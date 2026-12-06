@@ -11,6 +11,15 @@ Tools differ in how they print completions. Check `<tool> --help` for the syntax
 - Some tools: `<tool> --completions bash` (e.g., `just`)
 - Others: `<tool> generate-shell-completion bash` (e.g., `uv`)
 
+## Shell init cache
+
+`agent/shell-cache.sh` runs at image build time. It runs mise, starship, fzf and bash-completion once, and writes plain files to the home skeleton. `agent/.bashrc` sources them from `/usr/share/sandbox/home/.cache/shell-init`. Under gVisor a large program takes 0.1 to 1 s to start, so a command substitution in `.bashrc` is slow. Do not add one.
+
+- To add a shell tool with an init script, write its output in `shell-cache.sh` and add a `source` line to `.bashrc`.
+- The script flattens the completion part of `fzf --bash` and the bash-completion framework into static definitions. It fails the build if a fresh shell with the flat files differs from the original scripts.
+- The Dockerfile removes `/etc/profile.d/bash_completion.sh`. Otherwise each login shell loads the framework a second time.
+- The cache is in the image, not in the home volume. A new image brings a new cache.
+
 ## LSP server coupling
 
 When adding a language server to `agent/tools/lsp.toml`, also add it to `configs/fresh-config.json`:
