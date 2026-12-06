@@ -80,20 +80,6 @@ RUN export CLAUDE_CODE_PLUGIN_CACHE_DIR=/home/agent/claude-seed \
 RUN claude plugin marketplace add /opt/token-economizer && claude plugin install tokeneconomizer@tokeneconomizer \
  && find "$CLAUDE_CONFIG_DIR" -mindepth 1 -maxdepth 1 ! -name plugins -exec rm -rf {} +
 
-# The VS Code extensions. The build has network, the container has none, so the image carries them.
-# The list is customizations.vscode.extensions of ../devcontainer.json. The build installs the latest version of each id.
-# ARG: the commit of the VS Code Server that installs them, and the hash of its archive.
-# Bump the commit with the VS Code stable release. An extension needs a server at least as new as its engines.vscode.
-FROM stage1-base AS stage11-vscode-extensions
-ARG VSCODE_COMMIT=fd90a6deb021003d28f232fd2199a70348aa3d28
-ARG VSCODE_SERVER_SHA256=9d53e72323b76a9212b6bc0fff4eb167a04312eac9889589c7546060b30bcebc
-USER root
-RUN mkdir -p /opt/vscode-extensions && chown agent:agent /opt/vscode-extensions
-USER agent
-RUN --mount=type=bind,source=agent/install-vscode-extensions.sh,target=/tmp/install.sh \
-    --mount=type=bind,source=devcontainer.json,target=/tmp/devcontainer.json \
-    bash /tmp/install.sh
-
 FROM stage1-base AS stage10-final
 USER root
 RUN apt-get update \
@@ -129,9 +115,6 @@ COPY --from=stage8-plugins /home/agent/claude-seed /opt/claude-seed
 # No --chown: TokenEconomizer belongs to root. The state of the plugin stays in ~/.tokeneconomizer.
 COPY --from=stage9-token-economizer /home/agent/token-economizer /opt/token-economizer
 RUN mkdir -p /home/agent/.tokeneconomizer /home/agent/.qwen
-
-# The VS Code extensions belong to root, so a planted extension cannot change them.
-COPY --from=stage11-vscode-extensions --chown=root:root /opt/vscode-extensions /opt/vscode-extensions
 
 # Shell setup: mise activation, starship, fzf, aliases, completions dir.
 # Debian ~/.bashrc sources this. on-create.sh copies the skeleton into the home volume.

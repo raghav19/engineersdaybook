@@ -41,8 +41,8 @@
         "extensions.autoUpdate": false,
         "extensions.autoCheckUpdates": false
       },
-      // The one list of VS Code extensions. The image build installs them into /opt/vscode-extensions.
-      // The container has no network, so the attach cannot install. An id that the image lacks fails at the attach.
+      // The one list of VS Code extensions. VS Code installs them at first attach through the proxy.
+      // The proxy allowlists the Marketplace hosts.
       "extensions": [
         "redhat.vscode-yaml",
         "tamasfe.even-better-toml",
