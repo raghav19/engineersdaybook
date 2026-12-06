@@ -45,7 +45,9 @@
         "git.autorefresh": false,
         "editor.minimap.enabled": false,
         "editor.renderWhitespace": "none",
-        "breadcrumbs.enabled": false
+        "breadcrumbs.enabled": false,
+        // Starship owns PROMPT_COMMAND. VS Code integration wraps it and loops on a second source.
+        "terminal.integrated.shellIntegration.enabled": false
       },
       // The one list of VS Code extensions. VS Code installs them at first attach through the proxy.
       // The proxy allowlists the Marketplace hosts.
