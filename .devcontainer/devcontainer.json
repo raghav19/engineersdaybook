@@ -16,6 +16,8 @@
   "updateRemoteUserUID": false,
   // Keeps the command of compose.yaml. The default runs bash, which exits without a TTY.
   "overrideCommand": false,
+  // Keeps mise on PATH. The CLI login-shell probe resets PATH without /opt/mise.
+  "remoteEnv": { "PATH": "${containerEnv:PATH}" },
   // Runs on the host, in the repo root.
   "initializeCommand": ".devcontainer/init.sh",
   // The scripts come from the read-only lifecycle/ mount in compose.yaml.
