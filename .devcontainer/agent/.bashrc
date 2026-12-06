@@ -1,21 +1,27 @@
 # ~/.bashrc of the agent. Debian ~/.bashrc sources it.
 # The Dockerfile puts it in the home skeleton; on-create.sh copies it to the home volume.
-# Shell init: source the files that agent/shell-cache.sh wrote at image build time.
-# Trap: under gVisor a large program takes 0.1 to 1 s to start. A command substitution here costs that for each program.
-# The cache is in the image, so a new image brings a new cache. Do not copy it to the home volume.
-_cache=/usr/share/sandbox/home/.cache/shell-init
-source "$_cache/mise-activate.bash"
-source "$_cache/mise-path.bash"
+# Trap: under gVisor each program below takes 0.1 to 1 s to start. A shell that runs all of them takes seconds.
+# _cached runs a command once, keeps its output in a file, and sources the file in each later shell.
+# The folder is a tmpfs (../compose.yaml): the first shell of a container makes the files.
+# A new container has an empty folder, so a new image never reads an old file.
+_cache=$HOME/.cache/shell-init
+_cached() {
+    local file=$_cache/$1.bash
+    shift
+    if [[ ! -s $file ]]; then
+        mkdir -p "$_cache"
+        # mv is atomic: a second terminal never reads a half-written file.
+        if "$@" > "$file.$$"; then mv "$file.$$" "$file"; else rm -f "$file.$$"; fi
+    fi
+    [[ ! -s $file ]] || source "$file"
+}
+_cached mise-activate mise activate bash --no-hook-env
+_cached mise-hook-env mise hook-env -s bash
+# --print-full-init: without it starship prints a stub that starts starship again.
+_cached starship starship init bash --print-full-init
+_cached fzf fzf --bash
 # Completions live in ~/.local/share/bash-completion/completions, written by the
 # [hooks] postinstall of each agent/tools/*.toml at image build time.
-# bash-completion finds them on the first Tab. Set the folder before the next block.
+# bash-completion discovers them on the first Tab.
 export BASH_COMPLETION_USER_DIR="$HOME/.local/share/bash-completion"
-if [[ $- == *i* ]]; then
-    # The Dockerfile removes /etc/profile.d/bash_completion.sh, so login and other shells load the framework here.
-    source "$_cache/bash-completion.bash"
-    source "$_cache/starship.bash"
-    source "$_cache/fzf-keys.bash"
-    source "$_cache/fzf-completion.bash"
-fi
-unset _cache
 # Shell aliases (like k=kubectl) come from [shell_alias] in the agent/tools/*.toml files.
