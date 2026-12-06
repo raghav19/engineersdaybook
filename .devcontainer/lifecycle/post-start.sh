@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The postStartCommand of ../agent-run.json. It runs after each start of the agent container.
-# It cleans one marker, writes the shell init cache and writes the ready file. Shell setup and completions come from the mise.toml of the repo: its [env] and [hooks] postinstall.
+# It cleans one marker, writes the shell cache and writes the ready file.
 set -euo pipefail
 
 # Trap: the home volume keeps the mise "install not finished" markers.
@@ -11,10 +11,8 @@ rm -rf "$HOME/.local/state/mise/incomplete-installs"
 # In the background, so the healthcheck does not wait.
 nohup find "$HOME/.claude/projects" -name '*.jsonl' -exec cat {} + >/dev/null 2>&1 &
 
-# Shell init cache: ~/.bashrc sources these files.
-# Trap: under gVisor each program takes 0.1 to 1 s to start. Run each one here, not in each shell.
-# The folder is a tmpfs (../compose.yaml), so each start makes the files again and a new image never reads old files.
-# starship init bash prints a stub that starts starship again. --print-full-init prints the full script.
+# Shell cache for ~/.bashrc. A program start is slow under gVisor.
+# --print-full-init: the default output is a stub that starts starship again.
 cache=$HOME/.cache/shell-init
 mise activate bash --no-hook-env >"$cache/mise-activate.bash"
 mise hook-env -s bash >"$cache/mise-hook-env.bash"
