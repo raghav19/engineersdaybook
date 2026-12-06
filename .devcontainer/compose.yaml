@@ -211,7 +211,8 @@ services:
     pids_limit: 2048
     # Each tmpfs size is a cap on memory: tmpfs data counts against mem_limit.
     # /run holds only mount points.
-    tmpfs: ["/tmp:size=512m", "/run:size=64m"]
+    # /usr/local/bin: writable for the VS Code Dev Containers credential helper. The image's mise binary is at /opt/mise/bin.
+    tmpfs: ["/tmp:size=512m", "/run:size=64m", "/usr/local/bin:size=16m,mode=1777"]
     # Healthy after lifecycle/post-start.sh writes the file.
     healthcheck:
       test: ["CMD", "test", "-e", "/tmp/sandbox-ready"]
