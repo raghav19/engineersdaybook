@@ -14,17 +14,12 @@ rm -rf "$HOME/.local/state/mise/incomplete-installs"
 nohup find "$HOME/.claude/projects" -name '*.jsonl' -exec cat {} + >/dev/null 2>&1 &
 
 # Shell cache for ~/.bashrc. A program start is slow under gVisor.
-# --print-full-init: the default output is a stub that starts starship again.
-# Trap: starship writes its own path into the cache. Run it through the shim, so the path is the real binary.
+# It puts the real tool folders before the shims in PATH. Without it, each shell starts mise twice.
 cache=$HOME/.cache/shell-init
-# The four writes run at the same time: each one starts a program.
+# The two writes run at the same time: each one starts a program.
 mise activate bash --no-hook-env >"$cache/mise-activate.bash" &
 pids=($!)
 mise hook-env -s bash >"$cache/mise-hook-env.bash" &
-pids+=($!)
-starship init bash --print-full-init >"$cache/starship.bash" &
-pids+=($!)
-real fzf --bash >"$cache/fzf.bash" &
 pids+=($!)
 for pid in "${pids[@]}"; do wait "$pid"; done
 

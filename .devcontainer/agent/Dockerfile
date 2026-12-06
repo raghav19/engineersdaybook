@@ -118,7 +118,7 @@ COPY --from=stage8-plugins /home/agent/claude-seed /opt/claude-seed
 COPY --from=stage9-token-economizer /home/agent/token-economizer /opt/token-economizer
 RUN mkdir -p /home/agent/.tokeneconomizer /home/agent/.qwen
 
-# Shell setup: mise activation, starship, fzf, aliases, completions dir.
+# Shell setup: mise activation, prmt prompt, sk bindings, aliases, completions dir.
 # Debian ~/.bashrc sources this. on-create.sh copies the skeleton into the home volume.
 COPY --chown=agent:agent agent/.bashrc /home/agent/.bashrc
 
