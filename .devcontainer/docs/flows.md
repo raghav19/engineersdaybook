@@ -24,7 +24,7 @@ sequenceDiagram
     participant CLI as devcontainer CLI
     participant Docker as Docker on the host
     participant GHCR as ghcr.io
-    You->>CLI: devcontainer build --push, tag = git tree sha of agent/
+    You->>CLI: docker buildx build --output push, tag = git tree sha of agent/
     CLI->>Docker: build agent/Dockerfile
     Docker->>GHCR: read the layer cache (tag cache)
     Docker->>GHCR: push the image and the layer cache

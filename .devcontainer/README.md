@@ -209,6 +209,8 @@ VS Code attaches to the agent container. To detach, close the VS Code window. Th
 
 After you change the agent image, restart the sandbox to pick up the new image.
 
+Image source. "Reopen in Container" and "Rebuild and Reopen in Container" both use the pinned image from `compose.yaml`. Neither command builds the Dockerfile. To test a local change of the Dockerfile: push the change, let the `publish-sandbox-image` workflow build and pin the new image, then reopen. The workflow runs on each merge that changes `agent/`.
+
 VS Code settings. The repo cannot set them, because `devcontainer.json` reaches only the container. Set them in the User settings of your desktop. If a setting has no effect, set it in the remote settings of the VM (the tab `Remote [SSH: <host>]`):
 
 | Setting | Value | Why |
@@ -267,20 +269,21 @@ A merge that changes `agent/` starts the workflow `publish-sandbox-image`. It bu
      && { [ -z "$(git status --porcelain -- .devcontainer/agent .devcontainer/devcontainer.json)" ] || { echo "Commit agent/ and devcontainer.json first." >&2; false; }; } \
      && img=ghcr.io/raghav19/engineersdaybook/sandbox-dev \
      && tag=$(git rev-parse HEAD:.devcontainer/agent HEAD:.devcontainer/devcontainer.json | sha1sum | cut -c1-40) \
-     && devcontainer build \
-          --workspace-folder . \
-          --config .devcontainer/devcontainer.json \
-          --image-name "$img:$tag" \
-          --output "type=image,push=true,compression=zstd,compression-level=9,force-compression=true,oci-mediatypes=true" \
+     && docker buildx build \
+          -f .devcontainer/agent/Dockerfile \
+          -t "$img:$tag" \
+          --cache-from "type=registry,ref=$img:cache" \
           --cache-to "type=registry,ref=$img:cache,mode=max" \
+          --output "type=image,push=true,compression=zstd,compression-level=9,force-compression=true,oci-mediatypes=true" \
+          .devcontainer \
      && docker buildx imagetools inspect "$img:$tag" --format '{{.Name}}@{{.Manifest.Digest}}' \
      | yq -i '.services.agent.image = (load_str("/dev/stdin") | trim)' .devcontainer/compose.yaml \
      && git diff .devcontainer/compose.yaml
    ```
 
-   `--output` pushes the image with zstd layers. `devcontainer build` does not accept `--push` together with `--output`. Docker Engine 23 or later and containerd 1.5 or later can pull zstd layers.
+   `--output` pushes the image with zstd layers. Docker Engine 23 or later and containerd 1.5 or later can pull zstd layers.
 
-   Review the diff and commit it. To test an image before the push, run only the `devcontainer build` part, without `--output` and `--cache-to`.
+   Review the diff and commit it. To test an image before the push, run only the `docker buildx build` part, without `--output` and `--cache-to`.
 
 3. Apply it: [Restart the sandbox](#restart-the-sandbox).
 

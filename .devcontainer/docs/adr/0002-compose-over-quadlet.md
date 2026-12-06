@@ -34,4 +34,4 @@ The sandbox has four services: the agent sandbox, the builder and two proxies. O
 - The `docker` group is root on the host. Only the user who runs the sandbox belongs in it.
 - `devcontainer up` on stopped containers starts them as they were. An edit needs `just sandbox apply`.
 - `docker compose restart proxy` fails, because the token file is gone. Start through `devcontainer up`.
-- `devcontainer build` needs `BUILDX_BAKE_ENTITLEMENTS_FS=0` with Compose 5.6. The root `mise.toml` and the justfile set it.
+- `docker buildx build` builds the agent image directly. The old `devcontainer build` wrapper and its `BUILDX_BAKE_ENTITLEMENTS_FS=0` workaround are no longer needed.
