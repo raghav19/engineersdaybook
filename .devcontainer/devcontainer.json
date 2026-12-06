@@ -39,7 +39,14 @@
         "remote.autoForwardPorts": false,
         "remote.restoreForwardedPorts": false,
         "extensions.autoUpdate": false,
-        "extensions.autoCheckUpdates": false
+        "extensions.autoCheckUpdates": false,
+        "extensions.ignoreRecommendations": true,
+        "security.workspace.trust.banner": "never",
+        "git.autofetch": false,
+        "git.autorefresh": false,
+        "editor.minimap.enabled": false,
+        "editor.renderWhitespace": "none",
+        "breadcrumbs.enabled": false
       },
       // The one list of VS Code extensions. VS Code installs them at first attach through the proxy.
       // The proxy allowlists the Marketplace hosts.
