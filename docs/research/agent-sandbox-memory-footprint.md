@@ -2,6 +2,8 @@
 
 Question: The agent sandbox container (`.devcontainer/`, service `agent`) uses all of its memory when the owner opens about 5 Herdr agent terminals. Can Rust alternatives make it lean? Can a light terminal such as foot replace "the terminal"? What other bloat can the owner remove from the image?
 
+Related: [prmt-vs-starship-prompt](prmt-vs-starship-prompt.md): agrees that starship and mise start short-lived processes at each prompt. It measures their cost on the host.
+
 Research date: 2026-11-29. Local repo state: branch `main` at `d0c1c53` (2026-11-27).
 
 Versions read (all primary sources):

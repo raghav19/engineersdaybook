@@ -50,3 +50,8 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 - Added `microvm-vs-gvisor-agent-sandbox.md` and its index line.
 - Added a `Related:` line to `podman-sandbox-runtimes.md`, `agent-substrate.md`, `agent-benchmark-low-memory.md`, `agent-sandbox-build-capability.md`, `microvm-workload-attestation-spire.md` and `agent-sandbox-devcontainer-spike.md`.
 - Found no contradiction. One correction of scope: the `kvm` platform and `/dev/kvm` of `podman-sandbox-runtimes.md` are true for the Arch host only, not for the Debian VM.
+
+## [2026-12-06] ingest | prmt or starship for a fast bash prompt on the host
+
+- Added `prmt-vs-starship-prompt.md` and its index line.
+- Added a `Related:` line to `agent-sandbox-memory-footprint.md`. Both notes say that starship and mise start short-lived processes at each prompt.

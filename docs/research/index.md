@@ -46,6 +46,7 @@ Search the notes with the commands in the Search section of that guide.
 - [llm-wiki-gist-comments](llm-wiki-gist-comments.md): The comments on the gist report no need for embeddings or `qmd` at our size. They suggest more lint checks and a check on the ingest steps.
 - [llm-wiki-openwiki](llm-wiki-openwiki.md): Karpathy's LLM Wiki is an idea file. OpenWiki is a separate CLI that documents a code base.
 - [playwright-mcp](playwright-mcp.md): Do not add Playwright MCP now. The repo has no web UI to test.
+- [prmt-vs-starship-prompt](prmt-vs-starship-prompt.md): The starship `git_status` module makes the repo prompt slow. prmt with the branch only is the fastest option.
 - [python-conventions](python-conventions.md): The repo already follows the Python rules. Only the rule text and three small gaps were missing.
 - [terminal-mermaid-rendering](terminal-mermaid-rendering.md): Use the Claude Code plugin `ejklock/claude-mermaid-render` in `unicode` mode. Herdr shows only images in the Kitty graphics format.
 - [typer-ty-tools](typer-ty-tools.md): All four build tools use typer and type hints. The build fails on a missing or wrong hint.
