@@ -11,10 +11,10 @@ flux2 = "2.10"
 "github:home-operations/flate" = "0.8"
 "github:fluxcd/flux-schema" = "0.18"
 uv = "0.13"
-ty = "0.0"
+ty = "1"
 k9s = "0.51"
 "github:dgunzy/flux9s" = { version = "1.5", asset_pattern = "flux9s-linux-x86_64-musl.tar.gz" }
-qwen-code = "0.28"  # Qwen Code, the command qwen. It runs on node, which the host provides
+qwen-code = "0.29"  # Qwen Code, the command qwen. It runs on node, which the host provides
 # Agent sandbox (.devcontainer/README.md#prerequisites). Docker runs runsc as root, so the README copies it to /usr/local/bin. Never point Docker at this copy.
 devcontainer-cli = "0.91"
 "github:google/gvisor" = { version = "latest", asset_pattern = "gvisor-x86_64.tar.bz2" }
