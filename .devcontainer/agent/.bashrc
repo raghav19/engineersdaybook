@@ -8,7 +8,9 @@ source "$_cache/mise-activate.bash"
 source "$_cache/mise-hook-env.bash"
 # Key bindings and completions of sk. The image build writes the file.
 source "$HOME/.local/share/skim/bindings.bash"
-# One prmt start for each prompt. Branch only: git status is slow on the volume.
+# Prompt: directory, git branch, then ❯ (ok) or ✗ (last command failed).
+# prmt starts once for each prompt.
+# `short` shows the branch only: git status is slow on the volume.
 PS1='$(prmt --shell bash --code $? "\n{path:cyan.bold}{git:cyan.italic:short: } {ok:cyan.bold:❯}{fail:cyan.bold:✗} ")'
 # Completions live in ~/.local/share/bash-completion/completions, written by the
 # [hooks] postinstall of each agent/tools/*.toml at image build time.
