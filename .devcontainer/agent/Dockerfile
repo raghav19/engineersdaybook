@@ -7,7 +7,7 @@ ARG MISE_INSTALLER_URL=https://mise.run
 ENV MISE_DATA_DIR=/opt/mise \
     MISE_CACHE_DIR=/tmp/mise-cache \
     MISE_INSTALL_PATH=/opt/mise/bin/mise \
-    PATH=/opt/mise/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+    PATH=/opt/mise/shims:/opt/mise/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
 # No podman: the agent builds with docker buildx through the builder and pushes with crane.
 RUN apt-get update \
@@ -105,6 +105,13 @@ RUN mise reshim
 # Triggers the [hooks] postinstall of each tools/*.toml. They write bash completions to
 # ~/.local/share/bash-completion/completions. The bashrc (below) points bash-completion there.
 RUN mise install --yes
+# Shell init cache: pre-generate mise, starship and fzf init scripts in the image.
+# Sourcing a cached file is a bash builtin (~1 ms); spawning each tool is 0.3–1 s under gVisor.
+RUN mkdir -p /usr/share/sandbox/shell-init \
+ && mise activate bash --no-hook-env > /usr/share/sandbox/shell-init/mise-activate.bash \
+ && mise hook-env -s bash > /usr/share/sandbox/shell-init/mise-hook-env.bash \
+ && starship init bash > /usr/share/sandbox/shell-init/starship.bash \
+ && fzf --bash > /usr/share/sandbox/shell-init/fzf.bash
 
 # The config links of ../lifecycle/on-create.sh replace a stage8 file at the same path.
 COPY --from=stage8-plugins --chown=agent:agent /home/agent/.config/fresh /home/agent/.config/fresh
