@@ -10,6 +10,7 @@ Tools differ in how they print completions. Check `<tool> --help` for the syntax
 - Most tools: `<tool> completion bash`
 - Some tools: `<tool> --completions bash` (e.g., `just`)
 - Others: `<tool> generate-shell-completion bash` (e.g., `uv`)
+- `sk` writes its completions and its key bindings to one file, `~/.local/share/skim/bindings.bash`. The `.bashrc` sources it.
 
 ## LSP server coupling
 

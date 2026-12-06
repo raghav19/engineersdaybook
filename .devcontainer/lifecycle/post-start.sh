@@ -12,12 +12,13 @@ rm -rf "$HOME/.local/state/mise/incomplete-installs"
 nohup find "$HOME/.claude/projects" -name '*.jsonl' -exec cat {} + >/dev/null 2>&1 &
 
 # Shell cache for ~/.bashrc. A program start is slow under gVisor.
-# --print-full-init: the default output is a stub that starts starship again.
+# It puts the real tool folders before the shims in PATH. Without it, each shell starts mise twice.
 cache=$HOME/.cache/shell-init
-mise activate bash --no-hook-env >"$cache/mise-activate.bash"
+# The two writes overlap, because each one starts a program.
+mise activate bash --no-hook-env >"$cache/mise-activate.bash" &
+activate=$!
 mise hook-env -s bash >"$cache/mise-hook-env.bash"
-starship init bash --print-full-init >"$cache/starship.bash"
-fzf --bash >"$cache/fzf.bash"
+wait "$activate"
 
 # The healthcheck in ../compose.yaml waits for this file.
 # /tmp is a tmpfs, so each restart removes the file.
