@@ -1,11 +1,21 @@
-# Herdr config. The terminal theme follows each Omarchy theme of the host.
+# Herdr config. Fixed Fireside palette from omarchy-fireside-theme.
 
 # Skips the first-run dialog. A top-level key must come before the first table.
 onboarding = false
 
 [theme]
-# Other themes: catppuccin (Catppuccin Mocha) or tokyo-night. Then run `herdr server reload-config`.
 name = "terminal"
+
+# Fireside palette mapped to herdr tokens. Overrides the terminal theme.
+[theme.custom]
+accent = "#b8b8b6"
+panel_bg = "#0a1220"
+sidebar_bg = "#080e18"
+selection_bg = "#111f37"
+red = "#e06b58"
+yellow = "#b8b5a2"
+green = "#889889"
+blue = "#b8b8b6"
 
 [terminal]
 default_shell = "/bin/bash"
@@ -14,12 +24,12 @@ new_cwd = "/home/agent/engineersdaybook"
 
 # Token usage plugin (pseudovar.token-usage). Its rows show the usage of each agent pane.
 # `tu setup --apply` adds more settings (tab bar, workspace rows, toasts). The image skips them.
-# Trap: a rule accepts only hex colors. These Catppuccin Mocha colors ignore the terminal theme.
+# Trap: a rule accepts only hex colors. These Fireside colors are hardcoded and ignore the terminal theme.
 [ui.sidebar.agents]
 rows = [
   ["state_icon", "machine", "workspace", "tab"],
   ["agent", { token = "$tu_sub", dim = true }],
-  [{ token = "$tu", rules = [{ starts_with = "■", fg = "#f38ba8", bold = true }, { starts_with = "▲", fg = "#f9e2af" }, { starts_with = "▽", fg = "#a6e3a1" }] }],
+  [{ token = "$tu", rules = [{ starts_with = "■", fg = "#e06b58", bold = true }, { starts_with = "▲", fg = "#b8b5a2" }, { starts_with = "▽", fg = "#889889" }] }],
   [{ token = "$tu_more", dim = true }],
 ]
 
