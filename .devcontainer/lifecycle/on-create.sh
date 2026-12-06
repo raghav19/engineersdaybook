@@ -47,6 +47,9 @@ ln -sfn "$c/k9s-skin-tokyo-night.yaml" "$HOME/.config/k9s/skins/tokyo-night.yaml
 
 # The docker config holds the ghcr.io login placeholder and the builder proxy. Keys: https://docs.docker.com/reference/cli/docker/#docker-cli-configuration-file-configjson-properties
 mkdir -p "$HOME/.docker" || fail "could not make ~/.docker"
+# Remove first: the home volume may hold a stale symlink to the read-only configs mount.
+# cp without rm would follow the symlink and get Permission denied.
+rm -f "$HOME/.docker/config.json"
 cp "$c/docker-config.json" "$HOME/.docker/config.json"
 # buildx create refuses an existing name, and the home volume keeps the old builder.
 rm -f "$HOME/.docker/buildx/instances/sandbox"
