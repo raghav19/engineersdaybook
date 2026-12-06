@@ -2,5 +2,12 @@
   "context": {
     "fileName": ["AGENTS.md"]
   },
-  "$version": 4
+  "$version": 4,
+  "permissions": {
+    "allow": [
+      "Read(//home/rana/Projects/engineersdaybook-sandbox-lighter/.devcontainer/agent/**)",
+      "Bash(cd *)",
+      "Bash(git diff *)"
+    ]
+  }
 }
