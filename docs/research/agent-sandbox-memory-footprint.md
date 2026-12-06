@@ -4,6 +4,8 @@ Question: The agent sandbox container (`.devcontainer/`, service `agent`) uses a
 
 Research date: 2026-11-29. Local repo state: branch `main` at `d0c1c53` (2026-11-27).
 
+Related: [agent-sandbox-prompt-and-finder](agent-sandbox-prompt-and-finder.md): replaces `starship init` and `fzf --bash` with prmt and skim, and measures the cost of each start.
+
 Versions read (all primary sources):
 
 - This repo at `d0c1c53`: `.devcontainer/compose.yaml`, `agent/Dockerfile`, `agent/tools/*.toml`, `configs/*`, `lifecycle/*.sh`, `README.md`, and the host file `/etc/docker/daemon.json`.

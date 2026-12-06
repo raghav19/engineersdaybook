@@ -13,6 +13,7 @@ Search the notes with the commands in the Search section of that guide.
 - [agent-sandbox-incidents](agent-sandbox-incidents.md): Prompt injection and supply-chain attacks on coding agents are real and frequent. The model alone cannot stop them.
 - [agent-sandbox-manifest-spec](agent-sandbox-manifest-spec.md): No standard describes the whole sandbox in one OCI manifest. The Docker Sandbox Kit spec is the closest.
 - [agent-sandbox-memory-footprint](agent-sandbox-memory-footprint.md): The agent container died from its memory limit (OOMKilled) with about 5 Herdr terminals. Image size does not set RAM use.
+- [agent-sandbox-prompt-and-finder](agent-sandbox-prompt-and-finder.md): prmt and skim replace starship and fzf. Keep the mise cache and drop the other two. The old prompt hung under VS Code integration.
 - [agent-sandbox-read-egress-scope](agent-sandbox-read-egress-scope.md): For open read egress, the layer above the sandbox owns four of the seven risks. The sandbox must add one control and check one item.
 - [agent-substrate](agent-substrate.md): "Agent Substrate" is a real project (`agent-substrate/substrate`, Apache-2.0) for agents on Kubernetes.
 - [kubernetes-agent-sandbox](kubernetes-agent-sandbox.md): `kubernetes-sigs/agent-sandbox` is a controller with four CRDs for isolated, stateful, singleton workloads.
