@@ -213,7 +213,7 @@ services:
     # /run holds only mount points.
     # /usr/local/bin: writable for the VS Code Dev Containers credential helper. The image's mise binary is at /opt/mise/bin.
     # /home/agent/.docker: writable for the Dev Containers CLI to write config.json on attach.
-    tmpfs: ["/tmp:size=512m", "/run:size=64m", "/usr/local/bin:size=16m,mode=1777", "/home/agent/.docker:size=1m,mode=1777"]
+    tmpfs: ["/tmp:size=512m", "/run:size=64m", "/usr/local/bin:size=16m,mode=1777", "/home/agent/.docker:size=1m,mode=1777", "/home/agent/.cache/shell-init:size=1m"]
     # Healthy after lifecycle/post-start.sh writes the file.
     healthcheck:
       test: ["CMD", "test", "-e", "/tmp/sandbox-ready"]

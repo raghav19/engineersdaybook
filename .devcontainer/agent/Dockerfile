@@ -7,7 +7,7 @@ ARG MISE_INSTALLER_URL=https://mise.run
 ENV MISE_DATA_DIR=/opt/mise \
     MISE_CACHE_DIR=/tmp/mise-cache \
     MISE_INSTALL_PATH=/opt/mise/bin/mise \
-    PATH=/opt/mise/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+    PATH=/opt/mise/shims:/opt/mise/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
 # No podman: the agent builds with docker buildx through the builder and pushes with crane.
 RUN apt-get update \
