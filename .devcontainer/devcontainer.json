@@ -16,7 +16,7 @@
   // Keeps the command of compose.yaml. The default runs bash, which exits without a TTY.
   "overrideCommand": false,
   // Runs on the host, in the repo root.
-  "initializeCommand": "./init.sh",
+  "initializeCommand": ".devcontainer/init.sh",
   // The scripts come from the read-only lifecycle/ mount in compose.yaml.
   // Runs once in each new container.
   "onCreateCommand": "bash /run/sandbox/lifecycle/on-create.sh",
@@ -39,10 +39,17 @@
         "remote.autoForwardPorts": false,
         "remote.restoreForwardedPorts": false,
         "extensions.autoUpdate": false,
-        "extensions.autoCheckUpdates": false
+        "extensions.autoCheckUpdates": false,
+        "extensions.ignoreRecommendations": true,
+        "security.workspace.trust.banner": "never",
+        "git.autofetch": false,
+        "git.autorefresh": false,
+        "editor.minimap.enabled": false,
+        "editor.renderWhitespace": "none",
+        "breadcrumbs.enabled": false
       },
-      // The one list of VS Code extensions. The image build installs them into /opt/vscode-extensions.
-      // The container has no network, so the attach cannot install. An id that the image lacks fails at the attach.
+      // The one list of VS Code extensions. VS Code installs them at first attach through the proxy.
+      // The proxy allowlists the Marketplace hosts.
       "extensions": [
         "redhat.vscode-yaml",
         "tamasfe.even-better-toml",
