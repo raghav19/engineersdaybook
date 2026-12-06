@@ -105,6 +105,13 @@ RUN mise reshim
 # Triggers the [hooks] postinstall of each tools/*.toml. They write bash completions to
 # ~/.local/share/bash-completion/completions. The bashrc (below) points bash-completion there.
 RUN mise install --yes
+# Shell init cache: pre-generate mise, starship and fzf init scripts in the image.
+# Sourcing a cached file is a bash builtin (~1 ms); spawning each tool is 0.3–1 s under gVisor.
+RUN mkdir -p /usr/share/sandbox/shell-init \
+ && mise activate bash --no-hook-env > /usr/share/sandbox/shell-init/mise-activate.bash \
+ && mise hook-env -s bash > /usr/share/sandbox/shell-init/mise-hook-env.bash \
+ && starship init bash > /usr/share/sandbox/shell-init/starship.bash \
+ && fzf --bash > /usr/share/sandbox/shell-init/fzf.bash
 
 # The config links of ../lifecycle/on-create.sh replace a stage8 file at the same path.
 COPY --from=stage8-plugins --chown=agent:agent /home/agent/.config/fresh /home/agent/.config/fresh

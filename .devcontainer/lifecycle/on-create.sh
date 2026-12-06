@@ -29,13 +29,10 @@ if [ ! -d "$ws/.git" ]; then
 fi
 (cd "$ws" && prek install --allow-missing-config) || fail "prek install failed"
 
-# Shell init cache: generate once per container. The tmpfs in compose.yaml is empty at start.
-# Sourcing a cached file is a bash builtin (~1 ms); spawning each tool is 0.3–1 s under gVisor.
-mkdir -p "$HOME/.cache/shell-init" || fail "could not make shell init cache dir"
-mise activate bash --no-hook-env > "$HOME/.cache/shell-init/mise-activate.bash" || fail "mise activate failed"
-mise hook-env -s bash > "$HOME/.cache/shell-init/mise-hook-env.bash" || fail "mise hook-env failed"
-bash -c 'eval "$(starship init bash)"; starship init bash --print-full-init' > "$HOME/.cache/shell-init/starship.bash" || fail "starship init failed"
-fzf --bash > "$HOME/.cache/shell-init/fzf.bash" || fail "fzf init failed"
+# Shell init cache: copy from the image skeleton to the tmpfs.
+# The image has the cache at /usr/share/sandbox/home/.cache/shell-init/.
+# The tmpfs in compose.yaml is empty at start; this copy makes it available for sourcing.
+cp -a /usr/share/sandbox/home/.cache/shell-init/. "$HOME/.cache/shell-init/" || fail "could not copy shell init cache"
 
 # The home volume keeps the Herdr session, so a new container restores the panes.
 mkdir -p "$HOME/.config/herdr" "$HOME/.herdr/session-snapshots"
