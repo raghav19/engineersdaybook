@@ -36,11 +36,11 @@ jobs:
       - name: "Set up: buildx"
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
 
-      # v5.2.1. The versions of devcontainer-cli and yq come from mise.toml.
-      - name: "Set up: devcontainer CLI and yq"
+      # v5.2.1. The version of yq comes from mise.toml.
+      - name: "Set up: yq"
         uses: jdx/mise-action@fc42bcc7ddbf51124c30f95a877a0c5168a3bfde
         with:
-          install_args: devcontainer-cli yq
+          install_args: yq
 
       # The token is not the GITHUB_TOKEN: the package is not open to it, as in manifest-diff.yaml.
       - name: "Set up: read the ghcr.io token from Bitwarden"
@@ -64,12 +64,13 @@ jobs:
       - name: Build and push
         run: |
           tag=$(git rev-parse HEAD:.devcontainer/agent HEAD:.devcontainer/devcontainer.json | sha1sum | cut -c1-40)
-          devcontainer build \
-            --workspace-folder . \
-            --config .devcontainer/devcontainer.json \
-            --image-name "$IMG:$tag" \
+          docker buildx build \
+            -f .devcontainer/agent/Dockerfile \
+            -t "$IMG:$tag" \
+            --cache-from "type=registry,ref=$IMG:cache" \
+            --cache-to "type=registry,ref=$IMG:cache,mode=max" \
             --output "type=image,push=true,compression=zstd,compression-level=9,force-compression=true,oci-mediatypes=true" \
-            --cache-to "type=registry,ref=$IMG:cache,mode=max"
+            .devcontainer
 
       # The token is not the GITHUB_TOKEN: a PR from the GITHUB_TOKEN does not start CI.
       # It needs contents and pull-requests write on this repository only.
