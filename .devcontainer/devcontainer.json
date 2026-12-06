@@ -12,6 +12,7 @@
   // Must equal SANDBOX_WORKSPACE in compose.yaml.
   "workspaceFolder": "/home/agent/engineersdaybook",
   "remoteUser": "agent",
+  "containerUser": "agent",
   "updateRemoteUserUID": false,
   // Keeps the command of compose.yaml. The default runs bash, which exits without a TTY.
   "overrideCommand": false,
