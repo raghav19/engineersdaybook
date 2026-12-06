@@ -56,8 +56,6 @@ mkdir -p "$HOME/.config/fresh/themes" "$HOME/.config/k9s/skins" || fail "could n
 ln -sfn "$c/fresh-config.json" "$HOME/.config/fresh/config.json"
 ln -sfn "$c/omarchy-terminal.json" "$HOME/.config/fresh/themes/omarchy-terminal.json"
 ln -sfn "$c/herdr-config.toml" "$HOME/.config/herdr/config.toml"
-# ../configs/starship.toml must equal ~/.config/starship.toml on the host.
-ln -sfn "$c/starship.toml" "$HOME/.config/starship.toml"
 ln -sfn "$c/k9s-skin-catppuccin-mocha.yaml" "$HOME/.config/k9s/skins/catppuccin-mocha.yaml"
 ln -sfn "$c/k9s-skin-tokyo-night.yaml" "$HOME/.config/k9s/skins/tokyo-night.yaml"
 
