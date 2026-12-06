@@ -6,7 +6,7 @@ ARG MISE_INSTALLER_URL=https://mise.run
 
 ENV MISE_DATA_DIR=/opt/mise \
     MISE_CACHE_DIR=/tmp/mise-cache \
-    MISE_INSTALL_PATH=/usr/local/bin/mise
+    MISE_INSTALL_PATH=/opt/mise/bin/mise
 
 # No podman: the agent builds with docker buildx through the builder and pushes with crane.
 RUN apt-get update \
@@ -58,6 +58,7 @@ COPY agent/tools/agents.toml /etc/mise/conf.d/agents.toml
 COPY --from=stage6-agents /opt/mise/installs /opt/mise/installs
 COPY --from=stage9-token-economizer /home/agent/token-economizer /opt/token-economizer
 ENV PATH=/opt/mise/shims:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ENV PATH=/opt/mise/shims:/opt/mise/bin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 RUN mise reshim
 
 RUN herdr plugin install --yes --ref 7f2689bb0880c72fe7465a1dbd44519fb5cb4476 pseudovar/herdr-plugin-token-usage
@@ -135,5 +136,5 @@ RUN mkdir -p /usr/share/sandbox \
  && chown -R agent:agent /home/agent
 
 # Build-time env only. The run-time env and the command are in ../compose.yaml.
-ENV PATH=/opt/mise/shims:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+ENV PATH=/opt/mise/shims:/opt/mise/bin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
     LANG=C.UTF-8
