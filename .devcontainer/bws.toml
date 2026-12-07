@@ -1,0 +1,6 @@
+# init.sh gives this file to bws, so bws saves no login state on disk.
+[profiles.default]
+# A profile must name both servers. For the EU cloud, use bitwarden.eu.
+server_api = "https://api.bitwarden.com"
+server_identity = "https://identity.bitwarden.com"
+state_opt_out = "true"

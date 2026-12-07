@@ -103,6 +103,7 @@ A file in `agent/` goes into the agent image. Every other file stays in your che
 ├── devcontainer.json    # run config of the agent: VS Code lists this file
 ├── init.sh              # host: a new CA, the API tokens and the reload key in a tmpfs, for a new proxy.
 │                        #   The service secrets-cleanup of compose.yaml deletes them at stop
+├── bws.toml             # host: bws saves no login state on disk
 ├── compose.yaml         # the containers, the networks, the limits and the mounts
 ├── policy/
 │   └── agent.yaml       # agent proxy: allowlist, path rules, token swap
