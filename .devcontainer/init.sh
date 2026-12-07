@@ -49,7 +49,7 @@ chmod 0644 "$secrets/ca.crt"
 # The Bitwarden access token stays in this script and in bws.
 # Must equal the file sources in policy/agent.yaml.
 names=(GH_TOKEN CLAUDE_CODE_OAUTH_TOKEN QWEN_API_KEY GITHUB_TOKEN KUBE_TOKEN)
-if ! json=$(BWS_ACCESS_TOKEN=$token bws --config-file bws.toml secret list --output json); then
+if ! json=$(BWS_ACCESS_TOKEN=$token bws --config-file configs/bws.toml secret list --output json); then
     fail "bws cannot read the secrets (step: token)"
 fi
 unset token

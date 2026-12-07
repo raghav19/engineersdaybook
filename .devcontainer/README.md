@@ -103,12 +103,12 @@ A file in `agent/` goes into the agent image. Every other file stays in your che
 ├── devcontainer.json    # run config of the agent: VS Code lists this file
 ├── init.sh              # host: a new CA, the API tokens and the reload key in a tmpfs, for a new proxy.
 │                        #   The service secrets-cleanup of compose.yaml deletes them at stop
-├── bws.toml             # host: bws saves no login state on disk
 ├── compose.yaml         # the containers, the networks, the limits and the mounts
 ├── policy/
 │   └── agent.yaml       # agent proxy: allowlist, path rules, token swap
 ├── lifecycle/           # on-create.sh and post-start.sh, a read-only mount in the agent
 ├── configs/             # tool and agent settings, a read-only mount in the agent
+│   ├── bws.toml         # init.sh, on the host: bws saves no login state
 │   ├── nono-agent.json  # nono profile of the agents
 │   └── git-hooks/       # read-only git hooks: core.hooksPath
 └── agent/               # the agent image. Its git tree sha and the build key in devcontainer.json make the image tag.
