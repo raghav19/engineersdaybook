@@ -25,7 +25,7 @@ if [ -n "$(docker compose -p sandbox -f compose.yaml ps -q --status running prox
 fi
 
 # age asks for your password on the terminal. A wrong password writes no file.
-# README.md#prerequisites
+# set-password.sh sets the password. README.md#prerequisites
 [ -x "$age" ] || fail "$age is missing"
 # A timeout or Ctrl-C kills age and leaves typing hidden, so restore the terminal.
 if tty_state=$(stty -g 2>/dev/null </dev/tty); then

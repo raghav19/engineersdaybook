@@ -103,6 +103,7 @@ A file in `agent/` goes into the agent image. Every other file stays in your che
 ├── devcontainer.json    # run config of the agent: VS Code lists this file
 ├── init.sh              # host: a new CA, the API tokens and the reload key in a tmpfs, for a new proxy.
 │                        #   The service secrets-cleanup of compose.yaml deletes them at stop
+├── set-password.sh      # host: sets or changes the password of the Bitwarden access token
 ├── compose.yaml         # the containers, the networks, the limits and the mounts
 ├── policy/
 │   └── agent.yaml       # agent proxy: allowlist, path rules, token swap
@@ -138,13 +139,19 @@ Do these steps once, in your main checkout.
 1. **Docker Engine** with Compose and buildx: [install](https://docs.docker.com/engine/install/), then [the post-install steps for Linux](https://docs.docker.com/engine/install/linux-postinstall/).
 2. **mise**: [getting started](https://mise.jdx.dev/getting-started.html). Then run `mise install` in the repo.
 3. **acl, openssl and age**: the system packages `acl`, `openssl` and `age`. `init.sh` uses `/usr/bin/age`.
-4. **Bitwarden token**, encrypted with your password (`age`), then with systemd-creds. Run these commands in your own terminal. If the file exists, remove it first.
+4. **Password for the Bitwarden token.** Run this in a host terminal:
 
    ```shell
-   f=~/.config/credstore.encrypted/bws-token && mkdir -p "${f%/*}"
-   read -rsp 'Bitwarden access token> ' t && echo && printf %s "$t" | /usr/bin/age -p -a | systemd-creds --user encrypt --name=bws-token - "$f" && unset t
-   chmod 0400 "$f"
+   .devcontainer/set-password.sh
    ```
+
+   It stores the token in `~/.config/credstore.encrypted/bws-token`, encrypted with your password (`age`) and then with systemd-creds.
+
+   - With no file, it asks for the access token, then for a new password two times.
+   - With a file that has no password, it keeps the token and asks only for the new password.
+   - To change the password, run it again. It asks for the current password first.
+   - If you press Enter at the new password, `age` makes a password and shows it. Save it.
+   - If you forget the password, remove the file and run the script again. You need the access token.
 
    Each new start of the proxy asks for this password, and the prompt waits for 2 minutes. Type it only at that prompt, never into an agent chat.
 
@@ -459,12 +466,13 @@ The proxy reads the file again and swaps in the new policy. The agent can retry 
 | Symptom | Fix |
 |---|---|
 | `devcontainer up` stops at the start | Run `docker compose -p sandbox ps -a` and `docker compose -p sandbox logs proxy`. If the agent image is missing, see [Update the agent image](#update-the-agent-image). |
+| The proxy log says `reading CA cert: open /run/secrets/ca.crt: no such file or directory` | A recreate of the containers ran `secrets-cleanup`, which deleted the files. Run `devcontainer up --workspace-folder .` again. |
 | `bind source path does not exist: .../sandbox-secrets` | `init.sh` did not run. Start the sandbox with `devcontainer up`, not with `docker compose up`. |
 | Compose cannot find `proxy.env` | `init.sh` skips a running proxy, so it wrote no key. [Restart the sandbox](#restart-the-sandbox). |
 | `Failed to read encrypted credential data: No such file or directory` | The file `~/.config/credstore.encrypted/bws-token` is missing or unreadable. Do [step 4](#prerequisites) again. |
 | `Failed to read encrypted credential data: Invalid argument` | `bws-token` is not a systemd-creds file. Remove it, then do [step 4](#prerequisites) again. |
-| `init.sh` says `cannot open the Bitwarden token` | The password is wrong, the command has no terminal, or nobody typed it in 2 minutes. Run `devcontainer up --workspace-folder .` in a terminal. A token file without the password layer also gives this error: do [step 4](#prerequisites) again. |
-| `init.sh` says `bws cannot read the secrets` | The access token is wrong or expired. Remove `~/.config/credstore.encrypted/bws-token`, then do [step 4](#prerequisites) again. |
+| `init.sh` says `cannot open the Bitwarden token` | The password is wrong, the command has no terminal, or nobody typed it in 2 minutes. Run `devcontainer up --workspace-folder .` in a terminal. A token file without the password layer also gives this error: run `.devcontainer/set-password.sh`. |
+| `init.sh` says `bws cannot read the secrets` | The access token is wrong or expired. Remove `~/.config/credstore.encrypted/bws-token`, then do [step 4](#prerequisites) again with the new token. |
 | `init.sh` says `Bitwarden has no secret <name>` | The Bitwarden project has no secret of that name. Add it, or change the names in `init.sh` and `policy/agent.yaml`. |
 | `docker compose -p sandbox ps` shows `unhealthy` | Run `docker logs sandbox-agent-1`. The agent is healthy only after `lifecycle/post-start.sh` writes `/tmp/sandbox-ready`. |
 | A tool, download or API call in the agent gets `403` | The host is not in `policy/agent.yaml`. Add it, then call the reload API: [Allow a host](#allow-a-host). |
