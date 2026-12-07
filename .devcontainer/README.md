@@ -184,9 +184,18 @@ Your shell, VS Code and Herdr run in the container as user `agent`. Each AI agen
 | `filesystem` in the profile | The agent writes the clone, the worktrees, its own state and `/tmp/agent`. It reads `/opt` and `/run/sandbox`. nono always denies SSH keys, credentials, shell configs and shell history. |
 | `af_unix_mediation` in the profile | The agent cannot connect to a Unix socket outside the profile: the SSH agent, `git.sock` and the VS Code sockets. |
 | `signal_mode` in the profile | The agent can signal only its own processes. |
+| `network.connect_port` in the profile | The agent can open a TCP connection only to port 18080, the port of the agent proxy. It cannot listen on a TCP port. [`policy/agent.yaml`](policy/agent.yaml) sets the hosts that it reaches. |
 | `environment.set_vars` in the profile | The agent gets its own `TMPDIR`, mise cache, mise state and prek folder. It cannot change the mise trust or the git hook programs of your shell. |
 
 The agent holds the same placeholder tokens as your shell. Its requests go through the same proxy.
+
+The port rule has these effects and limits:
+
+- A server or a test of the agent that uses `localhost` gets `Permission denied`.
+- The agent cannot serve a page that you could forward to your browser. It cannot connect to a server that you start.
+- The rule names a port, not an address. The internal network limits the addresses.
+- The rule does not limit UDP, or the processes outside nono, for example your shell and the VS Code extensions.
+- The port must equal the port of `proxy.tunnel_listen` in `policy/agent.yaml`. The facts are in [nono-tcp-port-rules](../docs/research/nono-tcp-port-rules.md).
 
 When the agent gets `Permission denied` for a path that it needs:
 

@@ -28,7 +28,7 @@
 <mxCell id="acont" value="agent: 10.200.0.3, 6 GB, 8 CPUs, runc" style="rounded=1;arcSize=4;container=1;collapsible=0;whiteSpace=wrap;html=0;fontSize=16;fillColor=#ffffff;strokeColor=#666666;strokeWidth=2;align=left;spacingLeft=10;fontStyle=1;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
 <mxGeometry x="310" y="240" width="390" height="264" as="geometry" />
 </mxCell>
-<mxCell id="agv" value="nono: limits each agent" style="rounded=1;arcSize=4;container=1;collapsible=0;whiteSpace=wrap;html=0;fontSize=16;fillColor=#ffffff;strokeColor=#9673a6;strokeWidth=2;align=left;spacingLeft=10;fontStyle=1;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
+<mxCell id="agv" value="nono: kernel sandbox (Landlock, seccomp)" style="rounded=1;arcSize=4;container=1;collapsible=0;whiteSpace=wrap;html=0;fontSize=16;fillColor=#ffffff;strokeColor=#9673a6;strokeWidth=2;align=left;spacingLeft=10;fontStyle=1;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
 <mxGeometry x="320" y="280" width="370" height="214" as="geometry" />
 </mxCell>
 <mxCell id="tools" value="&lt;b&gt;Agents&lt;/b&gt;&lt;br&gt;Claude, Qwen" style="rounded=1;whiteSpace=wrap;html=1;fontSize=16;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">

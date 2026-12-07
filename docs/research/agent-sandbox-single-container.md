@@ -6,6 +6,7 @@ Source: nono 0.83.0 docs and CLI, read on 2026-12-07: https://nono.sh/docs/cli/f
 Related: [agent-sandbox-nono-for-claude](agent-sandbox-nono-for-claude.md): the decision to keep iron-proxy and to use nono only for the filesystem and process boundary. This note tests that decision against nono's network and credential features. It adds one new fact: a kernel-level TCP Fast Open race against Landlock's network rules.
 Related: [agent-sandbox-devcontainer-spike](agent-sandbox-devcontainer-spike.md): how the two-container, internal-network design was built. This note tests whether nono's own `--allow-domain` and `--credential` flags can take over that role in one container.
 Related: [agent-sandbox-read-egress-scope](agent-sandbox-read-egress-scope.md): iron-proxy's `upstream_deny_cidrs` rule and its redirect and path checks. This note uses those as the baseline for comparing nono's network filter.
+Related: [nono-tcp-port-rules](nono-tcp-port-rules.md): `configs/nono-agent.json` now has a `network` section that limits TCP to the proxy port.
 
 ## Answer
 
