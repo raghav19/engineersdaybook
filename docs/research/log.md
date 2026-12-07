@@ -77,3 +77,13 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 ## [2026-12-07] ingest | skim panel height against fzf
 
 - Changed the height finding in `agent-sandbox-prompt-and-finder.md`: added the minimum height and the difference in result order.
+
+## [2026-12-07] ingest | Herdr with agents in nono
+
+- Added `herdr-with-nono.md` and its index line.
+- Added a `Related:` line to `agent-sandbox-nono-for-claude.md`.
+
+## [2026-12-07] ingest | nono enforcement and network
+
+- Added `nono-enforcement-and-network.md` and its index line.
+- Added the test results to `herdr-with-nono.md`.

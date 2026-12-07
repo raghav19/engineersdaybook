@@ -168,7 +168,7 @@ Your shell, VS Code and Herdr run in the container as user `agent`. Each AI agen
 
 | Part | What it does |
 |---|---|
-| `[shell_alias]` in `agent/tools/agents.toml` | `claude` and `qwen` run `nono run --profile /run/sandbox/configs/nono-agent.json --allow-cwd -- <agent>`. Each interactive shell loads the aliases, also in a Herdr pane and in `herdr agent start`. A parent `sh` holds `HERDR_AGENT`, so Herdr detects the agent. |
+| `[shell_alias]` in `agent/tools/agents.toml` | `claude` and `qwen` run `nono run --profile /run/sandbox/configs/nono-agent.json --allow-cwd -- <agent>`. Each interactive shell loads the aliases, also in a Herdr pane and in `herdr agent start`. |
 | `filesystem` in the profile | The agent writes the clone, the worktrees, its own state and `/tmp/agent`. It reads `/opt` and `/run/sandbox`. nono always denies SSH keys, credentials, shell configs and shell history. |
 | `af_unix_mediation` in the profile | The agent cannot connect to a Unix socket outside the profile: the SSH agent, `git.sock` and the VS Code sockets. |
 | `signal_mode` in the profile | The agent can signal only its own processes. |
@@ -186,6 +186,20 @@ Grant no file that your own shell runs, for example `~/.bashrc` or `~/.cache/she
 
 - `core.hooksPath` points git to the read-only hooks in `configs/git-hooks/`.
 - `MISE_PARANOID` makes mise trust a config by its content. After an agent edits a `mise.toml`, run `mise trust` again.
+
+### Herdr
+
+Herdr runs outside nono and shows the state of each agent. Three settings apply:
+
+| Setting | Where | Why |
+|---|---|---|
+| A parent `sh` with `HERDR_AGENT`, which ends with `exit $?` | `agent/tools/agents.toml` | Herdr cannot read the environment of nono, so `sh` tells it which agent runs. `exit $?` keeps `sh` as the parent. |
+| No Herdr socket and no `~/.config/herdr` | `configs/nono-agent.json` | The socket has the full Herdr API with no check of the caller. The folder holds session snapshots and logs. |
+| `resume_agents_on_restore = false` | `configs/herdr-config.toml` | Herdr resumes an agent with a plain `claude --resume`, which can skip the alias. After a server restart, start the agent again. |
+
+So an agent cannot run a `herdr` command that talks to the server, for example `herdr worktree create`. It can run `git worktree add` under `~/.herdr/worktrees/`. Do not install the Claude integration of Herdr: its hook needs the socket. The facts are in [herdr-with-nono](../docs/research/herdr-with-nono.md).
+
+### Limits
 
 A plain `/opt/mise/shims/claude` runs outside nono. Start the agents with `claude` and `qwen`. The measurements and the tests are in [agent-sandbox-nono-for-claude](../docs/research/agent-sandbox-nono-for-claude.md).
 

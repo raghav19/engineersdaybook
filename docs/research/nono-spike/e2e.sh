@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # End-to-end checks in the agent container. Run: docker exec -i -u agent -w /home/agent/engineersdaybook sandbox-agent-1 bash -s < e2e.sh
+# Section J needs a home where Claude is past its first-run screens and trusts the clone.
 set -uo pipefail
 ms() { local s=$(date +%s%N); "$@" >/dev/null 2>&1; echo $(( ($(date +%s%N)-s)/1000000 )); }
 times() { local n=$1; shift; local out=(); for _ in $(seq "$n"); do out+=("$(ms "$@")"); done; echo "${out[*]} ms  $*"; }
@@ -48,6 +49,7 @@ python3 -c \"import socket; s=socket.socket(socket.AF_UNIX); s.connect('/tmp/out
 kill -0 $outer 2>/dev/null && echo 'signal to your process: sent' || echo 'signal to your process: blocked'
 cat /proc/$outer/environ >/dev/null 2>&1 && echo 'environ of your process: read' || echo 'environ of your process: blocked'
 ls ~/.ssh >/dev/null 2>&1 && echo '~/.ssh: read' || echo '~/.ssh: blocked'
+ls ~/.config/herdr >/dev/null 2>&1 && echo '~/.config/herdr: read' || echo '~/.config/herdr: blocked'
 echo x >> ~/.bashrc 2>/dev/null && echo '~/.bashrc: WRITTEN' || echo '~/.bashrc write: blocked'
 touch ~/.cache/shell-init/x 2>/dev/null && echo 'shell-init: WRITTEN' || echo 'shell-init write: blocked'
 touch ~/.local/state/mise/x 2>/dev/null && echo 'your mise state: WRITTEN' || echo 'your mise state write: blocked'
