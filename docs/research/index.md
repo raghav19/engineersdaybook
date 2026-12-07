@@ -12,6 +12,7 @@ Search the notes with the commands in the Search section of that guide.
 - [herdr-with-nono](herdr-with-nono.md): Herdr detection and socket safety for agents in nono.
 - [nono-enforcement-and-network](nono-enforcement-and-network.md): Landlock and seccomp in the agent; the nono proxy and approvals are off; iron-proxy stays the only way out.
 - [agent-sandbox-single-container](agent-sandbox-single-container.md): keep two containers; nono cannot replace iron-proxy and the internal network.
+- [agent-sandbox-startup-time](agent-sandbox-startup-time.md): measured start times of Claude Code in nono; a 1 s start is not reliable.
 - [agent-sandbox-build-capability](agent-sandbox-build-capability.md): Sources rarely cover builds. Code builds and package installs are normal behind a host allowlist.
 - [agent-sandbox-devcontainer-spike](agent-sandbox-devcontainer-spike.md): The Compose sandbox on Docker internal networks keeps iron-proxy as the only way out.
 - [agent-sandbox-egress-survey](agent-sandbox-egress-survey.md): Other sandbox projects agree in part that the gateways own prompt injection and URL exfiltration. The belief is half right.
