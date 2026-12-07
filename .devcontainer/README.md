@@ -137,13 +137,13 @@ Do these steps once, in your main checkout.
 
 1. **Docker Engine** with Compose and buildx: [install](https://docs.docker.com/engine/install/), then [the post-install steps for Linux](https://docs.docker.com/engine/install/linux-postinstall/).
 2. **mise**: [getting started](https://mise.jdx.dev/getting-started.html). Then run `mise install` in the repo.
-3. **acl, openssl and age**: the system packages `acl`, `openssl` and `age`. `init.sh` uses `/usr/bin/age`.
-4. **Bitwarden token**, encrypted with a password ([age passphrases](https://github.com/FiloSottile/age#passphrases)), then with systemd-creds. Run this in a host terminal:
+3. **acl and openssl**: the Arch packages `acl` and `openssl`.
+4. **Bitwarden token**, encrypted with a password ([age passphrases](https://github.com/FiloSottile/age#passphrases)), then with systemd-creds. `mise install` gives you `age`. Run this in a host terminal, in the repo:
 
    ```shell
    f=~/.config/credstore.encrypted/bws-token && mkdir -p "${f%/*}"
    read -rsp 'Bitwarden access token> ' t && echo
-   enc=$(printf %s "$t" | /usr/bin/age -p -a) && printf '%s\n' "$enc" | systemd-creds --user encrypt --name=bws-token - "$f" && chmod 0400 "$f"
+   enc=$(printf %s "$t" | age -p -a) && printf '%s\n' "$enc" | systemd-creds --user encrypt --name=bws-token - "$f" && chmod 0400 "$f"
    unset t enc
    ```
 
@@ -467,7 +467,7 @@ The proxy reads the file again and swaps in the new policy. The agent can retry 
 | Compose cannot find `proxy.env` | `init.sh` skips a running proxy, so it wrote no key. [Restart the sandbox](#restart-the-sandbox). |
 | `Failed to read encrypted credential data: No such file or directory` | The file `~/.config/credstore.encrypted/bws-token` is missing or unreadable. Do [step 4](#prerequisites) again. |
 | `Failed to read encrypted credential data: Invalid argument` | `bws-token` is not a systemd-creds file. Remove it, then do [step 4](#prerequisites) again. |
-| `init.sh` says `cannot open the Bitwarden token` | The password is wrong, `age` is not installed, or the command has no terminal. Run `devcontainer up --workspace-folder .` in a terminal. A token file without the password layer also gives this error: do [step 4](#prerequisites) again. |
+| `init.sh` says `cannot open the Bitwarden token` | The password is wrong, the command has no terminal, or `age` is missing (`mise install`). Run `devcontainer up --workspace-folder .` in a terminal. A token file without the password layer also gives this error: do [step 4](#prerequisites) again. |
 | `init.sh` says `bws cannot read the secrets` | The access token is wrong or expired. Remove `~/.config/credstore.encrypted/bws-token`, then do [step 4](#prerequisites) again with the new token. |
 | `init.sh` says `Bitwarden has no secret <name>` | The Bitwarden project has no secret of that name. Add it, or change the names in `init.sh` and `policy/agent.yaml`. |
 | `docker compose -p sandbox ps` shows `unhealthy` | Run `docker logs sandbox-agent-1`. The agent is healthy only after `lifecycle/post-start.sh` writes `/tmp/sandbox-ready`. |

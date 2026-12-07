@@ -5,8 +5,6 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 credential="$HOME/.config/credstore.encrypted/bws-token"
-# Root owns this copy of age, so your user cannot replace it.
-age=/usr/bin/age
 # Must equal the secrets and CA mounts in compose.yaml.
 secrets="${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/sandbox-secrets"
 # Must equal the uid of x-proxy in compose.yaml.
@@ -25,7 +23,7 @@ if [ -n "$(docker compose -p sandbox -f compose.yaml ps -q --status running prox
 fi
 
 # age asks for your password. README.md#prerequisites
-token=$(systemd-creds --user decrypt --name=bws-token "$credential" - | "$age" -d) ||
+token=$(systemd-creds --user decrypt --name=bws-token "$credential" - | age -d) ||
     fail "cannot open the Bitwarden token. Run devcontainer up in a terminal (step: password)"
 
 # The folder is in RAM, so a reboot empties it.
