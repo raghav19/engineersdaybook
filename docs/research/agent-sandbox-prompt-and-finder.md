@@ -27,7 +27,7 @@ Yes. Use prmt and skim. Keep a small mise cache. Drop the starship and fzf cache
 | prmt has no completion command. It wraps the escapes for bash with `--shell bash`. | [primary] `prmt --help` |
 | skim v5.9.0 has an MIT licence. It ships static `musl` and `gnu` builds. | [primary] GitHub API, release assets |
 | skim has the same bindings as fzf: Ctrl-T, Ctrl-R, Alt-C and `**` completion. | [primary] README, "Shell Bindings" |
-| The skim bindings start `sk` at full height, on the alternate screen. The fzf bindings used `--height 40%`. `SKIM_DEFAULT_OPTIONS="--height 40%"` makes `sk` draw inline and erase its lines on exit. | [measured] skim 5.9.0, fzf 0.75.0, pseudo-terminal |
+| The skim bindings start `sk` at full height, on the alternate screen. The fzf bindings used `--height 40%`. `SKIM_DEFAULT_OPTIONS="--height 40%"` makes `sk` draw inline and erase its lines on exit. The fzf bindings also set `--min-height 20+`, a panel of 22 rows. `--min-height 22` gives `sk` the same height on terminals of 24, 30 and 60 rows. The result order for a query still differs from `fzf --scheme=history`. | [measured] skim 5.9.0, fzf 0.75.0, pseudo-terminal |
 | `sk --shell bash --shell-bindings` prints completions and key bindings. The file is 29.7 KB, the same as the two shipped files together. | [measured] |
 | mise installs both from a plain config: `skim = "5.9"` (aqua) and `"github:3axap4eHko/prmt" = "0.7"` (github). It picks the `gnu` build for both. | [measured] on the host, scratch data folder |
 | The image is Debian 13 with glibc 2.41. The prmt `gnu` build comes from Ubuntu 24.04 (glibc 2.39). | [measured] `ldd --version`, [primary] asset name. Not run in the image. |
