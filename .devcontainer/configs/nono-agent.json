@@ -18,6 +18,8 @@
       "$HOME/.cache/pycache",
       "$HOME/.cache/terraform-providers",
       "$HOME/.cache/uv",
+      "$HOME/.cache/prek-agent",
+      "$HOME/.cache/claude-cli-nodejs",
       "$HOME/.npm",
       "$HOME/.tokeneconomizer",
       "$HOME/.plannotator",
@@ -32,6 +34,7 @@
       "TMPDIR": "/tmp/agent",
       "MISE_CACHE_DIR": "/tmp/agent/mise-cache",
       "MISE_STATE_DIR": "/tmp/agent/mise-state",
+      "PREK_HOME": "$HOME/.cache/prek-agent",
       "MISE_TRUSTED_CONFIG_PATHS": "$HOME/engineersdaybook"
     }
   },
