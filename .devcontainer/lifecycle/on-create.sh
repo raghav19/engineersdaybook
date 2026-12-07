@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The onCreateCommand of ../agent-run.json. It runs once in each new agent container.
+# The onCreateCommand of ../devcontainer.json. It runs once in each new agent container.
 # Flow: ../docs/flows.md#start-flow
 set -euo pipefail
 # SANDBOX_WORKSPACE and REPO_URL come from ../compose.yaml.
@@ -27,7 +27,6 @@ if [ ! -d "$ws/.git" ]; then
     git clone --no-hardlinks ${SANDBOX_BRANCH:+--branch "$SANDBOX_BRANCH"} /run/sandbox/source "$ws" || fail "git clone failed (branch: ${SANDBOX_BRANCH:-the default})"
     git -C "$ws" remote set-url origin "$REPO_URL" || fail "could not set origin to $REPO_URL"
 fi
-(cd "$ws" && prek install --allow-missing-config) || fail "prek install failed"
 
 # The home volume keeps the Herdr session, so a new container restores the panes.
 mkdir -p "$HOME/.config/herdr" "$HOME/.herdr/session-snapshots"
@@ -43,13 +42,9 @@ ln -sfn "$c/herdr-config.toml" "$HOME/.config/herdr/config.toml"
 ln -sfn "$c/k9s-skin-catppuccin-mocha.yaml" "$HOME/.config/k9s/skins/catppuccin-mocha.yaml"
 ln -sfn "$c/k9s-skin-tokyo-night.yaml" "$HOME/.config/k9s/skins/tokyo-night.yaml"
 
-# The docker config holds the ghcr.io login placeholder and the builder proxy. Keys: https://docs.docker.com/reference/cli/docker/#docker-cli-configuration-file-configjson-properties
+# The docker config holds the ghcr.io login placeholder for crane. Keys: https://docs.docker.com/reference/cli/docker/#docker-cli-configuration-file-configjson-properties
 mkdir -p "$HOME/.docker" || fail "could not make ~/.docker"
 # Remove first: the home volume may hold a stale symlink to the read-only configs mount.
 # cp without rm would follow the symlink and get Permission denied.
 rm -f "$HOME/.docker/config.json"
 cp "$c/docker-config.json" "$HOME/.docker/config.json"
-# buildx create refuses an existing name, and the home volume keeps the old builder.
-rm -f "$HOME/.docker/buildx/instances/sandbox"
-# The socket path must equal the buildkit-sock mount in ../compose.yaml.
-docker buildx create --name sandbox --driver remote unix:///run/sandbox/buildkit/buildkitd.sock >/dev/null || fail "could not define the builder"

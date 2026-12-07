@@ -16,7 +16,7 @@
 <mxCell id="netD" value="Network default: Compose bridge" style="rounded=1;arcSize=2;container=1;collapsible=0;whiteSpace=wrap;html=0;fontSize=16;fillColor=none;strokeColor=#666666;strokeWidth=2;align=left;spacingLeft=10;fontStyle=3;verticalAlign=top;spacingTop=8;dashed=1;" vertex="1" parent="1">
 <mxGeometry x="870" y="110" width="400" height="350" as="geometry" />
 </mxCell>
-<mxCell id="agent" value="&lt;b&gt;agent: 10.200.0.3&lt;/b&gt;&lt;br&gt;gVisor: userspace kernel" style="rounded=1;whiteSpace=wrap;html=1;fontSize=16;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+<mxCell id="agent" value="&lt;b&gt;agent: 10.200.0.3&lt;/b&gt;&lt;br&gt;agents in nono" style="rounded=1;whiteSpace=wrap;html=1;fontSize=16;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
 <mxGeometry x="60" y="205" width="240" height="90" as="geometry" />
 </mxCell>
 <mxCell id="n_int" value="&lt;b&gt;internal: true&lt;/b&gt;&lt;br&gt;No route out of&lt;br&gt;this network" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">

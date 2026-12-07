@@ -1,4 +1,4 @@
-# The recipes of the repo: the agent skills, the diagram PNGs, proxy-reload and gvisor-update for the sandbox. The rest of the sandbox needs no recipe: see .devcontainer/README.md.
+# The recipes of the repo: the agent skills, the diagram PNGs and proxy-reload for the sandbox. The rest of the sandbox needs no recipe: see .devcontainer/README.md.
 # Part 3 has its own justfiles under code/mcp-sandbox/part-3-mcp-guardrails/; they do not fall back to this one.
 
 set quiet
@@ -23,23 +23,6 @@ management_port := '18085'
 # reload the agent proxy after you edit .devcontainer/policy/agent.yaml. Run it on the host, in your main checkout. See .devcontainer/README.md#allow-a-host
 proxy-reload:
     docker compose -p sandbox exec -T proxy sh -c 'wget -q -O /dev/null --header "Authorization: Bearer $IRON_MANAGEMENT_API_KEY" --post-data "" http://127.0.0.1:{{ management_port }}/v1/reload'
-
-# install a new gVisor on the host and restart Docker. It asks for sudo first. The restart stops every running container, including the sandbox. Run it on the host, in your main checkout. See .devcontainer/README.md#update-gvisor
-[script('bash')]
-gvisor-update:
-    set -euo pipefail
-    sudo -v -p 'sudo password (gvisor-update installs runsc into /usr/local/bin)> '
-    mise upgrade github:google/gvisor
-    g=$(mise where github:google/gvisor)
-    sudo install -m 0755 "$g/runsc" /usr/local/bin/runsc
-    sudo install -D -m 0755 -t /usr/local/bin/gvisor-bin "$g"/gvisor-bin/*
-    runsc --version
-    just _docker-restart
-
-# restart the Docker daemon. Stops every running container, including the sandbox
-[confirm('Restart Docker? Running containers (including the sandbox) will stop.')]
-_docker-restart:
-    sudo systemctl restart docker
 
 # list the installed skills and where each one comes from
 skills-list:

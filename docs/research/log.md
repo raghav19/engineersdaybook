@@ -59,3 +59,17 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 ## [2026-12-07] ingest | skim draws at full height
 
 - Added one finding to `agent-sandbox-prompt-and-finder.md`: the skim bindings start `sk` at full height, the fzf bindings used `--height 40%`.
+
+## [2026-12-07] ingest | Process sandbox for Claude in place of gVisor
+
+- Added `agent-sandbox-claude-process-sandbox.md` and its index line.
+- Added a `Related:` line to `microvm-vs-gvisor-agent-sandbox.md`.
+
+## [2026-12-07] ingest | nono as the process sandbox for Claude
+
+- Added `agent-sandbox-nono-for-claude.md` and its index line.
+- Added a `Related:` line to `agent-sandbox-claude-process-sandbox.md`.
+
+## [2026-12-07] update | nono end-to-end test
+
+- Added the end-to-end results to `agent-sandbox-nono-for-claude.md`: start times, `nono wrap`, Herdr detection.

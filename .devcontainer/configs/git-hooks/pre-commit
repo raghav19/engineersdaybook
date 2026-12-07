@@ -1,0 +1,3 @@
+#!/bin/sh
+# Runs prek. core.hooksPath in ../../compose.yaml points here, so the agent cannot change it.
+exec prek hook-impl --hook-dir="$(dirname "$0")" --script-version=4 --hook-type=pre-commit --skip-on-missing-config -- "$@"

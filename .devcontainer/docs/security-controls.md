@@ -3,34 +3,36 @@
 ## The idea
 
 - Each container has its own set of controls.
-- The proxies are the only way out. Each proxy allows listed hosts only. An unlisted host gets `403`.
+- The proxy is the only way out. It allows listed hosts only. An unlisted host gets `403`.
+- nono runs each AI agent inside the container. The agent reaches only the paths of its profile.
 - The real tokens stay in the agent proxy. The agent holds placeholders.
 
 ## The picture
 
-![The security controls of the agent sandbox and the builder](diagrams/security-controls.svg)
+![The security controls of the agent sandbox](diagrams/security-controls.svg)
 
 The diagram shows each control in the container that has it.
 
 ## Notes on the controls
 
-- **No route out.** The internal networks have no route to the Internet or to the host. A tool that ignores `HTTPS_PROXY` gets `network unreachable`.
-- **Fixed proxy IPs.** gVisor cannot use the DNS of Docker. So `HTTPS_PROXY` names each proxy by its IP.
-- **Builder rights.** BuildKit needs three capabilities and no seccomp filter. The builder also has a writable root file system and no `no-new-privileges`. gVisor still gets each system call of a build.
-- **Root in a build.** Any holder of `buildkitd.sock` can run any build step as root. The container is the wall.
+- **No route out.** The internal network has no route to the Internet or to the host. A tool that ignores `HTTPS_PROXY` gets `network unreachable`.
+- **Container.** `runc` with the default seccomp and AppArmor profiles, no capabilities, `no-new-privileges` and a read-only root file system. The container shares the host kernel.
+- **nono.** `configs/nono-agent.json` lists the paths of the agent. nono denies the rest, the Unix sockets outside the profile, and signals to your processes. Details: [The agent in nono](../README.md#the-agent-in-nono).
+- **Files that you run.** `core.hooksPath` points to read-only hooks. `MISE_PARANOID` asks you to trust a mise config again after each edit.
 - **Path rules.** The agent proxy checks the path of each URL. A merge, a file removal, a gist, a fork and GraphQL get `403`.
 - **Private addresses.** The agent proxy refuses to connect to the loopback, the LAN, the host and the cloud metadata address. The list is `upstream_deny_cidrs` in `policy/agent.yaml`.
-- **TLS.** Each new agent proxy gets a new CA. The agent trusts only this CA. The builder proxy has no CA.
+- **TLS.** Each new proxy gets a new CA. The agent trusts only this CA.
 - **Tokens.** The tokens are files in a tmpfs folder, `$XDG_RUNTIME_DIR/sandbox-secrets`. Only you and the proxy can read them. A logout or a reboot deletes them.
 - **Managed settings.** `compose.yaml` mounts `configs/managed-settings.json` read-only at `/etc/claude-code/managed-settings.json`. Claude Code gives it the highest precedence, so a file in the clone cannot override it. The agent cannot edit it.
 - **Audit log.** `docker logs -f sandbox-proxy-1` shows each request.
 - **Limits.** `compose.yaml` limits the memory, the CPUs and the processes of each container. No container uses swap.
-- **Session.** The volume `sandbox-home` keeps the clone, the logins and the histories.
+- **Session.** The volume `sandbox-home` keeps the clone, the logins and the histories. The volume `sandbox-cache` keeps the tool caches.
 
 ## Where each part is in the repo
 
 - `../compose.yaml`: the limits, the capabilities and the read-only mounts.
-- `../policy/agent.yaml` and `../policy/builder.yaml`: the allowlists and the path rules.
+- `../policy/agent.yaml`: the allowlist and the path rules.
+- `../configs/nono-agent.json`: the nono profile of the agents.
 - `../init.sh`: the CA and the token files.
 
 ## What comes next

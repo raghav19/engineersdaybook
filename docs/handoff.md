@@ -2,7 +2,7 @@
 
 A handoff document lets a fresh session continue a piece of work without the old conversation. This file is the index. Newest first.
 
-A handoff is a record of one day. It can be out of date. For the sandbox as it runs now, read `.devcontainer/README.md` first. The sandbox is rootful Docker with gVisor, run by the devcontainer CLI and Docker Compose, with iron-proxy and a BuildKit builder. The Podman and Quadlet design, the `krun` microVM design and the Valkey build queue are not current.
+A handoff is a record of one day. It can be out of date. For the sandbox as it runs now, read `.devcontainer/README.md` first. The sandbox is rootful Docker on `runc`, run by the devcontainer CLI and Docker Compose, with iron-proxy. nono runs each AI agent in the container. The Podman and Quadlet design, the `krun` microVM design and the Valkey build queue are not current.
 
 ## How to add one
 
