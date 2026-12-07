@@ -7,6 +7,7 @@ Search the notes with the commands in the Search section of that guide.
 ## Agent sandbox
 
 - [agent-benchmark-low-memory](agent-benchmark-low-memory.md): Variant C has the largest fixed overhead, about 1.78 GiB of requests. k3s itself needs about 1.6 GB.
+- [agent-sandbox-claude-process-sandbox](agent-sandbox-claude-process-sandbox.md): Claude alone can run in `srt` on `runc`, but the container then needs weaker seccomp and AppArmor profiles. gVisor makes process starts about 13 times slower here.
 - [agent-sandbox-build-capability](agent-sandbox-build-capability.md): Sources rarely cover builds. Code builds and package installs are normal behind a host allowlist.
 - [agent-sandbox-devcontainer-spike](agent-sandbox-devcontainer-spike.md): The Compose sandbox on Docker internal networks keeps iron-proxy as the only way out.
 - [agent-sandbox-egress-survey](agent-sandbox-egress-survey.md): Other sandbox projects agree in part that the gateways own prompt injection and URL exfiltration. The belief is half right.
