@@ -203,6 +203,8 @@ So an agent cannot run a `herdr` command that talks to the server, for example `
 
 A plain `/opt/mise/shims/claude` runs outside nono. Start the agents with `claude` and `qwen`. The measurements and the tests are in [agent-sandbox-nono-for-claude](../docs/research/agent-sandbox-nono-for-claude.md).
 
+nono makes each agent start slower. With the files in memory, Claude shows its prompt in 1.1 to 1.35 s on a quiet host, and in 0.77 to 0.87 s without nono. A busy host takes longer. A command in your shell does not run in nono. The numbers and their causes are in [agent-sandbox-startup-time](../docs/research/agent-sandbox-startup-time.md).
+
 ## Edit in VS Code
 
 VS Code attaches to the agent container directly. All tools, extensions and the VS Code Server live in the same container, outside nono.
