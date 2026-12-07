@@ -9,6 +9,7 @@ Search the notes with the commands in the Search section of that guide.
 - [agent-benchmark-low-memory](agent-benchmark-low-memory.md): Variant C has the largest fixed overhead, about 1.78 GiB of requests. k3s itself needs about 1.6 GB.
 - [agent-sandbox-claude-process-sandbox](agent-sandbox-claude-process-sandbox.md): Claude alone can run in `bwrap` on `runc`, but the container then needs weaker Docker profiles. Landlock cannot block Unix sockets by path on kernel 6.12. gVisor makes process starts about 13 times slower here.
 - [agent-sandbox-nono-for-claude](agent-sandbox-nono-for-claude.md): nono can sandbox Claude alone on `runc` with the default Docker profiles. Turn on Unix socket mediation. Keep iron-proxy for egress. A spike on `runc` blocked outer sockets, signals and files.
+- [herdr-with-nono](herdr-with-nono.md): Herdr detection and socket safety for agents in nono.
 - [agent-sandbox-build-capability](agent-sandbox-build-capability.md): Sources rarely cover builds. Code builds and package installs are normal behind a host allowlist.
 - [agent-sandbox-devcontainer-spike](agent-sandbox-devcontainer-spike.md): The Compose sandbox on Docker internal networks keeps iron-proxy as the only way out.
 - [agent-sandbox-egress-survey](agent-sandbox-egress-survey.md): Other sandbox projects agree in part that the gateways own prompt injection and URL exfiltration. The belief is half right.

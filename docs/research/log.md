@@ -73,3 +73,8 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 ## [2026-12-07] update | nono end-to-end test
 
 - Added the end-to-end results to `agent-sandbox-nono-for-claude.md`: start times, `nono wrap`, Herdr detection.
+
+## [2026-12-07] ingest | Herdr with agents in nono
+
+- Added `herdr-with-nono.md` and its index line.
+- Added a `Related:` line to `agent-sandbox-nono-for-claude.md`.
