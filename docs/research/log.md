@@ -55,3 +55,7 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 
 - Added `agent-sandbox-prompt-and-finder.md` and its index line.
 - Added a `Related:` line to `agent-sandbox-memory-footprint.md`. Its line about `starship init` and `fzf --bash` is out of date.
+
+## [2026-12-07] ingest | skim draws at full height
+
+- Added one finding to `agent-sandbox-prompt-and-finder.md`: the skim bindings start `sk` at full height, the fzf bindings used `--height 40%`.
