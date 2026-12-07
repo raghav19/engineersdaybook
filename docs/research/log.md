@@ -82,3 +82,8 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 
 - Added `herdr-with-nono.md` and its index line.
 - Added a `Related:` line to `agent-sandbox-nono-for-claude.md`.
+
+## [2026-12-07] ingest | nono enforcement and network
+
+- Added `nono-enforcement-and-network.md` and its index line.
+- Added the test results to `herdr-with-nono.md`.

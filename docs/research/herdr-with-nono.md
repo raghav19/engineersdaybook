@@ -22,13 +22,27 @@ The setup is correct, but it is a workaround. Neither project documents a method
 
 ## Effect on the sandbox
 
-Three changes can make the setup stronger. I did not make them.
+The branch `sandbox-herdr-nono` makes three changes:
 
-1. End the `sh -c` text of each alias with `; exit $?`. `dash` keeps `sh` as the parent today. A shell that runs its last command with `exec` would break the detection. [inference]
-2. Remove `$HOME/.config/herdr` from `read` in the profile. The folder holds session snapshots and logs. Check first that Claude and its plugins still start. [inference]
-3. Set `resume_agents_on_restore = false` in `configs/herdr-config.toml`. [inference]
+1. Each `sh -c` text of an alias ends with `; exit $?`. `dash` keeps `sh` as the parent today. A shell that runs its last command with `exec` would break the detection. [inference]
+2. The profile no longer grants `read` on `$HOME/.config/herdr`.
+3. `configs/herdr-config.toml` sets `resume_agents_on_restore = false`.
+
+Without the socket, an agent in nono cannot run a `herdr` command that talks to the server, for example `herdr worktree create`. `git worktree add` under `~/.herdr/worktrees/` works. [measured] `AGENTS.md` still names the `herdr` command.
+
+## Test of the changes
+
+A throwaway agent next to the live one, with its own home, on `runc`. [measured]
+
+- The process tree is `bash`, `sh`, `nono`, `claude`. `herdr agent start` reached `idle` in 3.8 s. A prompt showed `working`, then `idle`.
+- In nono, `~/.config/herdr`, `session.json` and `herdr.sock` give `Permission denied`.
+- Claude, `claude -p` and the 4 MCP servers work without the `~/.config/herdr` grant.
+- The exit code and the arguments pass through `sh`.
+- Herdr detects Qwen Code and shows `idle`.
+- `herdr config check` accepts the config.
 
 ## Not checked
 
-- Detection of Qwen Code in Herdr.
-- Resume of a session after a server restart.
+- The effect of `resume_agents_on_restore` after a server restart.
+- A Qwen Code prompt in Herdr.
+- On a new home, one run of `e2e.sh` section J stayed `idle` after the prompt. The cause is not known.
