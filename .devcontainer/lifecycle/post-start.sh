@@ -20,8 +20,9 @@ activate=$!
 mise hook-env -s bash >"$cache/mise-hook-env.bash"
 wait "$activate"
 
-# The agent socket folder. nono grants a bind only in a folder that exists at its start.
-mkdir -p /tmp/agent/cc-socks
+# Agent folders. nono grants only a folder that exists when it starts.
+# prek-agent: the agent has its own hooks cache, so it cannot change the hooks that you run.
+mkdir -p /tmp/agent/cc-socks "$HOME/.cache/prek-agent" "$HOME/.cache/claude-cli-nodejs"
 
 # The healthcheck in ../compose.yaml waits for this file.
 # /tmp is a tmpfs, so each restart removes the file.

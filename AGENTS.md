@@ -19,9 +19,9 @@
 
 ## Workflow
 
-- Work in a git worktree: `herdr worktree create --branch <branch> --label <slug>`.
+- Work in a git worktree: `git worktree add -b <branch> ~/.herdr/worktrees/engineersdaybook/<slug>`. In the sandbox, an agent has no Herdr socket, so `herdr` commands fail.
 - Commit in the worktree. Push the feature branch. Never push to `main`.
-- The user runs `herdr worktree remove` when the work is complete.
+- Tell the user the path of the worktree. The user opens it with `herdr worktree open --path <path>` and removes it when the work is complete.
 
 ## Research
 
