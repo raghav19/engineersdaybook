@@ -3,6 +3,8 @@
 Question: Can nono sandbox Claude Code alone in the agent container on `runc`, with iron-proxy for egress?
 
 Source: the nono README and docs (read on 2026-12-07): https://github.com/nolabs-ai/nono , https://nono.sh/docs/cli/internals/landlock.md , https://nono.sh/docs/cli/internals/security-model.md , https://nono.sh/docs/cli/features/networking.md , https://nono.sh/docs/cli/clients/claude.md , https://nono.sh/docs/cli/operations/containers.md , https://nono.sh/docs/cli/getting_started/installation.md
+Related: [agent-sandbox-startup-time](agent-sandbox-startup-time.md): the start time that nono adds, measured on 2026-12-07.
+Related: [agent-sandbox-single-container](agent-sandbox-single-container.md): one container instead of agent and iron-proxy was tested and rejected (2026-12-07).
 Related: [nono-enforcement-and-network](nono-enforcement-and-network.md): the kernel mechanisms, and the proof that the nono proxy is off.
 Related: [herdr-with-nono](herdr-with-nono.md): the guidance of both projects for the Herdr setup, and the Herdr socket test.
 Related: [agent-sandbox-claude-process-sandbox](agent-sandbox-claude-process-sandbox.md) measured `bwrap` and Landlock on this host. This note adds the nono facts and a nono spike.

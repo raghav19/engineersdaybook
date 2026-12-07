@@ -88,6 +88,21 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 - Added `nono-enforcement-and-network.md` and its index line.
 - Added the test results to `herdr-with-nono.md`.
 
+## [2026-12-07] ingest | one container instead of agent and iron-proxy
+
+- Added `agent-sandbox-single-container.md` and its index line.
+- Corrected the one-container column of its table before the first commit.
+- Added a `Related:` line to three agent sandbox notes.
+
+## [2026-12-07] ingest | start time of Claude Code in nono
+
+- Added `agent-sandbox-startup-time.md` and its index line.
+- Added a `Related:` line to `agent-sandbox-nono-for-claude.md`.
+
+## [2026-12-07] ingest | one container with firewall rules by user
+
+- Added the test results to `agent-sandbox-single-container.md`.
+
 ## [2026-12-07] ingest | Karpenter with the KWOK provider on k3s
 
 - Added `karpenter-kwok-k3s.md` and its index line, in the new section "Kubernetes autoscaling".

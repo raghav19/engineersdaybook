@@ -17,6 +17,7 @@ k9s = "0.51"
 qwen-code = "0.29"  # Qwen Code, the command qwen. It runs on node, which the host provides
 # Agent sandbox (.devcontainer/README.md#prerequisites).
 devcontainer-cli = "0.91"
+age = "1.4"  # the password of the Bitwarden token, in init.sh
 
 # bash-completion reads this folder list on the first Tab for a command. Inside the repo it
 # also searches the first folder, which the hook below fills. The second folder is the default.

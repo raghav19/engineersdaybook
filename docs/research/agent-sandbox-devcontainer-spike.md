@@ -1,6 +1,7 @@
 # Spike: the Compose sandbox with Docker internal networks
 
 Question: Can the planned `.devcontainer/` sandbox keep iron-proxy as the only way out when the agent is on a Docker internal network, not `network none`? Can the proxy run hardened as a non-root user and get the bws token with no copy left behind?
+Related: [agent-sandbox-single-container](agent-sandbox-single-container.md): one container instead of agent and iron-proxy was tested and rejected (2026-12-07).
 
 Spike date: 2026-11-26. Host: rootful Docker (iptables firewall driver), Compose 5.6.1, runsc `release-20261102.0`, ufw active (default deny incoming). The spike files were throwaway Compose stacks in the session scratchpad. Decisions: [`docs/handoff/agent-sandbox-devcontainer-compose-2026-11-25.md`](../handoff/agent-sandbox-devcontainer-compose-2026-11-25.md), Decisions 11 to 30.
 

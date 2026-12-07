@@ -50,6 +50,23 @@ x-proxy: &proxy
     retries: 30
     start_period: 60s
 services:
+  # Deletes the files of init.sh when the sandbox stops or goes down.
+  # A hard kill skips this. Details: docs/security-controls.md
+  secrets-cleanup:
+    <<: *proxy
+    # Must equal cleanup_uid in init.sh. This uid can delete the files, not read them.
+    user: "10002:10002"
+    command: []
+    entrypoint: ["sh", "-c", "trap 'rm -f /secrets/*; exit 0' TERM INT; sleep 2147483647 & wait"]
+    network_mode: none
+    healthcheck: {disable: true}
+    mem_limit: 16m
+    memswap_limit: 16m
+    volumes:
+      - type: bind
+        source: ${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/sandbox-secrets
+        target: /secrets
+        bind: {create_host_path: false}
   # The only way out of the agent sandbox. Flow: docs/flows.md#egress-request-flow
   proxy:
     <<: *proxy
@@ -97,7 +114,7 @@ services:
   agent:
     # The tag is the sha1 of the git tree sha of agent/ and the blob sha of devcontainer.json. The digest pins the content.
     # Update: README.md#update-the-agent-image. yq -i writes this line, so keep the yq format.
-    image: &agent-image ghcr.io/raghav19/engineersdaybook/sandbox-dev:e73a7b11f6d21981164637342e43d11d8eb83c5d@sha256:bf65bb997408404928419c8f8c786ac7c937b70c2f00698304ca18f46e340c57
+    image: &agent-image ghcr.io/raghav19/engineersdaybook/sandbox-dev:8a269225a996c19c1e9211cc5497975cc03a7bdf@sha256:133283b292cef5a14036db883c7cc14564348b3ceafd304ecd988afdb7451be7
     user: agent
     working_dir: /home/agent
     # devcontainer.json keeps this command (overrideCommand false).
@@ -155,7 +172,8 @@ services:
       SANDBOX_WORKSPACE: /home/agent/engineersdaybook
       REPO_URL: https://github.com/raghav19/engineersdaybook
       MISE_IGNORED_CONFIG_PATHS: /home/agent/engineersdaybook/mise.toml:/home/agent/.herdr/worktrees
-      # mise trusts a config by its content. An agent edit of a config needs `mise trust` from you again.
+      # mise trusts a config by its content.
+      # After an agent edits one, run `mise trust` again.
       MISE_PARANOID: "1"
       # base
       EDITOR: fresh
