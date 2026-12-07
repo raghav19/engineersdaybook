@@ -143,7 +143,7 @@ Do these steps once, in your main checkout.
    ```shell
    f=~/.config/credstore.encrypted/bws-token && mkdir -p "${f%/*}"
    read -rsp 'Bitwarden access token> ' t && echo
-   enc=$(printf %s "$t" | age -p -a) && printf '%s\n' "$enc" | systemd-creds --user encrypt --name=bws-token - "$f" && chmod 0400 "$f"
+   enc=$(printf %s "$t" | /usr/bin/age -p -a) && printf '%s\n' "$enc" | systemd-creds --user encrypt --name=bws-token - "$f" && chmod 0400 "$f"
    unset t enc
    ```
 
