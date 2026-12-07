@@ -17,6 +17,10 @@ yellow = "#b8b5a2"
 green = "#889889"
 blue = "#b8b8b6"
 
+# Herdr resumes an agent with a plain `claude --resume`, which can skip the nono alias.
+[session]
+resume_agents_on_restore = false
+
 [terminal]
 default_shell = "/bin/bash"
 shell_mode = "login"
