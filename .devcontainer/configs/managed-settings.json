@@ -41,18 +41,18 @@
   "appendPlugins": ["ponytail@ponytail", "mermaid-render@mermaid-render"],
   "extraKnownMarketplaces": {
     "ponytail": {
-      "source": { "source": "github", "repo": "DietrichGebert/ponytail", "ref": "16352ac229eb08a9598dcae48fe9f2b342567d86" }
+      "source": { "source": "directory", "path": "/opt/claude-seed/marketplaces/ponytail" }
     },
     "mermaid-render": {
-      "source": { "source": "github", "repo": "ejklock/claude-mermaid-render", "ref": "ece658fe3efbed4b91bc27fb6c37f85eca59b868" }
+      "source": { "source": "directory", "path": "/opt/claude-seed/marketplaces/mermaid-render" }
     },
     "tokeneconomizer": {
       "source": { "source": "directory", "path": "/opt/token-economizer" }
     }
   },
   "strictKnownMarketplaces": [
-    { "source": "github", "repo": "DietrichGebert/ponytail", "ref": "16352ac229eb08a9598dcae48fe9f2b342567d86" },
-    { "source": "github", "repo": "ejklock/claude-mermaid-render", "ref": "ece658fe3efbed4b91bc27fb6c37f85eca59b868" },
+    { "source": "directory", "path": "/opt/claude-seed/marketplaces/ponytail" },
+    { "source": "directory", "path": "/opt/claude-seed/marketplaces/mermaid-render" },
     { "source": "directory", "path": "/opt/token-economizer" },
     { "source": "skills-dir" }
   ],

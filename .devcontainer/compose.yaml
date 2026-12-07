@@ -173,7 +173,8 @@ services:
       SANDBOX_WORKSPACE: /home/agent/engineersdaybook
       REPO_URL: https://github.com/raghav19/engineersdaybook
       MISE_IGNORED_CONFIG_PATHS: /home/agent/engineersdaybook/mise.toml:/home/agent/.herdr/worktrees
-      # mise trusts a config by its content. An agent edit of a config needs `mise trust` from you again.
+      # mise trusts a config by its content.
+      # After an agent edits one, run `mise trust` again.
       MISE_PARANOID: "1"
       # base
       EDITOR: fresh
