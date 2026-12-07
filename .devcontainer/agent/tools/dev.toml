@@ -24,7 +24,11 @@ yq shell-completion bash > "$dir/yq"
 fd --gen-completions bash > "$dir/fd"
 gitleaks completion bash > "$dir/gitleaks"
 rg --generate complete-bash > "$dir/rg"
+ruff generate-shell-completion bash > "$dir/ruff"
+ty generate-shell-completion bash > "$dir/ty"
+prek util generate-shell-completion bash > "$dir/prek"
 # sk writes its completions and key bindings in one file. ../.bashrc sources it.
+# The sed removes `**<Tab>` completion, which slows each new shell.
 mkdir -p "$HOME/.local/share/skim"
-sk --shell bash --shell-bindings > "$HOME/.local/share/skim/bindings.bash"
+sk --shell bash --shell-bindings | sed '/^[[:space:]]*# Completion$/,$c fi' > "$HOME/.local/share/skim/bindings.bash"
 """
