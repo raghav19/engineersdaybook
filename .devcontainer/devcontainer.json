@@ -8,6 +8,8 @@
   // The builder and its proxy are in the profile `build`: `just sandbox-build` starts them.
   // `agent` pulls in buildkit-sock-init through depends_on.
   "runServices": ["secrets-cleanup", "proxy", "agent"],
+  // A close of the editor keeps the sandbox and its tokens. Stop it with docker compose.
+  "shutdownAction": "none",
   // The clone. The image makes the empty folder, because the CLI enters it before on-create.sh.
   // Must equal SANDBOX_WORKSPACE in compose.yaml.
   "workspaceFolder": "/home/agent/engineersdaybook",

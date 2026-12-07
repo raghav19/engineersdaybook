@@ -476,7 +476,7 @@ The proxy reads the file again and swaps in the new policy. The agent can retry 
 |---|---|
 | `devcontainer up --workspace-folder .` | Starts the sandbox. On stopped containers, it starts them as they were. |
 | `devcontainer exec --workspace-folder . <command>` | Runs your command in the agent sandbox. |
-| `docker compose -p sandbox stop` | Stops the containers and deletes the token files. `devcontainer up` starts them again, and `init.sh` gives the proxy a new CA and its tokens. |
+| `docker compose -p sandbox stop` | Stops the containers and deletes the token files. A close of VS Code does not stop them. `devcontainer up` starts them again, and `init.sh` gives the proxy a new CA and its tokens. |
 | `docker compose -p sandbox down` | Deletes the token files. Removes the containers and the networks. The volumes stay. Never add `-v`: it removes the clone and the logins. |
 | `docker volume rm sandbox-cache` | Clears the tool caches, after a `down`. The clone and the logins stay. |
 | `docker compose -p sandbox down && devcontainer up --workspace-folder .` | Applies an edit of `compose.yaml`, `devcontainer.json` or a policy. See [Restart the sandbox](#restart-the-sandbox). |
