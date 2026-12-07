@@ -10,7 +10,8 @@ source "$_cache/mise-hook-env.bash"
 source "$HOME/.local/share/skim/bindings.bash"
 # sk draws inline below the prompt and erases its lines on exit, as fzf did.
 # Full screen uses the alternate screen. If the terminal skips it, the list stays.
-export SKIM_DEFAULT_OPTIONS="--height 40%"
+# 22 rows is the minimum panel height of the fzf bindings.
+export SKIM_DEFAULT_OPTIONS="--height 40% --min-height 22"
 # Prompt: directory, git branch, then ❯ (ok) or ✗ (last command failed).
 # prmt starts once for each prompt.
 # `short` shows the branch only: git status is slow on the volume.
