@@ -170,7 +170,7 @@ sequenceDiagram
 
 ## Lifetimes
 
-- **CA and tokens:** `init.sh` writes them for each new agent proxy. A running proxy keeps what it read at its start. A stop of the sandbox deletes the files: the service `secrets-cleanup` removes them.
+- **CA and tokens:** `init.sh` writes them for each new agent proxy. A running proxy keeps what it read at its start. A stop of the sandbox deletes the files, through the service `secrets-cleanup`.
 - **Volume `sandbox-home`:** the clone, the logins and the histories. `docker compose -p sandbox down` keeps it.
 - **Volume `sandbox-cache`:** the tool caches. `docker compose -p sandbox down` keeps it.
 - **`/tmp/agent`:** the temp files and mise state of the agents. A restart of the container wipes it.
