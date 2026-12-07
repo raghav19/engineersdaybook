@@ -74,7 +74,7 @@ ADD --chown=agent:agent https://github.com/2fd/dotfiles-fresh-language.git#2b8c0
 # Must equal CLAUDE_CONFIG_DIR in ../compose.yaml, so the paths in installed_plugins.json stay valid.
 ENV CLAUDE_CONFIG_DIR=/home/agent/.claude
 # Plugins go into a seed that stage10 copies as root. Docs: https://code.claude.com/docs/en/plugins/org.md#seed-containers-and-ci
-# Each ref must equal its ref in ../configs/managed-settings.json, or `marketplace add` fails.
+# Each ref here is the only pin. ../configs/managed-settings.json names the marketplace folder of the seed.
 RUN export CLAUDE_CODE_PLUGIN_CACHE_DIR=/home/agent/claude-seed \
  && claude plugin marketplace add DietrichGebert/ponytail#16352ac229eb08a9598dcae48fe9f2b342567d86 && claude plugin install ponytail@ponytail \
  && claude plugin marketplace add ejklock/claude-mermaid-render#ece658fe3efbed4b91bc27fb6c37f85eca59b868 && claude plugin install mermaid-render@mermaid-render

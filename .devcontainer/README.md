@@ -334,7 +334,7 @@ Herdr loads one plugin. `agent/Dockerfile` pins it to a commit. The plugin makes
 
 ### Claude Code plugins
 
-`agent/Dockerfile` installs each plugin. `configs/managed-settings.json` enables each plugin. The Dockerfile and `managed-settings.json` pin each plugin to a commit.
+`agent/Dockerfile` installs each plugin. `configs/managed-settings.json` enables each plugin. The Dockerfile pins each plugin to a commit. `managed-settings.json` names the folder of each plugin in the image, so Claude Code reads it there and fetches nothing.
 
 | Plugin | Version | Commit | Source |
 |---|---|---|---|
@@ -367,7 +367,7 @@ These settings are the second layer. A check inside the agent can fail ([The pro
 | The agent writes a line into `~/.bashrc` with a file tool. The line runs at the next shell start. | `permissions.blockWritesOutsideWorkingDirectories`, `permissions.additionalDirectories` | The Write, Edit and NotebookEdit tools refuse paths outside the clone, `~/.claude` and `~/.herdr`. |
 | The agent installs a plugin from an unknown source. The plugin adds hooks and tools. | `strictKnownMarketplaces` | Adds plugins only from the three marketplaces in [Claude Code plugins](#claude-code-plugins) and from skills folders. |
 | A script or task starts Claude Code with `--mcp-config` or `--plugin-dir` to skip the lists above. | `disableSideloadFlags` | Exits at startup when you pass `--plugin-dir`, `--plugin-url`, `--agents` or `--mcp-config`. |
-| The author of a plugin pushes a new version with bad code. | `enabledPlugins`, `extraKnownMarketplaces` | Enables three plugins. Pins each GitHub marketplace to a full commit SHA. |
+| The author of a plugin pushes a new version with bad code. | `enabledPlugins`, `extraKnownMarketplaces` | Enables three plugins from folders of the image. The container filesystem is read-only. The Dockerfile pins each GitHub plugin to a full commit SHA. |
 
 Example of the first row. A pull request adds this file at `.claude/settings.json`:
 

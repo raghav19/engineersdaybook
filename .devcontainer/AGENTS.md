@@ -31,9 +31,11 @@ A plugin change edits three files in one commit:
 2. `configs/managed-settings.json`: the entries in `enabledPlugins`, `extraKnownMarketplaces`, `appendPlugins` and `strictKnownMarketplaces`.
 3. `README.md`: the row in the table "Claude Code plugins" and the row in the table of pinned versions.
 
-Pin a GitHub plugin to the full commit SHA of its release tag. Use the same SHA in the Dockerfile, in `extraKnownMarketplaces` and in `strictKnownMarketplaces`: `claude plugin marketplace add` refuses a source that differs from the managed entry. Write the tag and the SHA in the README row.
+Pin a GitHub plugin to the full commit SHA of its release tag in the Dockerfile. Write the tag and the SHA in the README row.
 
-Install a GitHub plugin into the seed `/opt/claude-seed` with `CLAUDE_CODE_PLUGIN_CACHE_DIR`, and list it in `appendPlugins`: `allowManagedHooksOnly` blocks a seeded plugin that no list names. Keep a local plugin in a folder of root under `/opt`. The agent then cannot change the plugin.
+In `extraKnownMarketplaces` and `strictKnownMarketplaces`, name the marketplace folder of the seed as a `directory` source: `/opt/claude-seed/marketplaces/<name>`. A `github` source makes Claude Code fetch the plugin again at the first start of each new container.
+
+Install each GitHub plugin into the seed `/opt/claude-seed` with `CLAUDE_CODE_PLUGIN_CACHE_DIR`, and list it in `appendPlugins`: `allowManagedHooksOnly` blocks a seeded plugin that no list names. Keep a local plugin in a folder of root under `/opt`. The agent then cannot change the plugin.
 
 `lifecycle/on-create.sh` removes `~/.claude/plugins` at each container create. The image is the only place that installs a plugin.
 

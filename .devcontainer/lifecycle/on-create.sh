@@ -48,11 +48,3 @@ mkdir -p "$HOME/.docker" || fail "could not make ~/.docker"
 # cp without rm would follow the symlink and get Permission denied.
 rm -f "$HOME/.docker/config.json"
 cp "$c/docker-config.json" "$HOME/.docker/config.json"
-
-# Installs the pinned GitHub plugins now. Without this, the first `claude` of a new container
-# installs them and blocks its prompt for about 10 s. --init-only runs the start steps and the
-# start hooks of Claude, then exits. So it runs in nono, like each agent.
-# A failure is not fatal: the first `claude` then installs them.
-mkdir -p /tmp/agent
-(cd "$ws" && timeout 90 nono run -s --profile /run/sandbox/configs/nono-agent.json --allow-cwd -- claude --init-only </dev/null >/dev/null) ||
-    echo "on-create: could not install the Claude plugins. The first claude installs them." >&2
