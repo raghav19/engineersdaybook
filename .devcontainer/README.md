@@ -235,7 +235,7 @@ Start the sandbox first, because the clone must exist. It also asks for your [pa
 2. In VS Code, connect to the VM with Remote - SSH. Open the folder of your checkout. Run `Dev Containers: Reopen in Container`. VS Code auto-detects `devcontainer.json` and attaches to the agent.
 3. Run Herdr in a terminal: `herdr`.
 
-VS Code attaches to the agent container. To detach, close the VS Code window. The agent keeps running.
+VS Code attaches to the agent container. A close of the VS Code window stops the sandbox and ends the agent sessions.
 
 After you change the agent image, restart the sandbox to pick up the new image.
 
@@ -254,7 +254,7 @@ VS Code settings. The repo cannot set them, because `devcontainer.json` reaches 
 Extensions. VS Code installs them at first attach through the proxy, which allowlists the Marketplace hosts (`marketplace.visualstudio.com`, `*.gallery.vsassets.io`, `update.code.visualstudio.com`):
 
 - The list is `customizations.vscode.extensions` in `devcontainer.json`. It is the only list.
-- To add, delete or update an extension, edit the list in `devcontainer.json`. VS Code picks up the change at the next attach. No image rebuild is needed.
+- To add, delete or update an extension, edit the list in `devcontainer.json`. Then make a new agent container: [Restart the sandbox](#restart-the-sandbox). `lifecycle/on-create.sh` makes VS Code apply the settings and the extensions again. CI builds a new image for each change of `devcontainer.json`.
 
 Checked without VS Code, on 2026-12-05:
 
