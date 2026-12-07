@@ -50,6 +50,24 @@ x-proxy: &proxy
     retries: 30
     start_period: 60s
 services:
+  # Deletes the files of init.sh when the sandbox stops or goes down.
+  # A hard kill skips this. Details: docs/security-controls.md
+  secrets-cleanup:
+    <<: *proxy
+    # Must equal cleanup_uid in init.sh. This uid can delete the files, not read them.
+    user: "10002:10002"
+    command: []
+    entrypoint: ["sh", "-c", "trap 'rm -f /secrets/*; exit 0' TERM INT; sleep 2147483647 & wait"]
+    network_mode: none
+    healthcheck: {disable: true}
+    mem_limit: 16m
+    memswap_limit: 16m
+    volumes:
+      - type: bind
+        source: ${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/sandbox-secrets
+        target: /secrets
+        bind: {create_host_path: false}
+
   # The only way out of the agent sandbox. Flow: docs/flows.md#egress-request-flow
   proxy:
     <<: *proxy

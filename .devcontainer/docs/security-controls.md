@@ -22,7 +22,7 @@ The diagram shows each control in the container that has it.
 - **Path rules.** The agent proxy checks the path of each URL. A merge, a file removal, a gist, a fork and GraphQL get `403`.
 - **Private addresses.** The agent proxy refuses to connect to the loopback, the LAN, the host and the cloud metadata address. The list is `upstream_deny_cidrs` in `policy/agent.yaml`.
 - **TLS.** Each new proxy gets a new CA. The agent trusts only this CA.
-- **Tokens.** The tokens are files in a tmpfs folder, `$XDG_RUNTIME_DIR/sandbox-secrets`. Only you and the proxy can read them. A logout or a reboot deletes them.
+- **Tokens.** The tokens are files in a tmpfs folder, `$XDG_RUNTIME_DIR/sandbox-secrets`. Your user, root and the proxy can read them. The service `secrets-cleanup` deletes them when the sandbox stops or goes down. A hard kill of the containers skips this. Then they stay until the next clean stop, the end of your last login session or a reboot. A recreate of `secrets-cleanup` alone deletes them while the proxy runs.
 - **Managed settings.** `compose.yaml` mounts `configs/managed-settings.json` read-only at `/etc/claude-code/managed-settings.json`. Claude Code gives it the highest precedence, so a file in the clone cannot override it. The agent cannot edit it.
 - **Audit log.** `docker logs -f sandbox-proxy-1` shows each request.
 - **Limits.** `compose.yaml` limits the memory, the CPUs and the processes of each container. No container uses swap.
