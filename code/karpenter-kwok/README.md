@@ -6,11 +6,23 @@ Plan 2 hours: 15 minutes of setup and 13 lessons of 8 to 10 minutes.
 
 ## How the lessons work
 
-This folder is a `/teach` workspace. Each lesson is one HTML page in `lessons/`. Open it in a browser:
+This folder is a `/teach` workspace. Each lesson is one HTML page in `lessons/`.
 
-```sh
-xdg-open lessons/0001-first-node.html
-```
+When the host has no browser, read the lessons on your laptop through VS Code:
+
+1. Connect VS Code on the laptop to the host with Remote - SSH.
+2. In a VS Code terminal, start a web server in this folder. Keep it open:
+
+   ```sh
+   python3 -m http.server 8000 --bind 127.0.0.1
+   ```
+
+   `--bind 127.0.0.1` keeps the files off the network.
+
+3. Open the **Ports** tab next to the terminal. If port 8000 is not in the list, click **Forward a Port** and type `8000`.
+4. On the laptop, open `http://localhost:8000/lessons/0001-first-node.html`. If the **Forwarded Address** column shows a different address, use that address.
+
+Run the lesson commands in a second terminal on the host. Press Ctrl+C in the first terminal to stop the server.
 
 Each lesson gives you one win, in this order:
 
