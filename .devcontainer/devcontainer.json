@@ -7,7 +7,7 @@
   "service": "agent",
   // The builder and its proxy are in the profile `build`: `just sandbox-build` starts them.
   // `agent` pulls in buildkit-sock-init through depends_on.
-  "runServices": ["proxy", "agent"],
+  "runServices": ["secrets-cleanup", "proxy", "agent"],
   // The clone. The image makes the empty folder, because the CLI enters it before on-create.sh.
   // Must equal SANDBOX_WORKSPACE in compose.yaml.
   "workspaceFolder": "/home/agent/engineersdaybook",

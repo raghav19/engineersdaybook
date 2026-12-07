@@ -101,7 +101,8 @@ A file in `agent/` goes into the agent image. Every other file stays in your che
 ```text
 .devcontainer/
 ├── devcontainer.json    # run config of the agent: VS Code lists this file
-├── init.sh              # host: a new CA, the API tokens and the reload key in a tmpfs, for a new proxy
+├── init.sh              # host: a new CA, the API tokens and the reload key in a tmpfs, for a new proxy.
+│                        #   The service secrets-cleanup of compose.yaml deletes them at stop
 ├── compose.yaml         # the containers, the networks, the limits and the mounts
 ├── policy/
 │   └── agent.yaml       # agent proxy: allowlist, path rules, token swap
@@ -475,8 +476,8 @@ The proxy reads the file again and swaps in the new policy. The agent can retry 
 |---|---|
 | `devcontainer up --workspace-folder .` | Starts the sandbox. On stopped containers, it starts them as they were. |
 | `devcontainer exec --workspace-folder . <command>` | Runs your command in the agent sandbox. |
-| `docker compose -p sandbox stop` | Stops the containers. `devcontainer up` starts them again, and `init.sh` gives the proxy a new CA and its tokens. |
-| `docker compose -p sandbox down` | Removes the containers and the networks. The volumes stay. Never add `-v`: it removes the clone and the logins. |
+| `docker compose -p sandbox stop` | Stops the containers and deletes the token files. `devcontainer up` starts them again, and `init.sh` gives the proxy a new CA and its tokens. |
+| `docker compose -p sandbox down` | Deletes the token files. Removes the containers and the networks. The volumes stay. Never add `-v`: it removes the clone and the logins. |
 | `docker volume rm sandbox-cache` | Clears the tool caches, after a `down`. The clone and the logins stay. |
 | `docker compose -p sandbox down && devcontainer up --workspace-folder .` | Applies an edit of `compose.yaml`, `devcontainer.json` or a policy. See [Restart the sandbox](#restart-the-sandbox). |
 | The reload call of [Allow a host](#allow-a-host) | Applies an edit under `transforms` in `policy/agent.yaml` at once, with no restart. |
