@@ -104,10 +104,10 @@ COPY --from=stage8-plugins --chown=agent:agent /home/agent/.config/fresh /home/a
 COPY --from=stage8-plugins --chown=agent:agent /home/agent/.config/herdr /home/agent/.config/herdr
 COPY --from=stage8-plugins --chown=agent:agent /home/agent/.local/state/herdr /home/agent/.local/state/herdr
 COPY --from=stage8-plugins --chown=agent:agent /home/agent/.claude /home/agent/.claude
-# No --chown: the seed belongs to root. CLAUDE_CODE_PLUGIN_SEED_DIR in ../compose.yaml must equal this path.
+# CLAUDE_CODE_PLUGIN_SEED_DIR in ../compose.yaml must equal this path.
 COPY --from=stage8-plugins /home/agent/claude-seed /opt/claude-seed
 
-# No --chown: TokenEconomizer belongs to root. The state of the plugin stays in ~/.tokeneconomizer.
+# The state of TokenEconomizer stays in ~/.tokeneconomizer.
 COPY --from=stage9-token-economizer /home/agent/token-economizer /opt/token-economizer
 RUN mkdir -p /home/agent/.tokeneconomizer /home/agent/.qwen
 
@@ -116,7 +116,7 @@ RUN mkdir -p /home/agent/.tokeneconomizer /home/agent/.qwen
 COPY --chown=agent:agent agent/.bashrc /home/agent/.bashrc
 
 USER root
-# Keeps the plugins read-only for the agent.
+# `read_only` in ../compose.yaml stops each change to the plugins at run time.
 RUN chmod -R go-w /opt/claude-seed /opt/token-economizer
 # Skeleton: the home is a volume at run time. ../lifecycle/on-create.sh copies it.
 # Docker copies the empty clone folder into a new home volume.

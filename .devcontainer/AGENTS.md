@@ -35,7 +35,7 @@ Pin a GitHub plugin to the full commit SHA of its release tag in the Dockerfile.
 
 In `extraKnownMarketplaces` and `strictKnownMarketplaces`, name the marketplace folder of the seed as a `directory` source: `/opt/claude-seed/marketplaces/<name>`. A `github` source makes Claude Code fetch the plugin again at the first start of each new container.
 
-Install each GitHub plugin into the seed `/opt/claude-seed` with `CLAUDE_CODE_PLUGIN_CACHE_DIR`, and list it in `appendPlugins`: `allowManagedHooksOnly` blocks a seeded plugin that no list names. Keep a local plugin in a folder of root under `/opt`. The agent then cannot change the plugin.
+Install each GitHub plugin into the seed `/opt/claude-seed` with `CLAUDE_CODE_PLUGIN_CACHE_DIR`, and list it in `appendPlugins`: `allowManagedHooksOnly` blocks a seeded plugin that no list names. Keep each plugin under `/opt`. `read_only: true` in `compose.yaml` stops the agent from changing it.
 
 `lifecycle/on-create.sh` removes `~/.claude/plugins` at each container create. The image is the only place that installs a plugin.
 
