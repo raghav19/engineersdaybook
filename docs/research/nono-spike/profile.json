@@ -1,0 +1,7 @@
+{
+  "meta": { "name": "nono-spike" },
+  "workdir": { "access": "readwrite" },
+  "filesystem": { "read": ["/usr", "/opt", "/etc"] },
+  "linux": { "af_unix_mediation": "pathname" },
+  "security": { "signal_mode": "allow_same_sandbox" }
+}

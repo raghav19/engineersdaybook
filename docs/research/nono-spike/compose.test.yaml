@@ -1,0 +1,12 @@
+# Spike only: a one-off agent next to the live one. Use after compose.runc.yaml.
+services:
+  agent:
+    volumes:
+      # Replaces the home volume: the live agent keeps its clone and logins.
+      - type: tmpfs
+        target: /home/agent
+        tmpfs: {mode: 0o1777}
+      - ${NONO_SPIKE:?test.sh sets NONO_SPIKE}:/spike:ro
+    networks:
+      # The live agent has .3.
+      sandbox: {ipv4_address: 10.200.0.6}

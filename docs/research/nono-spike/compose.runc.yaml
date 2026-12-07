@@ -1,0 +1,9 @@
+# Spike only: the agent on runc, with nono and the Claude profile. Note: ../agent-sandbox-nono-for-claude.md
+# up.sh adds this file after ../../../.devcontainer/compose.yaml of the main checkout.
+services:
+  agent:
+    runtime: runc
+    volumes:
+      - ${NONO_BIN:?up.sh sets NONO_BIN}:/opt/nono/nono:ro
+      # Trap: mount the folder. A file mount keeps the old content after an edit.
+      - ${NONO_SPIKE:?up.sh sets NONO_SPIKE}:/opt/nono/spike:ro

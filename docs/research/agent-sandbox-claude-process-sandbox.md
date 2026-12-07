@@ -4,6 +4,8 @@ Question: Can the agent container run on `runc` for speed, with only Claude Code
 
 Source: Claude Code docs, the `sandbox-runtime` README, the Linux Landlock guide and the docs of nono and landrun (fetched 2026-12-07). Measurements on the Debian host of the sandbox on 2026-12-07.
 
+Related: [agent-sandbox-nono-for-claude](agent-sandbox-nono-for-claude.md): the nono docs. nono needs no user namespace, so the container keeps the default profiles.
+
 Related: [microvm-vs-gvisor-agent-sandbox](microvm-vs-gvisor-agent-sandbox.md) says to stay on gVisor. This note measures the speed cost of that choice. It does not change the decision.
 
 ## Answer

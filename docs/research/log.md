@@ -64,3 +64,8 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 
 - Added `agent-sandbox-claude-process-sandbox.md` and its index line.
 - Added a `Related:` line to `microvm-vs-gvisor-agent-sandbox.md`.
+
+## [2026-12-07] ingest | nono as the process sandbox for Claude
+
+- Added `agent-sandbox-nono-for-claude.md` and its index line.
+- Added a `Related:` line to `agent-sandbox-claude-process-sandbox.md`.
