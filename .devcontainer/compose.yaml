@@ -196,8 +196,6 @@ services:
       # Qwen Code reads its model from these. The auth type is in configs/qwen-settings.json.
       OPENAI_BASE_URL: https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1
       OPENAI_MODEL: qwen3.8-max
-      # Under gVisor, Herdr lists no agents without this setting. See https://github.com/herdrdev/herdr/issues/1982
-      HERDR_PROCESS_DETECTION: child-groups
       # Ponytail puts no codebase map in the session context. This saves input tokens.
       PONYTAIL_MAP: "0"
       PONYTAIL_DEFAULT_MODE: full

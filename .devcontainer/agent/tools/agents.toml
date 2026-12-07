@@ -6,9 +6,10 @@ herdr = "0.9"
 "github:nolabs-ai/nono" = { version = "0.83", asset_pattern = "nono-v*-x86_64-unknown-linux-musl.tar.gz" }
 
 # Each agent starts in nono. Your shell stays outside it.
+# sh holds HERDR_AGENT, so Herdr detects the agent. nono hides its own environment.
 [shell_alias]
-claude = "nono run -s --profile /run/sandbox/configs/nono-agent.json --allow-cwd -- claude"
-qwen = "nono run -s --profile /run/sandbox/configs/nono-agent.json --allow-cwd -- qwen"
+claude = "HERDR_AGENT=claude sh -c 'nono run -s --profile /run/sandbox/configs/nono-agent.json --allow-cwd -- claude \"$@\"' claude"
+qwen = "HERDR_AGENT=qwen sh -c 'nono run -s --profile /run/sandbox/configs/nono-agent.json --allow-cwd -- qwen \"$@\"' qwen"
 
 [hooks]
 postinstall = """
