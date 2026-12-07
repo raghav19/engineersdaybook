@@ -2,15 +2,16 @@
 
 Question: Can the agent container run on `runc` for speed, with only Claude Code in a process sandbox? What does gVisor cost in speed on this host?
 
-Source: Claude Code docs and the `sandbox-runtime` README (fetched 2026-12-07). Measurements on the Debian host of the sandbox on 2026-12-07.
+Source: Claude Code docs, the `sandbox-runtime` README, the Linux Landlock guide and the docs of nono and landrun (fetched 2026-12-07). Measurements on the Debian host of the sandbox on 2026-12-07.
 
 Related: [microvm-vs-gvisor-agent-sandbox](microvm-vs-gvisor-agent-sandbox.md) says to stay on gVisor. This note measures the speed cost of that choice. It does not change the decision.
 
 ## Answer
 
-- It is possible with `srt claude`. The built-in `/sandbox` is not enough.
-- On this host it also needs weaker Docker profiles for the whole container.
-- The owner has not decided.
+- It is possible with `bwrap` or with `srt claude`. The built-in `/sandbox` is not enough.
+- `bwrap` needs weaker Docker profiles for the whole container.
+- Landlock keeps the profiles, but cannot block Unix sockets by path on this kernel.
+- The owner prefers `bwrap` on `runc`. The design is not built.
 
 ## Speed: `runc` and gVisor
 
@@ -56,7 +57,40 @@ The agent image has no `bwrap` and no `socat`. [measured]
 
 - A process sandbox needs the first two columns, so both profiles must change. [inference]
 - A custom profile can be narrower than "off". Not tested.
-- `bwrap` itself was not run. `unshare` stands in for it.
+
+## `bwrap` 0.12.0 on `runc`
+
+As user `agent`, `--cap-drop ALL`, `no-new-privileges`, read-only root, no network. The sandbox had its own `/tmp` and home, one writable work folder, and `--unshare-user --disable-userns`. [measured]
+
+- Default Docker profiles: `bwrap` does not start.
+- seccomp and AppArmor off: `bwrap` starts with `--ro-bind /proc /proc`. It cannot mount a new `/proc`.
+- Also `systempaths=unconfined`: `--unshare-pid --proc /proc` works.
+
+| Inside the sandbox | Bound `/proc` | New PID namespace |
+|---|---|---|
+| `kubectl`, `flux`, `git` run | yes | yes |
+| Write the work folder | yes | yes |
+| See a Unix socket in the outer `/tmp` | no | no |
+| Read the real home | no | no |
+| Read the environment or root of an outer process | no | no |
+| Signal an outer process | yes | no |
+| Make another user namespace | no | no |
+
+One `bwrap` start took 4 to 7 ms. Not tested: Claude Code itself, MCP servers, plugins, `mise` shims, `herdr`, the proxy network, narrower profiles.
+
+## Landlock on the same host
+
+Kernel 6.12.38, Landlock ABI 6, default Docker profiles, user `agent`. [measured]
+
+- Denied: files outside the rules, a TCP port outside the rules, signals, `/proc/PID/environ` of an outer process, abstract Unix sockets.
+- Allowed: a Unix socket by path in a folder outside the rules, and UDP.
+- Control of Unix sockets by path starts at ABI 9. [docs] https://docs.kernel.org/userspace-api/landlock.html
+- nono adds a seccomp filter for this gap and for UDP. It is before version 1.0. [docs] https://nono.sh/docs/cli/features/networking and https://github.com/nolabs-ai/nono . Not run here.
+- landrun uses Landlock only, so it cannot close the gap on ABI 6. [docs] https://github.com/Zouuup/landrun
+
+## Sockets in the running agent container
+
+These Unix sockets listened in `sandbox-agent-1` with VS Code attached: `ssh-agent.sock`, `git.sock`, `vscode-git-*.sock`, `vscode-ipc-*.sock`, `vscode-remote-containers-ipc-*.sock`, `X0`. [measured] No connection to them was made. What each one lets the agent do is not checked.
 
 ## Effect on the current design
 
@@ -67,6 +101,7 @@ The agent image has no `bwrap` and no `socat`. [measured]
 
 ## Not checked
 
+- Whether a `herdr` server inside the sandbox keeps the worktree workflow.
 - Whether `srt` can send its traffic through iron-proxy with the proxy CA.
 - Whether Claude Code, its plugins and the MCP servers work inside `srt`.
 - The speed of Claude under `srt`.
