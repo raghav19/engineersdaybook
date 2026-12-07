@@ -4,13 +4,13 @@
 
 - You build the agent image once for each change of `agent/`.
 - Each session starts with `devcontainer up`. `init.sh` runs first, on the host.
-- Each request of a tool goes through a proxy. Only the agent proxy holds tokens.
+- Each request of a tool goes through the proxy. Only the proxy holds tokens.
 - A new host needs one edit of `policy/agent.yaml` and one reload call. No container restarts.
-- Each build runs in the builder. Only the agent pushes an image.
+- Each AI agent starts in nono, from a shell alias.
 
 ## The picture
 
-[![The agent sandbox, the builder and both proxies](diagrams/architecture.png)](diagrams/architecture.svg)
+[![The agent sandbox and its proxy](diagrams/architecture.png)](diagrams/architecture.svg)
 
 ## Once: build the agent image
 
@@ -58,22 +58,41 @@ sequenceDiagram
         Init->>Init: write one file for each token, then a key for the reload API
     end
     CLI->>Compose: up
-    Compose->>Compose: start both proxies and the builder, wait until healthy
+    Compose->>Compose: start the proxy, wait until healthy
     Compose->>Agent: start
     opt a new container
-        CLI->>Agent: lifecycle/on-create.sh: home files, clone,<br/>config links, buildx builder
+        CLI->>Agent: lifecycle/on-create.sh: home files, clone,<br/>config links
     end
-    CLI->>Agent: lifecycle/post-start.sh: shell setup, then /tmp/sandbox-ready
+    CLI->>Agent: lifecycle/post-start.sh: shell cache with the aliases,<br/>/tmp/agent/cc-socks, then /tmp/sandbox-ready
     You->>CLI: devcontainer exec herdr
 ```
 
-The agent starts only after both proxies and the builder are healthy. The agent is healthy after `lifecycle/post-start.sh` writes `/tmp/sandbox-ready`. A running proxy keeps the CA, the tokens and the key that it read at its start.
+The agent starts only after the proxy is healthy. The agent is healthy after `lifecycle/post-start.sh` writes `/tmp/sandbox-ready`. A running proxy keeps the CA, the tokens and the key that it read at its start.
+
+### Agent start flow
+
+You type `claude` in a shell or a Herdr pane. The mise alias starts it in nono.
+
+```mermaid
+sequenceDiagram
+    participant You
+    participant Shell as your shell
+    participant Nono as nono
+    participant Agent as claude
+    You->>Shell: claude
+    Shell->>Nono: alias: nono run --profile configs/nono-agent.json -- claude
+    Nono->>Nono: apply Landlock and seccomp from the profile
+    Nono->>Agent: start, with TMPDIR and the mise folders of the agent
+    Agent->>Agent: tools, hooks and MCP servers inherit the limits
+```
+
+nono stays as the parent of the agent. A path, socket or signal outside the profile gets `Permission denied`.
 
 ## Each request
 
 ### Egress request flow
 
-The agent sandbox and the builder follow this path. Only the proxy IP and the rule set differ. Only the agent proxy swaps a placeholder for a token.
+Your shell and each agent follow this path. The proxy swaps a placeholder for a token.
 
 ```mermaid
 sequenceDiagram
@@ -81,7 +100,7 @@ sequenceDiagram
     participant Proxy as iron-proxy
     participant Host as Listed host
     Note over Tool: A tool that ignores HTTPS_PROXY<br/>gets network unreachable.
-    Tool->>Proxy: CONNECT through HTTPS_PROXY<br/>agent 10.200.0.2:18080, builder 10.200.0.10:18080
+    Tool->>Proxy: CONNECT through HTTPS_PROXY<br/>10.200.0.2:18080
     alt a rule matches the host, the method and the path
         Proxy->>Host: send the request on the network default
         Host-->>Proxy: the response
@@ -119,7 +138,7 @@ sequenceDiagram
     end
 ```
 
-The proxy reads the method and the path after it ends TLS with its CA. A host in `domains` takes every method and every path. A host in `rules` takes only the methods and the paths of its rules, so a write goes to one GitHub repository only. The proxy refuses to connect to a private address (`upstream_deny_cidrs`), also for a listed host. The Docker networks (`172.16.0.0/12`) are the one exception: [Read the cluster](../README.md#read-the-cluster). The builder proxy has no path rules, because it cannot see a path.
+The proxy reads the method and the path after it ends TLS with its CA. A host in `domains` takes every method and every path. A host in `rules` takes only the methods and the paths of its rules, so a write goes to one GitHub repository only. The proxy refuses to connect to a private address (`upstream_deny_cidrs`), also for a listed host. The Docker networks (`172.16.0.0/12`) are the one exception: [Read the cluster](../README.md#read-the-cluster).
 
 ## Each new host
 
@@ -149,81 +168,21 @@ sequenceDiagram
     Proxy-->>Tool: the response
 ```
 
-## Each build
-
-### Image build flow
-
-The agent sandbox sends the build. The builder runs it. The builder reaches the internet only through the builder proxy.
-
-```mermaid
-sequenceDiagram
-    participant Agent as docker in the agent sandbox
-    participant BK as buildkitd in the builder
-    participant BP as builder proxy
-    participant Reg as registry and package hosts
-    Agent->>BK: docker build, the context on buildkitd.sock<br/>(gVisor --host-uds=open)
-    BK->>BP: FROM, pull the base image through HTTPS_PROXY
-    alt the host is in the allowlist
-        BP->>Reg: pull the layers
-        Reg-->>BK: the layers
-    else the host is not in the allowlist
-        BP-->>BK: 403
-    end
-    loop each RUN step
-        BK->>BK: run the step as root inside the rootless build
-        BK->>BP: download a package through HTTP_PROXY of the step
-        BP->>Reg: only a host in the allowlist
-    end
-    BK-->>Agent: send the image as a tar on buildkitd.sock
-    Agent->>Agent: write the tar file in the agent sandbox
-```
-
-The docker config of the agent (`configs/docker-config.json`) gives each `RUN` step the builder proxy as `HTTP_PROXY` and `HTTPS_PROXY`.
-
-Run `docker build` as on any host. A normal Dockerfile builds as it is. The agent sandbox has no Docker daemon, so the build writes a tar file:
-
-```shell
-docker build -t ghcr.io/raghav19/<NAME>:<TAG> --output type=docker,dest=/tmp/image.tar .
-```
-
-The builder proxy holds no token, so a base image comes from a public registry. For a private base image, the agent sandbox pulls it with `crane` through the agent proxy. It then passes the image to `docker build` as an OCI layout.
-
-### Image push flow
-
-Only the agent sandbox pushes the tar file:
-
-```mermaid
-sequenceDiagram
-    participant crane as crane in the agent sandbox
-    participant HP as agent proxy
-    participant GH as ghcr.io
-    crane->>HP: push the tar file through HTTPS_PROXY,<br/>login: the placeholder in ~/.docker/config.json
-    alt the path is in the namespace raghav19
-        HP->>HP: replace the placeholder with the real token
-        HP->>GH: send each blob and the manifest
-        GH-->>crane: the digest of the image
-    else the path is in another namespace
-        HP-->>crane: 403
-    end
-```
-
-```shell
-crane push /tmp/image.tar ghcr.io/raghav19/<NAME>:<TAG>
-```
-
 ## Lifetimes
 
 - **CA and tokens:** `init.sh` writes them for each new agent proxy. A running proxy keeps what it read at its start. A logout or a reboot deletes the files.
-- **BuildKit cache:** a tmpfs in the builder. Each stop wipes it.
 - **Volume `sandbox-home`:** the clone, the logins and the histories. `docker compose -p sandbox down` keeps it.
+- **Volume `sandbox-cache`:** the tool caches. `docker compose -p sandbox down` keeps it.
+- **`/tmp/agent`:** the temp files and mise state of the agents. A restart of the container wipes it.
 
 ## Where each part is in the repo
 
 - `../init.sh`: the CA and the tokens.
 - `../compose.yaml`: the containers, the networks and the mounts.
 - `../lifecycle/`: `on-create.sh` and `post-start.sh`.
-- `../policy/agent.yaml` and `../policy/builder.yaml`: the rules of the proxies.
-- `../agent-build.json`: the build config of the agent image.
+- `../policy/agent.yaml`: the rules of the proxy.
+- `../agent/Dockerfile`: the agent image.
+- `../agent/tools/agents.toml` and `../configs/nono-agent.json`: the aliases and the nono profile.
 
 ## What comes next
 

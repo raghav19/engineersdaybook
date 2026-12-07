@@ -1,6 +1,6 @@
 # Agent Sandbox
 
-A sandbox for AI agents. It runs Claude Code, Qwen Code and the Fresh editor in a hardened Docker container with gVisor. A second container, the builder, builds images for the agent. It starts on demand: [Build an image](#build-an-image). The devcontainer CLI starts the agent and its proxy from `compose.yaml`.
+A sandbox for AI agents. It runs Claude Code, Qwen Code and the Fresh editor in a hardened Docker container. Inside it, [nono](https://nono.sh) runs each agent with access only to the paths of its profile: [The agent in nono](#the-agent-in-nono). The devcontainer CLI starts the agent container and its proxy from `compose.yaml`.
 
 ## The problem
 
@@ -18,21 +18,20 @@ These attacks already happened:
 |---|---|---|---|
 | 2025-05 | GitHub MCP. A poisoned issue in a public repo made an agent leak private repo data into a public pull request. | The scope of the token. The proxy cannot see the repository of an MCP call. | [Invariant Labs](https://invariantlabs.ai/blog/mcp-github-vulnerability), [GitHub issue](https://github.com/github/github-mcp-server/issues/844) |
 | 2025-07 | Amazon Q Developer 1.84.0 carried malicious code (CVE-2025-8217). Reports say it told the agent to delete local files and AWS resources. A syntax error stopped it. | A private clone. No real AWS credentials. | [Advisory](https://github.com/aws/aws-toolkit-vscode/security/advisories/GHSA-7g7f-ff96-5gcw) |
-| 2025-08 | Nx `s1ngularity`. A malicious npm package prompted the AI tools on the machine to search for secrets. It sent them to a new repo in the account of the victim. | Placeholders instead of tokens. The proxy gives a `403` to a request that creates a repo. The builder has no token. | [Advisory](https://github.com/nrwl/nx/security/advisories/GHSA-cxm3-wv7p-598c) |
-| 2026-04 | Mini Shai-Hulud. A malicious npm package stole tokens and `~/.claude.json`. It planted a Claude Code hook that runs again when someone opens the repo. | The builder has no token. The agent holds placeholders only. You read the agent config files in each diff. | [StepSecurity](https://www.stepsecurity.io/blog/a-mini-shai-hulud-has-appeared), [CISA](https://www.cisa.gov/news-events/alerts/2026/05/28/supply-chain-compromises-impact-nx-console-and-github-repositories) |
+| 2025-08 | Nx `s1ngularity`. A malicious npm package prompted the AI tools on the machine to search for secrets. It sent them to a new repo in the account of the victim. | Placeholders instead of tokens. The proxy gives a `403` to a request that creates a repo. nono keeps the agent out of your home. | [Advisory](https://github.com/nrwl/nx/security/advisories/GHSA-cxm3-wv7p-598c) |
+| 2026-04 | Mini Shai-Hulud. A malicious npm package stole tokens and `~/.claude.json`. It planted a Claude Code hook that runs again when someone opens the repo. | The agent holds placeholders only. nono keeps the agent out of your shell files. You read the agent config files in each diff. | [StepSecurity](https://www.stepsecurity.io/blog/a-mini-shai-hulud-has-appeared), [CISA](https://www.cisa.gov/news-events/alerts/2026/05/28/supply-chain-compromises-impact-nx-console-and-github-repositories) |
 
 Checks inside the agent fail too. The Claude Code [security advisories](https://github.com/anthropics/claude-code/security/advisories) list three allowlist bugs that could leak data: CVE-2025-55284, CVE-2026-24052 and CVE-2026-54316. So this sandbox puts the gate in a separate container. The note [agent-sandbox-incidents](../docs/research/agent-sandbox-incidents.md) has the details and the sources.
 
 ## The solution
 
-The sandbox keeps the agent useful and limits what a fooled agent can do. It has one step for each ability, and one for builds:
+The sandbox keeps the agent useful and limits what a fooled agent can do. It has one step for each ability:
 
 | Ability | What the sandbox does |
 |---|---|
 | Private data | The agent works in a private clone. It holds placeholders, not real tokens. The real tokens stay in the agent proxy. |
 | Untrusted content | The sandbox cannot stop it, because the agent must read. The other two steps limit the damage. |
 | Outside communication | The agent is on an internal Docker network with no route out. The only address that it can reach is the agent proxy. The proxy allows listed hosts, methods and paths, and it refuses private addresses, except the Docker networks for the k3s API ([Read the cluster](#read-the-cluster)). An unlisted host gets 403. You add a host with one command: [Allow a host](#allow-a-host). |
-| Builds | A second container, the builder, runs the build steps. It has no token, and it is on its own internal network. It uses its own proxy, the builder proxy. |
 
 The [sandbox of Claude Code](https://www.anthropic.com/engineering/claude-code-sandboxing) uses the same idea: a proxy outside the sandbox is the only way out, and it enforces approved domains.
 
@@ -46,7 +45,7 @@ This sandbox applies each concept as follows:
 
 | Concept | This sandbox |
 |---|---|
-| 1 The wall | A Docker container on gVisor, a user-space kernel. The root file system is read-only. The container has no capabilities. |
+| 1 The wall | A Docker container on `runc`. The root file system is read-only. The container has no capabilities. Inside it, nono limits each agent to the paths, sockets and processes of its profile. |
 | 2 Workspace | A private clone of the repo. The `.git` folder of your checkout is a read-only mount. |
 | 3 Network gate | An internal Docker network leads only to the agent proxy. The proxy allows listed hosts, methods and paths, and it refuses private addresses, except the Docker networks for the k3s API ([Read the cluster](#read-the-cluster)). An unlisted host gets 403. |
 | 4 Key holder | Bitwarden Secrets Manager, outside the host, holds the real tokens. `init.sh` fetches them into `$XDG_RUNTIME_DIR/sandbox-secrets`, a tmpfs, and the agent proxy swaps a placeholder for the real token. |
@@ -69,11 +68,12 @@ The sandbox limits what a fooled agent can do. Other layers handle the rest. The
 The sandbox has two limits of its own:
 
 - The proxy reads every request of the agent. A bug in the proxy can expose the real tokens.
-- gVisor is not a microVM. A bug in gVisor can give an attacker your host user.
+- The container shares the host kernel. A kernel bug can give an attacker your host user and the real tokens.
+- nono does not cover a file that the agent writes and you later run: the prek config and `.git/config` of the clone. Read them in each diff.
 
 ## How it works
 
-[![The agent sandbox, the builder and both proxies](docs/diagrams/architecture.png)](docs/diagrams/architecture.svg)
+[![The agent sandbox and its proxy](docs/diagrams/architecture.png)](docs/diagrams/architecture.svg)
 
 The numbers follow one session:
 
@@ -81,19 +81,18 @@ The numbers follow one session:
 2. `init.sh` writes a new CA, the tokens and a key for the reload API into `$XDG_RUNTIME_DIR/sandbox-secrets`.
 3. The proxy reads the CA and the tokens at `/run/secrets`. The agent reads only `ca.crt`.
 4. `lifecycle/on-create.sh` clones the repo into the volume `sandbox-home`.
-5. You open Herdr in the agent with `devcontainer exec`.
+5. You open Herdr in the agent with `devcontainer exec`. `claude` starts the agent in nono.
 6. A tool sends each request to the proxy through `HTTPS_PROXY`.
 7. The proxy checks the request, swaps the placeholder for the token, and sends the request out on the network `default`.
-8. `docker build` sends the build to BuildKit through `buildkitd.sock`.
-9. BuildKit fetches images and packages through the builder proxy.
 
-gVisor, a userspace kernel, runs the agent sandbox and the builder. The proxies run on runc. The allowed hosts are in `policy/agent.yaml` and `policy/builder.yaml`.
+Both containers run on `runc`, the Docker default. The allowed hosts are in `policy/agent.yaml`.
 
 More detail:
 
-- [Networking](docs/networking.md): the three networks, the addresses and the blocked routes.
-- [Flows](docs/flows.md): the start, the image update, each request and each build.
+- [Networking](docs/networking.md): the networks, the addresses and the blocked routes.
+- [Flows](docs/flows.md): the start, the image update and each request.
 - [Security controls](docs/security-controls.md): the controls of each container.
+- [ADR 0003](docs/adr/0003-nono-on-runc.md): why nono on `runc` replaces gVisor.
 
 ### Files
 
@@ -102,14 +101,14 @@ A file in `agent/` goes into the agent image. Every other file stays in your che
 ```text
 .devcontainer/
 ├── devcontainer.json    # run config of the agent: VS Code lists this file
-├── agent-run.json       # run config of the agent: compose.yaml, init.sh first, the lifecycle hooks. Use it with --config
 ├── init.sh              # host: a new CA, the API tokens and the reload key in a tmpfs, for a new proxy
 ├── compose.yaml         # the containers, the networks, the limits and the mounts
 ├── policy/
-│   ├── agent.yaml       # agent proxy: allowlist, path rules, token swap
-│   └── builder.yaml     # builder proxy: host names only
+│   └── agent.yaml       # agent proxy: allowlist, path rules, token swap
 ├── lifecycle/           # on-create.sh and post-start.sh, a read-only mount in the agent
 ├── configs/             # tool and agent settings, a read-only mount in the agent
+│   ├── nono-agent.json  # nono profile of the agents
+│   └── git-hooks/       # read-only git hooks: core.hooksPath
 └── agent/               # the agent image. Its git tree sha and the build key in devcontainer.json make the image tag.
     ├── Dockerfile
     └── tools/*.toml         # the tools that mise installs
@@ -129,7 +128,7 @@ What the setup assumes:
 - The Bitwarden project holds `GH_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN`, `QWEN_API_KEY` and `GITHUB_TOKEN`. `GITHUB_TOKEN` has the scope `write:packages`.
 - You have the access token of a machine account that can only read that project.
 - The host is Arch Linux with a systemd user manager.
-- The host has 8.5 GB of free memory: 6 GB for the agent sandbox, 2 GB for the builder and 512 MB for the two proxies.
+- The host has 6.5 GB of free memory: 6 GB for the agent sandbox and 256 MB for the proxy.
 
 For another registry or secret manager, change `policy/agent.yaml`, `init.sh` and the commands in [Update the agent image](#update-the-agent-image).
 
@@ -138,21 +137,7 @@ Do these steps once, in your main checkout.
 1. **Docker Engine** with Compose and buildx: [install](https://docs.docker.com/engine/install/), then [the post-install steps for Linux](https://docs.docker.com/engine/install/linux-postinstall/).
 2. **mise**: [getting started](https://mise.jdx.dev/getting-started.html). Then run `mise install` in the repo.
 3. **acl and openssl**: the Arch packages `acl` and `openssl`.
-4. **gVisor runtimes**:
-
-   ```shell
-   g=$(mise where github:google/gvisor)
-   sudo install -m 0755 "$g/runsc" /usr/local/bin/runsc
-   sudo install -D -m 0755 -t /usr/local/bin/gvisor-bin "$g"/gvisor-bin/*
-   # gVisor blocks host Unix sockets by default. Each runtime allows one thing.
-   # The agent: it can connect to a socket on the host, the BuildKit socket.
-   sudo runsc install --runtime=runsc-uds -- --host-uds=open
-   # The builder: it can create a socket on the host, buildkitd.sock in the volume buildkit-sock.
-   sudo runsc install --runtime=runsc-builder -- --host-uds=create
-   sudo systemctl restart docker
-   ```
-
-5. **Bitwarden token**, encrypted with systemd-creds:
+4. **Bitwarden token**, encrypted with systemd-creds:
 
    ```shell
    f=~/.config/credstore.encrypted/bws-token && mkdir -p "${f%/*}"
@@ -160,7 +145,7 @@ Do these steps once, in your main checkout.
    chmod 0400 "$f"
    ```
 
-6. **ghcr.io login**, with a GitHub token that has `read:packages` and `write:packages`:
+5. **ghcr.io login**, with a GitHub token that has `read:packages` and `write:packages`:
 
    ```shell
    docker login ghcr.io -u <github-user>
@@ -171,29 +156,44 @@ Do these steps once, in your main checkout.
 Run these commands in your main checkout. `init.sh` runs first: it gives a new proxy a new CA and its tokens.
 
 ```shell
-devcontainer up --workspace-folder . --config .devcontainer/agent-run.json            # pull the agent image if needed, then start the agent and its proxy
-devcontainer exec --workspace-folder . --config .devcontainer/agent-run.json herdr    # open Herdr, a terminal workspace manager
+devcontainer up --workspace-folder .              # pull the agent image if needed, then start the agent and its proxy
+devcontainer exec --workspace-folder . herdr      # open Herdr, a terminal workspace manager
 ```
 
-`just sandbox-start` runs these two commands. If Herdr prints `server did not become ready within 15s`, the server needs more time to restore a large session. The recipe then tries `herdr` a second time.
+`docker compose -p sandbox ps` then shows two services: `proxy` and `agent`.
 
-`docker compose -p sandbox ps` then shows two services: `proxy` and `agent`. `buildkit-sock-init` makes the socket folder for the builder and exits. The builder and its proxy do not start: [Build an image](#build-an-image).
+## The agent in nono
 
-## Build an image
+Your shell, VS Code and Herdr run in the container as user `agent`. Each AI agent runs inside [nono](https://nono.sh/docs), a process sandbox. The agent can use only what the profile `configs/nono-agent.json` lists. Everything else gets `Permission denied`.
 
-The builder and its proxy do not start with the sandbox. Start them when the agent must run `docker build`:
+| Part | What it does |
+|---|---|
+| `[shell_alias]` in `agent/tools/agents.toml` | `claude` and `qwen` run `nono run --profile /run/sandbox/configs/nono-agent.json --allow-cwd -- <agent>`. Each interactive shell loads the aliases, also in a Herdr pane and in `herdr agent start`. A parent `sh` holds `HERDR_AGENT`, so Herdr detects the agent. |
+| `filesystem` in the profile | The agent writes the clone, the worktrees, its own state and `/tmp/agent`. It reads `/opt` and `/run/sandbox`. nono always denies SSH keys, credentials, shell configs and shell history. |
+| `af_unix_mediation` in the profile | The agent cannot connect to a Unix socket outside the profile: the SSH agent, `git.sock` and the VS Code sockets. |
+| `signal_mode` in the profile | The agent can signal only its own processes. |
+| `environment.set_vars` in the profile | The agent gets its own `TMPDIR`, mise cache and mise state. It cannot change the mise trust of your shell. |
 
-```shell
-just sandbox-build
-```
+The agent holds the same placeholder tokens as your shell. Its requests go through the same proxy.
 
-The recipe starts `builder-proxy` and `builder` and waits until the builder is healthy. The agent keeps running: the socket folder already exists, because `buildkit-sock-init` made it. The next `just sandbox-restart` stops the builder. To stop it at once, run `docker compose -p sandbox --profile build stop builder builder-proxy`.
+When the agent gets `Permission denied` for a path that it needs:
+
+1. Read the path in the message of nono.
+2. Add the path to `allow` (read and write) or `read` in `configs/nono-agent.json`. Grant the smallest folder. nono refuses a folder that holds one of its denied paths, for example all of `~/.config`.
+3. Start the agent again. The profile is a read-only mount, so you do not restart the container.
+
+Grant no file that your own shell runs, for example `~/.bashrc` or `~/.cache/shell-init`. Grant no socket of Herdr or VS Code: through it, the agent can type commands into your terminals. In each case the agent could run code outside nono. Two more settings close the same gap for the clone:
+
+- `core.hooksPath` points git to the read-only hooks in `configs/git-hooks/`.
+- `MISE_PARANOID` makes mise trust a config by its content. After an agent edits a `mise.toml`, run `mise trust` again.
+
+A plain `/opt/mise/shims/claude` runs outside nono. Start the agents with `claude` and `qwen`. The measurements and the tests are in [agent-sandbox-nono-for-claude](../docs/research/agent-sandbox-nono-for-claude.md).
 
 ## Edit in VS Code
 
-VS Code attaches to the agent container directly. The agent runs under gVisor with a proxy for network access. All tools, extensions and the VS Code Server live in the same sandbox.
+VS Code attaches to the agent container directly. All tools, extensions and the VS Code Server live in the same container, outside nono.
 
-Why not the agent: Dev Containers forwards your git login into the container it attaches to. It also copies `~/.gitconfig` and forwards the SSH agent. The VS Code Server runs as the same user as the agent, and an extension can reach the IDE on your host.
+Dev Containers forwards your git login and your SSH agent into the container. It also copies `~/.gitconfig`. nono keeps the AI agents away from these sockets. An extension runs outside nono and can reach the IDE on your host.
 
 Git credentials use a placeholder token in the agent container. The proxy swaps it for the real token on the way out.
 
@@ -203,7 +203,7 @@ Start the sandbox first, because the clone must exist. Then:
 
 1. Set the VS Code settings below.
 2. In VS Code, connect to the VM with Remote - SSH. Open the folder of your checkout. Run `Dev Containers: Reopen in Container`. VS Code auto-detects `devcontainer.json` and attaches to the agent.
-3. Run Herdr in a terminal: `just sandbox-start`.
+3. Run Herdr in a terminal: `herdr`.
 
 VS Code attaches to the agent container. To detach, close the VS Code window. The agent keeps running.
 
@@ -258,7 +258,7 @@ Limits:
 
 ## Update the agent image
 
-A merge that changes `agent/` starts the workflow `publish-sandbox-image`. It builds the image, pushes it, and opens a PR on the branch `pin-sandbox-image` that pins the new digest in `compose.yaml`. One PR stays open: a new run updates it. Merge that PR, then run `just sandbox-restart`. The steps below do the same by hand.
+A merge that changes `agent/` starts the workflow `publish-sandbox-image`. It builds the image, pushes it, and opens a PR on the branch `pin-sandbox-image` that pins the new digest in `compose.yaml`. One PR stays open: a new run updates it. Merge that PR, then [restart the sandbox](#restart-the-sandbox). The steps below do the same by hand.
 
 1. Commit your change of `agent/` and `devcontainer.json`. The tag comes from the git tree sha of `agent/` and the blob sha of `devcontainer.json`. The command stops if either has changes that are not committed.
 
@@ -283,30 +283,32 @@ A merge that changes `agent/` starts the workflow `publish-sandbox-image`. It bu
 
    `--output` pushes the image with zstd layers. Docker Engine 23 or later and containerd 1.5 or later can pull zstd layers.
 
-   Review the diff and commit it. To test an image before the push, run only the `docker buildx build` part, without `--output` and `--cache-to`.
+   Review the diff and commit it.
+
+To test an image before the push, build it as CI does and load it into the local Docker:
+
+```shell
+img=ghcr.io/raghav19/engineersdaybook/sandbox-dev
+tag=$(git rev-parse HEAD:.devcontainer/agent HEAD:.devcontainer/devcontainer.json | sha1sum | cut -c1-40)
+docker buildx create --name ci-local --driver docker-container 2>/dev/null   # the driver of setup-buildx-action in CI
+docker buildx build --builder ci-local -f .devcontainer/agent/Dockerfile -t "$img:$tag" \
+  --cache-from "type=registry,ref=$img:cache" --load .devcontainer
+IMG="$img:$tag" yq -i '.services.agent.image = strenv(IMG)' .devcontainer/compose.yaml   # local only: do not commit
+```
+
+Then [restart the sandbox](#restart-the-sandbox). After the test, run `git restore .devcontainer/compose.yaml`.
 
 3. Apply it: [Restart the sandbox](#restart-the-sandbox).
 
-## Update gVisor
-
-The `mise.toml` file pins gVisor to `latest`. Docker runs the copy in `/usr/local/bin`, so a new version needs these steps on the host:
-
-1. Get the new version: `mise upgrade github:google/gvisor`.
-2. Copy it. Run the two `install` commands of [step 4 of the prerequisites](#prerequisites). Do not run `runsc install` again: the runtimes `runsc-uds` and `runsc-builder` stay and point to the same path. Run `sudo systemctl restart docker` only if you changed a flag of a runtime.
-3. Apply it: [Restart the sandbox](#restart-the-sandbox). A running container keeps the old `runsc` until Docker creates it again.
-4. Check it: `runsc --version`.
-
-`just gvisor-update` does steps 1, 2 and 4, and then step 3. It asks for `sudo` first. Step 3 stops the running agent.
-
 ## Restart the sandbox
 
-Run this on the host, in your main checkout. It applies an edit of `compose.yaml`, `devcontainer.json`, a policy, `init.sh` or a file in `lifecycle/` or `configs/`. It also applies a new agent image pin and a new gVisor.
+Run this on the host, in your main checkout. It applies an edit of `compose.yaml`, `devcontainer.json`, a policy, `init.sh` or a file in `lifecycle/` or `configs/`. It also applies a new agent image pin.
 
 ```shell
-just sandbox-restart
+docker compose -p sandbox down && devcontainer up --workspace-folder .
 ```
 
-The recipe runs `docker compose -p sandbox down` and then `devcontainer up --workspace-folder . --config .devcontainer/agent-run.json`. `devcontainer up` alone keeps the old containers. The volume `sandbox-home` stays, so the clone and the logins stay. A new host in `policy/agent.yaml` needs no restart: [Allow a host](#allow-a-host).
+`devcontainer up` alone keeps the old containers. In VS Code, "Dev Containers: Rebuild Container" does the same. The volumes `sandbox-home` and `sandbox-cache` stay, so the clone, the logins and the caches stay. A new host in `policy/agent.yaml` needs no restart: [Allow a host](#allow-a-host).
 
 ## Plugins
 
@@ -363,7 +365,7 @@ You check out the branch and start Claude Code. Without the setting, Claude Code
 
 Gaps:
 
-- `permissions.allow` contains `Bash`, so the shell runs each command without a prompt. The limit on the file tools does not cover the shell. A shell command can still write `~/.bashrc`.
+- `permissions.allow` contains `Bash`, so the shell runs each command without a prompt. The limit on the file tools does not cover the shell. nono covers it: [The agent in nono](#the-agent-in-nono).
 - Each `Bash` deny rule matches the text of a command. `git -C . push origin main`, `/usr/bin/git push origin main` and `sh -c 'git push origin main'` pass the rule. The Claude Code docs say that a deny rule is not a security boundary.
 - No deny rule covers the GitHub tools `push_files` and `create_or_update_file`. The branch protection of `main` on GitHub must block a direct write ([What is out of scope](#what-is-out-of-scope)).
 - Skills and `CLAUDE.md` files in `~/.claude` and in the clone still load. No setting in this file blocks them. Read `.claude/` in each diff, as [What is out of scope](#what-is-out-of-scope) says.
@@ -394,7 +396,7 @@ Do these steps once:
 1. Flux applies `code/agent-ops/platform/addons/sandbox-access`. On the host, make the token and store it in Bitwarden as `KUBE_TOKEN`: `kubectl -n sandbox-access create token sandbox-reader --duration=2160h`.
 2. On the host, run `docker run --rm --add-host=kubernetes:host-gateway busybox getent hosts kubernetes`. The address must be inside `172.16.0.0/12`, usually `172.17.0.1`.
 3. If the host runs `ufw`, allow the Docker networks on port 6443: `sudo ufw allow from 172.16.0.0/12 to any port 6443 proto tcp`. Without this rule, `ufw` drops the packets of the proxy and each call waits until it times out.
-4. Merge the image update ([Update the agent image](#update-the-agent-image)). Run `just sandbox-restart`.
+4. Merge the image update ([Update the agent image](#update-the-agent-image)). [Restart the sandbox](#restart-the-sandbox).
 5. Check it:
    - `kubectl get namespaces` lists the namespaces. The placeholder alone gets `401`.
    - `kubectl delete pod -n <ns> <pod>` gets `403` from the proxy.
@@ -404,7 +406,7 @@ Do these steps once:
 
    Do not use `kubectl auth whoami` or `kubectl auth can-i`. They send a `POST`, and the proxy refuses it.
 
-The token expires after 90 days, and the API then returns `401`. To rotate it, make a new token, update `KUBE_TOKEN` in Bitwarden, and run `just sandbox-restart`. To see a refused call, run `docker logs sandbox-proxy-1 2>&1 | grep rejected_by`.
+The token expires after 90 days, and the API then returns `401`. To rotate it, make a new token, update `KUBE_TOKEN` in Bitwarden, and [restart the sandbox](#restart-the-sandbox). To see a refused call, run `docker logs sandbox-proxy-1 2>&1 | grep rejected_by`.
 
 ## Allow a host
 
@@ -425,48 +427,43 @@ The proxy reads the file again and swaps in the new policy. The agent can retry 
 - The call runs inside the proxy container, so the key stays in its environment. The port is `management_port` in the `justfile`. It must equal `management.listen` in the policy.
 - The agent cannot make this call. The reload API listens on the loopback of the proxy container, and the proxy mounts `policy/` read-only.
 - A host for research stays a local edit. Do not commit it, so that the list in git stays short and reviewed. To drop the host, run `git restore .devcontainer/policy/agent.yaml`, then the reload call. A host that a tool keeps needing goes into the list by a pull request.
-- A `FROM` or `RUN` step of `docker build` uses `policy/builder.yaml`. Edit that file, then restart the sandbox.
 
 ## Troubleshooting
 
 | Symptom | Fix |
 |---|---|
-| `devcontainer up` stops at the start | Run `docker compose -p sandbox ps -a` and `docker compose -p sandbox logs proxy buildkit-sock-init`. If the agent image is missing, see [Update the agent image](#update-the-agent-image). |
-| `unknown or invalid runtime name: runsc-uds` | Docker has no gVisor runtime of that name. Do [step 4](#prerequisites) again. |
+| `devcontainer up` stops at the start | Run `docker compose -p sandbox ps -a` and `docker compose -p sandbox logs proxy`. If the agent image is missing, see [Update the agent image](#update-the-agent-image). |
 | `bind source path does not exist: .../sandbox-secrets` | `init.sh` did not run. Start the sandbox with `devcontainer up`, not with `docker compose up`. |
-| Compose cannot find `proxy.env` | `init.sh` skips a running proxy, so it wrote no key. Run `just sandbox-restart`. |
-| `Failed to read encrypted credential data: No such file or directory` | The file `~/.config/credstore.encrypted/bws-token` is missing or unreadable. Do [step 5](#prerequisites) again. |
-| `Failed to read encrypted credential data: Invalid argument` | `bws-token` holds the plain token. Remove it, then do [step 5](#prerequisites) again. |
-| `init.sh` says `bws cannot read the secrets` | The access token is wrong or expired. Remove `~/.config/credstore.encrypted/bws-token`, then do [step 5](#prerequisites) again. |
+| Compose cannot find `proxy.env` | `init.sh` skips a running proxy, so it wrote no key. [Restart the sandbox](#restart-the-sandbox). |
+| `Failed to read encrypted credential data: No such file or directory` | The file `~/.config/credstore.encrypted/bws-token` is missing or unreadable. Do [step 4](#prerequisites) again. |
+| `Failed to read encrypted credential data: Invalid argument` | `bws-token` holds the plain token. Remove it, then do [step 4](#prerequisites) again. |
+| `init.sh` says `bws cannot read the secrets` | The access token is wrong or expired. Remove `~/.config/credstore.encrypted/bws-token`, then do [step 4](#prerequisites) again. |
 | `init.sh` says `Bitwarden has no secret <name>` | The Bitwarden project has no secret of that name. Add it, or change the names in `init.sh` and `policy/agent.yaml`. |
-| `docker compose -p sandbox ps` shows `unhealthy` | Run `docker logs sandbox-agent-1` or `docker logs sandbox-builder-1`. The agent is healthy only after `lifecycle/post-start.sh` writes `/tmp/sandbox-ready`. |
-| `docker build` says `failed to connect to the docker API` | Run `just sandbox-build`, then check that `docker compose -p sandbox ps builder` shows `healthy`. `BUILDX_BUILDER` comes from `compose.yaml`, and `lifecycle/on-create.sh` defines that builder. |
-| A `FROM` or a `RUN` step gets `403` | The host is not in `policy/builder.yaml`. Add it, then run `just sandbox-restart`. The proxy reads its policy at start. |
+| `docker compose -p sandbox ps` shows `unhealthy` | Run `docker logs sandbox-agent-1`. The agent is healthy only after `lifecycle/post-start.sh` writes `/tmp/sandbox-ready`. |
 | A tool, download or API call in the agent gets `403` | The host is not in `policy/agent.yaml`. Add it, then call the reload API: [Allow a host](#allow-a-host). |
 | `crane push` gets `403` | The namespace is not `raghav19`. Push to `ghcr.io/raghav19/<NAME>:<TAG>`. |
-| A GitHub call gets `403` | The agent proxy allows a push to `raghav19/engineersdaybook` and a REST write on its issues and pull requests. It denies a merge, a file write, a removal and GraphQL. To change this, edit `policy/agent.yaml`, then run `just sandbox-restart`. |
+| A GitHub call gets `403` | The agent proxy allows a push to `raghav19/engineersdaybook` and a REST write on its issues and pull requests. It denies a merge, a file write, a removal and GraphQL. To change this, edit `policy/agent.yaml`, then call the reload API: [Allow a host](#allow-a-host). |
 | Herdr opens its panes in `/home/agent`, not in the clone | Herdr restores the folders of its saved session. Close Herdr, run `rm ~/.herdr/session.json` in the sandbox, then open Herdr again. |
-| `docker compose -p sandbox ps -a` shows the agent as `exited` | Read `docker logs sandbox-agent-1`. A limit can stop the container. Run `just sandbox-start` again. The clone stays in the volume `sandbox-home`. |
-| The builder shows `exited (1)` after `docker compose -p sandbox stop` | This is normal. `buildkitd` exits with code 1 when it stops. |
+| `docker compose -p sandbox ps -a` shows the agent as `exited` | Read `docker logs sandbox-agent-1`. A limit can stop the container. Run `devcontainer up --workspace-folder .` again. The clone stays in the volume `sandbox-home`. |
 | A tool fails with `network unreachable` | The tool ignores `HTTPS_PROXY`. Set the proxy of the tool to `http://10.200.0.2:18080`. |
-| HTTPS calls in the agent fail with a certificate error | The agent proxy has a new CA, and the running agent still trusts the old one. Run `just sandbox-restart`. |
+| HTTPS calls in the agent fail with a certificate error | The agent proxy has a new CA, and the running agent still trusts the old one. [Restart the sandbox](#restart-the-sandbox). |
+| The agent gets `Permission denied` | nono blocks a path outside the profile. See [The agent in nono](#the-agent-in-nono). |
+| `nono: Sandbox initialization failed` with `overlaps` | A grant in `configs/nono-agent.json` holds a path that nono always denies. Grant a smaller folder. |
+| mise says a config is not trusted | `MISE_PARANOID` needs a new trust after each edit of the file. Read the diff of the file, then run `mise trust <file>`. |
 
 ## Commands
 
 | Command | What it does |
 |---|---|
-| `devcontainer up --workspace-folder . --config .devcontainer/agent-run.json` | Starts the sandbox. On stopped containers, it starts them as they were. |
-| `devcontainer exec --workspace-folder . --config .devcontainer/agent-run.json <command>` | Runs your command in the agent sandbox. |
+| `devcontainer up --workspace-folder .` | Starts the sandbox. On stopped containers, it starts them as they were. |
+| `devcontainer exec --workspace-folder . <command>` | Runs your command in the agent sandbox. |
 | `docker compose -p sandbox stop` | Stops the containers. `devcontainer up` starts them again, and `init.sh` gives the proxy a new CA and its tokens. |
-| `docker compose -p sandbox down` | Removes the containers and the networks. The volume `sandbox-home` stays. Never add `-v`: it removes the clone and the logins. |
-| `just sandbox-start` | Runs `devcontainer up` with `--config`, then opens Herdr in the agent sandbox. If Herdr fails, it tries a second time. See [Quick start](#quick-start). |
-| `just gvisor-update` | Installs a new gVisor on the host, then runs `just sandbox-restart`. It asks for `sudo` first. See [Update gVisor](#update-gvisor). |
-| `just sandbox-restart` | Runs the command of the next row. See [Restart the sandbox](#restart-the-sandbox). |
-| `docker compose -p sandbox down && devcontainer up --workspace-folder . --config .devcontainer/agent-run.json` | Applies an edit of `compose.yaml`, `devcontainer.json` or a policy. `devcontainer up` alone keeps the old containers. |
+| `docker compose -p sandbox down` | Removes the containers and the networks. The volumes stay. Never add `-v`: it removes the clone and the logins. |
+| `docker volume rm sandbox-cache` | Clears the tool caches, after a `down`. The clone and the logins stay. |
+| `docker compose -p sandbox down && devcontainer up --workspace-folder .` | Applies an edit of `compose.yaml`, `devcontainer.json` or a policy. See [Restart the sandbox](#restart-the-sandbox). |
 | The reload call of [Allow a host](#allow-a-host) | Applies an edit under `transforms` in `policy/agent.yaml` at once, with no restart. |
 | `docker compose -p sandbox ps` | Shows `(starting)`, `(healthy)` or `(unhealthy)`. |
 | `docker logs -f sandbox-proxy-1` | Follows the audit log of the proxy: one JSON line for each request. |
-| `docker logs -f sandbox-builder-proxy-1` | Follows the log of the builder proxy. |
 
 ## References
 

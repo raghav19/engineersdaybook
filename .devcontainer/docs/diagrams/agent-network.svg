@@ -13,7 +13,7 @@
 <rect x="870" y="110" width="400" height="350" rx="16" fill="none" stroke="#666666" stroke-width="2" stroke-dasharray="8 6"/>
 <text x="880" y="127.5" text-anchor="start" dominant-baseline="central" font-size="16" font-style="italic"><tspan x="880" dy="0" font-weight="bold">Network default: Compose bridge</tspan></text>
 <rect x="60" y="205" width="240" height="90" rx="10" fill="#d5e8d4" stroke="#82b366" stroke-width="1"/>
-<text x="180" y="240.5" text-anchor="middle" dominant-baseline="central" font-size="16"><tspan x="180" dy="0" font-weight="bold">agent: 10.200.0.3</tspan><tspan x="180" dy="19">gVisor: userspace kernel</tspan></text>
+<text x="180" y="240.5" text-anchor="middle" dominant-baseline="central" font-size="16"><tspan x="180" dy="0" font-weight="bold">agent: 10.200.0.3</tspan><tspan x="180" dy="19">agents in nono</tspan></text>
 <rect x="60" y="340" width="240" height="100" rx="10" fill="#f8cecc" stroke="#b85450" stroke-width="1"/>
 <text x="180" y="373" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="180" dy="0" font-weight="bold">internal: true</tspan><tspan x="180" dy="17">No route out of</tspan><tspan x="180" dy="17">this network</tspan></text>
 <rect x="320" y="340" width="440" height="100" rx="10" fill="#f8cecc" stroke="#b85450" stroke-width="1"/>
