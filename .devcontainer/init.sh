@@ -27,7 +27,12 @@ fi
 # age asks for your password on the terminal. A wrong password writes no file.
 # README.md#prerequisites
 [ -x "$age" ] || fail "$age is missing"
-token=$(systemd-creds --user decrypt --name=bws-token "$credential" - | "$age" -d) ||
+# A timeout or Ctrl-C kills age and leaves typing hidden, so restore the terminal.
+if tty_state=$(stty -g 2>/dev/null </dev/tty); then
+    trap 'stty "$tty_state" </dev/tty' EXIT
+fi
+# The time limit stops a hang. --foreground lets age read the terminal.
+token=$(systemd-creds --user decrypt --name=bws-token "$credential" - | timeout --foreground 120 "$age" -d) ||
     fail "cannot open the Bitwarden token. Run devcontainer up in a terminal (step: password)"
 
 # The folder is in RAM, so a reboot empties it.

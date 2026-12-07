@@ -37,7 +37,7 @@ sequenceDiagram
 
 ### Start flow
 
-`devcontainer up` runs `init.sh` on the host, then starts the containers.
+`devcontainer up` runs `init.sh` on the host, then starts the containers. For a new proxy, `init.sh` asks for your password.
 
 ```mermaid
 sequenceDiagram
@@ -52,6 +52,8 @@ sequenceDiagram
     alt the agent proxy runs
         Init-->>CLI: exit, the proxy has its CA, tokens and key
     else no agent proxy runs
+        Init->>You: ask for the password of the access token
+        You-->>Init: the password
         Init->>Init: make the secrets folder and a new CA
         Init->>BW: bws secret list, with the decrypted access token
         BW-->>Init: the API tokens
