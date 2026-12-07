@@ -18,6 +18,9 @@ rm -rf "$HOME/.claude/plugins"
 cp -af /usr/share/sandbox/home/. "$HOME/" || fail "could not copy the home skeleton"
 mkdir -p "$HOME/.claude" "$HOME/.qwen" "$HOME/.herdr/worktrees" "$HOME/.cache/terraform-providers" || fail "could not make the folders of the home"
 
+# VS Code skips devcontainer.json settings and extensions while these markers exist.
+rm -f "$HOME"/.vscode-server/data/Machine/.{writeMachineSettings,installExtensions}Marker
+
 # Clone once. /run/sandbox/source is read-only, so the agent pushes from its own clone.
 # SANDBOX_BRANCH is optional. The default is the branch of the host checkout.
 # Trap: the source can have a uid other than agent. Git then refuses it.
