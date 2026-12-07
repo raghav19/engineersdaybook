@@ -46,7 +46,7 @@
 <mxCell id="abox" value="Agent sandbox&#10;Docker container on runc" style="rounded=1;arcSize=4;container=1;collapsible=0;whiteSpace=wrap;html=0;fontSize=16;fillColor=#ffffff;strokeColor=#82b366;strokeWidth=2;align=left;spacingLeft=10;fontStyle=3;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
 <mxGeometry x="160" y="80" width="580" height="568" as="geometry" />
 </mxCell>
-<mxCell id="g_a" value="nono: Claude and Qwen" style="rounded=1;arcSize=4;container=1;collapsible=0;whiteSpace=wrap;html=0;fontSize=14;fillColor=#ffffff;strokeColor=#9673a6;strokeWidth=2;align=left;spacingLeft=10;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
+<mxCell id="g_a" value="nono kernel sandbox (Landlock, seccomp): Claude and Qwen" style="rounded=1;arcSize=4;container=1;collapsible=0;whiteSpace=wrap;html=0;fontSize=14;fillColor=#ffffff;strokeColor=#9673a6;strokeWidth=2;align=left;spacingLeft=10;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
 <mxGeometry x="180" y="510" width="540" height="118" as="geometry" />
 </mxCell>
 <mxCell id="ac0" value="&lt;b&gt;Internal network only&lt;/b&gt;&lt;br&gt;No route to internet or host" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#e1d5e7;strokeColor=#9673a6;align=center;verticalAlign=middle;" vertex="1" parent="1">
@@ -73,7 +73,7 @@
 <mxCell id="ac7" value="&lt;b&gt;nono: paths of the profile&lt;/b&gt;&lt;br&gt;The rest gets Permission denied" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#e1d5e7;strokeColor=#9673a6;align=center;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
 <mxGeometry x="460" y="360" width="260" height="60" as="geometry" />
 </mxCell>
-<mxCell id="ac8" value="&lt;b&gt;nono: sockets and signals&lt;/b&gt;&lt;br&gt;Only its own" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#e1d5e7;strokeColor=#9673a6;align=center;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
+<mxCell id="ac8" value="&lt;b&gt;nono: sockets, signals, TCP&lt;/b&gt;&lt;br&gt;Its own. TCP: only to port 18080" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#e1d5e7;strokeColor=#9673a6;align=center;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
 <mxGeometry x="180" y="430" width="260" height="60" as="geometry" />
 </mxCell>
 <mxCell id="ac9" value="&lt;b&gt;Files that you run&lt;/b&gt;&lt;br&gt;Read-only hooks, mise trust" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#e1d5e7;strokeColor=#9673a6;align=center;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
