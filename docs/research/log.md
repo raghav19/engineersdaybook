@@ -73,3 +73,7 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 ## [2026-12-07] update | nono end-to-end test
 
 - Added the end-to-end results to `agent-sandbox-nono-for-claude.md`: start times, `nono wrap`, Herdr detection.
+
+## [2026-12-07] ingest | skim panel height against fzf
+
+- Changed the height finding in `agent-sandbox-prompt-and-finder.md`: added the minimum height and the difference in result order.
