@@ -101,7 +101,7 @@ The proxy ends TLS with its own CA. The agent trusts only this CA. Each new prox
 - A merge, a file removal, a gist, a fork and GraphQL get a `403`.
 - If a rule matches, the proxy replaces the placeholder with the real token and sends the request.
 
-The real tokens are files in a folder in RAM. Only you and the proxy can read them. A logout or a reboot deletes them.
+The real tokens are files in a folder in RAM. Your user, root and the proxy can read them. A stop of the sandbox deletes them.
 
 ### Builds without a token
 

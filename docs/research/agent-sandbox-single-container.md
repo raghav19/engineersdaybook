@@ -42,6 +42,26 @@ Testing, not only reading the docs, found three concrete gaps:
 - The race test (3 of 20,000) was not repeated.
 - The current sandbox does not depend on this kernel hook. Its profile has no network rule, and the Docker internal network closes the direct route.
 
+## Third design: firewall rules by user
+
+Tested on 2026-12-07, after the research above. This design is one container with `nftables` output rules. The output policy is `drop`. The rules accept all traffic of uid 10001, loopback traffic that does not go to `127.0.0.11`, and established connections.
+
+The test container ran on a normal Docker network with `--cap-drop ALL`, `--cap-add NET_ADMIN`, `no-new-privileges` and a read-only root. Root loaded the rules at start. All results are [measured].
+
+| Test | Result |
+|---|---|
+| uid 1000: direct TCP, one TCP Fast Open send, ping, SSH port of the host gateway | Blocked |
+| uid 1000: name lookup, DNS packet to a public server or to `127.0.0.11` | Blocked |
+| uid 1000: server and client on loopback | Works |
+| uid 1000: list or flush the rules, change to uid 10001, `unshare` | Refused |
+| uid 10001: HTTPS by name | Works. It needs no separate DNS rule. |
+| Root runs `nft flush ruleset` | uid 1000 gets a direct route at once |
+| Restart of the container | The start command loads the rules again |
+
+Not tested: iron-proxy with these rules, the root step that starts two users, the token mount, VS Code, and the TCP Fast Open race.
+
+Decision: [ADR 0004](../../.devcontainer/docs/adr/0004-keep-two-containers.md) keeps two containers.
+
 ## Facts
 
 | Fact | Source |

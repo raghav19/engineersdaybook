@@ -74,7 +74,7 @@ ADD --chown=agent:agent https://github.com/2fd/dotfiles-fresh-language.git#2b8c0
 # Must equal CLAUDE_CONFIG_DIR in ../compose.yaml, so the paths in installed_plugins.json stay valid.
 ENV CLAUDE_CONFIG_DIR=/home/agent/.claude
 # Plugins go into a seed that stage10 copies as root. Docs: https://code.claude.com/docs/en/plugins/org.md#seed-containers-and-ci
-# Each ref must equal its ref in ../configs/managed-settings.json, or `marketplace add` fails.
+# Each ref here is the only pin. ../configs/managed-settings.json names the marketplace folder of the seed.
 RUN export CLAUDE_CODE_PLUGIN_CACHE_DIR=/home/agent/claude-seed \
  && claude plugin marketplace add DietrichGebert/ponytail#16352ac229eb08a9598dcae48fe9f2b342567d86 && claude plugin install ponytail@ponytail \
  && claude plugin marketplace add ejklock/claude-mermaid-render#ece658fe3efbed4b91bc27fb6c37f85eca59b868 && claude plugin install mermaid-render@mermaid-render
@@ -104,10 +104,10 @@ COPY --from=stage8-plugins --chown=agent:agent /home/agent/.config/fresh /home/a
 COPY --from=stage8-plugins --chown=agent:agent /home/agent/.config/herdr /home/agent/.config/herdr
 COPY --from=stage8-plugins --chown=agent:agent /home/agent/.local/state/herdr /home/agent/.local/state/herdr
 COPY --from=stage8-plugins --chown=agent:agent /home/agent/.claude /home/agent/.claude
-# No --chown: the seed belongs to root. CLAUDE_CODE_PLUGIN_SEED_DIR in ../compose.yaml must equal this path.
+# CLAUDE_CODE_PLUGIN_SEED_DIR in ../compose.yaml must equal this path.
 COPY --from=stage8-plugins /home/agent/claude-seed /opt/claude-seed
 
-# No --chown: TokenEconomizer belongs to root. The state of the plugin stays in ~/.tokeneconomizer.
+# The state of TokenEconomizer stays in ~/.tokeneconomizer.
 COPY --from=stage9-token-economizer /home/agent/token-economizer /opt/token-economizer
 RUN mkdir -p /home/agent/.tokeneconomizer /home/agent/.qwen
 
@@ -116,7 +116,7 @@ RUN mkdir -p /home/agent/.tokeneconomizer /home/agent/.qwen
 COPY --chown=agent:agent agent/.bashrc /home/agent/.bashrc
 
 USER root
-# Keeps the plugins read-only for the agent.
+# `read_only` in ../compose.yaml stops each change to the plugins at run time.
 RUN chmod -R go-w /opt/claude-seed /opt/token-economizer
 # Skeleton: the home is a volume at run time. ../lifecycle/on-create.sh copies it.
 # Docker copies the empty clone folder into a new home volume.

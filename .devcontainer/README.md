@@ -101,7 +101,8 @@ A file in `agent/` goes into the agent image. Every other file stays in your che
 ```text
 .devcontainer/
 ├── devcontainer.json    # run config of the agent: VS Code lists this file
-├── init.sh              # host: a new CA, the API tokens and the reload key in a tmpfs, for a new proxy
+├── init.sh              # host: a new CA, the API tokens and the reload key in a tmpfs, for a new proxy.
+│                        #   The service secrets-cleanup of compose.yaml deletes them at stop
 ├── compose.yaml         # the containers, the networks, the limits and the mounts
 ├── policy/
 │   └── agent.yaml       # agent proxy: allowlist, path rules, token swap
@@ -199,11 +200,15 @@ Herdr runs outside nono and shows the state of each agent. Three settings apply:
 | No Herdr socket and no `~/.config/herdr` | `configs/nono-agent.json` | The socket has the full Herdr API with no check of the caller. The folder holds session snapshots and logs. |
 | `resume_agents_on_restore = false` | `configs/herdr-config.toml` | Herdr resumes an agent with a plain `claude --resume`, which can skip the alias. After a server restart, start the agent again. |
 
-So an agent cannot run a `herdr` command that talks to the server, for example `herdr worktree create`. It can run `git worktree add` under `~/.herdr/worktrees/`. Do not install the Claude integration of Herdr: its hook needs the socket. The facts are in [herdr-with-nono](../docs/research/herdr-with-nono.md).
+An agent uses `git worktree add` under `~/.herdr/worktrees/`. A `herdr` command that talks to the server, for example `herdr worktree create`, fails in nono. Keep the Claude integration of Herdr uninstalled: its hook needs the socket. The facts are in [herdr-with-nono](../docs/research/herdr-with-nono.md).
 
 ### Limits
 
 A plain `/opt/mise/shims/claude` runs outside nono. Start the agents with `claude` and `qwen`. The measurements and the tests are in [agent-sandbox-nono-for-claude](../docs/research/agent-sandbox-nono-for-claude.md).
+
+### Start time
+
+Claude shows its prompt in 1.1 to 1.35 s in nono, and in 0.77 to 0.87 s without nono. These times are for a quiet host with the files in memory. Your own shell commands run outside nono. All numbers and causes: [agent-sandbox-startup-time](../docs/research/agent-sandbox-startup-time.md).
 
 ## Edit in VS Code
 
@@ -336,7 +341,7 @@ Herdr loads one plugin. `agent/Dockerfile` pins it to a commit. The plugin makes
 
 ### Claude Code plugins
 
-`agent/Dockerfile` installs each plugin. `configs/managed-settings.json` enables each plugin. The Dockerfile and `managed-settings.json` pin each plugin to a commit.
+`agent/Dockerfile` installs and pins each plugin. `configs/managed-settings.json` enables each plugin and loads it from its folder in the image. Claude Code downloads no plugin.
 
 | Plugin | Version | Commit | Source |
 |---|---|---|---|
@@ -369,7 +374,7 @@ These settings are the second layer. A check inside the agent can fail ([The pro
 | The agent writes a line into `~/.bashrc` with a file tool. The line runs at the next shell start. | `permissions.blockWritesOutsideWorkingDirectories`, `permissions.additionalDirectories` | The Write, Edit and NotebookEdit tools refuse paths outside the clone, `~/.claude` and `~/.herdr`. |
 | The agent installs a plugin from an unknown source. The plugin adds hooks and tools. | `strictKnownMarketplaces` | Adds plugins only from the three marketplaces in [Claude Code plugins](#claude-code-plugins) and from skills folders. |
 | A script or task starts Claude Code with `--mcp-config` or `--plugin-dir` to skip the lists above. | `disableSideloadFlags` | Exits at startup when you pass `--plugin-dir`, `--plugin-url`, `--agents` or `--mcp-config`. |
-| The author of a plugin pushes a new version with bad code. | `enabledPlugins`, `extraKnownMarketplaces` | Enables three plugins. Pins each GitHub marketplace to a full commit SHA. |
+| The author of a plugin pushes a new version with bad code. | `enabledPlugins`, `extraKnownMarketplaces` | Loads three plugins from the read-only image. `agent/Dockerfile` pins each GitHub plugin to a full commit SHA. |
 
 Example of the first row. A pull request adds this file at `.claude/settings.json`:
 
@@ -474,8 +479,8 @@ The proxy reads the file again and swaps in the new policy. The agent can retry 
 |---|---|
 | `devcontainer up --workspace-folder .` | Starts the sandbox. On stopped containers, it starts them as they were. |
 | `devcontainer exec --workspace-folder . <command>` | Runs your command in the agent sandbox. |
-| `docker compose -p sandbox stop` | Stops the containers. `devcontainer up` starts them again, and `init.sh` gives the proxy a new CA and its tokens. |
-| `docker compose -p sandbox down` | Removes the containers and the networks. The volumes stay. Never add `-v`: it removes the clone and the logins. |
+| `docker compose -p sandbox stop` | Stops the containers and deletes the token files. A close of the VS Code window does the same, and ends the agent sessions. `devcontainer up` starts them again, and `init.sh` gives the proxy a new CA and its tokens. |
+| `docker compose -p sandbox down` | Deletes the token files. Removes the containers and the networks. The volumes stay. Never add `-v`: it removes the clone and the logins. |
 | `docker volume rm sandbox-cache` | Clears the tool caches, after a `down`. The clone and the logins stay. |
 | `docker compose -p sandbox down && devcontainer up --workspace-folder .` | Applies an edit of `compose.yaml`, `devcontainer.json` or a policy. See [Restart the sandbox](#restart-the-sandbox). |
 | The reload call of [Allow a host](#allow-a-host) | Applies an edit under `transforms` in `policy/agent.yaml` at once, with no restart. |

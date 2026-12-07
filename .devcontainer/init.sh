@@ -11,6 +11,8 @@ age=/usr/bin/age
 secrets="${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/sandbox-secrets"
 # Must equal the uid of x-proxy in compose.yaml.
 proxy_uid=10001
+# Must equal the uid of secrets-cleanup in compose.yaml.
+cleanup_uid=10002
 
 fail() {
     echo "sandbox: $1. See .devcontainer/README.md#prerequisites" >&2
@@ -33,6 +35,8 @@ install -d -m 0700 "$secrets"
 # The default ACL (d:) gives the proxy read access to each new file.
 # An ACL adds one user without root. chown needs root.
 setfacl -m "u:$proxy_uid:rx,d:u:$proxy_uid:r" "$secrets"
+# Lets secrets-cleanup delete the files. It gets no read access to them.
+setfacl -m "u:$cleanup_uid:rwx" "$secrets"
 
 # A new CA for each new proxy. The agent trusts only ca.crt.
 # Trap: a running agent can keep the old ca.crt. Stop the whole sandbox.
