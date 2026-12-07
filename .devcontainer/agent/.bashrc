@@ -9,7 +9,7 @@ source "$_cache/mise-hook-env.bash"
 # Key bindings and completions of sk. The image build writes the file.
 source "$HOME/.local/share/skim/bindings.bash"
 # sk draws inline below the prompt and erases its lines on exit, as fzf did.
-# Full screen needs the alternate screen; a terminal that skips it keeps the list.
+# Full screen uses the alternate screen. If the terminal skips it, the list stays.
 export SKIM_DEFAULT_OPTIONS="--height 40%"
 # Prompt: directory, git branch, then ❯ (ok) or ✗ (last command failed).
 # prmt starts once for each prompt.
