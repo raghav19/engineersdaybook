@@ -22,6 +22,10 @@ if [ -n "$(docker compose -p sandbox -f compose.yaml ps -q --status running prox
     exit 0
 fi
 
+# age asks for your password. README.md#prerequisites
+token=$(systemd-creds --user decrypt --name=bws-token "$credential" - | age -d) ||
+    fail "cannot open the Bitwarden token. Run devcontainer up in a terminal (step: password)"
+
 # The folder is in RAM, so a reboot empties it.
 install -d -m 0700 "$secrets"
 # The default ACL (d:) gives the proxy read access to each new file.
@@ -45,9 +49,10 @@ chmod 0644 "$secrets/ca.crt"
 # The Bitwarden access token stays in this script and in bws.
 # Must equal the file sources in policy/agent.yaml.
 names=(GH_TOKEN CLAUDE_CODE_OAUTH_TOKEN QWEN_API_KEY GITHUB_TOKEN KUBE_TOKEN)
-if ! json=$(BWS_ACCESS_TOKEN="$(systemd-creds --user decrypt --name=bws-token "$credential" -)" bws secret list --output json); then
+if ! json=$(BWS_ACCESS_TOKEN=$token bws secret list --output json); then
     fail "bws cannot read the secrets (step: token)"
 fi
+unset token
 
 # One file for each token. The default ACL gives the proxy read access.
 for name in "${names[@]}"; do
