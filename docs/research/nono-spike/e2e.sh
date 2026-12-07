@@ -65,6 +65,12 @@ rm -rf "$d"
 sec "H. git hooks run from the read-only folder"
 git hook run --ignore-missing pre-commit && echo "pre-commit hook: ran (exit 0)"
 
+sec "H2. a commit by the agent, with the hooks"
+w=~/.herdr/worktrees/engineersdaybook/zz-e2e
+$N git worktree add -q -b zz-e2e "$w" && printf 'x = 1\n' > "$w/zz_e2e.py"
+(cd "$w" && $N bash -c 'git add -A && git commit -qm "chore: e2e probe"' >/tmp/agent/e2e-commit.log 2>&1; echo "commit exit=$?"; grep -m1 -i -E 'denied|failed' /tmp/agent/e2e-commit.log)
+git worktree remove --force "$w"; git branch -q -D zz-e2e
+
 sec "I. Claude session in nono"
 bash -ic 'claude mcp list' 2>&1 | grep -E 'Connected|Failed|✘'
 bash -ic 'claude -p "Reply with the single word OK." </dev/null' 2>&1 | tail -2

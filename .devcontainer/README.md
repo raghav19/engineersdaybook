@@ -172,7 +172,7 @@ Your shell, VS Code and Herdr run in the container as user `agent`. Each AI agen
 | `filesystem` in the profile | The agent writes the clone, the worktrees, its own state and `/tmp/agent`. It reads `/opt` and `/run/sandbox`. nono always denies SSH keys, credentials, shell configs and shell history. |
 | `af_unix_mediation` in the profile | The agent cannot connect to a Unix socket outside the profile: the SSH agent, `git.sock` and the VS Code sockets. |
 | `signal_mode` in the profile | The agent can signal only its own processes. |
-| `environment.set_vars` in the profile | The agent gets its own `TMPDIR`, mise cache and mise state. It cannot change the mise trust of your shell. |
+| `environment.set_vars` in the profile | The agent gets its own `TMPDIR`, mise cache, mise state and prek folder. It cannot change the mise trust or the git hook programs of your shell. |
 
 The agent holds the same placeholder tokens as your shell. Its requests go through the same proxy.
 
