@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 06: Protect pods from consolidation</title>
+<link rel="stylesheet" href="../assets/lesson.css">
+<script src="../assets/quiz.js" defer></script>
+</head>
+<body>
+<nav><a href="0005-consolidation.html">← Previous</a><a href="../README.md">Course</a><a href="../MISSION.md">Mission</a><a href="../reference/glossary.html">Glossary</a><a href="../reference/cheatsheet.html">Cheat sheet</a><a class="next" href="0007-budgets.html">Next →</a></nav>
+<h1>Lesson 06: Protect pods from consolidation</h1>
+<p class="meta">8 minutes · intermediate · DevOps</p>
+<p class="win"><strong>Your win:</strong> You block consolidation for a critical pod, first with a PDB and then with an annotation.</p>
+<h2>Recall</h2><p>Answer from memory. Do not look back.</p>
+<div class="quiz" data-answer="0"><p class="q"><span class="label">Recall</span>Recall lesson 04: what does a NodePool limit count?</p><button type="button">The capacity of the nodes</button><button type="button">The requests of the pods</button><button type="button">The count of the NodeClaims</button><p class="why" hidden>A limit counts the capacity of the nodes. When the next node would go past it, Karpenter goes to the NodePool with the next weight.</p></div>
+<h2>Scenario</h2><p>Consolidation saves money, but the payments team runs one replica and cannot accept a restart in business hours. You learn the two controls that the app team owns: a PodDisruptionBudget (PDB) and the <code>karpenter.sh/do-not-disrupt</code> annotation.</p>
+<h2>Predict</h2><p>Pick an answer before you run the commands. Then check it against the output.</p>
+<div class="quiz" data-answer="1"><p class="q"><span class="label">Predict 1</span><code>payments</code> runs alone on a small node, and a bigger node has room for it. Its PDB allows 0 evictions. What does Karpenter do?</p><button type="button">It evicts the pod after 30s</button><button type="button">It waits and reports a block</button><button type="button">It deletes the PDB, then moves</button><p class="why" hidden>Karpenter evicts pods with the Eviction API, so it obeys PDBs. The event is <code>DisruptionBlocked ... Pdb prevents pod evictions</code>.</p></div>
+<div class="quiz" data-answer="0"><p class="q"><span class="label">Predict 2</span>You replace the PDB with <code>karpenter.sh/do-not-disrupt</code>. What changes?</p><button type="button">Only the reason in the event</button><button type="button">The node goes in 80 seconds</button><button type="button">Karpenter drains the pod at once</button><p class="why" hidden>The annotation also blocks the node. Only the event text changes. When you remove the annotation, the node goes.</p></div>
+<h2>Run</h2><ol><li><p>Read <a href="../labs/06-protect-pods/nodepool.yaml"><code>nodepool.yaml</code></a> (2-CPU and 4-CPU nodes, <code>consolidateAfter: 0s</code>) and <a href="../labs/06-protect-pods/payments.yaml"><code>payments.yaml</code></a>. Fill one 4-CPU node:</p>
+<pre><code>kubectl apply -f labs/06-protect-pods/nodepool.yaml
+kubectl -n lab scale deploy inflate --replicas=3</code></pre></li><li><p>After about 25 seconds, start <code>payments</code> with its PDB:</p>
+<pre><code>kubectl apply -f labs/06-protect-pods/payments.yaml
+kubectl get nodes -l karpenter-lab -L node.kubernetes.io/instance-type</code></pre>
+<p><code>payments</code> gets its own <code>c-2x</code> node, because the <code>c-4x</code> node is full.</p></li><li><p>Make room on the big node. Wait up to 2 minutes for the event:</p>
+<pre><code>kubectl -n lab scale deploy inflate --replicas=2
+kubectl get events --field-selector involvedObject.kind=Node -w | grep -E 'Pdb|do-not-disrupt|Disrupting'</code></pre>
+<pre class="out"><code>DisruptionBlocked   Pdb prevents pod evictions (PodDisruptionBudget=[lab/payments])</code></pre>
+<p>Keep the <code>-w</code> command open.</p></li><li><p>In another terminal, swap the PDB for the annotation:</p>
+<pre><code>kubectl -n lab annotate pod -l app=payments karpenter.sh/do-not-disrupt=true
+kubectl -n lab delete pdb payments</code></pre>
+<p>In about 80 seconds you see:</p>
+<pre class="out"><code>DisruptionBlocked   Pod has "karpenter.sh/do-not-disrupt" annotation (Pod=lab/payments-...)</code></pre></li><li><p>Remove the annotation:</p>
+<pre><code>kubectl -n lab annotate pod -l app=payments karpenter.sh/do-not-disrupt-</code></pre>
+<p>In about 80 seconds you see <code>Disrupting Node: Underutilized</code>. <code>payments</code> moves to the <code>c-4x</code> node and the <code>c-2x</code> node goes.</p></li></ol>
+<h2>Why</h2><ul><li>Karpenter evicts pods with the Kubernetes Eviction API, so it obeys PDBs. A node with a pod that cannot be evicted is not a candidate.</li><li>The annotation works like a PDB for one pod. A value such as <code>"30m"</code> protects the pod for 30 minutes after it starts.</li><li>You can also put <code>karpenter.sh/do-not-disrupt: "true"</code> on a node. Then Karpenter does not disrupt that node voluntarily.</li><li>These controls block the graceful methods: consolidation and drift. They do not block expiration, repair or interruption. <a href="0009-expiry.html">Lesson 09</a> shows how <code>terminationGracePeriod</code> puts an upper limit on the block.</li></ul><p class="sources">Sources: <a href="https://github.com/aws/karpenter-provider-aws/blob/v1.15.3/website/content/en/docs/concepts/disruption.md">Karpenter docs: Disruption</a></p>
+<h2>Check yourself</h2>
+<div class="quiz" data-answer="0"><p class="q"><span class="label">Question 1</span>A PDB with <code>minAvailable: 100%</code> sits on every deployment. What happens to the savings?</p><button type="button">They stop: the nodes stay pinned</button><button type="button">They grow: pods pack more tightly</button><button type="button">Nothing changes: Karpenter ignores such PDBs</button><p class="why" hidden>Consolidation cannot move those pods, so their nodes never consolidate. One strict PDB can pin a whole node.</p></div>
+<div class="quiz" data-answer="2"><p class="q"><span class="label">Question 2</span>When is <code>karpenter.sh/do-not-disrupt: "30m"</code> a better choice than <code>"true"</code>?</p><button type="button">For a database with only one replica</button><button type="button">For a DaemonSet pod on every node</button><button type="button">For a batch job of 20 minutes</button><p class="why" hidden>The duration form protects a run with a known length, then lets Karpenter pack the node.</p></div>
+<div class="quiz" data-answer="2"><p class="q"><span class="label">Question 3</span>Which methods do PDBs and <code>do-not-disrupt</code> block?</p><button type="button">Expiration and interruption</button><button type="button">Only spot interruption</button><button type="button">Consolidation and drift</button><p class="why" hidden>They block the graceful methods. Expiration and interruption are forceful. Lesson 09 shows how <code>terminationGracePeriod</code> limits the block.</p></div>
+<p class="score"></p>
+<h2>On EKS</h2><ul><li>The behavior is the same. Audit PDBs before you turn on <code>WhenEmptyOrUnderutilized</code>. A PDB with <code>maxUnavailable: 0</code> blocks every drain.</li></ul>
+<div class="box"><strong>Read next:</strong> <a href="https://github.com/aws/karpenter-provider-aws/blob/v1.15.3/website/content/en/docs/concepts/disruption.md">Karpenter docs: Disruption</a>. Read the section on pod-level controls. It explains both controls of this lesson.</div>
+<div class="box"><strong>Ask your teacher.</strong> Is a step or an output not clear? Run <code>/teach</code> in <code>code/karpenter-kwok</code> and ask about this lesson. Paste the output that surprised you.</div>
+<p>Run <code>just reset</code>. Then start <a href="0007-budgets.html">the next lesson</a>.</p>
+<nav><a href="0005-consolidation.html">← Previous</a><a href="../README.md">Course</a><a href="../MISSION.md">Mission</a><a href="../reference/glossary.html">Glossary</a><a href="../reference/cheatsheet.html">Cheat sheet</a><a class="next" href="0007-budgets.html">Next →</a></nav>
+</body>
+</html>

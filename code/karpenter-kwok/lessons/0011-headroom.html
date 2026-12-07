@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 11: Fixed capacity and warm headroom</title>
+<link rel="stylesheet" href="../assets/lesson.css">
+<script src="../assets/quiz.js" defer></script>
+</head>
+<body>
+<nav><a href="0010-node-repair.html">← Previous</a><a href="../README.md">Course</a><a href="../MISSION.md">Mission</a><a href="../reference/glossary.html">Glossary</a><a href="../reference/cheatsheet.html">Cheat sheet</a><a class="next" href="0012-finops.html">Next →</a></nav>
+<h1>Lesson 11: Fixed capacity and warm headroom</h1>
+<p class="meta">10 minutes · advanced · DevOps and FinOps</p>
+<p class="win"><strong>Your win:</strong> You keep a fixed node count for one team and warm spare room for another.</p>
+<h2>Recall</h2><p>Answer from memory. Do not look back.</p>
+<div class="quiz" data-answer="1"><p class="q"><span class="label">Recall</span>Recall lesson 09: does expiry start a replacement first?</p><button type="button">Yes, as drift does</button><button type="button">No, pods can wait</button><button type="button">Only if PDBs exist</button><p class="why" hidden>Expiry drains the node at once. Provisioning makes the new node when the pods are Pending.</p></div>
+<h2>Scenario</h2><p>Two teams want capacity before the demand comes:</p>
+<ul><li>The ingress team wants exactly 3 nodes at all times, as with a classic node group.</li><li>The shop team runs a flash sale. New pods must start in seconds, not after a node boot.</li></ul>
+<p>You use a static NodePool for the first team and a CapacityBuffer for the second. Both features are alpha.</p>
+<h2>Predict</h2><p>Pick an answer before you run the commands. Then check it against the output.</p>
+<div class="quiz" data-answer="0"><p class="q"><span class="label">Predict 1</span>The static NodePool has <code>replicas: 3</code> and <code>limits.nodes: 5</code>. You scale it to 8. How many nodes do you get?</p><button type="button">5 nodes</button><button type="button">8 nodes</button><button type="button">3 nodes</button><p class="why" hidden>The node limit caps the scale. <code>kubectl get nodepool ingress</code> shows <code>NODES 5</code>.</p></div>
+<div class="quiz" data-answer="0"><p class="q"><span class="label">Predict 2</span>A CapacityBuffer keeps room for 3 <code>inflate</code> pods. You scale <code>inflate</code> from 0 to 3. Do the pods wait for a node?</p><button type="button">No, they start at once</button><button type="button">Yes, for about 10 seconds</button><button type="button">Yes, until the buffer refills</button><p class="why" hidden>The buffer node is already there. All 3 pods are <code>Running</code> after 4 seconds. Then Karpenter refills the buffer.</p></div>
+<h2>Run</h2><p>Part A, the static NodePool:</p>
+<ol><li><p>Read <a href="../labs/11-headroom/static-pool.yaml"><code>static-pool.yaml</code></a>. Create it:</p>
+<pre><code>kubectl apply -f labs/11-headroom/static-pool.yaml
+kubectl get nodepool ingress</code></pre>
+<p>You get 3 <code>c-4x</code> nodes with no pods on them.</p></li><li><p>Scale it like a deployment:</p>
+<pre><code>kubectl scale nodepool ingress --replicas=5
+kubectl scale nodepool ingress --replicas=8
+kubectl get nodepool ingress</code></pre>
+<p>You see <code>NODES 5</code>. The node limit caps the scale.</p></li><li><p>Scale it down and remove it:</p>
+<pre><code>kubectl scale nodepool ingress --replicas=2
+kubectl delete nodepool ingress</code></pre></li></ol>
+<p>Part B, the CapacityBuffer:</p>
+<ol start="4"><li><p>Read <a href="../labs/11-headroom/buffer.yaml"><code>buffer.yaml</code></a>. Create a normal NodePool and the buffer:</p>
+<pre><code>kubectl apply -f labs/11-headroom/nodepool.yaml -f labs/11-headroom/buffer.yaml
+kubectl -n lab get capacitybuffer inflate-headroom -o jsonpath='{.status.conditions[*].message}'; echo</code></pre>
+<p>After about 30 seconds you see one <code>c-4x</code> node with no real pods, and:</p>
+<pre class="out"><code>Pod template resolved successfully All 3 virtual pods fit on existing capacity</code></pre></li><li><p>Start the flash sale:</p>
+<pre><code>kubectl -n lab scale deploy inflate --replicas=3; sleep 4; kubectl -n lab get pods</code></pre>
+<p>All 3 pods are <code>Running</code> after 4 seconds. Without the buffer they were <code>Pending</code> for about 10 seconds. About 30 seconds later, <code>just watch</code> shows a second node: Karpenter refilled the buffer.</p></li></ol>
+<h2>Why</h2><ul><li>A static NodePool keeps a node count. Consolidation does not touch it. Its limits accept only <code>limits.nodes</code>, and you cannot set <code>weight</code>. Once set, <code>replicas</code> cannot be removed.</li><li>A CapacityBuffer adds virtual pods to Karpenter's simulation. They never exist as real pods. The nodes that hold them are not empty, so empty consolidation skips them. The events say <code>Node ... has buffer pods</code>.</li><li>When real pods take the room, the virtual pods no longer fit, and Karpenter buys a node for them. You pay for the headroom all the time. That is the FinOps trade-off: speed against idle cost.</li><li>The KWOK node boots in 10 seconds (<code>nodeRegistrationDelay</code> in <a href="../labs/base/10-nodeclass.yaml"><code>../base/10-nodeclass.yaml</code></a>). On EC2 a node takes 30 to 60 seconds, so a buffer saves more time there.</li></ul><p class="sources">Sources: <a href="https://github.com/aws/karpenter-provider-aws/blob/v1.15.3/website/content/en/docs/concepts/capacitybuffers.md">Karpenter docs: Capacity Buffers</a> · <a href="https://github.com/aws/karpenter-provider-aws/blob/v1.15.3/website/content/en/docs/concepts/nodepools.md">Karpenter docs: NodePools</a> · <a href="../../../docs/research/karpenter-kwok-k3s.md">Research note: where the docs and the code differ</a></p>
+<h2>Check yourself</h2>
+<div class="quiz" data-answer="1"><p class="q"><span class="label">Question 1</span>How did teams get headroom before CapacityBuffer?</p><button type="button">A longer <code>consolidateAfter</code> on the NodePool</button><button type="button">Low-priority pause pods that hold room</button><button type="button">A high weight on spare NodePools</button><p class="why" hidden>Real pods preempt the pause pods, and Karpenter makes a node for the evicted pause pods.</p></div>
+<div class="quiz" data-answer="2"><p class="q"><span class="label">Question 2</span>When is a static NodePool the right tool?</p><button type="button">When pod requests change very often</button><button type="button">When spot prices change very often</button><button type="button">When the node count is fixed</button><p class="why" hidden>When the node count is a contract: a licensed product per node, a fixed ingress fleet, or a move from a node group.</p></div>
+<div class="quiz" data-answer="2"><p class="q"><span class="label">Question 3</span>What is the FinOps cost of a CapacityBuffer?</p><button type="button">The pods start more slowly</button><button type="button">The nodes expire more often</button><button type="button">You pay for idle room</button><p class="why" hidden>You pay for the headroom all the time. That is the trade-off: speed against idle cost.</p></div>
+<p class="score"></p>
+<h2>On EKS</h2><ul><li>The API is <code>autoscaling.x-k8s.io/v1beta1</code> in Karpenter v1.15.2. The docs page still shows <code>v1alpha1</code>. The same API works with the Cluster Autoscaler.</li><li>A buffer can also follow a workload with <code>scalableRef</code> and <code>percentage</code>, for example 20% of a deployment.</li></ul>
+<div class="box"><strong>Read next:</strong> <a href="https://github.com/aws/karpenter-provider-aws/blob/v1.15.3/website/content/en/docs/concepts/capacitybuffers.md">Karpenter docs: Capacity Buffers</a>. How a CapacityBuffer adds virtual pods. The v1.15.2 API version is <code>v1beta1</code>, not the <code>v1alpha1</code> on this page.</div>
+<div class="box"><strong>Ask your teacher.</strong> Is a step or an output not clear? Run <code>/teach</code> in <code>code/karpenter-kwok</code> and ask about this lesson. Paste the output that surprised you.</div>
+<p>Run <code>just reset</code>. Then start <a href="0012-finops.html">the next lesson</a>.</p>
+<nav><a href="0010-node-repair.html">← Previous</a><a href="../README.md">Course</a><a href="../MISSION.md">Mission</a><a href="../reference/glossary.html">Glossary</a><a href="../reference/cheatsheet.html">Cheat sheet</a><a class="next" href="0012-finops.html">Next →</a></nav>
+</body>
+</html>

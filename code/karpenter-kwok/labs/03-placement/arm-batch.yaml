@@ -1,0 +1,31 @@
+# A batch job built for arm64 only.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: arm-batch
+  namespace: lab
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: arm-batch
+  template:
+    metadata:
+      labels:
+        app: arm-batch
+    spec:
+      nodeSelector:
+        karpenter-lab: "true"
+        kubernetes.io/arch: arm64
+      tolerations:
+        - key: karpenter-lab
+          operator: Exists
+          effect: NoSchedule
+      terminationGracePeriodSeconds: 0
+      containers:
+        - name: arm-batch
+          image: registry.k8s.io/pause:3.10
+          resources:
+            requests:
+              cpu: "2"
+              memory: 2Gi

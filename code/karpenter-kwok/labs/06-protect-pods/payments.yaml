@@ -1,0 +1,41 @@
+# A critical service. Its PodDisruptionBudget allows no voluntary eviction.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payments
+  namespace: lab
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: payments
+  template:
+    metadata:
+      labels:
+        app: payments
+    spec:
+      nodeSelector:
+        karpenter-lab: "true"
+      tolerations:
+        - key: karpenter-lab
+          operator: Exists
+          effect: NoSchedule
+      terminationGracePeriodSeconds: 0
+      containers:
+        - name: payments
+          image: registry.k8s.io/pause:3.10
+          resources:
+            requests:
+              cpu: "1"
+              memory: 1Gi
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: payments
+  namespace: lab
+spec:
+  maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: payments

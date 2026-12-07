@@ -1,0 +1,31 @@
+# A static NodePool: a fixed node count, whatever the pod demand. Alpha, gate StaticCapacity.
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: ingress
+spec:
+  # Karpenter keeps 3 nodes. Change it with `kubectl scale nodepool ingress --replicas=N`.
+  replicas: 3
+  template:
+    metadata:
+      labels:
+        karpenter-lab: "true"
+    spec:
+      nodeClassRef:
+        group: karpenter.kwok.sh
+        kind: KWOKNodeClass
+        name: default
+      taints:
+        - key: karpenter-lab
+          value: "true"
+          effect: NoSchedule
+      requirements:
+        - key: node.kubernetes.io/instance-type
+          operator: In
+          values: ["c-4x-amd64-linux"]
+        - key: karpenter.sh/capacity-type
+          operator: In
+          values: ["on-demand"]
+  # A static NodePool accepts only a node limit.
+  limits:
+    nodes: 5

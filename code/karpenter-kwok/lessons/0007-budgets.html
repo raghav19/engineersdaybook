@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 07: Disruption budgets and change windows</title>
+<link rel="stylesheet" href="../assets/lesson.css">
+<script src="../assets/quiz.js" defer></script>
+</head>
+<body>
+<nav><a href="0006-protect-pods.html">← Previous</a><a href="../README.md">Course</a><a href="../MISSION.md">Mission</a><a href="../reference/glossary.html">Glossary</a><a href="../reference/cheatsheet.html">Cheat sheet</a><a class="next" href="0008-drift-upgrade.html">Next →</a></nav>
+<h1>Lesson 07: Disruption budgets and change windows</h1>
+<p class="meta">8 minutes · intermediate · DevOps</p>
+<p class="win"><strong>Your win:</strong> You write a change window and a rate limit as NodePool budgets, and you watch both act.</p>
+<h2>Recall</h2><p>Answer from memory. Do not look back.</p>
+<div class="quiz" data-answer="0"><p class="q"><span class="label">Recall</span>Recall lesson 05: what does <code>WhenEmptyOrUnderutilized</code> add to <code>WhenEmpty</code>?</p><button type="button">It moves pods off underused nodes</button><button type="button">It removes nodes with no pods</button><button type="button">It replaces nodes with newer images</button><p class="why" hidden><code>WhenEmpty</code> removes only empty nodes. <code>WhenEmptyOrUnderutilized</code> also moves pods to other nodes with room, then removes the node.</p></div>
+<h2>Scenario</h2><p>The change board allows no node changes in business hours. Outside them, at most 20% of the nodes may change at one time. You write both rules as NodePool budgets. The app teams do not need to change anything.</p>
+<h2>Predict</h2><p>Pick an answer before you run the commands. Then check it against the output.</p>
+<div class="quiz" data-answer="2"><p class="q"><span class="label">Predict 1</span>A window budget with <code>nodes: "0"</code> is active now. You scale 12 pods to 0. Do the empty nodes go?</p><button type="button">Yes, empty nodes always go</button><button type="button">Only one of them goes</button><button type="button">No, the window blocks them</button><p class="why" hidden>The event is <code>DisruptionBlocked ... due to blocking budget</code>. The metric <code>karpenter_nodepools_allowed_disruptions</code> shows 0.</p></div>
+<div class="quiz" data-answer="2"><p class="q"><span class="label">Predict 2</span>You remove the window. 4 nodes are empty and the rate budget is 20%. How fast do they go?</p><button type="button">All 4 at once</button><button type="button">None of them go</button><button type="button">One at a time</button><p class="why" hidden>20% of 4 nodes is 0.8, rounded up to 1. The nodes go about every 25 seconds.</p></div>
+<h2>Run</h2><ol><li><p>Read the <code>budgets</code> block in <a href="../labs/07-budgets/nodepool.yaml"><code>nodepool.yaml</code></a>. Create the NodePool. Then move the window to the current UTC hour, so that it is active now:</p>
+<pre><code>kubectl apply -f labs/07-budgets/nodepool.yaml
+H=$(date -u +%H)
+kubectl patch nodepool general --type json \
+  -p "[{\"op\":\"replace\",\"path\":\"/spec/disruption/budgets/1/schedule\",\"value\":\"0 $H * * *\"}]"
+kubectl get nodepool general -o jsonpath='{.spec.disruption.budgets}'; echo</code></pre></li><li><p>Make 4 nodes, then make them empty. Wait about 90 seconds:</p>
+<pre><code>kubectl -n lab scale deploy inflate --replicas=12
+sleep 30
+kubectl -n lab scale deploy inflate --replicas=0</code></pre>
+<pre><code>just cost
+kubectl events --for nodepool/general | grep DisruptionBlocked
+just metrics karpenter_nodepools_allowed_disruptions</code></pre>
+<pre class="out"><code>TOTAL  -  4  0.434
+DisruptionBlocked  No allowed disruptions for disruption reason Empty due to blocking budget
+karpenter_nodepools_allowed_disruptions{nodepool="general",reason="empty"} 0</code></pre></li><li><p>Close the window:</p>
+<pre><code>kubectl patch nodepool general --type json -p '[{"op":"remove","path":"/spec/disruption/budgets/1"}]'</code></pre>
+<p>Watch <code>just watch</code>. The nodes go one at a time, about every 25 seconds.</p></li></ol>
+<h2>Why</h2><ul><li>A budget limits voluntary disruption: <code>Empty</code>, <code>Underutilized</code> and <code>Drifted</code>. A budget without <code>reasons</code> applies to all three.</li><li>When several budgets are active, Karpenter uses the smallest number.</li><li>A percentage rounds up: 20% of 4 nodes is 0.8, so 1 node.</li><li><code>schedule</code> is a cron expression in UTC. <code>duration</code> says how long the budget stays active after each start. Without <code>schedule</code>, the budget is always active.</li><li>Budgets do not stop expiration or repair. <a href="0009-expiry.html">Lesson 09</a> and <a href="0010-node-repair.html">lesson 10</a> show this.</li></ul><p class="sources">Sources: <a href="https://github.com/aws/karpenter-provider-aws/blob/v1.15.3/website/content/en/docs/concepts/disruption.md">Karpenter docs: Disruption</a> · <a href="https://github.com/aws/karpenter-provider-aws/blob/v1.15.3/website/content/en/docs/concepts/nodepools.md">Karpenter docs: NodePools</a></p>
+<h2>Check yourself</h2>
+<div class="quiz" data-answer="0"><p class="q"><span class="label">Question 1</span>Which budget allows drift only on Saturday from 02:00 to 06:00 UTC?</p><button type="button"><code>nodes: "0"</code>, <code>Drifted</code>, <code>0 6 * * sat</code>, <code>164h</code></button><button type="button"><code>nodes: "1"</code>, <code>Drifted</code>, <code>0 2 * * sat</code>, <code>4h</code></button><button type="button"><code>nodes: "0"</code>, <code>Drifted</code>, <code>0 2 * * sat</code>, <code>4h</code></button><p class="why" hidden>A budget can only block, and the smallest active number wins. So block drift outside the window: 164 hours from Saturday 06:00 to the next Saturday 02:00. From 02:00 to 06:00 only your rate budget applies.</p></div>
+<div class="quiz" data-answer="1"><p class="q"><span class="label">Question 2</span>Why does a freeze window not protect a node at the end of its life?</p><button type="button">The freeze window ends with the node</button><button type="button">Expiration is forceful and ignores all budgets</button><button type="button">Karpenter reads the windows only at launch</button><p class="why" hidden>Expiration is a forceful method. Budgets do not stop it. Lesson 09 shows this.</p></div>
+<div class="quiz" data-answer="2"><p class="q"><span class="label">Question 3</span>Two budgets are active: <code>nodes: "20%"</code> and <code>nodes: "0"</code>. Which one wins?</p><button type="button">The larger one</button><button type="button">The first one</button><button type="button">The smaller one</button><p class="why" hidden>When several budgets are active, Karpenter uses the smallest number.</p></div>
+<p class="score"></p>
+<h2>On EKS</h2><ul><li>EKS Auto Mode sets a budget of 10% on its built-in NodePools. You cannot change it.</li><li>A common production setup: <code>nodes: "10%"</code> always, plus <code>nodes: "0"</code> with <code>reasons: [Drifted]</code> in business hours.</li></ul>
+<div class="box"><strong>Read next:</strong> <a href="https://github.com/aws/karpenter-provider-aws/blob/v1.15.3/website/content/en/docs/concepts/disruption.md">Karpenter docs: Disruption</a>. Read the section on disruption budgets: <code>nodes</code>, <code>reasons</code>, <code>schedule</code> and <code>duration</code>.</div>
+<div class="box"><strong>Ask your teacher.</strong> Is a step or an output not clear? Run <code>/teach</code> in <code>code/karpenter-kwok</code> and ask about this lesson. Paste the output that surprised you.</div>
+<p>Run <code>just reset</code>. Then start <a href="0008-drift-upgrade.html">the next lesson</a>.</p>
+<nav><a href="0006-protect-pods.html">← Previous</a><a href="../README.md">Course</a><a href="../MISSION.md">Mission</a><a href="../reference/glossary.html">Glossary</a><a href="../reference/cheatsheet.html">Cheat sheet</a><a class="next" href="0008-drift-upgrade.html">Next →</a></nav>
+</body>
+</html>

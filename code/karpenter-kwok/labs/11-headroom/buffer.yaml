@@ -1,0 +1,33 @@
+# Spare room for 3 more inflate pods. Alpha, gate CapacityBuffer. https://karpenter.sh/docs/concepts/capacitybuffers/
+# The shape of one buffer chunk: the same requests as one inflate pod.
+apiVersion: v1
+kind: PodTemplate
+metadata:
+  name: inflate-chunk
+  namespace: lab
+template:
+  spec:
+    nodeSelector:
+      karpenter-lab: "true"
+    tolerations:
+      - key: karpenter-lab
+        operator: Exists
+        effect: NoSchedule
+    containers:
+      - name: placeholder
+        image: registry.k8s.io/pause:3.10
+        resources:
+          requests:
+            cpu: "1"
+            memory: 1Gi
+---
+# Karpenter keeps room for 3 chunks. The chunks are virtual pods: they exist only in its simulation.
+apiVersion: autoscaling.x-k8s.io/v1beta1
+kind: CapacityBuffer
+metadata:
+  name: inflate-headroom
+  namespace: lab
+spec:
+  podTemplateRef:
+    name: inflate-chunk
+  replicas: 3

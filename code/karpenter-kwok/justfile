@@ -1,0 +1,116 @@
+set quiet
+
+# Karpenter with its KWOK provider on k3s. Flow: README.md#set-up-the-lab
+karpenter_version := '1.15.2'
+ko_version := 'v0.19.1'
+image := 'localhost:5000/karpenter-kwok'
+src := justfile_directory() / '.cache' / 'karpenter-' + karpenter_version
+
+# Install the lab: registry, image, KWOK, Karpenter and the lab base.
+up: registry build kwok karpenter
+    kubectl apply -f labs/base
+    kubectl get nodepools,kwoknodeclasses
+    echo "Ready. Open lessons/0001-first-node.html"
+
+# Run a local registry on 127.0.0.1:5000. The k3s containerd pulls from localhost over plain HTTP.
+[script('bash')]
+registry:
+    set -euo pipefail
+    if docker container inspect karpenter-lab-registry >/dev/null 2>&1; then docker start karpenter-lab-registry >/dev/null; exit 0; fi
+    docker run -d --restart=always -p 127.0.0.1:5000:5000 \
+      -v karpenter-lab-registry:/var/lib/registry --name karpenter-lab-registry registry:3 >/dev/null
+
+# Clone the pinned Karpenter source. It holds the KWOK provider, its chart and its CRDs.
+[script('bash')]
+_source:
+    set -euo pipefail
+    if [ ! -d "{{ src }}" ]; then
+      git clone -q --depth 1 --branch v{{ karpenter_version }} https://github.com/kubernetes-sigs/karpenter.git "{{ src }}"
+    fi
+    # The KWOK chart omits the NodeOverlay feature gate. Add it, once.
+    tpl="{{ src }}/kwok/charts/templates/deployment.yaml"
+    grep -q 'NodeOverlay=' "$tpl" || sed -i \
+      's/PodDeletionCostManagement={{{{ .Values.settings.featureGates.podDeletionCostManagement }}/&,NodeOverlay={{{{ .Values.settings.featureGates.nodeOverlay | default false }}/' "$tpl"
+    grep -q 'NodeOverlay=' "$tpl"
+
+# Build the Karpenter KWOK controller image with ko and push it to the local registry.
+build: _source
+    cd "{{ src }}" && KO_DOCKER_REPO={{ image }} go run github.com/google/ko@{{ ko_version }} build --bare --tags v{{ karpenter_version }} ./kwok
+
+# Install the KWOK controller and its stages in kube-system. The script pins the KWOK release.
+kwok: _source
+    cd "{{ src }}" && ./hack/install-kwok.sh
+    kubectl -n kube-system rollout status deploy/kwok-controller-a --timeout=3m
+
+# Install the Karpenter CRDs, then the controller with the lab feature gates.
+karpenter: _source
+    kubectl apply --server-side -f "{{ src }}/kwok/charts/crds"
+    helm upgrade --install karpenter "{{ src }}/kwok/charts" -n kube-system --skip-crds \
+      -f setup/karpenter-values.yaml \
+      --set controller.image.repository={{ image }} --set controller.image.tag=v{{ karpenter_version }} \
+      --wait --timeout 5m
+
+# Delete every lab object and wait until the fake nodes are gone. Run it between labs.
+[script('bash')]
+reset:
+    set -euo pipefail
+    kubectl -n lab delete deploy,pdb,podtemplate,capacitybuffers.autoscaling.x-k8s.io --all --ignore-not-found
+    kubectl delete nodeoverlays --all --ignore-not-found
+    kubectl delete nodepools --all --ignore-not-found --wait=false
+    kubectl wait --for=delete node -l karpenter-lab --timeout=5m 2>/dev/null || true
+    kubectl apply -f labs/base >/dev/null
+    echo "Clean. No lab nodes, no NodePools."
+
+# Remove Karpenter, KWOK and the registry from the cluster and the host.
+down: reset
+    helm uninstall karpenter -n kube-system --ignore-not-found
+    kubectl delete -f labs/base --ignore-not-found
+    kubectl delete --ignore-not-found -f "{{ src }}/kwok/charts/crds"
+    cd "{{ src }}" && UNINSTALL=true ./hack/install-kwok.sh
+    docker rm -f karpenter-lab-registry >/dev/null 2>&1 || true
+    docker volume rm karpenter-lab-registry >/dev/null 2>&1 || true
+
+# Run `just status` every 2 seconds. Keep it open in a second terminal.
+watch:
+    watch -n 2 just status
+
+# Show the NodePools, the NodeClaims and the lab pods by state.
+[script('bash')]
+status:
+    kubectl get nodepools
+    echo
+    kubectl get nodeclaims -o custom-columns='NODECLAIM:.metadata.name,POOL:.metadata.labels.karpenter\.sh/nodepool,TYPE:.metadata.labels.node\.kubernetes\.io/instance-type,CAPACITY:.metadata.labels.karpenter\.sh/capacity-type,ZONE:.metadata.labels.topology\.kubernetes\.io/zone,READY:.status.conditions[?(@.type=="Ready")].status,DRIFTED:.status.conditions[?(@.type=="Drifted")].status'
+    echo
+    echo "Lab pods by state:"
+    kubectl -n lab get pods --no-headers 2>/dev/null | awk '{print $3}' | sort | uniq -c
+
+# Show the hourly price of the lab nodes, by NodePool and capacity type.
+[script('bash')]
+cost:
+    set -euo pipefail
+    kubectl get nodes -l karpenter-lab -o json | jq -r '
+      [.items[].metadata.labels | {pool: .["karpenter.sh/nodepool"], cap: .["karpenter.sh/capacity-type"], price: (.["eks-node-viewer/instance-price"] | tonumber)}]
+      | (group_by(.pool + .cap) | map("\(.[0].pool)\t\(.[0].cap)\t\(length)\t\(map(.price) | add * 1000 | round / 1000)")[]),
+        "TOTAL\t-\t\(length)\t\(map(.price) | add // 0 | . * 1000 | round / 1000)\t(x730 = \(map(.price) | add // 0 | . * 730 | round) per month)"' \
+      | (printf 'NODEPOOL\tCAPACITY\tNODES\tPRICE/H\n'; cat) | column -t -s $'\t'
+
+# Make a fake node unhealthy: add the condition KWOKUnhealthy=True. Lab 10.
+[script('bash')]
+break node:
+    set -euo pipefail
+    now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+    # The stage label stops KWOK from resetting the conditions of the node.
+    kubectl label node {{ node }} kwok.x-k8s.io/stage=unhealthy --overwrite
+    kubectl patch node {{ node }} --subresource=status --type=json -p "[{\"op\":\"add\",\"path\":\"/status/conditions/-\",\"value\":{\"type\":\"KWOKUnhealthy\",\"status\":\"True\",\"reason\":\"DiskFailure\",\"message\":\"Injected by the lab\",\"lastHeartbeatTime\":\"$now\",\"lastTransitionTime\":\"$now\"}}]"
+
+# Make a broken fake node healthy again. Lab 10.
+[script('bash')]
+heal node:
+    set -euo pipefail
+    i=$(kubectl get node {{ node }} -o json | jq '[.status.conditions[].type] | index("KWOKUnhealthy")')
+    [ "$i" = null ] || kubectl patch node {{ node }} --subresource=status --type=json -p "[{\"op\":\"remove\",\"path\":\"/status/conditions/$i\"}]"
+    kubectl label node {{ node }} kwok.x-k8s.io/stage-
+
+# Print the Karpenter metrics whose names start with the pattern.
+metrics pattern='karpenter_nodepools':
+    kubectl get --raw "/api/v1/namespaces/kube-system/services/karpenter:http-metrics/proxy/metrics" | grep -E '^{{ pattern }}'

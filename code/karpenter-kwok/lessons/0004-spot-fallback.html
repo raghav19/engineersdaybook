@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 04: Spot first, on-demand as fallback</title>
+<link rel="stylesheet" href="../assets/lesson.css">
+<script src="../assets/quiz.js" defer></script>
+</head>
+<body>
+<nav><a href="0003-placement.html">← Previous</a><a href="../README.md">Course</a><a href="../MISSION.md">Mission</a><a href="../reference/glossary.html">Glossary</a><a href="../reference/cheatsheet.html">Cheat sheet</a><a class="next" href="0005-consolidation.html">Next →</a></nav>
+<h1>Lesson 04: Spot first, on-demand as fallback</h1>
+<p class="meta">8 minutes · intermediate · FinOps</p>
+<p class="win"><strong>Your win:</strong> You put most pods on spot, cap the spot share, and fall back to on-demand with no manual step.</p>
+<h2>Recall</h2><p>Answer from memory. Do not look back.</p>
+<div class="quiz" data-answer="0"><p class="q"><span class="label">Recall</span>Recall lesson 02: Karpenter sizes a node from what?</p><button type="button">The resource requests of the pods</button><button type="button">The real usage of the pods</button><button type="button">The resource limits of the pods</button><p class="why" hidden>Karpenter reads the requests, not the usage. A wrong request gives a wrong node.</p></div>
+<h2>Scenario</h2><p>Finance wants most stateless pods on spot capacity, about 30% cheaper. Operations wants a cap on the spot share, so a spot shortage cannot take all replicas at once. You build two NodePools: spot with a high weight and a CPU limit, and on-demand as the fallback.</p>
+<h2>Predict</h2><p>Pick an answer before you run the commands. Then check it against the output.</p>
+<div class="quiz" data-answer="1"><p class="q"><span class="label">Predict 1</span>You start 20 pods of 1 CPU. The spot NodePool has <code>weight: 50</code> and <code>limits.cpu: "16"</code>. How many pods run on spot?</p><button type="button">All 20 pods</button><button type="button">Only 15 pods</button><button type="button">Only 16 pods</button><p class="why" hidden>The spot pool fills to its limit of 16 CPUs: one <code>c-16x</code> node. The system keeps a part of the CPU, so the node has room for 15 pods.</p></div>
+<div class="quiz" data-answer="1"><p class="q"><span class="label">Predict 2</span>What does the hourly bill look like, compared with all on-demand?</p><button type="button">About 50% lower</button><button type="button">About 20% lower</button><button type="button">Exactly the same</button><p class="why" hidden>$0.521 against $0.651 an hour. All spot costs $0.456.</p></div>
+<h2>Run</h2><ol><li><p>Read <a href="../labs/04-spot-fallback/nodepools.yaml"><code>nodepools.yaml</code></a>. Then create the two NodePools and the demand:</p>
+<pre><code>kubectl apply -f labs/04-spot-fallback/nodepools.yaml
+kubectl -n lab scale deploy inflate --replicas=20</code></pre></li><li><p>Wait about 40 seconds. Then look at the nodes and the bill:</p>
+<pre><code>kubectl get nodeclaims -L karpenter.sh/capacity-type
+just cost</code></pre>
+<pre class="out"><code>on-demand-n7wlc   on-demand   c-8x-amd64-linux    on-demand
+spot-bkh2n        spot        c-16x-amd64-linux   spot
+
+NODEPOOL   CAPACITY   NODES  PRICE/H
+on-demand  on-demand  1      0.217
+spot       spot       1      0.304
+TOTAL      -          2      0.521    (x730 = 380 per month)</code></pre>
+<p>15 pods run on the spot node and 5 on the on-demand node.</p></li><li><p>Look at the weights and limits:</p>
+<pre><code>kubectl get nodepools -o custom-columns=NAME:.metadata.name,WEIGHT:.spec.weight,LIMIT_CPU:.spec.limits.cpu</code></pre></li></ol>
+<h2>Why</h2><ul><li>Karpenter tries the NodePool with the highest weight first. The spot pool filled up to its limit of 16 CPUs: one 16-CPU node with room for 15 pods.</li><li>A limit counts the capacity of the nodes, not the pod requests. When the next node would pass the limit, Karpenter goes to the NodePool with the next weight.</li><li>The same 20 pods on on-demand only cost $0.651 an hour (<code>c-16x</code> $0.434 + <code>c-8x</code> $0.217). The mix saves 20%. All spot would cost $0.456.</li><li>A limit is also a cost guardrail. A runaway deployment cannot buy more than the limit.</li></ul><p class="sources">Sources: <a href="https://github.com/aws/karpenter-provider-aws/blob/v1.15.3/website/content/en/docs/concepts/nodepools.md">Karpenter docs: NodePools</a> · <a href="https://github.com/aws/karpenter-provider-aws/blob/v1.15.3/website/content/en/docs/concepts/scheduling.md">Karpenter docs: Scheduling</a></p>
+<h2>Check yourself</h2>
+<div class="quiz" data-answer="0"><p class="q"><span class="label">Question 1</span>You raise the spot limit to "64". What happens to the running on-demand node?</p><button type="button">It stays, and consolidation decides later</button><button type="button">It drifts to a spot node</button><button type="button">Karpenter deletes it at that moment</button><p class="why" hidden>New pods go to spot until the new limit. The on-demand node stays. Consolidation can move its pods to cheaper spot capacity later. Try it: <code>kubectl patch nodepool spot --type merge -p '{"spec":{"limits":{"cpu":"64"}}}'</code>.</p></div>
+<div class="quiz" data-answer="2"><p class="q"><span class="label">Question 2</span>One NodePool allows both <code>spot</code> and <code>on-demand</code>. Which one does Karpenter pick?</p><button type="button">Always on-demand, because it is safer</button><button type="button">The first value in the list</button><button type="button">Spot, when a spot offering fits</button><p class="why" hidden>Spot is cheaper, so Karpenter picks it when a spot offering fits. It falls back to on-demand when spot has no capacity. Two pools with weights give you an explicit share and a cap.</p></div>
+<p class="score"></p>
+<h2>On EKS</h2><ul><li>Spot nodes get a 2-minute interruption notice. Karpenter reads it from an SQS queue (<code>--interruption-queue</code>), drains the node and starts a replacement. KWOK has no interruptions, so this lab cannot show it.</li><li>Use many instance types in a spot NodePool. More spot pools give fewer interruptions.</li><li>Reserved capacity (<code>karpenter.sh/capacity-type: reserved</code>) is a third value for capacity reservations.</li></ul>
+<div class="box"><strong>Read next:</strong> <a href="https://github.com/aws/karpenter-provider-aws/blob/v1.15.3/website/content/en/docs/concepts/nodepools.md">Karpenter docs: NodePools</a>. Read the sections on <code>weight</code> and <code>limits</code>. They are the two controls of this lesson.</div>
+<div class="box"><strong>Ask your teacher.</strong> Is a step or an output not clear? Run <code>/teach</code> in <code>code/karpenter-kwok</code> and ask about this lesson. Paste the output that surprised you.</div>
+<p>Run <code>just reset</code>. Then start <a href="0005-consolidation.html">the next lesson</a>.</p>
+<nav><a href="0003-placement.html">← Previous</a><a href="../README.md">Course</a><a href="../MISSION.md">Mission</a><a href="../reference/glossary.html">Glossary</a><a href="../reference/cheatsheet.html">Cheat sheet</a><a class="next" href="0005-consolidation.html">Next →</a></nav>
+</body>
+</html>

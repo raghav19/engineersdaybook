@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 12: FinOps: real prices and cost metrics</title>
+<link rel="stylesheet" href="../assets/lesson.css">
+<script src="../assets/quiz.js" defer></script>
+</head>
+<body>
+<nav><a href="0011-headroom.html">← Previous</a><a href="../README.md">Course</a><a href="../MISSION.md">Mission</a><a href="../reference/glossary.html">Glossary</a><a href="../reference/cheatsheet.html">Cheat sheet</a><a class="next" href="0013-auto-mode.html">Next →</a></nav>
+<h1>Lesson 12: FinOps: real prices and cost metrics</h1>
+<p class="meta">8 minutes · advanced · FinOps</p>
+<p class="win"><strong>Your win:</strong> You give Karpenter a real discount, and it moves the pods to the cheaper node on its own.</p>
+<h2>Recall</h2><p>Answer from memory. Do not look back.</p>
+<div class="quiz" data-answer="0"><p class="q"><span class="label">Recall</span>Recall lesson 10: above which share of unhealthy nodes does repair stop?</p><button type="button">20% rounded up</button><button type="button">10% rounded down</button><button type="button">50% rounded up</button><p class="why" hidden>Repair stops when more than 20% of the nodes in a NodePool are unhealthy, rounded up.</p></div>
+<h2>Scenario</h2><p>Your company signs a contract that gives 20% off arm64 nodes, as a Savings Plan or a Graviton discount does. Karpenter still sees the list price, so it keeps buying amd64. You tell Karpenter the real price, and you watch the cost in its metrics.</p>
+<h2>Predict</h2><p>Pick an answer before you run the commands. Then check it against the output.</p>
+<div class="quiz" data-answer="2"><p class="q"><span class="label">Predict 1</span>amd64 and arm64 have the same list price. Which architecture does Karpenter pick for 12 pods?</p><button type="button">Only arm64</button><button type="button">Both mixed</button><button type="button">Only amd64</button><p class="why" hidden>The test run got one <code>c-16x-amd64-linux</code> node.</p></div>
+<div class="quiz" data-answer="0"><p class="q"><span class="label">Predict 2</span>You apply a 20% discount for arm64. What happens to the running amd64 node?</p><button type="button">Consolidation replaces it with arm64</button><button type="button">It stays until it expires</button><button type="button">It drifts on price change</button><p class="why" hidden>The overlay changes the price in the simulation. Consolidation finds a cheaper fit. The events show <code>Consolidation candidate: replace</code>.</p></div>
+<h2>Run</h2><ol><li><p>Create a NodePool that allows both architectures, and 12 pods:</p>
+<pre><code>kubectl apply -f labs/12-finops/nodepool.yaml
+kubectl -n lab scale deploy inflate --replicas=12</code></pre>
+<p>After about 30 seconds:</p>
+<pre><code>kubectl get nodes -l karpenter-lab -L node.kubernetes.io/instance-type,kubernetes.io/arch
+just metrics 'karpenter_(nodepools_cost_total|cluster_utilization_percent)'</code></pre>
+<pre class="out"><code>c-16x-amd64-linux   amd64
+karpenter_cluster_utilization_percent{resource_type="cpu"} 46.08
+karpenter_nodepools_cost_total{nodepool="general"} 0.434</code></pre></li><li><p>Read <a href="../labs/12-finops/overlay.yaml"><code>overlay.yaml</code></a>. Apply the discount and watch for about 60 seconds:</p>
+<pre><code>kubectl apply -f labs/12-finops/overlay.yaml
+kubectl get nodeoverlay arm64-discount
+watch -n 10 'kubectl get nodes -l karpenter-lab -L kubernetes.io/arch'</code></pre>
+<p>An arm64 node starts. Then the amd64 node goes. The events show <code>Consolidation candidate: replace</code> and <code>Disrupting Node: Underutilized</code>.</p></li><li><p>Wait until only the arm64 node is left. While both nodes exist, the metric shows their sum (0.78). Then compare the two views of cost:</p>
+<pre><code>just metrics karpenter_nodepools_cost_total
+just cost</code></pre>
+<pre class="out"><code>karpenter_nodepools_cost_total{nodepool="general"} 0.347
+TOTAL  -  1  0.434</code></pre></li></ol>
+<h2>Why</h2><ul><li>A NodeOverlay changes the instance data in Karpenter's simulation. <code>price</code> sets an absolute price. <code>priceAdjustment</code> changes it by a value or a percentage. <code>capacity</code> adds extended resources.</li><li>The new price changed the result of consolidation. The same pods now fit on a cheaper node, so Karpenter replaced the amd64 node with no other change.</li><li><code>karpenter_nodepools_cost_total</code> includes the overlays. <code>just cost</code> reads the node label <code>eks-node-viewer/instance-price</code>, which is the list price at launch. Know which number your dashboard shows.</li><li><code>karpenter_cluster_utilization_percent</code> counts pod requests against allocatable capacity on all nodes, the real k3s node included.</li><li>Useful metrics for a FinOps dashboard: <code>karpenter_nodepools_cost_total</code>, <code>karpenter_nodepools_usage</code>, <code>karpenter_nodepools_limit</code>, <code>karpenter_cluster_utilization_percent</code> and <code>karpenter_nodeclaims_disrupted_total</code>.</li></ul><p class="sources">Sources: <a href="https://github.com/aws/karpenter-provider-aws/blob/v1.15.3/website/content/en/docs/concepts/nodeoverlays.md">Karpenter docs: NodeOverlays</a> · <a href="https://github.com/aws/karpenter-provider-aws/blob/v1.15.3/website/content/en/docs/reference/metrics.md">Karpenter docs: Metrics</a></p>
+<h2>Check yourself</h2>
+<div class="quiz" data-answer="1"><p class="q"><span class="label">Question 1</span>Your company has Reserved Instances for the <code>m</code> family. How do you make Karpenter prefer it?</p><button type="button">A longer <code>consolidateAfter</code> on the NodePool</button><button type="button">A NodeOverlay with a lower price</button><button type="button">A taint on all <code>m</code> nodes</button><p class="why" hidden>Use <code>requirements</code> on the <code>m</code> family and a low <code>price</code> or a negative <code>priceAdjustment</code>. Another way is a weighted NodePool for that family with a CPU limit equal to the reservation.</p></div>
+<div class="quiz" data-answer="0"><p class="q"><span class="label">Question 2</span>Is <code>karpenter_nodepools_cost_total</code> your bill?</p><button type="button">No, it is an estimate</button><button type="button">Yes, it matches the bill</button><button type="button">Only for the on-demand nodes</button><p class="why" hidden>It is Karpenter's estimate for its decisions. The docs say that it is not an authoritative source for billing.</p></div>
+<div class="quiz" data-answer="0"><p class="q"><span class="label">Question 3</span>Which number includes the NodeOverlay discount?</p><button type="button">The cost metric</button><button type="button"><code>just cost</code> output</button><button type="button">Both of them</button><p class="why" hidden><code>just cost</code> reads the node label <code>eks-node-viewer/instance-price</code>, the list price at launch. <code>karpenter_nodepools_cost_total</code> includes the overlays.</p></div>
+<p class="score"></p>
+<h2>On EKS</h2><ul><li>Karpenter reads on-demand prices from the AWS Pricing API and spot prices from EC2. Overlays sit on top.</li><li>The <code>karpenter_cloudprovider_instance_type_offering_price_estimate</code> metric exists on AWS. The KWOK build does not export it.</li><li>Tag nodes per team (<code>spec.template.metadata.labels</code> and the <code>EC2NodeClass</code> tags) so your cost tool can split the bill.</li></ul>
+<div class="box"><strong>Read next:</strong> <a href="https://github.com/aws/karpenter-provider-aws/blob/v1.15.3/website/content/en/docs/concepts/nodeoverlays.md">Karpenter docs: NodeOverlays</a>. How <code>price</code>, <code>priceAdjustment</code> and <code>capacity</code> change the instance data.</div>
+<div class="box"><strong>Ask your teacher.</strong> Is a step or an output not clear? Run <code>/teach</code> in <code>code/karpenter-kwok</code> and ask about this lesson. Paste the output that surprised you.</div>
+<p>Run <code>just reset</code>. Then start <a href="0013-auto-mode.html">the next lesson</a>.</p>
+<nav><a href="0011-headroom.html">← Previous</a><a href="../README.md">Course</a><a href="../MISSION.md">Mission</a><a href="../reference/glossary.html">Glossary</a><a href="../reference/cheatsheet.html">Cheat sheet</a><a class="next" href="0013-auto-mode.html">Next →</a></nav>
+</body>
+</html>

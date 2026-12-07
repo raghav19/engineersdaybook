@@ -1,0 +1,31 @@
+# This pod asks for a zone that no NodePool offers. It stays Pending.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lost
+  namespace: lab
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: lost
+  template:
+    metadata:
+      labels:
+        app: lost
+    spec:
+      nodeSelector:
+        karpenter-lab: "true"
+        topology.kubernetes.io/zone: eu-west-1a
+      tolerations:
+        - key: karpenter-lab
+          operator: Exists
+          effect: NoSchedule
+      terminationGracePeriodSeconds: 0
+      containers:
+        - name: lost
+          image: registry.k8s.io/pause:3.10
+          resources:
+            requests:
+              cpu: "1"
+              memory: 1Gi

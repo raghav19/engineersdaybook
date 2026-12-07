@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 08: Roll a node upgrade with drift</title>
+<link rel="stylesheet" href="../assets/lesson.css">
+<script src="../assets/quiz.js" defer></script>
+</head>
+<body>
+<nav><a href="0007-budgets.html">← Previous</a><a href="../README.md">Course</a><a href="../MISSION.md">Mission</a><a href="../reference/glossary.html">Glossary</a><a href="../reference/cheatsheet.html">Cheat sheet</a><a class="next" href="0009-expiry.html">Next →</a></nav>
+<h1>Lesson 08: Roll a node upgrade with drift</h1>
+<p class="meta">10 minutes · advanced · DevOps</p>
+<p class="win"><strong>Your win:</strong> You roll a node image upgrade one node at a time, with the web service up the whole time.</p>
+<h2>Recall</h2><p>Answer from memory. Do not look back.</p>
+<div class="quiz" data-answer="0"><p class="q"><span class="label">Recall</span>Recall lesson 06: how does Karpenter remove pods from a node?</p><button type="button">With the Kubernetes Eviction API</button><button type="button">With a forced pod delete</button><button type="button">With a restart of nodes</button><p class="why" hidden>Karpenter uses the Eviction API, so it obeys PDBs.</p></div>
+<h2>Scenario</h2><p>A new node image fixes a kernel CVE. On EKS, you change the AMI in the <code>EC2NodeClass</code>, or AWS publishes a new AMI for your alias. Every node must move to it, one at a time, with the web service up. One pod has <code>do-not-disrupt</code>, but the security team says that the patch cannot wait for it.</p>
+<p>KWOK has no AMI. The label <code>image-version</code> in the NodePool template stands in for it: a change to the template is drift, as an AMI change is.</p>
+<h2>Predict</h2><p>Pick an answer before you run the commands. Then check it against the output.</p>
+<div class="quiz" data-answer="1"><p class="q"><span class="label">Predict 1</span>You change <code>image-version</code> from <code>v1</code> to <code>v2</code>. How many nodes roll at one time?</p><button type="button">All six nodes</button><button type="button">Only one node</button><button type="button">Exactly three nodes</button><p class="why" hidden>The budget is <code>nodes: "1"</code>.</p></div>
+<div class="quiz" data-answer="2"><p class="q"><span class="label">Predict 2</span>Does Karpenter start the new node before or after it drains the old one?</p><button type="button">After the drain</button><button type="button">During the drain</button><button type="button">Before the drain</button><p class="why" hidden>Drift is graceful. The replacement is ready first, so <code>web</code> stays up.</p></div>
+<div class="quiz" data-answer="0"><p class="q"><span class="label">Predict 3</span>What happens to the node with the <code>do-not-disrupt</code> pod?</p><button type="button">It rolls after two minutes</button><button type="button">It stays on v1 forever</button><button type="button">It rolls before the others</button><p class="why" hidden><code>terminationGracePeriod: 2m</code> limits the block. A misconfigured app cannot block a security patch.</p></div>
+<h2>Run</h2><ol><li><p>Read <a href="../labs/08-drift-upgrade/nodepool.yaml"><code>nodepool.yaml</code></a> (<code>image-version: v1</code>, <code>terminationGracePeriod: 2m</code>, budget <code>nodes: "1"</code>) and <a href="../labs/08-drift-upgrade/web.yaml"><code>web.yaml</code></a> (6 replicas, one on each node, PDB <code>maxUnavailable: 1</code>). Create them:</p>
+<pre><code>kubectl apply -f labs/08-drift-upgrade/
+kubectl get nodes -l karpenter-lab -L image-version</code></pre>
+<p>You see 6 nodes with <code>v1</code>.</p></li><li><p>Protect one pod, as a stubborn app team does:</p>
+<pre><code>kubectl -n lab annotate "$(kubectl -n lab get pod -l app=web -o name | head -1)" karpenter.sh/do-not-disrupt=true</code></pre></li><li><p>Release the new image:</p>
+<pre><code>kubectl patch nodepool general --type merge -p '{"spec":{"template":{"metadata":{"labels":{"image-version":"v2"}}}}}'</code></pre></li><li><p>Watch <code>just watch</code>. All NodeClaims show <code>DRIFTED True</code> within seconds. Count the versions:</p>
+<pre><code>watch -n 5 'kubectl get nodes -l karpenter-lab -L image-version --no-headers | awk "{print \$NF}" | sort | uniq -c'</code></pre>
+<p>A shortened test run, one line every 15 seconds, with the count of running <code>web</code> pods:</p>
+<pre class="out"><code>12:31:27  5 v1  1 v2   web-running=6
+12:31:57  4 v1  3 v2   web-running=6
+12:32:28  2 v1  4 v2   web-running=6
+12:34:15  2 v1  4 v2   web-running=6
+12:34:31  1 v1  4 v2   web-running=5
+12:35:01        6 v2   web-running=6</code></pre>
+<p>The 5 normal nodes rolled in about 90 seconds. The node with the protected pod waited about 2 minutes, then went.</p></li><li><p>Find the drift events:</p>
+<pre><code>kubectl get events --field-selector involvedObject.kind=Node | grep -E 'Drifted|TerminationGracePeriod'</code></pre></li></ol>
+<h2>Why</h2><ul><li>Karpenter stores a hash of the NodePool template on each NodeClaim. A changed hash marks the NodeClaim <code>Drifted</code>. Changed requirements (<a href="0002-right-size.html">lesson 02</a>) or a new image found by the NodeClass also cause drift.</li><li>Drift is a graceful method. Karpenter starts the replacement first, waits until it is ready, then drains the old node. The budget <code>nodes: "1"</code> allows one node at a time.</li><li>The PDB kept at least 5 of 6 <code>web</code> replicas up. The short dip to 5 is the drain of the protected node.</li><li>Without <code>terminationGracePeriod</code>, the <code>do-not-disrupt</code> pod blocks drift of its node for ever. With it, Karpenter drifts the node anyway and deletes the pod when the grace period ends. A misconfigured app cannot block a security patch.</li><li>Behavioral fields (<code>weight</code>, <code>limits</code>, <code>disruption</code>) do not cause drift.</li></ul><p class="sources">Sources: <a href="https://github.com/aws/karpenter-provider-aws/blob/v1.15.3/website/content/en/docs/concepts/disruption.md">Karpenter docs: Disruption</a> · <a href="https://docs.aws.amazon.com/eks/latest/userguide/auto-upgrade.html">EKS user guide: Auto Mode upgrades</a></p>
+<h2>Check yourself</h2>
+<div class="quiz" data-answer="2"><p class="q"><span class="label">Question 1</span>You change only <code>spec.disruption.budgets</code>. Do the nodes drift?</p><button type="button">Yes, every change makes drift</button><button type="button">Only the nodes with pods</button><button type="button">No, it is behavioral only</button><p class="why" hidden><code>disruption</code> is a behavioral field, as <code>weight</code> and <code>limits</code> are. It is not part of the NodeClaim template.</p></div>
+<div class="quiz" data-answer="0"><p class="q"><span class="label">Question 2</span>You have 300 nodes and a budget of 10%. How many nodes can drift at one time?</p><button type="button">30 nodes</button><button type="button">3 nodes</button><button type="button">10 nodes</button><p class="why" hidden>10% of 300 is 30. Use a smaller number, or a change window from lesson 07, for a slower roll.</p></div>
+<p class="score"></p>
+<h2>On EKS</h2><ul><li>Pin the AMI with <code>amiSelectorTerms</code> (for example <code>alias: al2023@v20241011</code>) and change it through Git to roll. With <code>@latest</code>, each new AMI release starts a drift.</li><li>EKS Auto Mode marks every node as drifted after a control-plane upgrade, and when a new Auto Mode AMI comes out, about once a week. <a href="0013-auto-mode.html">Lesson 13</a> runs that upgrade.</li></ul>
+<div class="box"><strong>Read next:</strong> <a href="https://github.com/aws/karpenter-provider-aws/blob/v1.15.3/website/content/en/docs/concepts/disruption.md">Karpenter docs: Disruption</a>. Read the Drift section. It lists which fields cause drift and which do not.</div>
+<div class="box"><strong>Ask your teacher.</strong> Is a step or an output not clear? Run <code>/teach</code> in <code>code/karpenter-kwok</code> and ask about this lesson. Paste the output that surprised you.</div>
+<p>Run <code>just reset</code>. Then start <a href="0009-expiry.html">the next lesson</a>.</p>
+<nav><a href="0007-budgets.html">← Previous</a><a href="../README.md">Course</a><a href="../MISSION.md">Mission</a><a href="../reference/glossary.html">Glossary</a><a href="../reference/cheatsheet.html">Cheat sheet</a><a class="next" href="0009-expiry.html">Next →</a></nav>
+</body>
+</html>

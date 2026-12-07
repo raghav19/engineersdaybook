@@ -1,0 +1,48 @@
+# The general NodePool with disruption budgets. Budgets: https://karpenter.sh/docs/concepts/disruption/#nodepool-disruption-budgets
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: general
+spec:
+  template:
+    metadata:
+      # Every lab node carries this label and the taint below. Lab pods select both.
+      labels:
+        karpenter-lab: "true"
+    spec:
+      nodeClassRef:
+        group: karpenter.kwok.sh
+        kind: KWOKNodeClass
+        name: default
+      # Keeps the other workloads of the cluster off the fake nodes.
+      taints:
+        - key: karpenter-lab
+          value: "true"
+          effect: NoSchedule
+      requirements:
+        - key: kubernetes.io/arch
+          operator: In
+          values: ["amd64"]
+        - key: kubernetes.io/os
+          operator: In
+          values: ["linux"]
+        - key: karpenter.sh/capacity-type
+          operator: In
+          values: ["on-demand"]
+        - key: karpenter.kwok.sh/instance-cpu
+          operator: In
+          values: ["4"]
+  # The pool stops buying nodes at 64 CPUs in total.
+  limits:
+    cpu: "64"
+  disruption:
+    consolidationPolicy: WhenEmptyOrUnderutilized
+    consolidateAfter: 0s
+    # Karpenter obeys the most restrictive budget that is active now.
+    budgets:
+      # Rate: disrupt at most 20% of the nodes at one time, rounded up.
+      - nodes: "20%"
+      # Window: no voluntary disruption on weekdays 09:00-17:00 UTC.
+      - nodes: "0"
+        schedule: "0 9 * * mon-fri"
+        duration: 8h

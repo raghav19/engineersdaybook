@@ -102,3 +102,8 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 ## [2026-12-07] ingest | one container with firewall rules by user
 
 - Added the test results to `agent-sandbox-single-container.md`.
+
+## [2026-12-07] ingest | Karpenter with the KWOK provider on k3s
+
+- Added `karpenter-kwok-k3s.md` and its index line, in the new section "Kubernetes autoscaling".
+- No related note.

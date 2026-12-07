@@ -1,0 +1,30 @@
+# A memory-heavy workload: 1 CPU and 24 GiB.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cache
+  namespace: lab
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cache
+  template:
+    metadata:
+      labels:
+        app: cache
+    spec:
+      nodeSelector:
+        karpenter-lab: "true"
+      tolerations:
+        - key: karpenter-lab
+          operator: Exists
+          effect: NoSchedule
+      terminationGracePeriodSeconds: 0
+      containers:
+        - name: cache
+          image: registry.k8s.io/pause:3.10
+          resources:
+            requests:
+              cpu: "1"
+              memory: 24Gi

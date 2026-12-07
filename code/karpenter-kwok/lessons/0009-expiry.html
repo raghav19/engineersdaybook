@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 09: A maximum node lifetime</title>
+<link rel="stylesheet" href="../assets/lesson.css">
+<script src="../assets/quiz.js" defer></script>
+</head>
+<body>
+<nav><a href="0008-drift-upgrade.html">← Previous</a><a href="../README.md">Course</a><a href="../MISSION.md">Mission</a><a href="../reference/glossary.html">Glossary</a><a href="../reference/cheatsheet.html">Cheat sheet</a><a class="next" href="0010-node-repair.html">Next →</a></nav>
+<h1>Lesson 09: A maximum node lifetime</h1>
+<p class="meta">8 minutes · advanced · DevOps</p>
+<p class="win"><strong>Your win:</strong> You see a node reach its maximum life, and you see the gap that expiry makes for the pods.</p>
+<h2>Recall</h2><p>Answer from memory. Do not look back.</p>
+<div class="quiz" data-answer="1"><p class="q"><span class="label">Recall</span>Recall lesson 07: which time zone does a budget <code>schedule</code> use?</p><button type="button">The cluster time</button><button type="button">Always in UTC</button><button type="button">The host time</button><p class="why" hidden><code>schedule</code> is a cron expression in UTC.</p></div>
+<h2>Scenario</h2><p>Compliance says that no node may live longer than 14 days, so every node gets the newest patches and loses its drift in config. EKS Auto Mode does the same: 14 days by default, 21 days at most. Here a node lives 3 minutes, so you can see the end of its life.</p>
+<h2>Predict</h2><p>Pick an answer before you run the commands. Then check it against the output.</p>
+<div class="quiz" data-answer="1"><p class="q"><span class="label">Predict 1</span>The budget is <code>nodes: "0"</code>. Does the node still go after 3 minutes?</p><button type="button">No, the zero budget blocks it</button><button type="button">Yes, budgets do not stop expiry</button><button type="button">Only if the node is empty</button><p class="why" hidden>Expiration is forceful. The node went at exactly 3 minutes in the test run.</p></div>
+<div class="quiz" data-answer="0"><p class="q"><span class="label">Predict 2</span>Does Karpenter start the new node before the old one drains, as in drift?</p><button type="button">No, the pods go Pending</button><button type="button">Yes, the same as drift</button><button type="button">Only for nodes with PDBs</button><p class="why" hidden>4 pods were Pending for about 15 seconds. The normal provisioning made the new node.</p></div>
+<h2>Run</h2><ol><li><p>Read <a href="../labs/09-expiry/nodepool.yaml"><code>nodepool.yaml</code></a>: <code>expireAfter: 3m</code>, <code>terminationGracePeriod: 1m</code> and a zero budget. Create it with 4 pods:</p>
+<pre><code>kubectl apply -f labs/09-expiry/nodepool.yaml
+kubectl -n lab scale deploy inflate --replicas=4</code></pre></li><li><p>Check the age of the NodeClaim and the pods every 15 seconds:</p>
+<pre><code>watch -n 15 'kubectl get nodeclaims; kubectl -n lab get pods --no-headers | awk "{print \$3}" | sort | uniq -c'</code></pre>
+<p>A shortened test run, with the count of pending pods:</p>
+<pre class="out"><code>12:35:39  general-ntk6r (created 12:35:25)                              pending=0
+12:38:27  general-ntk6r (12:35:25)  general-x4lpb (created 12:38:26)    pending=4
+12:38:42  general-x4lpb (12:38:26)                                      pending=0</code></pre></li><li><p>Read the events and the disruption metric:</p>
+<pre><code>kubectl get events | grep TerminationGracePeriodExpiring
+just metrics karpenter_nodeclaims_disrupted_total | grep expired</code></pre>
+<pre class="out"><code>TerminationGracePeriodExpiring   All pods will be deleted by 2026-12-07T12:39:25Z
+karpenter_nodeclaims_disrupted_total{...,nodepool="general",reason="expired",termination_mode="eventual"} 1</code></pre></li></ol>
+<h2>Why</h2><ul><li>Expiration is a forceful method. It starts when <code>expireAfter</code> has passed. Budgets cannot stop it.</li><li>Unlike drift, expiration does not start a replacement first. The pods go <code>Pending</code>, and the normal provisioning makes a new node. The 4 pending pods show this gap.</li><li><code>terminationGracePeriod</code> is the most time a drain may take. The longest node life is <code>expireAfter + terminationGracePeriod</code>.</li><li>A change to <code>expireAfter</code> in the NodePool does not change existing NodeClaims. It drifts them, and the replacements get the new value.</li><li>A PDB can delay the drain, but only until the grace period ends.</li></ul><p class="sources">Sources: <a href="https://github.com/aws/karpenter-provider-aws/blob/v1.15.3/website/content/en/docs/concepts/disruption.md">Karpenter docs: Disruption</a> · <a href="https://github.com/aws/karpenter-provider-aws/blob/v1.15.3/website/content/en/docs/concepts/nodepools.md">Karpenter docs: NodePools</a></p>
+<h2>Check yourself</h2>
+<div class="quiz" data-answer="1"><p class="q"><span class="label">Question 1</span>Auto Mode limits <code>expireAfter + terminationGracePeriod</code> to 21 days. With a 24h grace period, what is the largest <code>expireAfter</code>?</p><button type="button">504h</button><button type="button">480h</button><button type="button">336h</button><p class="why" hidden>21 days is 504h. 504h minus 24h is 480h (20 days).</p></div>
+<div class="quiz" data-answer="1"><p class="q"><span class="label">Question 2</span>Which method do you use for planned image updates?</p><button type="button">Expiry</button><button type="button">Drift</button><button type="button">Repair</button><p class="why" hidden>Drift starts the replacement first. Use expiry for a hard lifetime limit.</p></div>
+<div class="quiz" data-answer="2"><p class="q"><span class="label">Question 3</span>What is the longest life of a node?</p><button type="button"><code>expireAfter</code> value only</button><button type="button"><code>terminationGracePeriod</code> value only</button><button type="button"><code>expireAfter + terminationGracePeriod</code></button><p class="why" hidden><code>terminationGracePeriod</code> is the most time a drain can take after the node expires.</p></div>
+<p class="score"></p>
+<h2>On EKS</h2><ul><li>The Karpenter default is <code>expireAfter: 720h</code> (30 days). <code>Never</code> turns it off. Auto Mode does not allow <code>Never</code>.</li><li>Use expiry for a hard lifetime limit, and drift for planned image updates.</li></ul>
+<div class="box"><strong>Read next:</strong> <a href="https://github.com/aws/karpenter-provider-aws/blob/v1.15.3/website/content/en/docs/concepts/disruption.md">Karpenter docs: Disruption</a>. Read the Expiration section, and compare it with the Drift section.</div>
+<div class="box"><strong>Ask your teacher.</strong> Is a step or an output not clear? Run <code>/teach</code> in <code>code/karpenter-kwok</code> and ask about this lesson. Paste the output that surprised you.</div>
+<p>Run <code>just reset</code>. Then start <a href="0010-node-repair.html">the next lesson</a>.</p>
+<nav><a href="0008-drift-upgrade.html">← Previous</a><a href="../README.md">Course</a><a href="../MISSION.md">Mission</a><a href="../reference/glossary.html">Glossary</a><a href="../reference/cheatsheet.html">Cheat sheet</a><a class="next" href="0010-node-repair.html">Next →</a></nav>
+</body>
+</html>

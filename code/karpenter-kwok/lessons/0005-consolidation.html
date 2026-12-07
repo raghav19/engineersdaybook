@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 05: Consolidation cuts the bill</title>
+<link rel="stylesheet" href="../assets/lesson.css">
+<script src="../assets/quiz.js" defer></script>
+</head>
+<body>
+<nav><a href="0004-spot-fallback.html">← Previous</a><a href="../README.md">Course</a><a href="../MISSION.md">Mission</a><a href="../reference/glossary.html">Glossary</a><a href="../reference/cheatsheet.html">Cheat sheet</a><a class="next" href="0006-protect-pods.html">Next →</a></nav>
+<h1>Lesson 05: Consolidation cuts the bill</h1>
+<p class="meta">10 minutes · intermediate · FinOps</p>
+<p class="win"><strong>Your win:</strong> You cut the bill after a traffic peak, and you see the difference between two consolidation policies.</p>
+<h2>Recall</h2><p>Answer from memory. Do not look back.</p>
+<div class="quiz" data-answer="2"><p class="q"><span class="label">Recall</span>Recall lesson 03: why does a spread over 4 zones cost more?</p><button type="button">Spot is missing in some zones</button><button type="button">Karpenter adds a spare node too</button><button type="button">Each zone needs a separate node</button><p class="why" hidden>A zone spread needs one node in each zone, even when one node can hold all the replicas.</p></div>
+<h2>Scenario</h2><p>A traffic peak ends. The deployment scales from 20 to 6 replicas, but the nodes stay half empty and you still pay for them. You compare the careful policy <code>WhenEmpty</code> with the cost-first policy <code>WhenEmptyOrUnderutilized</code>.</p>
+<h2>Predict</h2><p>Pick an answer before you run the commands. Then check it against the output.</p>
+<div class="quiz" data-answer="0"><p class="q"><span class="label">Predict 1</span>20 pods of 1 CPU go on 4-CPU nodes, 3 pods a node. How many nodes?</p><button type="button">7 nodes</button><button type="button">5 nodes</button><button type="button">6 nodes</button><p class="why" hidden>20 divided by 3 rounds up to 7. <code>just cost</code> shows $0.76 an hour.</p></div>
+<div class="quiz" data-answer="0"><p class="q"><span class="label">Predict 2</span>You scale to 6 pods with <code>WhenEmpty</code>. How many nodes stay?</p><button type="button">About 4 nodes</button><button type="button">About 2 nodes</button><button type="button">All 7 nodes</button><p class="why" hidden>Only the empty nodes go. Each half-full node keeps at least one pod.</p></div>
+<div class="quiz" data-answer="2"><p class="q"><span class="label">Predict 3</span>You switch to <code>WhenEmptyOrUnderutilized</code>. How many nodes stay?</p><button type="button">4 nodes</button><button type="button">3 nodes</button><button type="button">2 nodes</button><p class="why" hidden>6 pods fit on 2 nodes of 3 pods. Karpenter moves the pods and removes the other nodes.</p></div>
+<h2>Run</h2><ol><li><p>Read <a href="../labs/05-consolidation/nodepool.yaml"><code>nodepool.yaml</code></a>: it allows only 4-CPU nodes and starts with <code>WhenEmpty</code>. Make the peak:</p>
+<pre><code>kubectl apply -f labs/05-consolidation/nodepool.yaml
+kubectl -n lab scale deploy inflate --replicas=20</code></pre>
+<p>After about 35 seconds, <code>just cost</code> shows 7 nodes at $0.76 an hour.</p></li><li><p>End the peak. Watch for about 2 minutes:</p>
+<pre><code>kubectl -n lab scale deploy inflate --replicas=6
+kubectl get events --field-selector involvedObject.kind=Node -w | grep -E 'Disrupting|Unconsolidatable'</code></pre>
+<pre class="out"><code>Unconsolidatable   NodePool "general" has consolidation policy WhenEmpty, but node is not empty
+Disrupting Node: Empty
+Disrupting Node: Empty</code></pre>
+<p>The empty nodes go one at a time, about 25 seconds apart. The half-full nodes stay: about 4 nodes and $0.434 an hour for 6 pods. Press Ctrl-C.</p></li><li><p>Switch to the cost-first policy:</p>
+<pre><code>kubectl patch nodepool general --type merge \
+  -p '{"spec":{"disruption":{"consolidationPolicy":"WhenEmptyOrUnderutilized","consolidateAfter":"0s"}}}'</code></pre>
+<p>Run <code>just cost</code> every 20 seconds. In about 80 seconds you see 2 nodes at $0.217 an hour. The events show <code>Disrupting Node: Underutilized</code>.</p></li><li><p>Read the metrics of the decisions:</p>
+<pre><code>just metrics karpenter_voluntary_disruption_decisions_total</code></pre></li></ol>
+<h2>Why</h2><ul><li>Consolidation has three methods, in this order: delete empty nodes, delete or replace several nodes at once, delete or replace one node. A replacement is always cheaper than what it removes.</li><li><code>WhenEmpty</code> removes a node only when no workload pod is on it. <code>WhenEmptyOrUnderutilized</code> also moves pods off a node when the other nodes have room, then removes it.</li><li>A third policy, <code>Balanced</code>, acts only when the savings are worth the pod moves.</li><li>The empty nodes went one at a time because of the default budget: 10% of the nodes, rounded up. 10% of 7 is 1. <a href="0007-budgets.html">Lesson 07</a> changes budgets.</li><li><code>consolidateAfter</code> is how long a node must be stable, with no pod added or removed, before it can be a candidate. A longer value means less churn and a later saving.</li><li>Karpenter checks a quiet cluster again at least every 5 minutes. A change to the NodePool starts a new check at once. That is why step 3 also sets <code>consolidateAfter: 0s</code>. With <code>30s</code>, the last move can come up to 5 minutes later.</li></ul><p class="sources">Sources: <a href="https://github.com/aws/karpenter-provider-aws/blob/v1.15.3/website/content/en/docs/concepts/disruption.md">Karpenter docs: Disruption</a> · <a href="https://github.com/kubernetes-sigs/karpenter/blob/v1.15.2/pkg/controllers/state/cluster.go">Karpenter source: cluster.go, the 5-minute recheck</a></p>
+<h2>Check yourself</h2>
+<div class="quiz" data-answer="2"><p class="q"><span class="label">Question 1</span>Why did the nodes not go in step 2, when 6 pods fit in 2 nodes?</p><button type="button">The budget blocked all changes</button><button type="button">The <code>consolidateAfter</code> time was running</button><button type="button"><code>WhenEmpty</code> never moves running pods</button><p class="why" hidden><code>WhenEmpty</code> removes only nodes with no workload pod. Each of the 4 nodes still had at least one pod.</p></div>
+<div class="quiz" data-answer="1"><p class="q"><span class="label">Question 2</span>Which workloads need care before you turn on <code>WhenEmptyOrUnderutilized</code>?</p><button type="button">Stateless services with many replicas</button><button type="button">Single replicas with in-memory state</button><button type="button">Batch jobs on spot nodes</button><p class="why" hidden>Workloads with a single replica, a long start-up or in-memory state. Protect them with a PDB or the <code>karpenter.sh/do-not-disrupt</code> annotation (lesson 06).</p></div>
+<div class="quiz" data-answer="0"><p class="q"><span class="label">Question 3</span>Why did the empty nodes go one at a time?</p><button type="button">The default budget is 10%</button><button type="button">KWOK deletes one node each</button><button type="button">The <code>consolidateAfter</code> value is 30s</button><p class="why" hidden>The default budget is 10% of the nodes, rounded up. 10% of 7 nodes is 1 node. Lesson 07 changes budgets.</p></div>
+<p class="score"></p>
+<h2>On EKS</h2><ul><li>Consolidation also replaces an on-demand node with a cheaper type when the load gets smaller.</li><li>For spot nodes, a spot-to-spot replacement needs the <code>SpotToSpotConsolidation</code> feature gate and at least 15 cheaper instance types. This lab turns the gate on.</li></ul>
+<div class="box"><strong>Read next:</strong> <a href="https://github.com/aws/karpenter-provider-aws/blob/v1.15.3/website/content/en/docs/concepts/disruption.md">Karpenter docs: Disruption</a>. Read the Consolidation section. It explains the three methods and the policies.</div>
+<div class="box"><strong>Ask your teacher.</strong> Is a step or an output not clear? Run <code>/teach</code> in <code>code/karpenter-kwok</code> and ask about this lesson. Paste the output that surprised you.</div>
+<p>Run <code>just reset</code>. Then start <a href="0006-protect-pods.html">the next lesson</a>.</p>
+<nav><a href="0004-spot-fallback.html">← Previous</a><a href="../README.md">Course</a><a href="../MISSION.md">Mission</a><a href="../reference/glossary.html">Glossary</a><a href="../reference/cheatsheet.html">Cheat sheet</a><a class="next" href="0006-protect-pods.html">Next →</a></nav>
+</body>
+</html>
