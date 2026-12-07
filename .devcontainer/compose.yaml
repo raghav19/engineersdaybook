@@ -67,7 +67,6 @@ services:
         source: ${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/sandbox-secrets
         target: /secrets
         bind: {create_host_path: false}
-
   # The only way out of the agent sandbox. Flow: docs/flows.md#egress-request-flow
   proxy:
     <<: *proxy
@@ -115,7 +114,7 @@ services:
   agent:
     # The tag is the sha1 of the git tree sha of agent/ and the blob sha of devcontainer.json. The digest pins the content.
     # Update: README.md#update-the-agent-image. yq -i writes this line, so keep the yq format.
-    image: &agent-image ghcr.io/raghav19/engineersdaybook/sandbox-dev:e73a7b11f6d21981164637342e43d11d8eb83c5d@sha256:bf65bb997408404928419c8f8c786ac7c937b70c2f00698304ca18f46e340c57
+    image: &agent-image ghcr.io/raghav19/engineersdaybook/sandbox-dev:8a269225a996c19c1e9211cc5497975cc03a7bdf@sha256:133283b292cef5a14036db883c7cc14564348b3ceafd304ecd988afdb7451be7
     user: agent
     working_dir: /home/agent
     # devcontainer.json keeps this command (overrideCommand false).
