@@ -1,0 +1,83 @@
+/* Shared style for every lesson and reference page. */
+:root {
+  --ink: #1d1d1b;
+  --muted: #6b6b66;
+  --paper: #fffff8;
+  --rule: #dcdcd2;
+  --code-bg: #f3f2e9;
+  --accent: #8a3b12;
+  --right: #2f6b2f;
+  --wrong: #a12a2a;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #e8e6df;
+    --muted: #a3a197;
+    --paper: #151513;
+    --rule: #3a3a35;
+    --code-bg: #22221f;
+    --accent: #e3925f;
+    --right: #7cc07c;
+    --wrong: #e47a7a;
+  }
+}
+* { box-sizing: border-box; }
+html { font-size: 18px; }
+body {
+  margin: 0 auto;
+  padding: 2rem 1.25rem 4rem;
+  max-width: 44rem;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  line-height: 1.55;
+}
+h1 { font-weight: 400; font-size: 2rem; line-height: 1.2; margin: 1.5rem 0 0.25rem; }
+h2 { font-weight: 400; font-style: italic; font-size: 1.35rem; margin: 2.25rem 0 0.5rem; border-top: 1px solid var(--rule); padding-top: 1rem; }
+h3 { font-weight: 400; font-size: 1.1rem; margin: 1.5rem 0 0.25rem; }
+a { color: var(--accent); }
+.meta { color: var(--muted); margin: 0 0 1rem; }
+.win { border-left: 3px solid var(--accent); padding: 0.25rem 0 0.25rem 1rem; margin: 1rem 0; }
+nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; font-size: 0.85rem; color: var(--muted); }
+nav a { color: var(--muted); }
+nav .next { margin-left: auto; }
+code, pre { font-family: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace; font-size: 0.8rem; }
+code { background: var(--code-bg); padding: 0.05rem 0.25rem; border-radius: 3px; }
+pre { background: var(--code-bg); padding: 0.75rem 1rem; overflow-x: auto; border-radius: 4px; line-height: 1.4; }
+pre code { background: none; padding: 0; }
+pre.out { background: none; border-left: 3px solid var(--rule); border-radius: 0; color: var(--muted); }
+li { margin: 0.35rem 0; }
+table { border-collapse: collapse; width: 100%; font-size: 0.85rem; margin: 1rem 0; }
+th, td { text-align: left; vertical-align: top; padding: 0.35rem 0.5rem; border-bottom: 1px solid var(--rule); }
+th { font-weight: 600; }
+dt { font-weight: 600; margin-top: 0.9rem; }
+dd { margin: 0.15rem 0 0 1.25rem; }
+.box { border: 1px solid var(--rule); border-radius: 4px; padding: 0.75rem 1rem; margin: 1.5rem 0; }
+.sources { font-size: 0.85rem; color: var(--muted); }
+
+/* Quiz component (assets/quiz.js). */
+.quiz { margin: 1.25rem 0; }
+.quiz .q { margin: 0 0 0.5rem; }
+.quiz .label { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); display: block; }
+.quiz button {
+  display: block; width: 100%; text-align: left; margin: 0.3rem 0; padding: 0.45rem 0.75rem;
+  font: inherit; font-size: 0.95rem; color: var(--ink); background: none;
+  border: 1px solid var(--rule); border-radius: 4px; cursor: pointer;
+}
+.quiz button:hover:enabled { border-color: var(--accent); }
+.quiz button:disabled { cursor: default; }
+.quiz button.right { border-color: var(--right); box-shadow: inset 3px 0 0 var(--right); }
+.quiz button.wrong { border-color: var(--wrong); box-shadow: inset 3px 0 0 var(--wrong); }
+.quiz .why { margin: 0.5rem 0 0; padding-left: 0.75rem; border-left: 3px solid var(--rule); }
+.quiz.passed .why::before { content: "Correct. "; color: var(--right); font-weight: 600; }
+.quiz.failed .why::before { content: "Not this one. "; color: var(--wrong); font-weight: 600; }
+.score { color: var(--muted); }
+
+@media print {
+  html { font-size: 11pt; }
+  body { max-width: none; padding: 0; background: #fff; color: #000; }
+  nav, .score { display: none; }
+  .quiz .why { display: block !important; }
+  pre { white-space: pre-wrap; }
+  h2 { break-after: avoid; }
+}

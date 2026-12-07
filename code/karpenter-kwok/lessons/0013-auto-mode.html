@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 13: Capstone: EKS Auto Mode on k3s</title>
+<link rel="stylesheet" href="../assets/lesson.css">
+<script src="../assets/quiz.js" defer></script>
+</head>
+<body>
+<nav><a href="0012-finops.html">← Previous</a><a href="../README.md">Course</a><a href="../MISSION.md">Mission</a><a href="../reference/glossary.html">Glossary</a><a href="../reference/cheatsheet.html">Cheat sheet</a><a class="next" href="../docs/resume.md">Resume notes →</a></nav>
+<h1>Lesson 13: Capstone: EKS Auto Mode on k3s</h1>
+<p class="meta">10 minutes · advanced · DevOps and FinOps</p>
+<p class="win"><strong>Your win:</strong> You copy EKS Auto Mode to k3s and run a control-plane upgrade with no pending pod.</p>
+<h2>Recall</h2><p>Answer from memory. Do not look back.</p>
+<div class="quiz" data-answer="1"><p class="q"><span class="label">Recall</span>Recall lesson 11: can consolidation remove a node of a static NodePool?</p><button type="button">Yes, when it is empty</button><button type="button">No, it keeps the count</button><button type="button">Only below the node limit</button><p class="why" hidden>Consolidation does not touch a static NodePool. It keeps its node count.</p></div>
+<div class="quiz" data-answer="0"><p class="q"><span class="label">Recall</span>Recall lesson 07: which method ignores budgets?</p><button type="button">Expiration</button><button type="button">Consolidation</button><button type="button">Drift</button><p class="why" hidden>Expiration is forceful. Consolidation and drift obey budgets.</p></div>
+<h2>Scenario</h2><p>Your company plans to move to EKS Auto Mode. AWS then runs Karpenter for you, with two built-in NodePools that you cannot edit. Before the move, you copy that setup to k3s and run a game day: a control-plane upgrade from 1.37 to 1.38. In Auto Mode, AWS marks every node as drifted after a control-plane upgrade.</p>
+<h2>Predict</h2><p>Pick an answer before you run the commands. Then check it against the output.</p>
+<div class="quiz" data-answer="0"><p class="q"><span class="label">Predict 1</span>2 add-on pods and 10 shop pods spread over 4 zones. How many nodes does each pool get?</p><button type="button">2 system, 4 general-purpose</button><button type="button">1 system, 4 general-purpose</button><button type="button">2 system, 10 general-purpose</button><p class="why" hidden><code>system</code> has two <code>c-1x</code> nodes for the add-ons. <code>general-purpose</code> has one <code>c-4x</code> node in each zone.</p></div>
+<div class="quiz" data-answer="2"><p class="q"><span class="label">Predict 2</span>Both pools have a 10% budget. How many nodes roll at one time?</p><button type="button">Only one in total</button><button type="button">None: 10% is 0</button><button type="button">One in each pool</button><p class="why" hidden>Each NodePool has its own budget. 10% of 4 and 10% of 2 both round up to 1. The two pools roll in parallel.</p></div>
+<div class="quiz" data-answer="1"><p class="q"><span class="label">Predict 3</span>Does any shop pod go Pending during the upgrade?</p><button type="button">Yes, during each node drain</button><button type="button">No, the replacements start first</button><button type="button">Only in the system pool</button><p class="why" hidden>Drift starts each replacement before the drain. The shop PDB allows 2 of 10 pods down.</p></div>
+<h2>Run</h2><ol><li><p>Read <a href="../labs/13-auto-mode/nodepools.yaml"><code>nodepools.yaml</code></a> and <a href="../labs/13-auto-mode/workloads.yaml"><code>workloads.yaml</code></a>. Compare each setting with the Auto Mode facts in <a href="../docs/from-kwok-to-eks.md#eks-auto-mode">the EKS mapping</a>. Then create them:</p>
+<pre><code>kubectl apply -f labs/13-auto-mode/</code></pre>
+<p>After about 40 seconds, <code>just cost</code> shows:</p>
+<pre class="out"><code>NODEPOOL         CAPACITY   NODES  PRICE/H
+general-purpose  on-demand  4      0.434
+system           on-demand  2      0.054</code></pre>
+<p><code>system</code> has two <code>c-1x</code> nodes for the add-ons. <code>general-purpose</code> has one <code>c-4x</code> node in each zone.</p></li><li><p>Start the game day. Upgrade the "control plane":</p>
+<pre><code>for p in system general-purpose; do
+  kubectl patch nodepool "$p" --type merge -p '{"spec":{"template":{"metadata":{"labels":{"k8s-version":"1.38"}}}}}'
+done</code></pre></li><li><p>Watch the roll and the shop:</p>
+<pre><code>watch -n 5 'kubectl get nodes -l karpenter-lab -L karpenter.sh/nodepool,k8s-version; kubectl -n lab get pods -l app=shop --no-headers | grep -c Running'</code></pre>
+<p>A shortened test run:</p>
+<pre class="out"><code>12:59:09  6 on 1.37  2 on 1.38   shop running 10, pending 0
+12:59:40  2 on 1.37  4 on 1.38   shop running 10, pending 0
+13:00:26             6 on 1.38   shop running 10, pending 0</code></pre>
+<p>All 6 nodes rolled in about 90 seconds. No pod went Pending.</p></li><li>Write your game-day report. Answer the questions below.</li></ol>
+<h2>Why</h2><ul><li>Each NodePool has its own budget. 10% of 4 nodes and 10% of 2 nodes both round up to 1. So each pool rolls 1 node at a time, and the two pools roll in parallel.</li><li>Drift starts each replacement before the drain, and the shop PDB (<code>maxUnavailable: 20%</code>) allows 2 of 10 pods down. So no pod waits for a node.</li><li>The <code>CriticalAddonsOnly</code> taint keeps app pods off the <code>system</code> pool. Add-ons tolerate the taint and select the pool.</li><li><code>expireAfter: 336h</code> and <code>terminationGracePeriod: 24h</code> are the Auto Mode defaults. Karpenter replaces every node within 15 days, even with no upgrade.</li></ul><p class="sources">Sources: <a href="https://docs.aws.amazon.com/eks/latest/userguide/automode.html">EKS user guide: Auto Mode</a> · <a href="https://docs.aws.amazon.com/eks/latest/userguide/set-builtin-node-pools.html">EKS user guide: built-in NodePools</a> · <a href="https://docs.aws.amazon.com/eks/latest/userguide/create-node-pool.html">EKS user guide: create an Auto Mode NodePool</a> · <a href="https://docs.aws.amazon.com/eks/latest/userguide/auto-upgrade.html">EKS user guide: Auto Mode upgrades</a></p>
+<h2>Check yourself</h2>
+<div class="quiz" data-answer="2"><p class="q"><span class="label">Question 1</span>In Auto Mode you cannot edit the built-in pools. How do you run spot or arm64?</p><button type="button">Edit the built-in pool</button><button type="button">Patch the AWS controller</button><button type="button">Add your own NodePool</button><p class="why" hidden>Create your own NodePool with <code>nodeClassRef</code> to the Auto Mode <code>NodeClass</code> (group <code>eks.amazonaws.com</code>). Disable a built-in pool if you do not need it.</p></div>
+<div class="quiz" data-answer="1"><p class="q"><span class="label">Question 2</span>Which setting in this lab would you change for a 300-node production cluster?</p><button type="button">The <code>expireAfter</code>: 336h is too short</button><button type="button">The budget: 10% is 30 nodes</button><button type="button">The taint on the system pool</button><p class="why" hidden>10% of 300 is 30 nodes at one time. Add a change window for <code>Drifted</code>, or a smaller number, and check that the PDBs allow the drains.</p></div>
+<div class="quiz" data-answer="1"><p class="q"><span class="label">Question 3</span>Which part of Auto Mode can this lab not show?</p><button type="button">The budget of each pool</button><button type="button">The handling of spot interruptions</button><button type="button">The drift after an upgrade</button><p class="why" hidden>KWOK has no spot interruptions, no real AMI, no node monitoring agent and no managed add-ons. See <a href="../docs/from-kwok-to-eks.md">From KWOK to EKS</a>.</p></div>
+<p class="score"></p>
+<h2>On EKS</h2><ul><li>With self-managed Karpenter, you own the controller upgrade, the CRDs, the IAM role and the interruption queue. With Auto Mode, AWS owns them, and you keep the NodePools and the budgets.</li></ul>
+<div class="box"><strong>Read next:</strong> <a href="https://docs.aws.amazon.com/eks/latest/userguide/auto-upgrade.html">EKS user guide: Auto Mode upgrades</a>. What AWS does to the nodes after a control-plane upgrade, and how to control it.</div>
+<div class="box"><strong>Ask your teacher.</strong> Is a step or an output not clear? Run <code>/teach</code> in <code>code/karpenter-kwok</code> and ask about this lesson. Paste the output that surprised you.</div>
+<p>You finished all lessons. Run <code>just reset</code>. Read <a href="../docs/resume.md">the resume notes</a> next.</p>
+<nav><a href="0012-finops.html">← Previous</a><a href="../README.md">Course</a><a href="../MISSION.md">Mission</a><a href="../reference/glossary.html">Glossary</a><a href="../reference/cheatsheet.html">Cheat sheet</a><a class="next" href="../docs/resume.md">Resume notes →</a></nav>
+</body>
+</html>

@@ -10,7 +10,7 @@ src := justfile_directory() / '.cache' / 'karpenter-' + karpenter_version
 up: registry build kwok karpenter
     kubectl apply -f labs/base
     kubectl get nodepools,kwoknodeclasses
-    echo "Ready. Start with labs/01-first-node/README.md"
+    echo "Ready. Open lessons/0001-first-node.html"
 
 # Run a local registry on 127.0.0.1:5000. The k3s containerd pulls from localhost over plain HTTP.
 [script('bash')]

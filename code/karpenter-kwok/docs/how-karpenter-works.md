@@ -107,26 +107,17 @@ Graceful methods (consolidation and drift) obey budgets, PDBs and `do-not-disrup
 
 ## The names
 
-- **Consolidation**: remove or replace nodes to lower the cost.
-- **Drift**: a NodeClaim no longer matches its NodePool or NodeClass. Karpenter replaces it.
-- **Expiration**: a node reached `expireAfter`.
-- **Budget**: the number or share of nodes that Karpenter may disrupt at one time, per reason (`Empty`, `Underutilized`, `Drifted`).
-- **Offering**: one instance type in one zone with one capacity type and one price.
-- **KWOK instance types**: `<family>-<cpus>x-<arch>-<os>`. Family `c` has 2 GiB a CPU, `s` 4 GiB, `m` 8 GiB. Zones are `test-zone-a` to `test-zone-d`. Spot is about 30% cheaper than on-demand. Some prices for amd64 or arm64, on-demand and spot, per hour:
-  - `c-2x`: 2 CPUs, 4 GiB, $0.054 and $0.038.
-  - `c-4x`: 4 CPUs, 8 GiB, $0.109 and $0.076.
-  - `c-8x`: 8 CPUs, 16 GiB, $0.217 and $0.152.
-  - `m-4x`: 4 CPUs, 32 GiB, $0.134 and $0.094.
-  - `c-16x`: 16 CPUs, 32 GiB, $0.434 and $0.304.
-- **Allocatable**: the part of a node that pods can use. A 4-CPU KWOK node has 3.9 allocatable CPUs.
+The [glossary](../reference/glossary.html) defines each term and lists the KWOK instance types and prices.
 
 ## Where each part is in the repo
 
 - [`justfile`](../justfile): setup, reset, status, cost, metrics, break and heal.
 - [`setup/karpenter-values.yaml`](../setup/karpenter-values.yaml): the Helm values and feature gates.
 - [`labs/base/`](../labs/base/): the `lab` namespace, the KWOKNodeClass and the `inflate` deployment.
-- [`labs/`](../labs/): one folder for each lab.
+- [`labs/`](../labs/): the manifests of each lesson.
+- [`lessons/`](../lessons/): one HTML page for each lesson.
+- [`reference/`](../reference/): the glossary and the cheat sheet.
 
 ## What comes next
 
-Read [From KWOK to EKS](from-kwok-to-eks.md). Then start [lab 01](../labs/01-first-node/README.md).
+Read [From KWOK to EKS](from-kwok-to-eks.md). Then start [lesson 01](../lessons/0001-first-node.html).

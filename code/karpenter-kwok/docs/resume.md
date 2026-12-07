@@ -1,6 +1,6 @@
 # Resume notes
 
-Write only what you did and can explain. Each line below matches a lab.
+Write only what you did and can explain. Each line below matches a lesson.
 
 ## Resume lines
 

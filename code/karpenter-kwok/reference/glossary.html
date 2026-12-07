@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glossary: Karpenter on k3s with KWOK</title>
+<link rel="stylesheet" href="../assets/lesson.css">
+</head>
+<body>
+<nav><a href="../README.md">Course</a><a href="../lessons/0001-first-node.html">Lesson 01</a><a href="cheatsheet.html">Cheat sheet</a></nav>
+<h1>Glossary</h1>
+<p class="meta">The lessons use each term with this meaning only. The number after a term is the lesson that shows it.</p>
+
+<h2>Course words</h2>
+<dl>
+<dt id="lesson">Lesson</dt>
+<dd>One HTML page in <code>lessons/</code>: one scenario, one win, quizzes with feedback.</dd>
+<dt id="lab">Lab</dt>
+<dd>The hands-on setup: the k3s cluster, KWOK, Karpenter and the <code>lab</code> namespace. The <code>labs/</code> folder holds the manifests of each lesson.</dd>
+<dt id="kwok">KWOK</dt>
+<dd>Kubernetes WithOut Kubelet. It acts as the kubelet for fake nodes: it marks nodes <code>Ready</code> and pods <code>Running</code>. No container runs.</dd>
+<dt id="inflate">inflate</dt>
+<dd>The demand deployment in <code>labs/base/20-inflate.yaml</code>. Each pod asks for 1 CPU and 1 GiB. Scale it to make or remove demand.</dd>
+</dl>
+
+<h2>Karpenter objects</h2>
+<dl>
+<dt id="nodepool">NodePool</dt>
+<dd>The rules for a group of nodes: requirements, taints, labels, limits, weight and disruption. Cluster-scoped. 01</dd>
+<dt id="nodeclaim">NodeClaim</dt>
+<dd>Karpenter's request for one machine. One NodeClaim gives one node. Its conditions: <code>Launched</code>, <code>Registered</code>, <code>Initialized</code>, <code>Ready</code>. 01</dd>
+<dt id="nodeclass">NodeClass</dt>
+<dd>The cloud settings of a node. Here <code>KWOKNodeClass</code> (only the boot delay). On EKS, <code>EC2NodeClass</code>: AMI, subnets, security groups, IAM role. 01</dd>
+<dt id="static-nodepool">Static NodePool</dt>
+<dd>A NodePool with <code>spec.replicas</code>. It keeps a fixed node count, and consolidation does not touch it. Alpha. 11</dd>
+<dt id="capacitybuffer">CapacityBuffer</dt>
+<dd>Spare room for virtual pods, so that real pods start without a node boot. API <code>autoscaling.x-k8s.io/v1beta1</code> in v1.15.2. Alpha. 11</dd>
+<dt id="nodeoverlay">NodeOverlay</dt>
+<dd>A change to the instance data in Karpenter's simulation: <code>price</code>, <code>priceAdjustment</code> or <code>capacity</code>. Alpha. 12</dd>
+</dl>
+
+<h2>Provisioning</h2>
+<dl>
+<dt id="batch-window">Batch window</dt>
+<dd>Karpenter collects pending pods until 1 second passes with no new pod, but at most 10 seconds. Then it simulates the scheduling. 01</dd>
+<dt id="bin-packing">Bin-packing</dt>
+<dd>Fitting a batch of pods into the cheapest set of nodes. 01</dd>
+<dt id="requests">Requests</dt>
+<dd>The CPU and memory that a pod asks for. Karpenter sizes nodes from requests, not from usage. 02</dd>
+<dt id="allocatable">Allocatable</dt>
+<dd>The part of a node that pods can use. A 4-CPU KWOK node has 3.9 allocatable CPUs. 01</dd>
+<dt id="requirements">Requirements</dt>
+<dd>Label rules on a NodePool or a pod: architecture, zone, capacity type, family. Karpenter adds the pod requirements to the NodePool requirements. 02, 03</dd>
+<dt id="offering">Offering</dt>
+<dd>One instance type in one zone with one capacity type and one price.</dd>
+<dt id="capacity-type">Capacity type</dt>
+<dd><code>on-demand</code>, <code>spot</code> (about 30% cheaper, can be interrupted) or <code>reserved</code>. 04</dd>
+<dt id="weight">Weight</dt>
+<dd>The order in which Karpenter tries NodePools. Higher goes first. 04</dd>
+<dt id="limits">Limits</dt>
+<dd>The most capacity that a NodePool may own. Limits count node capacity, not pod requests. A cost guardrail. 04</dd>
+</dl>
+
+<h2>Disruption</h2>
+<dl>
+<dt id="disruption">Disruption</dt>
+<dd>Karpenter removes or replaces a node. <strong>Graceful</strong> methods (consolidation, drift) obey budgets, PDBs and <code>do-not-disrupt</code>, and start the replacement first. <strong>Forceful</strong> methods (expiration, interruption) do not wait for them.</dd>
+<dt id="consolidation">Consolidation</dt>
+<dd>Remove or replace nodes to lower the cost. Policies: <code>WhenEmpty</code>, <code>WhenEmptyOrUnderutilized</code>, <code>Balanced</code>. 05</dd>
+<dt id="consolidateafter">consolidateAfter</dt>
+<dd>How long a node must stay with no pod added or removed before consolidation looks at it. 05</dd>
+<dt id="pdb">PodDisruptionBudget (PDB)</dt>
+<dd>How many pods of a workload may be down at one time. Karpenter evicts with the Eviction API, so it obeys PDBs. 06</dd>
+<dt id="do-not-disrupt">karpenter.sh/do-not-disrupt</dt>
+<dd>An annotation on a pod or a node. It blocks graceful disruption. A duration value such as <code>"30m"</code> protects a pod for that time after it starts. 06</dd>
+<dt id="budget">Budget</dt>
+<dd>The number or share of nodes that Karpenter may disrupt at one time, per reason (<code>Empty</code>, <code>Underutilized</code>, <code>Drifted</code>). With <code>schedule</code> (UTC cron) and <code>duration</code>, a change window. The smallest active number wins. A percentage rounds up. 07</dd>
+<dt id="drift">Drift</dt>
+<dd>A NodeClaim no longer matches its NodePool template, requirements or NodeClass. Karpenter replaces it. Behavioral fields (<code>weight</code>, <code>limits</code>, <code>disruption</code>) do not cause drift. 08</dd>
+<dt id="expiration">Expiration</dt>
+<dd>A node reached <code>expireAfter</code>. Forceful: budgets do not stop it, and no replacement starts first. Default <code>720h</code>. 09</dd>
+<dt id="termination-grace-period">terminationGracePeriod</dt>
+<dd>The most time a drain may take. Then Karpenter deletes the remaining pods. It limits the block from a PDB or <code>do-not-disrupt</code>. 08, 09</dd>
+<dt id="repair">Repair</dt>
+<dd>Karpenter replaces a node whose condition matches a repair policy for the toleration time. In v1.15 a disruption method with the reason <code>Unhealthy</code>. It stops when more than 20% of a NodePool's nodes are unhealthy, rounded up. 10</dd>
+<dt id="do-not-repair">karpenter.sh/do-not-repair</dt>
+<dd>A node annotation. Karpenter never repairs that node. 10</dd>
+<dt id="interruption">Interruption</dt>
+<dd>A spot interruption warning or an AWS health event. Karpenter reads it from an SQS queue, drains the node and starts a replacement. KWOK has no interruptions. 04</dd>
+<dt id="feature-gate">Feature gate</dt>
+<dd>A switch for an alpha feature: <code>NodeRepair</code>, <code>StaticCapacity</code>, <code>CapacityBuffer</code>, <code>NodeOverlay</code>, <code>SpotToSpotConsolidation</code>. The lab turns all of them on.</dd>
+</dl>
+
+<h2 id="instance-types">KWOK instance types</h2>
+<p>Name: <code>&lt;family&gt;-&lt;cpus&gt;x-&lt;arch&gt;-&lt;os&gt;</code>. Family <code>c</code> has 2 GiB a CPU, <code>s</code> 4 GiB, <code>m</code> 8 GiB. Zones are <code>test-zone-a</code> to <code>test-zone-d</code>. amd64 and arm64 have the same price. The node label <code>eks-node-viewer/instance-price</code> holds the list price.</p>
+<table>
+<thead><tr><th>Type</th><th>CPUs</th><th>Memory</th><th>On-demand $/h</th><th>Spot $/h</th></tr></thead>
+<tbody>
+<tr><td><code>c-2x</code></td><td>2</td><td>4 GiB</td><td>0.054</td><td>0.038</td></tr>
+<tr><td><code>c-4x</code></td><td>4</td><td>8 GiB</td><td>0.109</td><td>0.076</td></tr>
+<tr><td><code>c-8x</code></td><td>8</td><td>16 GiB</td><td>0.217</td><td>0.152</td></tr>
+<tr><td><code>m-4x</code></td><td>4</td><td>32 GiB</td><td>0.134</td><td>0.094</td></tr>
+<tr><td><code>c-16x</code></td><td>16</td><td>32 GiB</td><td>0.434</td><td>0.304</td></tr>
+</tbody>
+</table>
+<p class="sources">Source: <a href="https://github.com/kubernetes-sigs/karpenter/blob/v1.15.2/kwok/cloudprovider/instance_types.json">kwok/cloudprovider/instance_types.json</a> at v1.15.2.</p>
+</body>
+</html>

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 10: Node auto repair</title>
+<link rel="stylesheet" href="../assets/lesson.css">
+<script src="../assets/quiz.js" defer></script>
+</head>
+<body>
+<nav><a href="0009-expiry.html">← Previous</a><a href="../README.md">Course</a><a href="../MISSION.md">Mission</a><a href="../reference/glossary.html">Glossary</a><a href="../reference/cheatsheet.html">Cheat sheet</a><a class="next" href="0011-headroom.html">Next →</a></nav>
+<h1>Lesson 10: Node auto repair</h1>
+<p class="meta">8 minutes · advanced · DevOps</p>
+<p class="win"><strong>Your win:</strong> You break nodes on purpose. Karpenter repairs one, and it refuses a mass repair.</p>
+<h2>Recall</h2><p>Answer from memory. Do not look back.</p>
+<div class="quiz" data-answer="0"><p class="q"><span class="label">Recall</span>Recall lesson 08: which fields do not cause drift?</p><button type="button"><code>weight</code>, <code>limits</code> and <code>disruption</code></button><button type="button"><code>labels</code>, <code>taints</code> and <code>requirements</code></button><button type="button"><code>expireAfter</code> and the image</button><p class="why" hidden>Behavioral fields do not cause drift. A change to the template, the requirements, the image or <code>expireAfter</code> does.</p></div>
+<h2>Scenario</h2><p>At 03:00 a disk fails on one node. A node agent (the EKS node monitoring agent, or Node Problem Detector) sets a bad condition on the node. Nobody is awake. Karpenter replaces the node. Then a bad driver update breaks half the fleet at once. Karpenter must not replace every node in a panic.</p>
+<h2>Predict</h2><p>Pick an answer before you run the commands. Then check it against the output.</p>
+<div class="quiz" data-answer="2"><p class="q"><span class="label">Predict 1</span>One of 6 nodes gets <code>KWOKUnhealthy=True</code>. The policy tolerates it for 30 seconds. When does the node go?</p><button type="button">At that moment</button><button type="button">After 10 minutes</button><button type="button">After 30 seconds</button><p class="why" hidden>The policy waits 30 seconds. Then Karpenter replaces the node. 10 minutes is the policy for <code>Ready=False</code>.</p></div>
+<div class="quiz" data-answer="2"><p class="q"><span class="label">Predict 2</span>Then 3 of 6 nodes break at the same time. What does Karpenter do?</p><button type="button">It replaces all three at once</button><button type="button">It replaces one at a time</button><button type="button">It blocks repair and reports it</button><p class="why" hidden>20% of 6 is 1.2, rounded up to 2. 3 is more than 2, so the event is <code>NodeRepairBlocked</code>.</p></div>
+<h2>Run</h2><ol><li><p>Create the NodePool (2-CPU nodes) and <code>web</code> (6 replicas, one on each node):</p>
+<pre><code>kubectl apply -f labs/10-node-repair/
+kubectl get nodes -l karpenter-lab</code></pre></li><li><p>Break one node:</p>
+<pre><code>N=$(kubectl get nodes -l karpenter-lab -o name | head -1 | cut -d/ -f2)
+just break "$N"</code></pre></li><li><p>Wait about 40 seconds. Read the log and the events:</p>
+<pre><code>kubectl -n kube-system logs deploy/karpenter --since=2m | jq -r 'select(.message|test("repair policy")) | "\(.message) \(.condition)"'
+kubectl get events -A | grep Unhealthy</code></pre>
+<pre class="out"><code>matched repair policy KWOKUnhealthy
+selected repair policy KWOKUnhealthy
+DisruptionTerminating   Disrupting Node: Unhealthy
+Evicted                 Evicted pod: Unhealthy</code></pre>
+<p>You have 6 healthy nodes again.</p></li><li><p>Break 3 nodes at the same time:</p>
+<pre><code>for N in $(kubectl get nodes -l karpenter-lab -o name | head -3 | cut -d/ -f2); do just break "$N"; done</code></pre>
+<p>After about 45 seconds:</p>
+<pre><code>kubectl get events -A | grep NodeRepairBlocked</code></pre>
+<pre class="out"><code>NodeRepairBlocked   more than 20% of nodes in nodepool "general" are unhealthy</code></pre></li><li><p>Fix the root cause on 2 nodes:</p>
+<pre><code>for N in $(kubectl get nodes -l kwok.x-k8s.io/stage=unhealthy -o name | head -2 | cut -d/ -f2); do just heal "$N"; done</code></pre>
+<p>1 of 6 is now under the threshold. In about 40 seconds Karpenter repairs the last broken node.</p></li></ol>
+<h2>Why</h2><ul><li>Repair needs the <code>NodeRepair</code> feature gate (alpha). This lab turns it on.</li><li>The cloud provider defines the repair policies: a node condition, a toleration time and an action. KWOK replaces a node after <code>KWOKUnhealthy=True</code> for 30 seconds, or after <code>Ready=False</code> for 10 minutes. AWS uses <code>Ready</code>, plus agent conditions such as <code>KernelReady</code> and <code>StorageReady</code>.</li><li>In v1.15, repair is a disruption method with the reason <code>Unhealthy</code>. It obeys the NodePool budget and starts a replacement when the pods need room.</li><li>The safety rule: when more than 20% of a NodePool's nodes are unhealthy (rounded up), repair stops. 20% of 6 is 1.2, rounded up to 2. Two broken nodes are not "more than 2", so they get repaired. Three are.</li><li>A node with the annotation <code>karpenter.sh/do-not-repair: "true"</code> is never repaired.</li><li><code>just break</code> adds the label <code>kwok.x-k8s.io/stage=unhealthy</code>. Without it, KWOK resets the conditions of the node.</li></ul><p class="sources">Sources: <a href="https://github.com/kubernetes-sigs/karpenter/blob/v1.15.2/pkg/controllers/disruption/repair.go">Karpenter source: repair.go</a> · <a href="https://github.com/aws/karpenter-provider-aws/blob/v1.15.3/website/content/en/docs/concepts/disruption.md">Karpenter docs: Disruption</a> · <a href="../../../docs/research/karpenter-kwok-k3s.md">Research note: where the docs and the code differ</a></p>
+<h2>Check yourself</h2>
+<div class="quiz" data-answer="1"><p class="q"><span class="label">Question 1</span>Why does a mass failure stop repair instead of speeding it up?</p><button type="button">Karpenter runs out of budget</button><button type="button">The cause is usually shared</button><button type="button">KWOK cannot make many nodes</button><p class="why" hidden>When many nodes fail at once, the cause is usually shared: a bad AMI, a network fault or an agent bug. Replacements fail in the same way and drain the whole cluster.</p></div>
+<div class="quiz" data-answer="2"><p class="q"><span class="label">Question 2</span>What must exist on a node before Karpenter can repair it?</p><button type="button">A failed health probe from Karpenter</button><button type="button">A label set by the operator</button><button type="button">A condition that matches a policy</button><p class="why" hidden>Karpenter does not probe the node. An agent or the kubelet sets the condition.</p></div>
+<div class="quiz" data-answer="1"><p class="q"><span class="label">Question 3</span>Two of 6 nodes are broken. Does Karpenter repair them?</p><button type="button">No: 2 is above the 20%</button><button type="button">Yes: 2 is not above 2</button><button type="button">Only one, and then it stops</button><p class="why" hidden>Repair stops only when the unhealthy nodes are more than the threshold. The threshold for 6 nodes is 2.</p></div>
+<p class="score"></p>
+<h2>On EKS</h2><ul><li>Run the EKS node monitoring agent. It sets the conditions that Karpenter reads. Auto Mode includes it.</li><li>The public docs page for v1.15 still describes the older repair controller. The source in <code>pkg/controllers/disruption/repair.go</code> describes the budget-aware method that this lab shows.</li></ul>
+<div class="box"><strong>Read next:</strong> <a href="https://github.com/kubernetes-sigs/karpenter/blob/v1.15.2/pkg/controllers/disruption/repair.go">Karpenter source: repair.go</a>. The v1.15 repair method. The docs page still describes the older controller.</div>
+<div class="box"><strong>Ask your teacher.</strong> Is a step or an output not clear? Run <code>/teach</code> in <code>code/karpenter-kwok</code> and ask about this lesson. Paste the output that surprised you.</div>
+<p>Run <code>just reset</code>. Then start <a href="0011-headroom.html">the next lesson</a>.</p>
+<nav><a href="0009-expiry.html">← Previous</a><a href="../README.md">Course</a><a href="../MISSION.md">Mission</a><a href="../reference/glossary.html">Glossary</a><a href="../reference/cheatsheet.html">Cheat sheet</a><a class="next" href="0011-headroom.html">Next →</a></nav>
+</body>
+</html>

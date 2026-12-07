@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cheat sheet: Karpenter on k3s with KWOK</title>
+<link rel="stylesheet" href="../assets/lesson.css">
+</head>
+<body>
+<nav><a href="../README.md">Course</a><a href="../lessons/0001-first-node.html">Lesson 01</a><a href="glossary.html">Glossary</a></nav>
+<h1>Cheat sheet</h1>
+<p class="meta">Karpenter v1.15.2. The number in each row is the lesson that shows it. Terms follow the <a href="glossary.html">glossary</a>.</p>
+
+<h2>The disruption methods</h2>
+<table>
+<thead><tr><th>Method</th><th>Starts when</th><th>Budgets</th><th>Replacement first</th><th>PDB and <code>do-not-disrupt</code></th><th>Lesson</th></tr></thead>
+<tbody>
+<tr><td>Consolidation</td><td>A node is empty or underused after <code>consolidateAfter</code></td><td>Obeys</td><td>Yes, for a replace</td><td>Block it</td><td>05, 06</td></tr>
+<tr><td>Drift</td><td>A NodeClaim no longer matches its NodePool or NodeClass</td><td>Obeys</td><td>Yes</td><td>Block it until <code>terminationGracePeriod</code></td><td>08</td></tr>
+<tr><td>Expiration</td><td><code>expireAfter</code> passed</td><td>Ignores</td><td>No</td><td>A PDB delays the drain until <code>terminationGracePeriod</code></td><td>09</td></tr>
+<tr><td>Repair</td><td>A node condition matches a repair policy for its toleration time</td><td>Obeys, and stops above 20% unhealthy</td><td>When the pods need room</td><td>Not tested here</td><td>10</td></tr>
+<tr><td>Interruption</td><td>AWS sends a spot or health notice (EKS only)</td><td>Ignores</td><td>Starts one at the notice</td><td>Do not block it</td><td>04</td></tr>
+</tbody>
+</table>
+
+<h2>A NodePool, field by field</h2>
+<pre><code>apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: general
+spec:
+  weight: 50                         # higher goes first (04)
+  limits:
+    cpu: "64"                        # cost guardrail; counts node capacity (01, 04)
+  template:
+    metadata:
+      labels:
+        image-version: v1            # a template change is drift (08)
+    spec:
+      nodeClassRef:
+        group: karpenter.kwok.sh
+        kind: KWOKNodeClass
+        name: default
+      requirements:                  # wide requirements give cheaper fits (02, 03)
+        - key: karpenter.sh/capacity-type
+          operator: In
+          values: ["spot", "on-demand"]
+      expireAfter: 336h              # forceful; budgets do not stop it (09)
+      terminationGracePeriod: 24h    # the longest drain (08, 09)
+  disruption:
+    consolidationPolicy: WhenEmptyOrUnderutilized   # (05)
+    consolidateAfter: 30s
+    budgets:                         # the smallest active number wins (07)
+      - nodes: "10%"
+      - nodes: "0"
+        reasons: [Drifted]
+        schedule: "0 9 * * mon-fri"  # UTC
+        duration: 8h</code></pre>
+
+<h2>Where to look</h2>
+<table>
+<thead><tr><th>Question</th><th>Command</th></tr></thead>
+<tbody>
+<tr><td>Why is this pod Pending? (03)</td><td><code>kubectl -n lab events --for pod/&lt;name&gt;</code>, then the Karpenter log, then the NodePool requirements, taints and limits</td></tr>
+<tr><td>What did Karpenter decide? (01)</td><td><code>kubectl -n kube-system logs deploy/karpenter --since=5m</code></td></tr>
+<tr><td>Why does a node not go? (05, 06, 07)</td><td><code>kubectl get events --field-selector involvedObject.kind=Node | grep -E 'Disrupting|Unconsolidatable|DisruptionBlocked'</code></td></tr>
+<tr><td>Does a budget block? (07)</td><td><code>just metrics karpenter_nodepools_allowed_disruptions</code></td></tr>
+<tr><td>Which nodes drifted? (08)</td><td><code>just status</code>, column <code>DRIFTED</code></td></tr>
+<tr><td>Was a node repaired? (10)</td><td><code>kubectl get events -A | grep -E 'Unhealthy|NodeRepairBlocked'</code></td></tr>
+<tr><td>Why did nodes go? (05, 09)</td><td><code>just metrics karpenter_nodeclaims_disrupted_total</code></td></tr>
+<tr><td>What does it cost? (12)</td><td><code>just cost</code> (list price) and <code>just metrics karpenter_nodepools_cost_total</code> (with overlays)</td></tr>
+</tbody>
+</table>
+
+<h2>FinOps metrics</h2>
+<ul>
+<li><code>karpenter_nodepools_cost_total</code>: Karpenter's cost estimate, with overlays. Not a bill.</li>
+<li><code>karpenter_nodepools_usage</code> and <code>karpenter_nodepools_limit</code>: the use of each limit.</li>
+<li><code>karpenter_cluster_utilization_percent</code>: pod requests against allocatable, all nodes.</li>
+<li><code>karpenter_nodeclaims_disrupted_total</code>: nodes removed, by reason.</li>
+<li><code>karpenter_voluntary_disruption_decisions_total</code>: consolidation decisions.</li>
+</ul>
+
+<h2>The recipes</h2>
+<p>Run <code>just --list</code> in <code>code/karpenter-kwok</code> for the full list.</p>
+<ul>
+<li><code>just up</code> and <code>just down</code>: install and remove everything.</li>
+<li><code>just reset</code>: delete the lab objects. Run it after each lesson.</li>
+<li><code>just watch</code>: NodePools, NodeClaims and lab pods, every 2 seconds.</li>
+<li><code>just cost</code>: the list price of the lab nodes.</li>
+<li><code>just metrics &lt;prefix&gt;</code>: Karpenter metrics.</li>
+<li><code>just break &lt;node&gt;</code> and <code>just heal &lt;node&gt;</code>: add or remove a node fault.</li>
+</ul>
+<p class="sources">Sources: <a href="https://github.com/aws/karpenter-provider-aws/blob/v1.15.3/website/content/en/docs/concepts/disruption.md">Disruption</a> · <a href="https://github.com/aws/karpenter-provider-aws/blob/v1.15.3/website/content/en/docs/concepts/nodepools.md">NodePools</a> · <a href="https://github.com/aws/karpenter-provider-aws/blob/v1.15.3/website/content/en/docs/reference/metrics.md">Metrics</a> · <a href="https://github.com/kubernetes-sigs/karpenter/blob/v1.15.2/pkg/controllers/disruption/repair.go">repair.go</a></p>
+</body>
+</html>

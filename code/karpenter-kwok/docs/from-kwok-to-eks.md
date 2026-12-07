@@ -4,7 +4,7 @@
 
 - The Karpenter core is the same on KWOK and on AWS: NodePools, NodeClaims, scheduling, consolidation, drift, expiration, budgets and repair.
 - Only the cloud provider part changes: the NodeClass, the instance types, the prices and the interruption events.
-- This doc maps each lab to EKS, and lists what KWOK cannot show.
+- This doc maps each lesson to EKS, and lists what KWOK cannot show.
 
 ## The cast on EKS
 
@@ -14,7 +14,7 @@
 - **SQS interruption queue** with EventBridge rules: spot interruptions, rebalance, health and stop events.
 - **EC2 Fleet**: Karpenter calls `CreateFleet` with the `price-capacity-optimized` strategy for spot.
 
-## Lab by lab
+## Lesson by lesson
 
 - **01 first node**: the same flow. A real node needs 30 to 60 seconds.
 - **02 right-size**: use `karpenter.k8s.aws/instance-category`, `instance-family`, `instance-cpu`, `instance-generation`.
@@ -45,7 +45,7 @@ AWS runs Karpenter for you. Facts from the EKS user guide:
 ## What KWOK cannot show
 
 - Spot interruptions, rebalance and EC2 health events. They need the AWS SQS queue.
-- Real AMI drift and `EC2NodeClass` drift. The KWOK provider returns no provider drift. The labs use template changes.
+- Real AMI drift and `EC2NodeClass` drift. The KWOK provider returns no provider drift. The lessons use template changes.
 - Real boot time, image pulls, DaemonSet start-up and the kubelet. KWOK fakes the status.
 - Real capacity errors (`InsufficientInstanceCapacity`) and price changes.
 - The `karpenter_cloudprovider_*` metrics.
@@ -53,4 +53,4 @@ AWS runs Karpenter for you. Facts from the EKS user guide:
 
 ## What comes next
 
-Start [lab 01](../labs/01-first-node/README.md), or read [the resume notes](resume.md).
+Start [lesson 01](../lessons/0001-first-node.html), or read [the resume notes](resume.md).

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 01: The first node</title>
+<link rel="stylesheet" href="../assets/lesson.css">
+<script src="../assets/quiz.js" defer></script>
+</head>
+<body>
+<nav><a href="../README.md">Course</a><a href="../MISSION.md">Mission</a><a href="../reference/glossary.html">Glossary</a><a href="../reference/cheatsheet.html">Cheat sheet</a><a class="next" href="0002-right-size.html">Next →</a></nav>
+<h1>Lesson 01: The first node</h1>
+<p class="meta">8 minutes · beginner · DevOps</p>
+<p class="win"><strong>Your win:</strong> You turn pending pods into one node, and you read each step of the decision in the events and the log.</p>
+<h2>Scenario</h2><p>Your team deploys a new service. The cluster has no free room for it. With a node group autoscaler, you wait for a fixed group to grow by one node of a fixed size. Karpenter reads the pending pods and buys one node that fits all of them.</p>
+<h2>Predict</h2><p>Pick an answer before you run the commands. Then check it against the output.</p>
+<div class="quiz" data-answer="2"><p class="q"><span class="label">Predict 1</span>You start 5 pods. Each pod asks for 1 CPU and 1 GiB. How many nodes does Karpenter make?</p><button type="button">Five nodes, one each pod</button><button type="button">Two nodes of four CPUs</button><button type="button">One node for all pods</button><p class="why" hidden>Karpenter packs the whole batch into the cheapest set of nodes. Step 5 shows one <code>launched nodeclaim</code> line.</p></div>
+<div class="quiz" data-answer="1"><p class="q"><span class="label">Predict 2</span>Which instance type does Karpenter pick? Use the prices in the <a href="../reference/glossary.html#instance-types">glossary</a>.</p><button type="button"><code>c-4x-amd64-linux</code></button><button type="button"><code>c-8x-amd64-linux</code></button><button type="button"><code>m-8x-amd64-linux</code></button><p class="why" hidden>A 4-CPU node has 3.9 allocatable CPUs, so 5 pods do not fit. <code>c-8x</code> ($0.217 an hour) is the cheapest type with room. <code>m-8x</code> has the same CPUs and costs more.</p></div>
+<h2>Run</h2><ol><li>Open a second terminal in <code>code/karpenter-kwok</code> and run <code>just watch</code>. Keep it open for all lessons.</li><li><p>Read <a href="../labs/01-first-node/nodepool.yaml"><code>nodepool.yaml</code></a>. Then create the NodePool:</p>
+<pre><code>kubectl apply -f labs/01-first-node/
+kubectl get nodepool general</code></pre>
+<p>You see <code>READY True</code> and <code>NODES 0</code>. A NodePool costs nothing until a pod needs a node.</p></li><li><p>Make demand:</p>
+<pre><code>kubectl -n lab scale deploy inflate --replicas=5</code></pre></li><li><p>Look at a pod while it waits:</p>
+<pre><code>kubectl -n lab events --for "$(kubectl -n lab get pod -o name | head -1)"</code></pre>
+<p>You see this order:</p>
+<pre class="out"><code>Warning   FailedScheduling   0/1 nodes are available: 1 node(s) didn't match Pod's node affinity/selector.
+Normal    Nominated          Pod should schedule on: nodeclaim/general-jfr8b
+Warning   FailedScheduling   ... 1 node(s) had untolerated taint(s).
+Normal    Scheduled          Successfully assigned lab/inflate-... to kwok-general-jfr8b-...</code></pre></li><li><p>Read the decision in the Karpenter log:</p>
+<pre><code>kubectl -n kube-system logs deploy/karpenter --since=5m | jq -r 'select(.message|test("provisionable|computed new|launched|registered|initialized")) | "\(.message) \(.NodeClaim.name // "") \(.["instance-type"] // "")"'</code></pre>
+<pre class="out"><code>found provisionable pod(s)
+computed new nodeclaim(s) to fit pod(s)
+launched nodeclaim general-jfr8b c-8x-amd64-linux
+registered nodeclaim general-jfr8b
+initialized nodeclaim general-jfr8b</code></pre></li><li><p>Read the conditions of the NodeClaim:</p>
+<pre><code>kubectl get nodeclaims -o json | jq -r '.items[0].status.conditions[] | "\(.type)=\(.status)"'</code></pre>
+<p>You see <code>Launched</code>, <code>Registered</code>, <code>Initialized</code> and <code>Ready</code>, all <code>True</code>.</p></li><li><p>Remove the demand and wait 30 to 60 seconds:</p>
+<pre><code>kubectl -n lab scale deploy inflate --replicas=0
+kubectl get events --field-selector involvedObject.kind=Node | grep Disrupting</code></pre>
+<p>You see <code>Disrupting Node: Empty</code>. The node goes.</p></li></ol>
+<h2>Why</h2><ul><li>Karpenter watches for pods that the kube-scheduler marks unschedulable. It collects them for a short batch window (<code>batchIdleDuration</code> 1s, <code>batchMaxDuration</code> 10s), then simulates the scheduling.</li><li>It makes one NodeClaim for all 5 pods: <code>c-8x-amd64-linux</code> (8 CPUs, $0.217 an hour). A 4-CPU node has 3.9 allocatable CPUs, so 5 pods do not fit. The 8-CPU <code>c</code> type is the cheapest node that fits.</li><li>The NodeClaim is Karpenter's request for one machine. The cloud provider (here KWOK) makes the machine. The node joins the cluster with the taint <code>karpenter.sh/unregistered</code>. Karpenter removes it at registration. That is the second <code>FailedScheduling</code> event.</li><li>The empty node goes because the NodePool has <code>consolidationPolicy: WhenEmptyOrUnderutilized</code> and <code>consolidateAfter: 30s</code>.</li></ul><p class="sources">Sources: <a href="https://github.com/aws/karpenter-provider-aws/blob/v1.15.3/website/content/en/docs/concepts/nodeclaims.md">Karpenter docs: NodeClaims</a> · <a href="https://github.com/aws/karpenter-provider-aws/blob/v1.15.3/website/content/en/docs/concepts/scheduling.md">Karpenter docs: Scheduling</a> · <a href="https://github.com/kubernetes-sigs/karpenter/blob/v1.15.2/pkg/controllers/provisioning/provisioner.go">Karpenter source: provisioner.go</a></p>
+<h2>Check yourself</h2>
+<div class="quiz" data-answer="2"><p class="q"><span class="label">Question 1</span>Why did Karpenter not make 5 small nodes, one for each pod?</p><button type="button">The NodePool limit blocks it</button><button type="button">Small nodes boot too slowly</button><button type="button">Five small nodes cost more</button><p class="why" hidden>Karpenter bin-packs the batch. One <code>c-8x</code> at $0.217 costs less than five <code>c-2x</code> at $0.054 each ($0.27).</p></div>
+<div class="quiz" data-answer="0"><p class="q"><span class="label">Question 2</span>What stops Karpenter from buying nodes without end?</p><button type="button">The <code>spec.limits</code> value of the NodePool</button><button type="button">The disruption budget of the NodePool</button><button type="button">The <code>consolidateAfter</code> value of the NodePool</button><p class="why" hidden><code>spec.limits.cpu: "64"</code> caps the NodePool. Lesson 04 uses limits as a cost guardrail.</p></div>
+<div class="quiz" data-answer="1"><p class="q"><span class="label">Question 3</span>Which taint does a new node carry until Karpenter registers it?</p><button type="button"><code>karpenter.sh/disrupted</code></button><button type="button"><code>karpenter.sh/unregistered</code></button><button type="button"><code>node.kubernetes.io/not-ready</code></button><p class="why" hidden>Karpenter removes <code>karpenter.sh/unregistered</code> at registration. That taint is the cause of the second <code>FailedScheduling</code> event in step 4.</p></div>
+<p class="score"></p>
+<h2>On EKS</h2><ul><li>The NodeClass is an <code>EC2NodeClass</code>. It names the AMI, the subnets, the security groups and the IAM role.</li><li>The node takes about 30 to 60 seconds to boot, not 10. Karpenter calls EC2 <code>CreateFleet</code>.</li><li>The flow is the same: pending pod, NodeClaim, instance, node, pod bound.</li></ul>
+<div class="box"><strong>Read next:</strong> <a href="https://github.com/aws/karpenter-provider-aws/blob/v1.15.3/website/content/en/docs/concepts/nodeclaims.md">Karpenter docs: NodeClaims</a>. The life of one NodeClaim, from launch to ready. Step 6 shows the same conditions.</div>
+<div class="box"><strong>Ask your teacher.</strong> Is a step or an output not clear? Run <code>/teach</code> in <code>code/karpenter-kwok</code> and ask about this lesson. Paste the output that surprised you.</div>
+<p>Run <code>just reset</code>. Then start <a href="0002-right-size.html">the next lesson</a>.</p>
+<nav><a href="../README.md">Course</a><a href="../MISSION.md">Mission</a><a href="../reference/glossary.html">Glossary</a><a href="../reference/cheatsheet.html">Cheat sheet</a><a class="next" href="0002-right-size.html">Next →</a></nav>
+</body>
+</html>
