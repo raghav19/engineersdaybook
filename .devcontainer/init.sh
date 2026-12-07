@@ -27,7 +27,7 @@ install -d -m 0700 "$secrets"
 setfacl -m "u:$proxy_uid:rx,d:u:$proxy_uid:r" "$secrets"
 
 # A new CA for each new proxy. The agent trusts only ca.crt.
-# Trap: gVisor can keep the old ca.crt in a running agent. Stop the whole sandbox.
+# Trap: a running agent can keep the old ca.crt. Stop the whole sandbox.
 openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 365 \
     -subj '/CN=sandbox egress proxy CA' \
     -addext 'basicConstraints=critical,CA:TRUE,pathlen:0' \

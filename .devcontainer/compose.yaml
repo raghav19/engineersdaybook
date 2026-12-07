@@ -1,4 +1,4 @@
-# The agent sandbox on rootful Docker: the agent and its proxy. The builder and its proxy are in the profile `build`. Flow: docs/flows.md#start-flow
+# The agent sandbox on rootful Docker: the agent and its proxy. Flow: docs/flows.md#start-flow
 # Compose keys: https://docs.docker.com/reference/compose-file/
 name: sandbox
 # A tool reaches a proxy only through HTTP(S)_PROXY. Other connections get "network unreachable".
@@ -11,29 +11,22 @@ networks:
     driver_opts:
       com.docker.network.bridge.inhibit_ipv4: "true"
     # Containers get .2 to .6 of the /29. .1 is the gateway.
-    # Fixed IPs: gVisor cannot find a proxy by name through Docker DNS.
+    # Fixed IPs: HTTPS_PROXY and tunnel_listen in policy/agent.yaml name the proxy by IP.
     ipam:
       config: [{subnet: 10.200.0.0/29}]
-  # Same settings as sandbox, with the next /29. The builder and agent share no network.
-  build:
-    internal: true
-    driver_opts:
-      com.docker.network.bridge.inhibit_ipv4: "true"
-    ipam:
-      config: [{subnet: 10.200.0.8/29}]
 volumes:
   # Holds the clone, the logins and the Herdr sessions. Never run `down` with -v.
   sandbox-home:
     name: sandbox-home
-  # The builder socket. The agent sends builds through it.
-  buildkit-sock: {}
-# Both proxies: the upstream iron-proxy image on runc, with a dedicated uid.
+  # Holds the tool caches. Remove it to clear them: the clone and logins stay.
+  sandbox-cache:
+    name: sandbox-cache
+# The proxy: the upstream iron-proxy image, with a dedicated uid.
 # init.sh sets ACLs so that uid reads the CA and the secret files.
 x-proxy: &proxy
   image: docker.io/ironsh/iron-proxy:0.61.0@sha256:973b7adf44a12ded3b58cf67af35a80a8304d82bef0fb943e6467fe4f4020573
   # The entrypoint of the image is iron-proxy.
   command: ["-config", "/etc/iron-proxy/iron-proxy.yaml"]
-  runtime: runc
   user: "10001:10001"
   read_only: true
   cap_drop: [ALL]
@@ -57,92 +50,6 @@ x-proxy: &proxy
     retries: 30
     start_period: 60s
 services:
-  # The builder and its proxy start on demand: `just sandbox-build`. A default start skips them.
-  builder-proxy:
-    <<: *proxy
-    profiles: [build]
-    mem_limit: 256m
-    # No swap. See the proxy service.
-    memswap_limit: 256m
-    volumes:
-      - ./policy/builder.yaml:/etc/iron-proxy/iron-proxy.yaml:ro
-    networks:
-      default: {}
-      # Must equal tunnel_listen in policy/builder.yaml, HTTPS_PROXY of the builder and proxies in configs/docker-config.json.
-      build: {ipv4_address: 10.200.0.10}
-  # BuildKit for the builds of the agent.
-  # Any holder of the socket can run any step. The container is the wall.
-  # Flags: https://github.com/moby/buildkit/blob/master/docs/rootless.md
-  builder:
-    profiles: [build]
-    # The rootless image runs as uid 1000 with 3 capabilities. Rootful needs privileged.
-    image: &buildkit-image docker.io/moby/buildkit:v0.35.1-rootless@sha256:7d02292556e66feea6d2d89b7ec143503b57e4f59a4efc6b7ece8547e4d3e5be
-    # gVisor with --host-uds=create: buildkitd makes its socket in the volume. See README.md#prerequisites
-    runtime: runsc-builder
-    user: "1000:1000"
-    cap_drop: [ALL]
-    cap_add: [SETUID, SETGID, SYS_CHROOT]
-    # Turns off the Docker seccomp filter, so rootlesskit can make a user namespace.
-    # gVisor loads that filter by default (runsc --oci-seccomp). Without CAP_SYS_ADMIN, it blocks the namespace.
-    # Trade-off: a build step can make any system call.
-    # gVisor still gets each call, so the host kernel never sees it.
-    security_opt: ["seccomp=unconfined"]
-    restart: "no"
-    command:
-      - --addr
-      - unix:///run/user/1000/buildkit/buildkitd.sock
-      # Turns off the process sandbox. The kernel refuses its new /proc.
-      # Docker hides sensitive /proc entries, and a new /proc would show them.
-      # Trade-off: a RUN step can kill buildkitd. The worst case is a failed build.
-      - --oci-worker-no-process-sandbox
-      # Stores each image layer as a full copy.
-      # Trade-off: builds are slower, and the cache tmpfs fills faster.
-      # TODO: try overlayfs. Check: a build of the agent image passes under gVisor.
-      - --oci-worker-snapshotter=native
-    # The cache is in memory and counts against mem_limit. A new container starts empty.
-    tmpfs: ["/home/user/.local/share/buildkit:rw,exec,mode=1777,size=1g"]
-    environment:
-      HTTPS_PROXY: http://10.200.0.10:18080
-      HTTP_PROXY: http://10.200.0.10:18080
-      NO_PROXY: localhost,127.0.0.1
-    healthcheck:
-      test: ["CMD", "buildctl", "--addr", "unix:///run/user/1000/buildkit/buildkitd.sock", "debug", "workers"]
-      interval: 5s
-      timeout: 5s
-      retries: 12
-      start_period: 60s
-    mem_limit: 2g
-    # No swap. See the proxy service.
-    memswap_limit: 2g
-    cpus: 2
-    # Higher than a proxy: RUN steps run in parallel.
-    pids_limit: 1024
-    # Trap: the volume takes the owner of /run/user/1000 (uid 1000) from the image.
-    # Mounted elsewhere, buildkitd cannot make its socket.
-    volumes:
-      - buildkit-sock:/run/user/1000
-    networks:
-      build: {ipv4_address: 10.200.0.11}
-    depends_on:
-      builder-proxy: {condition: service_healthy}
-  # Makes the socket folder in the volume, so the agent can mount it before the builder ever ran.
-  # Trap: Docker refuses a volume subpath that does not exist. Without this service, only buildkitd makes it.
-  # It runs once and exits. The image gives the volume root to uid 1000, so it needs no root and no capability.
-  buildkit-sock-init:
-    image: *buildkit-image
-    runtime: runc
-    user: "1000:1000"
-    entrypoint: ["mkdir", "-p", "/run/user/1000/buildkit"]
-    read_only: true
-    cap_drop: [ALL]
-    security_opt: ['no-new-privileges:true']
-    network_mode: none
-    restart: "no"
-    mem_limit: 32m
-    memswap_limit: 32m
-    pids_limit: 16
-    volumes:
-      - buildkit-sock:/run/user/1000
   # The only way out of the agent sandbox. Flow: docs/flows.md#egress-request-flow
   proxy:
     <<: *proxy
@@ -191,8 +98,6 @@ services:
     # The tag is the sha1 of the git tree sha of agent/ and the blob sha of devcontainer.json. The digest pins the content.
     # Update: README.md#update-the-agent-image. yq -i writes this line, so keep the yq format.
     image: &agent-image ghcr.io/raghav19/engineersdaybook/sandbox-dev:3f3fc65ad2072fa9dc2111e5690d156c82a13165@sha256:3f077df22a3b87892e801f3fd35018e1b453f44fb0da338f413a9fcc4ce52542
-    # gVisor with --host-uds=open: the agent can connect to the BuildKit socket.
-    runtime: runsc-uds
     user: agent
     working_dir: /home/agent
     # devcontainer.json keeps this command (overrideCommand false).
@@ -204,10 +109,9 @@ services:
     mem_limit: 6g
     # No swap. See the proxy service.
     memswap_limit: 6g
-    # The quota counts the threads of the gVisor kernel too.
     # A low quota lets CFS freeze the whole sandbox when many agents are busy.
     cpus: 8
-    # The limit counts the threads of the gVisor kernel too, so it is high.
+    # A fork bomb stops at this limit.
     pids_limit: 2048
     # Each tmpfs size is a cap on memory: tmpfs data counts against mem_limit.
     # /run holds only mount points.
@@ -224,7 +128,6 @@ services:
       start_period: 180s
     depends_on:
       proxy: {condition: service_healthy}
-      buildkit-sock-init: {condition: service_completed_successfully}
     environment:
       # Must include mise: /etc/profile resets PATH to a default without /opt/mise.
       PATH: /opt/mise/shims:/opt/mise/bin:/usr/local/bin:/usr/bin:/bin:/usr/local/games:/usr/games
@@ -251,8 +154,9 @@ services:
       TMPDIR: /tmp
       SANDBOX_WORKSPACE: /home/agent/engineersdaybook
       REPO_URL: https://github.com/raghav19/engineersdaybook
-      MISE_TRUSTED_CONFIG_PATHS: /home/agent/engineersdaybook
       MISE_IGNORED_CONFIG_PATHS: /home/agent/engineersdaybook/mise.toml:/home/agent/.herdr/worktrees
+      # mise trusts a config by its content. An agent edit of a config needs `mise trust` from you again.
+      MISE_PARANOID: "1"
       # base
       EDITOR: fresh
       COLORTERM: truecolor
@@ -263,18 +167,19 @@ services:
       GIT_AUTHOR_EMAIL: agent@localhost
       GIT_COMMITTER_NAME: agent
       GIT_COMMITTER_EMAIL: agent@localhost
-      GIT_CONFIG_COUNT: "2"
+      GIT_CONFIG_COUNT: "3"
       GIT_CONFIG_KEY_0: safe.directory
       GIT_CONFIG_VALUE_0: "*"
       GIT_CONFIG_KEY_1: credential.https://github.com.helper
       GIT_CONFIG_VALUE_1: '!f() { echo username=x-access-token; echo "password=$$GH_TOKEN"; }; f'
+      # Read-only hooks: an agent cannot plant a hook that your git runs outside nono.
+      GIT_CONFIG_KEY_2: core.hooksPath
+      GIT_CONFIG_VALUE_2: /run/sandbox/configs/git-hooks
       # runtimes
       HF_HUB_OFFLINE: "1"
       # The plugin folders are read-only, so Python cannot save .pyc files there.
-      # Without a cache, each TokenEconomizer hook call compiles its code. The home volume keeps it.
+      # Without a cache, each TokenEconomizer hook call compiles its code. The cache volume keeps it.
       PYTHONPYCACHEPREFIX: /home/agent/.cache/pycache
-      # infra: lifecycle/on-create.sh links ~/.docker/config.json and defines the builder that BUILDX_BUILDER names.
-      BUILDX_BUILDER: sandbox
       TF_PLUGIN_CACHE_DIR: /home/agent/.cache/terraform-providers
       CHECKPOINT_DISABLE: "1"
       # catppuccin-mocha or tokyo-night (configs/k9s-skin-*.yaml)
@@ -305,16 +210,11 @@ services:
         target: /etc/ssl/certs/ca-certificates.crt
         read_only: true
         bind: {create_host_path: false}
-      # Only the socket folder of the builder. Must equal the builder socket path in lifecycle/on-create.sh.
-      - type: volume
-        source: buildkit-sock
-        target: /run/sandbox/buildkit
-        read_only: true
-        volume: {subpath: buildkit}
       # The .git folder of this checkout. lifecycle/on-create.sh clones it once.
       # Trap: in a worktree .git is a file. Run the sandbox from the main checkout.
       - ../.git:/run/sandbox/source:ro
       - sandbox-home:/home/agent
+      - sandbox-cache:/home/agent/.cache
       - ./lifecycle:/run/sandbox/lifecycle:ro
       - ./configs:/run/sandbox/configs:ro
       - ./configs/managed-settings.json:/etc/claude-code/managed-settings.json:ro
@@ -322,4 +222,3 @@ services:
       - ./configs/qwen-settings.json:/etc/qwen-code/settings.json:ro
     networks:
       sandbox: {ipv4_address: 10.200.0.3}
-  # The editor side. VS Code attaches here, never to the agent. Start the sandbox first: the clone must exist.

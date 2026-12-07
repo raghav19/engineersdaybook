@@ -1,0 +1,40 @@
+{
+  "meta": {
+    "name": "agent",
+    "description": "The agents (Claude Code, Qwen Code) in the sandbox. Anything not listed is denied. ../README.md#the-agent-in-nono"
+  },
+  "workdir": { "access": "readwrite" },
+  "groups": {
+    "include": ["claude_code_linux", "claude_cache_linux", "node_runtime", "mise_manager", "python_runtime", "git_config"]
+  },
+  "filesystem": {
+    "allow": [
+      "$HOME/engineersdaybook",
+      "$HOME/.herdr/worktrees",
+      "$HOME/.claude",
+      "$HOME/.qwen",
+      "$HOME/.local/state/claude",
+      "$HOME/.local/share/claude",
+      "$HOME/.cache/pycache",
+      "$HOME/.cache/terraform-providers",
+      "$HOME/.cache/uv",
+      "$HOME/.npm",
+      "$HOME/.tokeneconomizer",
+      "$HOME/.plannotator",
+      "$HOME/.agents",
+      "/tmp/agent"
+    ],
+    "read": ["/opt", "/run/sandbox", "/etc/claude-code", "/etc/qwen-code", "$HOME/.config/herdr"],
+    "unix_socket_dir_bind": ["/tmp/agent/cc-socks"]
+  },
+  "environment": {
+    "set_vars": {
+      "TMPDIR": "/tmp/agent",
+      "MISE_CACHE_DIR": "/tmp/agent/mise-cache",
+      "MISE_STATE_DIR": "/tmp/agent/mise-state",
+      "MISE_TRUSTED_CONFIG_PATHS": "$HOME/engineersdaybook"
+    }
+  },
+  "linux": { "af_unix_mediation": "pathname" },
+  "security": { "signal_mode": "allow_same_sandbox" }
+}

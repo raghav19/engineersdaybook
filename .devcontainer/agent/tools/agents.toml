@@ -2,10 +2,18 @@
 claude = "2.1"
 qwen-code = "0.29"
 herdr = "0.9"
+# The process sandbox of the agents. Profile: ../../configs/nono-agent.json
+"github:nolabs-ai/nono" = { version = "0.83", asset_pattern = "nono-v*-x86_64-unknown-linux-musl.tar.gz" }
+
+# Each agent starts in nono. Your shell stays outside it.
+[shell_alias]
+claude = "nono run -s --profile /run/sandbox/configs/nono-agent.json --allow-cwd -- claude"
+qwen = "nono run -s --profile /run/sandbox/configs/nono-agent.json --allow-cwd -- qwen"
 
 [hooks]
 postinstall = """
 dir=$HOME/.local/share/bash-completion/completions
 mkdir -p "$dir"
 herdr completion bash > "$dir/herdr"
+nono completion bash > "$dir/nono"
 """

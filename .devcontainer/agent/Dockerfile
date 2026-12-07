@@ -9,7 +9,7 @@ ENV MISE_DATA_DIR=/opt/mise \
     MISE_INSTALL_PATH=/opt/mise/bin/mise \
     PATH=/opt/mise/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
-# No podman: the agent builds with docker buildx through the builder and pushes with crane.
+# No podman and no docker: CI builds the images. ../README.md#update-the-agent-image
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
       curl ca-certificates git xz-utils bzip2 bash-completion tar gzip libstdc++6 procps less openssh-client nano \
@@ -87,13 +87,6 @@ USER root
 RUN apt-get update \
  && apt-get install -y --no-install-recommends binutils fonts-liberation \
  && rm -rf /var/lib/apt/lists/*
-# Docker client and buildx only, no daemon. Steps: https://docs.docker.com/engine/install/debian/
-RUN install -m 0755 -d /etc/apt/keyrings \
- && curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc \
- && echo "deb [signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian trixie stable" >/etc/apt/sources.list.d/docker.list \
- && apt-get update \
- && apt-get install -y --no-install-recommends docker-ce-cli=5:29.10.1-1~debian.13~trixie docker-buildx-plugin=0.39.1-1~debian.13~trixie \
- && rm -rf /var/lib/apt/lists/*
 USER agent
 COPY --from=stage2-runtimes --chown=agent:agent /opt/mise/installs /opt/mise/installs
 COPY --from=stage4-infra --chown=agent:agent /opt/mise/installs /opt/mise/installs
@@ -132,7 +125,7 @@ RUN chmod -R go-w /opt/claude-seed /opt/token-economizer
 # Without them, Docker makes the parent folders as root, and VS Code Server cannot write there.
 RUN mkdir -p /usr/share/sandbox \
  && mv /home/agent /usr/share/sandbox/home \
- && mkdir -p /home/agent/engineersdaybook /home/agent/.herdr/worktrees /home/agent/.vscode-server /home/agent/.docker \
+ && mkdir -p /home/agent/engineersdaybook /home/agent/.herdr/worktrees /home/agent/.vscode-server /home/agent/.docker /home/agent/.cache \
  && echo '{}' > /home/agent/.docker/config.json \
  && chown -R agent:agent /home/agent
 
