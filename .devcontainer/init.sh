@@ -24,7 +24,7 @@ if [ -n "$(docker compose -p sandbox -f compose.yaml ps -q --status running prox
     exit 0
 fi
 
-# age asks for your password. set-password.sh sets it. README.md#prerequisites
+# age asks for your password. README.md#prerequisites
 token=$(systemd-creds --user decrypt --name=bws-token "$credential" - | "$age" -d) ||
     fail "cannot open the Bitwarden token. Run devcontainer up in a terminal (step: password)"
 
