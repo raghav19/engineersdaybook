@@ -10,9 +10,7 @@ fail() { echo "sandbox: $1" >&2; exit 1; }
 
 [ -x "$age" ] || fail "$age is missing. Install the package age"
 [ -t 0 ] || fail "run this in a terminal"
-# Ctrl-C at a password prompt leaves typing hidden, so restore the terminal.
-tty_state=$(stty -g)
-trap 'stty "$tty_state"; rm -f "$new"' EXIT
+trap 'rm -f "$new"' EXIT
 
 if [ -f "$credential" ]; then
     stored=$(systemd-creds --user decrypt --name=bws-token "$credential" -) || fail "cannot read $credential"

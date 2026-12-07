@@ -24,15 +24,8 @@ if [ -n "$(docker compose -p sandbox -f compose.yaml ps -q --status running prox
     exit 0
 fi
 
-# age asks for your password on the terminal. A wrong password writes no file.
-# set-password.sh sets the password. README.md#prerequisites
-[ -x "$age" ] || fail "$age is missing"
-# A timeout or Ctrl-C kills age and leaves typing hidden, so restore the terminal.
-if tty_state=$(stty -g 2>/dev/null </dev/tty); then
-    trap 'stty "$tty_state" </dev/tty' EXIT
-fi
-# The time limit stops a hang. --foreground lets age read the terminal.
-token=$(systemd-creds --user decrypt --name=bws-token "$credential" - | timeout --foreground 120 "$age" -d) ||
+# age asks for your password. set-password.sh sets it. README.md#prerequisites
+token=$(systemd-creds --user decrypt --name=bws-token "$credential" - | "$age" -d) ||
     fail "cannot open the Bitwarden token. Run devcontainer up in a terminal (step: password)"
 
 # The folder is in RAM, so a reboot empties it.
