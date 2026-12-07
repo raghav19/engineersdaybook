@@ -3,6 +3,7 @@
 Question: The agent must read any public web page with `GET` and `HEAD`. Which layer owns the control for each risk of open read egress? What must the sandbox add, and what stays out of scope?
 
 Sources: `.devcontainer/` at commit `d0c1c53` (policy, 2026-11-27), iron-proxy `v0.61.0` (the version that `compose.yaml` pins), Claude Code docs, OWASP and Simon Willison. Research date: 2026-11-28.
+Related: [agent-sandbox-single-container](agent-sandbox-single-container.md): one container instead of agent and iron-proxy was tested and rejected (2026-12-07).
 
 Evidence tags:
 
