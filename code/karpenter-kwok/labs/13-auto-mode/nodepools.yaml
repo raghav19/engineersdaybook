@@ -1,0 +1,88 @@
+# The two built-in NodePools of EKS Auto Mode, copied to k3s. Source: https://docs.aws.amazon.com/eks/latest/userguide/set-builtin-node-pools.html
+# system: cluster add-ons only. The CriticalAddonsOnly taint keeps the apps out.
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: system
+spec:
+  template:
+    metadata:
+      labels:
+        karpenter-lab: "true"
+        # Stands in for the node image that matches the control plane version.
+        k8s-version: "1.37"
+    spec:
+      nodeClassRef:
+        group: karpenter.kwok.sh
+        kind: KWOKNodeClass
+        name: default
+      taints:
+        - key: CriticalAddonsOnly
+          effect: NoSchedule
+        - key: karpenter-lab
+          value: "true"
+          effect: NoSchedule
+      # Auto Mode default: 14 days. The sum with terminationGracePeriod may not pass 21 days.
+      expireAfter: 336h
+      terminationGracePeriod: 24h
+      requirements:
+        - key: kubernetes.io/arch
+          operator: In
+          values: ["amd64", "arm64"]
+        - key: kubernetes.io/os
+          operator: In
+          values: ["linux"]
+        - key: karpenter.sh/capacity-type
+          operator: In
+          values: ["on-demand"]
+        # Auto Mode uses the c, m and r families. The KWOK families are c, s and m.
+        - key: karpenter.kwok.sh/instance-family
+          operator: In
+          values: ["c", "s", "m"]
+  disruption:
+    consolidationPolicy: WhenEmptyOrUnderutilized
+    consolidateAfter: 30s
+    # Auto Mode budget for both built-in pools: 10% of the nodes.
+    budgets:
+      - nodes: "10%"
+---
+# general-purpose: the apps. amd64 only, as in Auto Mode.
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: general-purpose
+spec:
+  template:
+    metadata:
+      labels:
+        karpenter-lab: "true"
+        k8s-version: "1.37"
+    spec:
+      nodeClassRef:
+        group: karpenter.kwok.sh
+        kind: KWOKNodeClass
+        name: default
+      taints:
+        - key: karpenter-lab
+          value: "true"
+          effect: NoSchedule
+      expireAfter: 336h
+      terminationGracePeriod: 24h
+      requirements:
+        - key: kubernetes.io/arch
+          operator: In
+          values: ["amd64"]
+        - key: kubernetes.io/os
+          operator: In
+          values: ["linux"]
+        - key: karpenter.sh/capacity-type
+          operator: In
+          values: ["on-demand"]
+        - key: karpenter.kwok.sh/instance-family
+          operator: In
+          values: ["c", "s", "m"]
+  disruption:
+    consolidationPolicy: WhenEmptyOrUnderutilized
+    consolidateAfter: 30s
+    budgets:
+      - nodes: "10%"

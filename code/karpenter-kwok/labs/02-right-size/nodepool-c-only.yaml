@@ -1,0 +1,41 @@
+# The general NodePool, narrowed to the c family. Apply it over nodepool.yaml.
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: general
+spec:
+  template:
+    metadata:
+      # Every lab node carries this label and the taint below. Lab pods select both.
+      labels:
+        karpenter-lab: "true"
+    spec:
+      nodeClassRef:
+        group: karpenter.kwok.sh
+        kind: KWOKNodeClass
+        name: default
+      # Keeps the other workloads of the cluster off the fake nodes.
+      taints:
+        - key: karpenter-lab
+          value: "true"
+          effect: NoSchedule
+      requirements:
+        - key: kubernetes.io/arch
+          operator: In
+          values: ["amd64"]
+        - key: kubernetes.io/os
+          operator: In
+          values: ["linux"]
+        - key: karpenter.sh/capacity-type
+          operator: In
+          values: ["on-demand"]
+        # Only the compute-optimized family: 2 GiB of memory per CPU.
+        - key: karpenter.kwok.sh/instance-family
+          operator: In
+          values: ["c"]
+  # The pool stops buying nodes at 64 CPUs in total.
+  limits:
+    cpu: "64"
+  disruption:
+    consolidationPolicy: WhenEmptyOrUnderutilized
+    consolidateAfter: 30s

@@ -1,0 +1,2 @@
+# The pinned Karpenter source. `just` clones it.
+.cache/

@@ -87,3 +87,8 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 
 - Added `nono-enforcement-and-network.md` and its index line.
 - Added the test results to `herdr-with-nono.md`.
+
+## [2026-12-07] ingest | Karpenter with the KWOK provider on k3s
+
+- Added `karpenter-kwok-k3s.md` and its index line, in the new section "Kubernetes autoscaling".
+- No related note.

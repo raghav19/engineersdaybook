@@ -1,0 +1,12 @@
+# Your contract gives 20% off arm64 nodes. Tell Karpenter the real price. Alpha, gate NodeOverlay.
+# NodeOverlay: https://karpenter.sh/docs/concepts/nodeoverlays/
+apiVersion: karpenter.sh/v1alpha1
+kind: NodeOverlay
+metadata:
+  name: arm64-discount
+spec:
+  requirements:
+    - key: kubernetes.io/arch
+      operator: In
+      values: ["arm64"]
+  priceAdjustment: "-20%"

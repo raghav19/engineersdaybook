@@ -41,6 +41,10 @@ Search the notes with the commands in the Search section of that guide.
 - [ephemeral-env-platform-gaps](ephemeral-env-platform-gaps.md): The manifests pass `flux-schema validate`. `publish` and `up` refuse to run in the sandbox VM.
 - [agent-ops-trigger-contracts](agent-ops-trigger-contracts.md): An Alertmanager webhook has a `groupKey`, and a Flux Kustomization event names the revision. The key of a HelmRelease event is not checked. The note also has the facts of the Bookinfo and Boutique manifests.
 
+## Kubernetes autoscaling
+
+- [karpenter-kwok-k3s](karpenter-kwok-k3s.md): Karpenter v1.15.2 with its KWOK provider runs on k3s v1.37.2. You build the image with `ko`. Repair now obeys budgets, and the CapacityBuffer API is `v1beta1`.
+
 ## Agent ops
 
 - [agentic-aiops-k3s](agentic-aiops-k3s.md): Read-only tools such as `kubernetes-mcp-server`, k8sgpt and kubectl-ai run on k3s with little effort. kagent 1.x is high effort. Many tools have a human approval step.

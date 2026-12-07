@@ -1,0 +1,20 @@
+# Helm values for the Karpenter KWOK chart. The justfile sets the image.
+# Feature gates: https://karpenter.sh/docs/reference/settings/#feature-gates
+controller:
+  resources:
+    requests:
+      cpu: 500m
+      memory: 512Mi
+    limits:
+      memory: 1Gi
+settings:
+  featureGates:
+    # Lab 05: spot-to-spot replacement.
+    spotToSpotConsolidation: true
+    # Lab 10: replace unhealthy nodes.
+    nodeRepair: true
+    # Lab 11: NodePool replicas and CapacityBuffer.
+    staticCapacity: true
+    capacityBuffer: true
+    # Lab 12: price overrides. The justfile adds this gate to the chart.
+    nodeOverlay: true

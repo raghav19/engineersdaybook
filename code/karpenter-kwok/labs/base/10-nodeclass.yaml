@@ -1,0 +1,8 @@
+# The KWOK NodeClass. On EKS, an EC2NodeClass holds the AMI, subnets and security groups.
+apiVersion: karpenter.kwok.sh/v1alpha1
+kind: KWOKNodeClass
+metadata:
+  name: default
+spec:
+  # A fake node registers after this delay, as a real VM boots.
+  nodeRegistrationDelay: 10s
