@@ -3,7 +3,7 @@
 set -euo pipefail
 spike=$(cd "$(dirname "$0")" && pwd)
 export NONO_SPIKE=$spike NONO_BIN
-NONO_BIN=$(cd "$spike" && mise which nono)
+NONO_BIN=$(command -v nono)
 cd ~/Projects/engineersdaybook/.devcontainer
 docker compose -p sandbox -f compose.yaml -f "$spike/compose.runc.yaml" -f "$spike/compose.test.yaml" \
   run --rm --no-deps -T agent bash /spike/live-test.sh

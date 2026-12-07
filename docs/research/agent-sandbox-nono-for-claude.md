@@ -108,8 +108,33 @@ Escape paths that the profile must close: [inference]
 - `herdr agent start --kind claude` types `claude` at the shell prompt of the pane. So the wrapper also covers `herdr`. [doc] `herdr agent start --help`
 - A profile in a file bind mount keeps the old content after `sed -i`. Mount the folder.
 
+## End-to-end test of the final setup
+
+The image of branch `sandbox-nono-runc`, built as CI builds it, ran from `devcontainer up` on `runc`. [measured] Script: `nono-spike/e2e.sh`.
+
+| Start of | Time |
+|---|---|
+| `herdr --version` | 53 to 65 ms |
+| `bash -lic true` (a Herdr pane) | 82 to 83 ms |
+| `bash -ic true` | 56 to 62 ms |
+| `git status --short` | 18 to 26 ms |
+| `nono run -- true` | 134 to 167 ms |
+| `claude --version`, direct | 15 to 19 ms |
+| `claude --version` in `nono run` | 409 to 457 ms |
+| `claude --version` in `nono wrap` | 59 to 93 ms |
+| `herdr agent start --kind claude` | 3.8 s, to an idle prompt |
+
+- The start time of `nono run` grows with the size of the program: `true` 150 ms, `herdr` (29 MB) 180 ms, `node` (122 MB) 240 ms, `claude` (409 MB) 420 ms. `--no-audit` and `NONO_TRUST_OVERRIDE` save less than 40 ms. A `-vvv` trace shows the gap between "Landlock available" and "Executing". [measured]
+- `nono wrap` refuses `linux.af_unix_mediation = "pathname"`: "direct exec cannot run the seccomp supervisor". Without that check, the agent can connect to each socket that it can see. [measured]
+- The supervisor of `nono run` is not dumpable, so `/proc/<pid>/environ` of nono belongs to root. Herdr cannot read `HERDR_AGENT` from nono, and lists no agent after the first second. [measured]
+- Herdr takes the hint from the foreground process: "Set HERDR_AGENT=<agent> on the wrapper command". [doc] https://raw.githubusercontent.com/herdrdev/herdr/v0.9.5/docs/next/website/src/content/docs/agents.mdx
+- A parent `sh -c 'nono run ... -- claude "$@"'` with `HERDR_AGENT=claude` fixes it. Herdr then shows `working`, `done` and `idle`. Debian `dash` keeps `sh` as the parent. [measured]
+- nono gives the agent its own terminal and session. With native detection and with `child-groups`, Herdr finds the agent through the hint. On `runc`, `HERDR_PROCESS_DETECTION` is not needed. [measured]
+- The Herdr integration for Claude reports to the Herdr socket. It is not installed here. A grant of that socket lets the agent send text to the panes of your shell. [doc] same page, `integrations.mdx` [inference]
+- In nono, through the proxy: GitHub API `200`, `git ls-remote`, `git push --dry-run`, `kubectl get ns`, the 4 MCP servers, `claude -p`. An unlisted host gets `403` from the allowlist. A request without the proxy cannot resolve the host name. [measured]
+- Blocked in nono: an outer Unix socket, a signal to your process, the environment of your process, `~/.ssh`, a write of `~/.bashrc`, `~/.cache/shell-init`, your mise state and the git hooks. [measured]
+- `MISE_PARANOID=1`: a `mise.toml` that the agent wrote is not trusted in your shell. The read-only hooks in `core.hooksPath` run prek. [measured]
+
 ## Not checked
 
-- Agent detection in the `herdr` sidebar when nono starts Claude.
-- The BuildKit socket from inside nono.
-- `herdr` lists the agents when nono starts Claude.
+- Why the start time of `nono run` grows with the size of the program.
