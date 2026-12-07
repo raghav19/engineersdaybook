@@ -20,6 +20,7 @@ spec:
         - key: karpenter-lab
           operator: Exists
           effect: NoSchedule
+      # Names a label key, not zones. Karpenter finds the zones from the catalog and NodePool.
       topologySpreadConstraints:
         - maxSkew: 1
           topologyKey: topology.kubernetes.io/zone

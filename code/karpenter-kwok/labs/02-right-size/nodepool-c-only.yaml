@@ -10,6 +10,7 @@ spec:
       labels:
         karpenter-lab: "true"
     spec:
+      # The cloud settings. On EKS: group karpenter.k8s.aws, kind EC2NodeClass.
       nodeClassRef:
         group: karpenter.kwok.sh
         kind: KWOKNodeClass
@@ -19,6 +20,7 @@ spec:
         - key: karpenter-lab
           value: "true"
           effect: NoSchedule
+      # Each requirement narrows the catalog. A key with no requirement allows every value.
       requirements:
         - key: kubernetes.io/arch
           operator: In
@@ -30,6 +32,7 @@ spec:
           operator: In
           values: ["on-demand"]
         # Only the compute-optimized family: 2 GiB of memory per CPU.
+        # On EKS: karpenter.k8s.aws/instance-category, with values such as c, m and r.
         - key: karpenter.kwok.sh/instance-family
           operator: In
           values: ["c"]
@@ -37,5 +40,7 @@ spec:
   limits:
     cpu: "64"
   disruption:
+    # Removes empty nodes, and nodes whose pods fit on cheaper nodes.
     consolidationPolicy: WhenEmptyOrUnderutilized
+    # Waits this long after the last pod change on a node.
     consolidateAfter: 30s

@@ -112,3 +112,8 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 
 - Added `nono-tcp-port-rules.md` and its index line.
 - Added a `Related:` line to `nono-enforcement-and-network.md`, `agent-sandbox-nono-for-claude.md` and `agent-sandbox-single-container.md`.
+
+## [2026-12-07] ingest | Karpenter on EKS: install, labels, zones and spread domains
+
+- Added `karpenter-eks-design-rules.md` and its index line.
+- Added a `Related:` line to `karpenter-kwok-k3s.md`.

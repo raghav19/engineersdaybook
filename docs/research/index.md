@@ -46,6 +46,7 @@ Search the notes with the commands in the Search section of that guide.
 
 ## Kubernetes autoscaling
 
+- [karpenter-eks-design-rules](karpenter-eks-design-rules.md): Install Karpenter with Helm, not as an EKS add-on. A requirement narrows the catalog. A zone that a NodePool lists but nobody offers still counts for a spread.
 - [karpenter-kwok-k3s](karpenter-kwok-k3s.md): Karpenter v1.15.2 with its KWOK provider runs on k3s v1.37.2. You build the image with `ko`. Repair now obeys budgets, and the CapacityBuffer API is `v1beta1`.
 
 ## Agent ops

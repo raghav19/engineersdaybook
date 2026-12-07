@@ -1,4 +1,4 @@
-# This pod asks for a zone that no NodePool offers. It stays Pending.
+# This pod asks for a zone that no instance type offers. It stays Pending.
 apiVersion: apps/v1
 kind: Deployment
 metadata:

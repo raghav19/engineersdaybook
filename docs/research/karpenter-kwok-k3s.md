@@ -1,6 +1,7 @@
 # Karpenter with the KWOK provider on k3s
 
 Question: Can Karpenter run on a local k3s cluster with KWOK fake nodes? Can a learner practice there all Karpenter features, up to an EKS Auto Mode setup? What must the setup do, and where do the docs and the code differ?
+Related: [karpenter-eks-design-rules](karpenter-eks-design-rules.md): adds the EKS install facts, the label rules and the spread domain rules, measured on the same lab.
 
 Research date: 2026-12-07.
 
