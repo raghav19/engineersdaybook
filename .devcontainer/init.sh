@@ -5,6 +5,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 credential="$HOME/.config/credstore.encrypted/bws-token"
+# Root owns this copy of age, so your user cannot replace it.
+age=/usr/bin/age
 # Must equal the secrets and CA mounts in compose.yaml.
 secrets="${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/sandbox-secrets"
 # Must equal the uid of x-proxy in compose.yaml.
@@ -19,6 +21,12 @@ fail() {
 if [ -n "$(docker compose -p sandbox -f compose.yaml ps -q --status running proxy)" ]; then
     exit 0
 fi
+
+# age asks for your password on the terminal. A wrong password writes no file.
+# README.md#prerequisites
+[ -x "$age" ] || fail "$age is missing"
+token=$(systemd-creds --user decrypt --name=bws-token "$credential" - | "$age" -d) ||
+    fail "cannot open the Bitwarden token. Run devcontainer up in a terminal (step: password)"
 
 # The folder is in RAM, so a reboot empties it.
 install -d -m 0700 "$secrets"
@@ -41,9 +49,10 @@ chmod 0644 "$secrets/ca.crt"
 # The Bitwarden access token stays in this script and in bws.
 # Must equal the file sources in policy/agent.yaml.
 names=(GH_TOKEN CLAUDE_CODE_OAUTH_TOKEN QWEN_API_KEY GITHUB_TOKEN KUBE_TOKEN)
-if ! json=$(BWS_ACCESS_TOKEN="$(systemd-creds --user decrypt --name=bws-token "$credential" -)" bws secret list --output json); then
+if ! json=$(BWS_ACCESS_TOKEN=$token bws secret list --output json); then
     fail "bws cannot read the secrets (step: token)"
 fi
+unset token
 
 # One file for each token. The default ACL gives the proxy read access.
 for name in "${names[@]}"; do
