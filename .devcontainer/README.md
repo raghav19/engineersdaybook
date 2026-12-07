@@ -108,6 +108,7 @@ A file in `agent/` goes into the agent image. Every other file stays in your che
 │   └── agent.yaml       # agent proxy: allowlist, path rules, token swap
 ├── lifecycle/           # on-create.sh and post-start.sh, a read-only mount in the agent
 ├── configs/             # tool and agent settings, a read-only mount in the agent
+│   ├── bws.toml         # init.sh, on the host: bws saves no login state
 │   ├── nono-agent.json  # nono profile of the agents
 │   └── git-hooks/       # read-only git hooks: core.hooksPath
 └── agent/               # the agent image. Its git tree sha and the build key in devcontainer.json make the image tag.
