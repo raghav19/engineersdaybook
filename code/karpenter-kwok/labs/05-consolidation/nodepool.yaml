@@ -29,6 +29,7 @@ spec:
         - key: karpenter.sh/capacity-type
           operator: In
           values: ["on-demand"]
+        # 4-CPU nodes only. Each node holds 3 inflate pods in 3.9 allocatable CPUs.
         - key: karpenter.kwok.sh/instance-cpu
           operator: In
           values: ["4"]

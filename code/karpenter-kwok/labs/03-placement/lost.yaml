@@ -14,8 +14,10 @@ spec:
       labels:
         app: lost
     spec:
+      # Keeps the pod off the real k3s node, and on the fake lab nodes.
       nodeSelector:
         karpenter-lab: "true"
+        # A NodePool can only narrow the catalog. It cannot add this zone.
         topology.kubernetes.io/zone: eu-west-1a
       tolerations:
         - key: karpenter-lab
