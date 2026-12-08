@@ -4,10 +4,12 @@ kind: NodePool
 metadata:
   name: ingress
 spec:
+  # Consolidation skips a static NodePool. You cannot remove replicas after you set it.
   # Karpenter keeps 3 nodes. Change it with `kubectl scale nodepool ingress --replicas=N`.
   replicas: 3
   template:
     metadata:
+      # Every lab node carries this label and the taint below. Lab pods select both.
       labels:
         karpenter-lab: "true"
     spec:
@@ -15,10 +17,12 @@ spec:
         group: karpenter.kwok.sh
         kind: KWOKNodeClass
         name: default
+      # Keeps the other workloads of the cluster off the fake nodes.
       taints:
         - key: karpenter-lab
           value: "true"
           effect: NoSchedule
+      # One node shape: each node of the pool is the same.
       requirements:
         - key: node.kubernetes.io/instance-type
           operator: In

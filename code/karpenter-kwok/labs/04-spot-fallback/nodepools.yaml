@@ -8,6 +8,7 @@ spec:
   weight: 50
   template:
     metadata:
+      # Every lab node carries this label and the taint below. Lab pods select both.
       labels:
         karpenter-lab: "true"
     spec:
@@ -15,6 +16,7 @@ spec:
         group: karpenter.kwok.sh
         kind: KWOKNodeClass
         name: default
+      # Keeps the other workloads of the cluster off the fake nodes.
       taints:
         - key: karpenter-lab
           value: "true"
@@ -26,9 +28,11 @@ spec:
         - key: kubernetes.io/os
           operator: In
           values: ["linux"]
+        # Spot only: cheaper, but on EKS the cloud can reclaim the node.
         - key: karpenter.sh/capacity-type
           operator: In
           values: ["spot"]
+  # A limit counts the capacity of the nodes, not the pod requests.
   # The spot share of the bill stops at 16 CPUs. More demand goes to the next NodePool.
   limits:
     cpu: "16"
@@ -36,11 +40,13 @@ spec:
     consolidationPolicy: WhenEmptyOrUnderutilized
     consolidateAfter: 30s
 ---
+# The on-demand fallback. It gets the demand that the spot pool cannot take.
 apiVersion: karpenter.sh/v1
 kind: NodePool
 metadata:
   name: on-demand
 spec:
+  # A lower weight: Karpenter tries this NodePool after the spot pool.
   weight: 10
   template:
     metadata:
@@ -65,6 +71,7 @@ spec:
         - key: karpenter.sh/capacity-type
           operator: In
           values: ["on-demand"]
+  # The pool stops buying nodes at 64 CPUs in total.
   limits:
     cpu: "64"
   disruption:

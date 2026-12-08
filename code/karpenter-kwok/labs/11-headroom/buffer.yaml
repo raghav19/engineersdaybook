@@ -16,6 +16,7 @@ template:
     containers:
       - name: placeholder
         image: registry.k8s.io/pause:3.10
+        # Must equal the requests in labs/base/20-inflate.yaml.
         resources:
           requests:
             cpu: "1"

@@ -29,6 +29,7 @@ spec:
         - key: karpenter.sh/capacity-type
           operator: In
           values: ["on-demand"]
+        # Two sizes: payments gets a small 2-CPU node, and consolidation can then remove it.
         - key: karpenter.kwok.sh/instance-cpu
           operator: In
           values: ["2", "4"]
@@ -37,4 +38,5 @@ spec:
     cpu: "64"
   disruption:
     consolidationPolicy: WhenEmptyOrUnderutilized
+    # A node is a consolidation candidate at once, so the DisruptionBlocked events show fast.
     consolidateAfter: 0s
