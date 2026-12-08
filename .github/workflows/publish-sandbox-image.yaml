@@ -97,13 +97,15 @@ jobs:
           tag=$(git rev-parse HEAD:.devcontainer/agent HEAD:.devcontainer/devcontainer.json | sha1sum | cut -c1-40)
           pin=$(docker buildx imagetools inspect "$IMG:$tag" --format '{{.Name}}@{{.Manifest.Digest}}')
           echo "Image: \`$pin\`" >> "$GITHUB_STEP_SUMMARY"
+          # The pin goes on top of the latest main, which can move during the build.
+          git fetch --depth=1 origin main
+          git switch -C pin-sandbox-image FETCH_HEAD
           if [ "$(yq '.services.agent.image' .devcontainer/compose.yaml)" = "$pin" ]; then
             echo "compose.yaml pins this image already."
             exit 0
           fi
           git config user.name "$(gh api user --jq .login)"
           git config user.email "$(gh api user --jq '"\(.id)+\(.login)@users.noreply.github.com"')"
-          git switch -C pin-sandbox-image
           PIN="$pin" yq -i '.services.agent.image = strenv(PIN)' .devcontainer/compose.yaml
           title="sandbox: pin the agent image ${tag:0:12}"
           body="The workflow publish-sandbox-image pushed this image: \`$pin\`.

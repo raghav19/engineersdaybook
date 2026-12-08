@@ -17,6 +17,14 @@ The [`skills` CLI](https://github.com/vercel-labs/skills) installs and updates t
 | Update all skills, or the ones you name | `just skills-update [<skill>...]` |
 | Remove a skill | `just skills-remove <skill>...` |
 
+## Weekly pull request
+
+The workflow `.github/workflows/update-skills.yaml` runs `just skills-update` each Monday. If a skill changed, it opens a pull request from the branch `update-skills`. One pull request stays open. The next run overwrites the branch. This removes the commits that you added to it.
+
+To start a run before Monday: `gh workflow run update-skills`.
+
+Review the pull request as in steps 3 and 4 below.
+
 ## Update the skills
 
 1. Make a branch.
