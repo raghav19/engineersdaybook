@@ -111,14 +111,14 @@ A file in `agent/` goes into the agent image. Every other file stays in your che
 │   ├── bws.toml         # init.sh, on the host: bws saves no login state
 │   ├── nono-agent.json  # nono profile of the agents
 │   └── git-hooks/       # read-only git hooks: core.hooksPath
-└── agent/               # the agent image. Its git tree sha and the build key in devcontainer.json make the image tag.
+└── agent/               # the agent image. Its git tree sha and the blob sha of devcontainer.json make the image tag.
     ├── Dockerfile
     └── tools/*.toml         # the tools that mise installs
 ```
 
 A change outside `agent/` needs a restart of the sandbox: [Restart the sandbox](#restart-the-sandbox). The exception is a new host: [Allow a host](#allow-a-host). A change in `agent/` needs a new image, a push and a new pin in `compose.yaml`. See [Update the agent image](#update-the-agent-image).
 
-`devcontainer.json` is the single config: it runs the agent (VS Code auto-detects it) and holds the `build` key for image builds. The lifecycle hooks run the scripts from the read-only mount of `lifecycle/`, so a change of a script needs no new image.
+`devcontainer.json` is the single config: it runs the agent (VS Code auto-detects it). The lifecycle hooks run the scripts from the read-only mount of `lifecycle/`, so a change of a script needs no new image.
 
 ## Prerequisites
 
@@ -262,7 +262,7 @@ VS Code settings. The repo cannot set them, because `devcontainer.json` reaches 
 | `security.workspace.trust.enabled` | `true` | Keeps Restricted Mode for a folder that you did not trust |
 | `extensions.autoUpdate` | `false` | An extension changes only with a new image |
 
-Extensions. VS Code installs them at first attach through the proxy, which allowlists the Marketplace hosts (`marketplace.visualstudio.com`, `*.gallery.vsassets.io`, `update.code.visualstudio.com`):
+Extensions. VS Code installs them at first attach through the proxy, which allowlists the Marketplace hosts (`marketplace.visualstudio.com`, `*.gallery.vsassets.io`, `update.code.visualstudio.com`, and reads only on `*.gallerycdn.vsassets.io`):
 
 - The list is `customizations.vscode.extensions` in `devcontainer.json`. It is the only list.
 - To add, delete or update an extension, edit the list in `devcontainer.json`. Then make a new agent container: [Restart the sandbox](#restart-the-sandbox). `lifecycle/on-create.sh` makes VS Code apply the settings and the extensions again. CI builds a new image for each change of `devcontainer.json`.

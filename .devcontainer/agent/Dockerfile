@@ -9,7 +9,7 @@ ENV MISE_DATA_DIR=/opt/mise \
     MISE_INSTALL_PATH=/opt/mise/bin/mise \
     PATH=/opt/mise/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
-# No podman and no docker: CI builds the images. ../README.md#update-the-agent-image
+# The image has no container engine: CI builds the images. ../README.md#update-the-agent-image
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
       curl ca-certificates git xz-utils bzip2 bash-completion tar gzip libstdc++6 procps less openssh-client nano \
@@ -52,7 +52,6 @@ FROM stage1-base AS stage8-plugins
 COPY agent/tools/agents.toml /etc/mise/conf.d/agents.toml
 COPY --from=stage6-agents /opt/mise/installs /opt/mise/installs
 COPY --from=stage9-token-economizer /home/agent/token-economizer /opt/token-economizer
-ENV PATH=/opt/mise/shims:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 ENV PATH=/opt/mise/shims:/opt/mise/bin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 RUN mise reshim
 
@@ -97,7 +96,7 @@ COPY --from=stage9-token-economizer /home/agent/token-economizer /opt/token-econ
 RUN mkdir -p /home/agent/.tokeneconomizer /home/agent/.qwen
 
 # Shell setup: mise activation, prmt prompt, sk bindings, aliases, completions dir.
-# Debian ~/.bashrc sources this. on-create.sh copies the skeleton into the home volume.
+# on-create.sh copies the skeleton into the home volume.
 COPY --chown=agent:agent agent/.bashrc /home/agent/.bashrc
 
 USER root

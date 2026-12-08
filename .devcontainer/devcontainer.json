@@ -1,12 +1,10 @@
-// Entry of the agent sandbox. VS Code lists this file. Run `just sandbox-start` or "Dev Containers: Reopen in Container".
+// Entry of the agent sandbox. Run `devcontainer up` or "Dev Containers: Reopen in Container".
 // Spec: https://containers.dev/implementors/json_reference/
 {
   // Trap: the CLI has no stop. Use `docker compose -p sandbox stop` or `down`.
   "name": "sandbox",
   "dockerComposeFile": "./compose.yaml",
   "service": "agent",
-  // The builder and its proxy are in the profile `build`: `just sandbox-build` starts them.
-  // `agent` pulls in buildkit-sock-init through depends_on.
   "runServices": ["secrets-cleanup", "proxy", "agent"],
   // The clone. The image makes the empty folder, because the CLI enters it before on-create.sh.
   // Must equal SANDBOX_WORKSPACE in compose.yaml.
