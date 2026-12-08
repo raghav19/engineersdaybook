@@ -185,7 +185,7 @@ Your shell, VS Code and Herdr run in the container as user `agent`. Each AI agen
 | `af_unix_mediation` in the profile | The agent cannot connect to a Unix socket outside the profile: the SSH agent, `git.sock` and the VS Code sockets. |
 | `signal_mode` in the profile | The agent can signal only its own processes. |
 | `network.connect_port` in the profile | The agent can open a TCP connection only to port 18080, the port of the agent proxy. It cannot listen on a TCP port. [`policy/agent.yaml`](policy/agent.yaml) sets the hosts that it reaches. |
-| `environment.set_vars` in the profile | The agent gets its own `TMPDIR`, mise cache, mise state and prek folder. It cannot change the mise trust or the git hook programs of your shell. |
+| `environment.set_vars` in the profile | The agent gets its own `TMPDIR`, mise cache, mise state and prek folder. It cannot change the mise trust or the git hook programs of your shell. Its `EDITOR` is `nano`, because it cannot reach VS Code. |
 
 The agent holds the same placeholder tokens as your shell. Its requests go through the same proxy.
 
@@ -231,6 +231,8 @@ Claude shows its prompt in 1.1 to 1.35 s in nono, and in 0.77 to 0.87 s without 
 ## Edit in VS Code
 
 VS Code attaches to the agent container directly. All tools, extensions and the VS Code Server live in the same container, outside nono.
+
+In a VS Code terminal, `EDITOR` is `code --wait`. Other shells use `nano`.
 
 Dev Containers forwards your git login and your SSH agent into the container. It also copies `~/.gitconfig`. nono keeps the AI agents away from these sockets. An extension runs outside nono and can reach the IDE on your host.
 

@@ -33,6 +33,7 @@
   "environment": {
     "set_vars": {
       "TMPDIR": "/tmp/agent",
+      "EDITOR": "nano",
       "MISE_CACHE_DIR": "/tmp/agent/mise-cache",
       "MISE_STATE_DIR": "/tmp/agent/mise-state",
       "PREK_HOME": "$HOME/.cache/prek-agent",

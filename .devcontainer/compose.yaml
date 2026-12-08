@@ -176,6 +176,7 @@ services:
       # After an agent edits one, run `mise trust` again.
       MISE_PARANOID: "1"
       # base
+      # A VS Code terminal replaces this with `code --wait`: agent/.bashrc
       EDITOR: nano
       COLORTERM: truecolor
       DO_NOT_TRACK: "1"
