@@ -218,7 +218,7 @@ Herdr runs outside nono and shows the state of each agent. Three settings apply:
 | No Herdr socket and no `~/.config/herdr` | `configs/nono-agent.json` | The socket has the full Herdr API with no check of the caller. The folder holds session snapshots and logs. |
 | `resume_agents_on_restore = false` | `configs/herdr-config.toml` | Herdr resumes an agent with a plain `claude --resume`, which can skip the alias. After a server restart, start the agent again. |
 
-An agent uses `git worktree add` under `~/.herdr/worktrees/`. A `herdr` command that talks to the server, for example `herdr worktree create`, fails in nono. Keep the Claude integration of Herdr uninstalled: its hook needs the socket. The facts are in [herdr-with-nono](../docs/research/herdr-with-nono.md).
+An agent uses `git worktree add` under `.herdr/worktrees/` in the clone, so VS Code shows the worktree. To move an old worktree from `~/.herdr/worktrees/`, run `git worktree move <old path> ~/engineersdaybook/.herdr/worktrees/<slug>` outside nono. A `herdr` command that talks to the server, for example `herdr worktree create`, fails in nono. Keep the Claude integration of Herdr uninstalled: its hook needs the socket. The facts are in [herdr-with-nono](../docs/research/herdr-with-nono.md).
 
 ### Limits
 
@@ -391,7 +391,7 @@ These settings are the second layer. A check inside the agent can fail ([The pro
 | A hostile issue tells the agent to merge a pull request or delete a file. It can also tell the agent to copy your code into a new repository. | `permissions.deny` | Refuses these GitHub tools: merge a pull request, delete a file, and delete, create or fork a repository. |
 | The agent pushes to `main`, or forces a push. | `permissions.deny` | Refuses `git push origin main`, `git push origin HEAD:main` and force pushes. |
 | Someone enables a mode with no prompts. The agent then calls MCP tools without asking you. | `permissions.disableBypassPermissionsMode` | Blocks the `bypassPermissions` mode. |
-| The agent writes a line into `~/.bashrc` with a file tool. The line runs at the next shell start. | `permissions.blockWritesOutsideWorkingDirectories`, `permissions.additionalDirectories` | The Write, Edit and NotebookEdit tools refuse paths outside the clone, `~/.claude` and `~/.herdr`. |
+| The agent writes a line into `~/.bashrc` with a file tool. The line runs at the next shell start. | `permissions.blockWritesOutsideWorkingDirectories`, `permissions.additionalDirectories` | The Write, Edit and NotebookEdit tools refuse paths outside the clone and `~/.claude`. |
 | The agent installs a plugin from an unknown source. The plugin adds hooks and tools. | `strictKnownMarketplaces` | Adds plugins only from the three marketplaces in [Claude Code plugins](#claude-code-plugins) and from skills folders. |
 | A script or task starts Claude Code with `--mcp-config` or `--plugin-dir` to skip the lists above. | `disableSideloadFlags` | Exits at startup when you pass `--plugin-dir`, `--plugin-url`, `--agents` or `--mcp-config`. |
 | The author of a plugin pushes a new version with bad code. | `enabledPlugins`, `extraKnownMarketplaces` | Loads three plugins from the read-only image. `agent/Dockerfile` pins each GitHub plugin to a full commit SHA. |

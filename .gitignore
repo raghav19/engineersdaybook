@@ -22,4 +22,6 @@ __pycache__/
 .qwen/
 .serena/
 .worktrees/
+# The git worktrees of the agents (AGENTS.md, Workflow)
+.herdr/
 
