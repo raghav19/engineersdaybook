@@ -11,6 +11,8 @@ secrets="${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/sandbox-secrets"
 proxy_uid=10001
 # Must equal the uid of secrets-cleanup in compose.yaml.
 cleanup_uid=10002
+# Must equal the k3s CA mount in compose.yaml.
+k3s_ca="$XDG_RUNTIME_DIR/sandbox-k3s-ca"
 
 fail() {
     echo "sandbox: $1. See .devcontainer/README.md#prerequisites" >&2
@@ -45,6 +47,13 @@ openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 365 \
 setfacl -m "u:$proxy_uid:r" "$secrets/ca.key"
 # The agent (uid 1000) reads the CA. The CA is public.
 chmod 0644 "$secrets/ca.crt"
+
+# The proxy trusts the k3s API with this CA. No k3s: the folder stays empty.
+# The kubeconfig is readable (code/agent-ops/README.md). The k3s tls folder can be root-only.
+install -d -m 0755 "$k3s_ca" && rm -f "$k3s_ca/server-ca.crt"
+if [ -e /etc/rancher/k3s/k3s.yaml ]; then
+    yq '.clusters[0].cluster.certificate-authority-data | @base64d' /etc/rancher/k3s/k3s.yaml >"$k3s_ca/server-ca.crt"
+fi
 
 # The Bitwarden access token stays in this script and in bws.
 # Must equal the file sources in policy/agent.yaml.
