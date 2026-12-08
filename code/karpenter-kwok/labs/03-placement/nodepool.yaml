@@ -22,9 +22,11 @@ spec:
           effect: NoSchedule
       # Each requirement narrows the catalog. A key with no requirement allows every value.
       # No zone or family requirement: the NodePool allows all zones and families of the catalog.
+      # Sets no zone, so Karpenter may use each zone of the catalog.
       requirements:
         - key: kubernetes.io/arch
           operator: In
+          # Allows both. The pod requirements and the price decide the arch of each node.
           values: ["amd64", "arm64"]
         - key: kubernetes.io/os
           operator: In

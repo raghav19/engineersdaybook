@@ -14,11 +14,11 @@ spec:
         group: karpenter.kwok.sh
         kind: KWOKNodeClass
         name: default
-      # Keeps the other workloads of the cluster off the fake nodes.
       # A node lives at most 3 minutes, then Karpenter drains it. Default: 720h.
       expireAfter: 3m
       # The drain may take at most 1 minute. Lifetime limit: expireAfter + terminationGracePeriod.
       terminationGracePeriod: 1m
+      # Keeps the other workloads of the cluster off the fake nodes.
       taints:
         - key: karpenter-lab
           value: "true"

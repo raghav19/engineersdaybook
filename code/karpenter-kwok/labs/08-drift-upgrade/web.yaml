@@ -14,12 +14,14 @@ spec:
       labels:
         app: web
     spec:
+      # Keeps the pod off the real k3s node, and on the fake lab nodes.
       nodeSelector:
         karpenter-lab: "true"
       tolerations:
         - key: karpenter-lab
           operator: Exists
           effect: NoSchedule
+      # Two web replicas never share a node, so Karpenter makes one node for each.
       affinity:
         podAntiAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
@@ -42,6 +44,7 @@ metadata:
   name: web
   namespace: lab
 spec:
+  # Karpenter drains with the Eviction API, so it waits for this PDB.
   maxUnavailable: 1
   selector:
     matchLabels:

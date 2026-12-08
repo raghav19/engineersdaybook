@@ -22,6 +22,7 @@ spec:
       requirements:
         - key: kubernetes.io/arch
           operator: In
+          # overlay.yaml changes the arm64 price that Karpenter compares.
           values: ["amd64", "arm64"]
         - key: kubernetes.io/os
           operator: In

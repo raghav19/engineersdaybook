@@ -14,6 +14,7 @@ spec:
       labels:
         app: cache
     spec:
+      # Keeps the pod off the real k3s node, and on the fake lab nodes.
       nodeSelector:
         karpenter-lab: "true"
       tolerations:
@@ -27,4 +28,5 @@ spec:
           resources:
             requests:
               cpu: "1"
+              # Memory sets the node size here. With only the c family, it needs 16 CPUs.
               memory: 24Gi

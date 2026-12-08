@@ -16,9 +16,9 @@ spec:
         group: karpenter.kwok.sh
         kind: KWOKNodeClass
         name: default
-      # Keeps the other workloads of the cluster off the fake nodes.
       # A drain may take at most 2 minutes. Then Karpenter deletes the remaining pods.
       terminationGracePeriod: 2m
+      # Keeps the other workloads of the cluster off the fake nodes.
       taints:
         - key: karpenter-lab
           value: "true"
