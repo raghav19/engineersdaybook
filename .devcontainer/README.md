@@ -418,7 +418,7 @@ The agent reads the k3s cluster through the agent proxy. The sandbox holds a pla
 | Part | What it does |
 |---|---|
 | `extra_hosts` in `compose.yaml` | Points the name `kubernetes` to the host gateway. k3s listens there on port 6443. |
-| Mount and `SSL_CERT_DIR` in `compose.yaml` | Mount `/var/lib/rancher/k3s/server/tls/server-ca.crt` read-only. The proxy then trusts the CA of k3s, and the system CAs. |
+| `init.sh`, mount and `SSL_CERT_DIR` in `compose.yaml` | `init.sh` copies the CA of k3s from `/etc/rancher/k3s/k3s.yaml`. The proxy then trusts the CA of k3s, and the system CAs. Without k3s, the proxy starts with no k3s CA. |
 | Deny list in `policy/agent.yaml` | Has no entry for `172.16.0.0/12` (the Docker networks). The host gateway `172.17.0.1` is in this range. |
 | Rules in `policy/agent.yaml` | Allow `CONNECT`, and `GET` and `HEAD` for the Kubernetes API paths. A write gets `403`. |
 | ClusterRole `sandbox-reader` | Limits what the token can read. It has no Secrets and no write verbs. |

@@ -100,13 +100,11 @@ services:
         target: /run/secrets
         read_only: true
         bind: {create_host_path: false}
-      # The public CA of the k3s API. Mount the file, never the folder.
-      # The folder holds the keys of k3s.
-      # Trap: the proxy uid cannot read the file without mode 0644.
-      # Must equal SSL_CERT_DIR above.
+      # The public CA of the k3s API. init.sh copies it here. Empty without k3s.
+      # Must equal k3s_ca in init.sh and SSL_CERT_DIR above.
       - type: bind
-        source: /var/lib/rancher/k3s/server/tls/server-ca.crt
-        target: /etc/k3s-ca/server-ca.crt
+        source: ${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/sandbox-k3s-ca
+        target: /etc/k3s-ca
         read_only: true
         bind: {create_host_path: false}
     networks:
