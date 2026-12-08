@@ -1,0 +1,97 @@
+# Opens a PR each week when upstream changes a vendored agent skill.
+# Flow: docs/agents/skills.md#weekly-pull-request
+name: update-skills
+
+on:
+  schedule:
+    - cron: "17 3 * * 1" # Monday, UTC
+  workflow_dispatch:
+  # Dry run: updates the skills, opens no PR.
+  pull_request:
+    paths:
+      - .github/workflows/update-skills.yaml
+
+concurrency:
+  group: update-skills-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # v7.0.1. The update runs third-party code, so keep no token in git.
+      - name: "Set up: checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      # v5.2.1. mise.toml has no node: the variable sets its version.
+      - name: "Set up: tools"
+        uses: jdx/mise-action@fc42bcc7ddbf51124c30f95a877a0c5168a3bfde
+        env:
+          MISE_NODE_VERSION: "24"
+        with:
+          install_args: just node
+
+      # Stage named paths only: the CLI also writes folders for other agents.
+      - name: Update the skills
+        id: update
+        env:
+          MISE_NODE_VERSION: "24"
+        run: |
+          just skills-update
+          git add -A -- .agents/skills .claude/skills skills-lock.json
+          if git diff --cached --quiet; then
+            echo "No skill changed." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            git diff --cached --stat >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # Same token as publish-sandbox-image.yaml. A GITHUB_TOKEN PR starts no CI.
+      - name: "Set up: read the PR token from Bitwarden"
+        id: pr_token
+        if: github.ref == 'refs/heads/main' && steps.update.outputs.changed == 'true'
+        uses: bitwarden/sm-action@1238aae8fc64b212641190a9227c8a734ab1a793 # v3.0.1
+        with:
+          access_token: ${{ secrets.BWS_ACCESS_TOKEN }}
+          set_env: false
+          secrets: |
+            597b5709-301a-463a-b048-b512013e570e > PIN_PR_TOKEN
+
+      # One PR stays open. A new run overwrites its branch.
+      - name: Open the update PR
+        if: github.ref == 'refs/heads/main' && steps.update.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ steps.pr_token.outputs.PIN_PR_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          git config user.name "$(gh api user --jq .login)"
+          git config user.email "$(gh api user --jq '"\(.id)+\(.login)@users.noreply.github.com"')"
+          git switch -C update-skills
+          skills=$(git diff --cached --name-only -- .agents/skills .claude/skills | cut -d/ -f3 | sort -u | sed 's/.*/- `&`/')
+          title="chore(skills): update the vendored agent skills"
+          body="The workflow update-skills ran \`just skills-update\`.
+          Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
+
+          Skills with changed files:
+          $skills
+
+          Before you merge:
+          - Read the full diff. A skill changes how the agent works, and the upstream is not trusted.
+          - Do not run the scripts of a skill.
+          - If an upstream changed its licence, copy the new file to \`docs/agents/skills-licenses/\`.
+
+          The next run overwrites this branch. This removes the commits that you added to it."
+          git commit -q -m "$title" -m "$body"
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push --force origin update-skills
+          number=$(gh pr list --head update-skills --state open --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh pr edit "$number" --title "$title" --body "$body"
+          else
+            gh pr create --base main --head update-skills --title "$title" --body "$body"
+          fi
