@@ -14,12 +14,15 @@ spec:
       labels:
         app: web
     spec:
+      # Keeps the pod off the real k3s node, and on the fake lab nodes.
       nodeSelector:
         karpenter-lab: "true"
       tolerations:
         - key: karpenter-lab
           operator: Exists
           effect: NoSchedule
+      # Two web replicas never share a node, so 6 replicas make 6 nodes.
+      # The repair safety rule counts these nodes: 20% of 6, rounded up, is 2.
       affinity:
         podAntiAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:

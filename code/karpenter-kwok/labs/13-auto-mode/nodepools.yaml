@@ -7,6 +7,7 @@ metadata:
 spec:
   template:
     metadata:
+      # Every lab node carries this label and the karpenter-lab taint. Lab pods select both.
       labels:
         karpenter-lab: "true"
         # Stands in for the node image that matches the control plane version.
@@ -19,6 +20,7 @@ spec:
       taints:
         - key: CriticalAddonsOnly
           effect: NoSchedule
+        # Keeps the other workloads of the cluster off the fake nodes.
         - key: karpenter-lab
           value: "true"
           effect: NoSchedule
@@ -43,6 +45,7 @@ spec:
     consolidationPolicy: WhenEmptyOrUnderutilized
     consolidateAfter: 30s
     # Auto Mode budget for both built-in pools: 10% of the nodes.
+    # Each pool has its own budget, so the two pools roll in parallel.
     budgets:
       - nodes: "10%"
 ---
@@ -56,6 +59,7 @@ spec:
     metadata:
       labels:
         karpenter-lab: "true"
+        # Change it with the system pool. A new value starts the drift roll.
         k8s-version: "1.37"
     spec:
       nodeClassRef:
