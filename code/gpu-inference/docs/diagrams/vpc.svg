@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="1020" viewBox="0 0 1700 1020" font-family="Liberation Sans, Helvetica, Arial, sans-serif">
+<defs><marker id="arr" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L10,5 L0,10 z" fill="#333333"/></marker></defs>
+<rect width="1700" height="1020" fill="#ffffff"/>
+<text x="20" y="38" font-size="22" font-weight="bold" fill="#000000">VPC for the GPU inference lab</text>
+<rect x="40" y="70" width="300" height="60" rx="8" fill="#fafafa" stroke="#666666" stroke-width="1"/>
+<text x="190.0" y="96.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">Internet</text>
+<text x="190.0" y="114.0" font-size="14" text-anchor="middle" fill="#000000">Hugging Face, GHCR, your laptop</text>
+<rect x="20" y="170" width="1660" height="830" rx="8" fill="#fafafa" stroke="#666666" stroke-width="2"/>
+<text x="30" y="192" font-size="16" font-weight="bold" fill="#000000">AWS Region us-east-1</text>
+<rect x="30" y="210" width="1230" height="770" rx="8" fill="#ffffff" stroke="#666666" stroke-width="2"/>
+<text x="40" y="232" font-size="16" font-weight="bold" fill="#000000">VPC 10.0.0.0/16</text>
+<rect x="160" y="270" width="200" height="50" rx="8" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
+<text x="260.0" y="300.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">Internet gateway</text>
+<rect x="50" y="400" width="300" height="560" rx="8" fill="#fafafa" stroke="#666666" stroke-width="2"/>
+<text x="60" y="422" font-size="16" font-weight="bold" fill="#000000">AZ a</text>
+<rect x="370" y="400" width="300" height="560" rx="8" fill="#fafafa" stroke="#666666" stroke-width="2"/>
+<text x="380" y="422" font-size="16" font-weight="bold" fill="#000000">AZ b</text>
+<rect x="690" y="400" width="300" height="560" rx="8" fill="#fafafa" stroke="#666666" stroke-width="2"/>
+<text x="700" y="422" font-size="16" font-weight="bold" fill="#000000">AZ c</text>
+<rect x="60" y="440" width="280" height="170" rx="8" fill="#d5e8d4" stroke="#82b366" stroke-width="2"/>
+<text x="70" y="462" font-size="16" font-weight="bold" fill="#000000">Public 10.0.0.0/24</text>
+<rect x="380" y="440" width="280" height="170" rx="8" fill="#d5e8d4" stroke="#82b366" stroke-width="2"/>
+<text x="390" y="462" font-size="16" font-weight="bold" fill="#000000">Public 10.0.1.0/24</text>
+<rect x="700" y="440" width="280" height="170" rx="8" fill="#d5e8d4" stroke="#82b366" stroke-width="2"/>
+<text x="710" y="462" font-size="16" font-weight="bold" fill="#000000">Public 10.0.2.0/24</text>
+<rect x="190" y="480" width="140" height="60" rx="8" fill="#ffe6cc" stroke="#d79b00" stroke-width="1"/>
+<text x="260.0" y="506.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">NAT gateway</text>
+<text x="260.0" y="524.0" font-size="14" text-anchor="middle" fill="#000000">the only one</text>
+<rect x="70" y="480" width="110" height="60" rx="8" fill="#ffffff" stroke="#666666" stroke-width="1" stroke-dasharray="6 4"/>
+<text x="125.0" y="506.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">NLB</text>
+<text x="125.0" y="524.0" font-size="14" text-anchor="middle" fill="#000000">(Phase 8)</text>
+<rect x="470" y="480" width="100" height="60" rx="8" fill="#ffffff" stroke="#666666" stroke-width="1" stroke-dasharray="6 4"/>
+<text x="520.0" y="506.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">NLB</text>
+<text x="520.0" y="524.0" font-size="14" text-anchor="middle" fill="#000000">(Phase 8)</text>
+<rect x="790" y="480" width="100" height="60" rx="8" fill="#ffffff" stroke="#666666" stroke-width="1" stroke-dasharray="6 4"/>
+<text x="840.0" y="506.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">NLB</text>
+<text x="840.0" y="524.0" font-size="14" text-anchor="middle" fill="#000000">(Phase 8)</text>
+<rect x="60" y="690" width="280" height="250" rx="8" fill="#dae8fc" stroke="#6c8ebf" stroke-width="2"/>
+<text x="70" y="712" font-size="16" font-weight="bold" fill="#000000">Private 10.0.32.0/19</text>
+<rect x="380" y="690" width="280" height="250" rx="8" fill="#dae8fc" stroke="#6c8ebf" stroke-width="2"/>
+<text x="390" y="712" font-size="16" font-weight="bold" fill="#000000">Private 10.0.64.0/19</text>
+<rect x="700" y="690" width="280" height="250" rx="8" fill="#dae8fc" stroke="#6c8ebf" stroke-width="2"/>
+<text x="710" y="712" font-size="16" font-weight="bold" fill="#000000">Private 10.0.96.0/19</text>
+<rect x="75" y="740" width="250" height="60" rx="8" fill="#ffffff" stroke="#666666" stroke-width="1"/>
+<text x="200.0" y="766.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">System node t4g.medium</text>
+<text x="200.0" y="784.0" font-size="14" text-anchor="middle" fill="#000000">Flux, ACK, Karpenter</text>
+<rect x="75" y="830" width="250" height="70" rx="8" fill="#ffffff" stroke="#666666" stroke-width="1"/>
+<text x="200.0" y="861.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">GPU node g6e (spot)</text>
+<text x="200.0" y="879.0" font-size="14" text-anchor="middle" fill="#000000">Karpenter starts it</text>
+<rect x="395" y="790" width="250" height="70" rx="8" fill="#ffffff" stroke="#666666" stroke-width="1"/>
+<text x="520.0" y="821.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">GPU node g6e (spot)</text>
+<text x="520.0" y="839.0" font-size="14" text-anchor="middle" fill="#000000">Karpenter starts it</text>
+<rect x="715" y="790" width="250" height="70" rx="8" fill="#ffffff" stroke="#666666" stroke-width="1"/>
+<text x="840.0" y="821.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">GPU node g6e (spot)</text>
+<text x="840.0" y="839.0" font-size="14" text-anchor="middle" fill="#000000">Karpenter starts it</text>
+<rect x="1030" y="440" width="210" height="200" rx="8" fill="#fff2cc" stroke="#d6b656" stroke-width="1"/>
+<text x="1135.0" y="509.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">Route tables</text>
+<text x="1135.0" y="527.0" font-size="14" text-anchor="middle" fill="#000000">Private: 0.0.0.0/0 to NAT</text>
+<text x="1135.0" y="545.0" font-size="14" text-anchor="middle" fill="#000000">Private: S3 to endpoint</text>
+<text x="1135.0" y="563.0" font-size="14" text-anchor="middle" fill="#000000">Public: 0.0.0.0/0</text>
+<text x="1135.0" y="581.0" font-size="14" text-anchor="middle" fill="#000000">to internet gateway</text>
+<rect x="1060" y="760" width="180" height="90" rx="8" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
+<text x="1150.0" y="792.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">S3 gateway</text>
+<text x="1150.0" y="810.0" font-size="14" text-anchor="middle" fill="#000000">endpoint</text>
+<text x="1150.0" y="828.0" font-size="14" text-anchor="middle" fill="#000000">(free)</text>
+<rect x="1340" y="400" width="320" height="110" rx="8" fill="#ffffff" stroke="#666666" stroke-width="1"/>
+<text x="1500.0" y="433.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">EKS control plane</text>
+<text x="1500.0" y="451.0" font-size="14" text-anchor="middle" fill="#000000">AWS runs it.</text>
+<text x="1500.0" y="469.0" font-size="14" text-anchor="middle" fill="#000000">kubectl and port-forward</text>
+<text x="1500.0" y="487.0" font-size="14" text-anchor="middle" fill="#000000">use its public endpoint.</text>
+<rect x="1340" y="750" width="320" height="110" rx="8" fill="#ffe6cc" stroke="#d79b00" stroke-width="1"/>
+<text x="1500.0" y="792.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">S3</text>
+<text x="1500.0" y="810.0" font-size="14" text-anchor="middle" fill="#000000">Model weights, Terraform state,</text>
+<text x="1500.0" y="828.0" font-size="14" text-anchor="middle" fill="#000000">and ECR image layers</text>
+<rect x="1340" y="890" width="320" height="80" rx="8" fill="#ffe6cc" stroke="#d79b00" stroke-width="1"/>
+<text x="1500.0" y="926.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">ECR</text>
+<text x="1500.0" y="944.0" font-size="14" text-anchor="middle" fill="#000000">vLLM image, model image</text>
+<path d="M260,690 L260,540" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#arr)"/>
+<text x="268" y="660" font-size="14" text-anchor="start" fill="#000000">0.0.0.0/0</text>
+<path d="M260,480 L260,320" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#arr)"/>
+<path d="M260,270 L260,130" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#arr)"/>
+<path d="M980,805 L1060,805" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#arr)"/>
+<path d="M1240,805 L1340,805" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#arr)"/>
+<text x="1290" y="795" font-size="14" text-anchor="middle" fill="#000000">S3 traffic</text>
+<path d="M340,100 L1500,100 L1500,400" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#arr)"/>
+<text x="920" y="92" font-size="14" text-anchor="middle" fill="#000000">kubectl, port-forward</text>
+</svg>
