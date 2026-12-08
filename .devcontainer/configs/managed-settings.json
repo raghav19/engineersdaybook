@@ -24,8 +24,7 @@
       "Bash(git push -f:*)"
     ],
     "additionalDirectories": [
-      "/home/agent/.claude",
-      "/home/agent/.herdr"
+      "/home/agent/.claude"
     ],
     "disableBypassPermissionsMode": "disable",
     "blockWritesOutsideWorkingDirectories": true

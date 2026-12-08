@@ -19,7 +19,7 @@
 
 ## Workflow
 
-- Work in a git worktree: `git worktree add -b <branch> ~/.herdr/worktrees/engineersdaybook/<slug>`. In the sandbox, an agent has no Herdr socket, so `herdr` commands fail.
+- Work in a git worktree inside the clone. From the repo root, run `git worktree add -b <branch> .herdr/worktrees/<slug>`. VS Code then shows the worktree in the clone. Git ignores `.herdr/`. In the sandbox, an agent has no Herdr socket, so `herdr` commands fail.
 - Commit in the worktree. Push the feature branch. Never push to `main`.
 - Tell the user the path of the worktree. The user opens it with `herdr worktree open --path <path>` and removes it when the work is complete.
 

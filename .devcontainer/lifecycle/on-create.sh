@@ -16,7 +16,7 @@ fail() {
 rm -rf "$HOME/.claude/plugins"
 # Trap: cp needs -f. The git pack files of the plugins have mode 0444.
 cp -af /usr/share/sandbox/home/. "$HOME/" || fail "could not copy the home skeleton"
-mkdir -p "$HOME/.claude" "$HOME/.qwen" "$HOME/.herdr/worktrees" "$HOME/.cache/terraform-providers" || fail "could not make the folders of the home"
+mkdir -p "$HOME/.claude" "$HOME/.qwen" "$HOME/.cache/terraform-providers" || fail "could not make the folders of the home"
 
 # Without these files, VS Code applies the settings and extensions of devcontainer.json again.
 # A change by hand in the remote settings is lost here.
