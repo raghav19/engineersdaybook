@@ -1,4 +1,5 @@
 # The KWOK NodeClass. On EKS, an EC2NodeClass holds the AMI, subnets and security groups.
+# On EKS, the subnets set the zones: one subnet in each zone. See reference/eks-design.html
 apiVersion: karpenter.kwok.sh/v1alpha1
 kind: KWOKNodeClass
 metadata:

@@ -43,8 +43,8 @@ Read [How Karpenter works](docs/how-karpenter-works.md) first (10 minutes).
 | Lesson | You learn |
 |---|---|
 | [01 First node](lessons/0001-first-node.html) | Pending pod to NodeClaim to node. Batching. |
-| [02 Right-size](lessons/0002-right-size.html) | Instance choice from requests. Cost of narrow requirements. |
-| [03 Placement](lessons/0003-placement.html) | Zones, arm64, and why a pod stays Pending. |
+| [02 Right-size](lessons/0002-right-size.html) | Instance choice from requests. Cost of narrow requirements. Custom labels. |
+| [03 Placement](lessons/0003-placement.html) | Zones, arm64, why a pod stays Pending, and a zone list that blocks a spread. |
 | [04 Spot fallback](lessons/0004-spot-fallback.html) | Weighted NodePools and limits as a cost guardrail. |
 | [05 Consolidation](lessons/0005-consolidation.html) | `WhenEmpty` against `WhenEmptyOrUnderutilized`. |
 | [06 Protect pods](lessons/0006-protect-pods.html) | PDBs and `karpenter.sh/do-not-disrupt`. |
@@ -56,7 +56,7 @@ Read [How Karpenter works](docs/how-karpenter-works.md) first (10 minutes).
 | [12 FinOps](lessons/0012-finops.html) | NodeOverlay prices and cost metrics. |
 | [13 Auto Mode](lessons/0013-auto-mode.html) | EKS Auto Mode on k3s and an upgrade game day. |
 
-Keep the [glossary](reference/glossary.html) and the [cheat sheet](reference/cheatsheet.html) open. Both print well.
+Keep the [glossary](reference/glossary.html) and the [cheat sheet](reference/cheatsheet.html) open. Both print well. [Karpenter on EKS](reference/eks-design.html) gives the install, the NodePool design and the zone rules for AWS.
 
 ## Set up the lab
 
@@ -106,7 +106,7 @@ The lab shares the cluster with your workloads, and it changes nothing on the re
 | Path | What it holds |
 |---|---|
 | `lessons/` | One HTML page for each lesson. |
-| `reference/` | The glossary and the cheat sheet. |
+| `reference/` | The glossary, the cheat sheet and the EKS design rules. |
 | `assets/` | The shared stylesheet and the quiz component of all pages. |
 | `labs/` | The manifests that the lessons apply. `labs/base/` holds the lab namespace, the KWOKNodeClass and `inflate`. |
 | `MISSION.md` | Why you learn Karpenter, and what success looks like. |
