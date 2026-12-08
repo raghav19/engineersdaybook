@@ -1,5 +1,5 @@
 {
-  "model": "opusplan",
+  "model": "opus",
   "effortLevel": "high",
   "env": {
     "ANTHROPIC_DEFAULT_OPUS_MODEL": "claude-opus-5-5",
