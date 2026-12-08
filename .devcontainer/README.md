@@ -1,6 +1,6 @@
 # Agent Sandbox
 
-A sandbox for AI agents. It runs Claude Code, Qwen Code and the Fresh editor in a hardened Docker container. Inside it, [nono](https://nono.sh) runs each agent with access only to the paths of its profile: [The agent in nono](#the-agent-in-nono). The devcontainer CLI starts the agent container and its proxy from `compose.yaml`.
+A sandbox for AI agents. It runs Claude Code and Qwen Code in a hardened Docker container. Inside it, [nono](https://nono.sh) runs each agent with access only to the paths of its profile: [The agent in nono](#the-agent-in-nono). The devcontainer CLI starts the agent container and its proxy from `compose.yaml`.
 
 ## The problem
 
