@@ -1,0 +1,45 @@
+# The general NodePool, narrowed to two zones.
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: general
+spec:
+  template:
+    metadata:
+      # Every lab node carries this label and the taint below. Lab pods select both.
+      labels:
+        karpenter-lab: "true"
+    spec:
+      # The cloud settings. On EKS: group karpenter.k8s.aws, kind EC2NodeClass.
+      nodeClassRef:
+        group: karpenter.kwok.sh
+        kind: KWOKNodeClass
+        name: default
+      # Keeps the other workloads of the cluster off the fake nodes.
+      taints:
+        - key: karpenter-lab
+          value: "true"
+          effect: NoSchedule
+      # Each requirement narrows the catalog. A key with no requirement allows every value.
+      requirements:
+        # Only two zones. The web spread uses these two zones.
+        - key: topology.kubernetes.io/zone
+          operator: In
+          values: ["test-zone-a", "test-zone-b"]
+        - key: kubernetes.io/arch
+          operator: In
+          values: ["amd64", "arm64"]
+        - key: kubernetes.io/os
+          operator: In
+          values: ["linux"]
+        - key: karpenter.sh/capacity-type
+          operator: In
+          values: ["on-demand"]
+  # The pool stops buying nodes at 64 CPUs in total.
+  limits:
+    cpu: "64"
+  disruption:
+    # Removes empty nodes, and nodes whose pods fit on cheaper nodes.
+    consolidationPolicy: WhenEmptyOrUnderutilized
+    # Waits this long after the last pod change on a node.
+    consolidateAfter: 30s
