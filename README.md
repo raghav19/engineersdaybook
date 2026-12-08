@@ -28,6 +28,12 @@ The Status column shows how far each project has come. **Done** means the projec
 |---|---|---|
 | [agent-ops](code/agent-ops/README.md) | **In progress** | Runs a GitOps platform on k3s. Flux deploys it from Git. A change can pass CI and still break the cluster. Then a LangGraph agent finds the cause through a read-only MCP server and opens a fix PR. The merge is the approval. Not finished: only the Flux bootstrap is on `main`. The addons, the demo app and the agent do not exist yet, and nothing ran on a cluster. |
 
+## GPU inference
+
+| Project | Status | What it achieves |
+|---|---|---|
+| [gpu-inference](code/gpu-inference/README.md) | **In progress** | Serves Qwen3.8-27B-FP8 with vLLM on EKS. It lowers the time to first token one optimization at a time, for example FP8, prefix caching and prefix-aware routing. Not finished: only the research, the docs, the diagrams and the ADRs exist. Nothing ran on AWS. |
+
 ## Patterns
 
 | Pattern | Status | Tags | What it achieves |

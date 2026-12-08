@@ -122,3 +122,9 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 
 - Added `karpenter-eks-design-rules.md` and its index line.
 - Added a `Related:` line to `karpenter-kwok-k3s.md`.
+
+## [2026-12-08] ingest | GPU inference stack on EKS: model, vLLM, AWS and long-context facts
+
+- Added `gpu-inference-stack.md`.
+- `karpenter-eks-design-rules.md`: added a `Related:` line.
+- `index.md`: added the section GPU inference.

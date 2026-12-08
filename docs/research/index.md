@@ -50,6 +50,10 @@ Search the notes with the commands in the Search section of that guide.
 - [karpenter-eks-design-rules](karpenter-eks-design-rules.md): Install Karpenter with Helm, not as an EKS add-on. A requirement narrows the catalog. A zone that a NodePool lists but nobody offers still counts for a spread.
 - [karpenter-kwok-k3s](karpenter-kwok-k3s.md): Karpenter v1.15.2 with its KWOK provider runs on k3s v1.37.2. You build the image with `ko`. Repair now obeys budgets, and the CapacityBuffer API is `v1beta1`.
 
+## GPU inference
+
+- [gpu-inference-stack](gpu-inference-stack.md): Qwen3.8-27B-FP8 has 16 full-attention layers, 32 KiB of FP8 KV for each token and a 30.9 GB checkpoint. vLLM v0.35.0 caches prefixes of hybrid models by default. EKS 1.37 supports image volumes and SOCI parallel pull. An uncached 1M prompt takes minutes; only a cache hit is fast.
+
 ## Agent ops
 
 - [agentic-aiops-k3s](agentic-aiops-k3s.md): Read-only tools such as `kubernetes-mcp-server`, k8sgpt and kubectl-ai run on k3s with little effort. kagent 1.x is high effort. Many tools have a human approval step.
