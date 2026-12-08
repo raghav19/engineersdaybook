@@ -129,6 +129,8 @@ transforms:
         # Static hosts: reads only.
         - {host: "*.githubusercontent.com", methods: [CONNECT, GET, HEAD]}
         - {host: github.githubassets.com, methods: [CONNECT, GET, HEAD]}
+        # VS Code downloads the extension files from here.
+        - {host: "*.gallerycdn.vsassets.io", methods: [CONNECT, GET, HEAD]}
         - {host: www.githubstatus.com, methods: [CONNECT, GET, HEAD]}
         # Git over HTTPS. A clone or pull POSTs git-upload-pack (any repository).
         # A push POSTs git-receive-pack (this repository only).

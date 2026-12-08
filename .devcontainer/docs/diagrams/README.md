@@ -18,7 +18,7 @@
 | `concepts.svg` | The concepts diagram as a plain SVG, drawn in the same way. |
 | `agent-sandbox.drawio` | Source of the combined diagram for the LinkedIn post. It stacks `concepts`, `architecture` and `security-controls` on one page, in this order, 80 px apart. Each part keeps its own coordinates. The cell ids have the prefixes `c_`, `a_` and `s_`. |
 | `agent-sandbox.svg` | The combined diagram as a plain SVG: the three SVGs in one file, one below the other. |
-| `agent-sandbox.png` | The PNG of that SVG, 2x with a white background (4060 x 6824 px). Upload it with the LinkedIn post. |
+| `agent-sandbox.png` | The PNG of that SVG, 2x with a white background (4060 x 4744 px). Upload it with the LinkedIn post. |
 
 After you edit a `.drawio` file:
 
