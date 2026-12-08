@@ -11,3 +11,10 @@ marksman = "2026-02-08"
 shellcheck = "0.12"
 "github:tekumara/typos-lsp" = "0.1"
 tflint = "0.66"
+
+[hooks]
+postinstall = """
+dir=$HOME/.local/share/bash-completion/completions
+mkdir -p "$dir"
+taplo completions bash > "$dir/taplo"
+"""
