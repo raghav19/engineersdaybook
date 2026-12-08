@@ -111,7 +111,7 @@
         <mxCell id="a_agv" value="gVisor: userspace kernel" style="rounded=1;arcSize=4;container=1;collapsible=0;whiteSpace=wrap;html=0;fontSize=16;fillColor=#ffffff;strokeColor=#9673a6;strokeWidth=2;align=left;spacingLeft=10;fontStyle=1;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
           <mxGeometry x="320" y="1140" width="370" height="214" as="geometry" />
         </mxCell>
-        <mxCell id="a_tools" value="&lt;b&gt;Agent tools&lt;/b&gt;&lt;br&gt;Claude, Qwen, Herdr, Fresh" style="rounded=1;whiteSpace=wrap;html=1;fontSize=16;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+        <mxCell id="a_tools" value="&lt;b&gt;Agent tools&lt;/b&gt;&lt;br&gt;Claude, Qwen, Herdr" style="rounded=1;whiteSpace=wrap;html=1;fontSize=16;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
           <mxGeometry x="335" y="1180" width="340" height="60" as="geometry" />
         </mxCell>
         <mxCell id="a_clone" value="&lt;b&gt;Clone of the repo&lt;/b&gt;&lt;br&gt;in the volume sandbox-home" style="rounded=1;whiteSpace=wrap;html=1;fontSize=16;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">

@@ -176,7 +176,8 @@ services:
       # After an agent edits one, run `mise trust` again.
       MISE_PARANOID: "1"
       # base
-      EDITOR: fresh
+      # A VS Code terminal replaces this with `code --wait`: agent/.bashrc
+      EDITOR: nano
       COLORTERM: truecolor
       DO_NOT_TRACK: "1"
       # git: identity and config from env. See https://git-scm.com/docs/git-config#ENVIRONMENT
@@ -217,8 +218,6 @@ services:
       # Ponytail puts no codebase map in the session context. This saves input tokens.
       PONYTAIL_MAP: "0"
       PONYTAIL_DEFAULT_MODE: full
-      # lsp: marksman runs on .NET, and the image has no ICU library.
-      DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: "1"
     volumes:
       # Only the CA certificate. Docker must not make a folder if the file is missing.
       - type: bind

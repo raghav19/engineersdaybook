@@ -38,9 +38,7 @@ ln -sfn "$HOME/.herdr/session-snapshots" "$HOME/.config/herdr/session-snapshots"
 
 # Links into the read-only ../configs. A tool cannot write through a link.
 c=/run/sandbox/configs
-mkdir -p "$HOME/.config/fresh/themes" "$HOME/.config/k9s/skins" || fail "could not make the config folders"
-ln -sfn "$c/fresh-config.json" "$HOME/.config/fresh/config.json"
-ln -sfn "$c/omarchy-terminal.json" "$HOME/.config/fresh/themes/omarchy-terminal.json"
+mkdir -p "$HOME/.config/k9s/skins" || fail "could not make the config folders"
 ln -sfn "$c/herdr-config.toml" "$HOME/.config/herdr/config.toml"
 ln -sfn "$c/k9s-skin-catppuccin-mocha.yaml" "$HOME/.config/k9s/skins/catppuccin-mocha.yaml"
 ln -sfn "$c/k9s-skin-tokyo-night.yaml" "$HOME/.config/k9s/skins/tokyo-night.yaml"

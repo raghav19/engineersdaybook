@@ -4,8 +4,12 @@
 # The cache exists only at run time.
 # shellcheck shell=bash disable=SC1091
 _cache=$HOME/.cache/shell-init
+_path=$PATH
 source "$_cache/mise-activate.bash"
 source "$_cache/mise-hook-env.bash"
+# The mise cache replaces PATH. This keeps the `code` command of VS Code.
+PATH=$PATH:$_path
+command -v code >/dev/null && export EDITOR='code --wait'
 # Key bindings of sk, and completion of its flags.
 # The image build writes the file.
 source "$HOME/.local/share/skim/bindings.bash"
