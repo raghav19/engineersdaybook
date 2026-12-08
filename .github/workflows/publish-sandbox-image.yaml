@@ -86,7 +86,7 @@ jobs:
           secrets: |
             597b5709-301a-463a-b048-b512013e570e > PIN_PR_TOKEN
 
-      # Writes the digest into compose.yaml like the README command, on the branch pin-sandbox-image from the latest main. One PR stays open: a new run updates it.
+      # Writes the digest into compose.yaml like the README command, on the branch pin-sandbox-image. One PR stays open: a new run updates it.
       # The step stops when compose.yaml pins this digest already. The push uses the helper of gh, so the token does not enter the URL.
       - name: Open the pin PR
         if: github.ref == 'refs/heads/main'
@@ -97,14 +97,9 @@ jobs:
           tag=$(git rev-parse HEAD:.devcontainer/agent HEAD:.devcontainer/devcontainer.json | sha1sum | cut -c1-40)
           pin=$(docker buildx imagetools inspect "$IMG:$tag" --format '{{.Name}}@{{.Manifest.Digest}}')
           echo "Image: \`$pin\`" >> "$GITHUB_STEP_SUMMARY"
-          # main can move during the build, for example by an earlier pin PR. A branch from the old commit then conflicts.
+          # The pin goes on top of the latest main, which can move during the build.
           git fetch --depth=1 origin main
           git switch -C pin-sandbox-image FETCH_HEAD
-          # Newer image sources on main start their own run. A pin from this run would go back to an older image.
-          if [ "$(git rev-parse HEAD:.devcontainer/agent HEAD:.devcontainer/devcontainer.json | sha1sum | cut -c1-40)" != "$tag" ]; then
-            echo "main has newer image sources. Their run opens the pin PR."
-            exit 0
-          fi
           if [ "$(yq '.services.agent.image' .devcontainer/compose.yaml)" = "$pin" ]; then
             echo "compose.yaml pins this image already."
             exit 0
@@ -117,7 +112,7 @@ jobs:
           This change pins it in .devcontainer/compose.yaml.
           Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
 
-          After the merge, pull main on the host and run \`docker compose -p sandbox down && devcontainer up --workspace-folder .\`."
+          After the merge, run \`just sandbox-restart\` on the host."
           git commit -q -a -m "$title" -m "$body"
           git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push --force origin pin-sandbox-image
           number=$(gh pr list --head pin-sandbox-image --state open --json number --jq '.[0].number // empty')
