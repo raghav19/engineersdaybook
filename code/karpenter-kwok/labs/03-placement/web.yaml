@@ -14,15 +14,20 @@ spec:
       labels:
         app: web
     spec:
+      # Keeps the pod off the real k3s node, and on the fake lab nodes.
       nodeSelector:
         karpenter-lab: "true"
       tolerations:
         - key: karpenter-lab
           operator: Exists
           effect: NoSchedule
+      # Names a label key, not zones. Karpenter finds the zones from the catalog and NodePool.
+      # Karpenter makes a node in each zone to obey the spread. Docs: https://karpenter.sh/docs/concepts/scheduling/#topology-spread
       topologySpreadConstraints:
+        # The replica counts of two zones may differ by 1 at most.
         - maxSkew: 1
           topologyKey: topology.kubernetes.io/zone
+          # Strict: a pod stays Pending before it breaks the spread. ScheduleAnyway is soft.
           whenUnsatisfiable: DoNotSchedule
           labelSelector:
             matchLabels:

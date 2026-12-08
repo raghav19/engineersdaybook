@@ -107,3 +107,18 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 
 - Added `karpenter-kwok-k3s.md` and its index line, in the new section "Kubernetes autoscaling".
 - No related note.
+
+## [2026-12-07] ingest | nono TCP port rules in the agent sandbox
+
+- Added `nono-tcp-port-rules.md` and its index line.
+- Added a `Related:` line to `nono-enforcement-and-network.md`, `agent-sandbox-nono-for-claude.md` and `agent-sandbox-single-container.md`.
+
+## [2026-12-07] ingest | Cost of shell completion in the agent sandbox
+
+- Added `agent-sandbox-shell-completion-cost.md` and its index line.
+- Added a `Related:` line to `agent-sandbox-prompt-and-finder.md`.
+
+## [2026-12-07] ingest | Karpenter on EKS: install, labels, zones and spread domains
+
+- Added `karpenter-eks-design-rules.md` and its index line.
+- Added a `Related:` line to `karpenter-kwok-k3s.md`.

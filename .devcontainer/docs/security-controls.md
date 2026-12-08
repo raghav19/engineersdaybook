@@ -17,7 +17,7 @@ The diagram shows each control in the container that has it.
 
 - **No route out.** The internal network has no route to the Internet or to the host. A tool that ignores `HTTPS_PROXY` gets `network unreachable`.
 - **Container.** `runc` with the default seccomp and AppArmor profiles, no capabilities, `no-new-privileges` and a read-only root file system. The container shares the host kernel.
-- **nono.** `configs/nono-agent.json` lists the paths of the agent. nono denies the rest, the Unix sockets outside the profile, and signals to your processes. Details: [The agent in nono](../README.md#the-agent-in-nono).
+- **nono.** `configs/nono-agent.json` lists the paths of the agent. nono denies the rest, the Unix sockets outside the profile, signals to your processes, and each TCP connection but one to port 18080. The agent cannot listen on a TCP port. Details: [The agent in nono](../README.md#the-agent-in-nono).
 - **Files that you run.** `core.hooksPath` points to read-only hooks. `MISE_PARANOID` asks you to trust a mise config again after each edit.
 - **Path rules.** The agent proxy checks the path of each URL. A merge, a file removal, a gist, a fork and GraphQL get `403`.
 - **Private addresses.** The agent proxy refuses to connect to the loopback, the LAN, the host and the cloud metadata address. The list is `upstream_deny_cidrs` in `policy/agent.yaml`.

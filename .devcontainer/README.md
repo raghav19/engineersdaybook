@@ -1,6 +1,6 @@
 # Agent Sandbox
 
-A sandbox for AI agents. It runs Claude Code, Qwen Code and the Fresh editor in a hardened Docker container. Inside it, [nono](https://nono.sh) runs each agent with access only to the paths of its profile: [The agent in nono](#the-agent-in-nono). The devcontainer CLI starts the agent container and its proxy from `compose.yaml`.
+A sandbox for AI agents. It runs Claude Code and Qwen Code in a hardened Docker container. Inside it, [nono](https://nono.sh) runs each agent with access only to the paths of its profile: [The agent in nono](#the-agent-in-nono). The devcontainer CLI starts the agent container and its proxy from `compose.yaml`.
 
 ## The problem
 
@@ -184,9 +184,18 @@ Your shell, VS Code and Herdr run in the container as user `agent`. Each AI agen
 | `filesystem` in the profile | The agent writes the clone, the worktrees, its own state and `/tmp/agent`. It reads `/opt` and `/run/sandbox`. nono always denies SSH keys, credentials, shell configs and shell history. |
 | `af_unix_mediation` in the profile | The agent cannot connect to a Unix socket outside the profile: the SSH agent, `git.sock` and the VS Code sockets. |
 | `signal_mode` in the profile | The agent can signal only its own processes. |
-| `environment.set_vars` in the profile | The agent gets its own `TMPDIR`, mise cache, mise state and prek folder. It cannot change the mise trust or the git hook programs of your shell. |
+| `network.connect_port` in the profile | The agent can open a TCP connection only to port 18080, the port of the agent proxy. It cannot listen on a TCP port. [`policy/agent.yaml`](policy/agent.yaml) sets the hosts that it reaches. |
+| `environment.set_vars` in the profile | The agent gets its own `TMPDIR`, mise cache, mise state and prek folder. It cannot change the mise trust or the git hook programs of your shell. Its `EDITOR` is `nano`, because it cannot reach VS Code. |
 
 The agent holds the same placeholder tokens as your shell. Its requests go through the same proxy.
+
+The port rule has these effects and limits:
+
+- A server or a test of the agent that uses `localhost` gets `Permission denied`.
+- The agent cannot serve a page that you could forward to your browser. It cannot connect to a server that you start.
+- The rule names a port, not an address. The internal network limits the addresses.
+- The rule does not limit UDP, or the processes outside nono, for example your shell and the VS Code extensions.
+- The port must equal the port of `proxy.tunnel_listen` in `policy/agent.yaml`. The facts are in [nono-tcp-port-rules](../docs/research/nono-tcp-port-rules.md).
 
 When the agent gets `Permission denied` for a path that it needs:
 
@@ -222,6 +231,8 @@ Claude shows its prompt in 1.1 to 1.35 s in nono, and in 0.77 to 0.87 s without 
 ## Edit in VS Code
 
 VS Code attaches to the agent container directly. All tools, extensions and the VS Code Server live in the same container, outside nono.
+
+In a VS Code terminal, `EDITOR` is `code --wait`. Other shells use `nano`.
 
 Dev Containers forwards your git login and your SSH agent into the container. It also copies `~/.gitconfig`. nono keeps the AI agents away from these sockets. An extension runs outside nono and can reach the IDE on your host.
 

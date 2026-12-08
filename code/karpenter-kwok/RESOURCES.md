@@ -10,6 +10,8 @@
   The facts measured for this course, and the places where the docs and the code differ. Use for: "why does the lab show X when the docs say Y?"
 - [EKS user guide: Auto Mode](https://docs.aws.amazon.com/eks/latest/userguide/automode.html), [built-in NodePools](https://docs.aws.amazon.com/eks/latest/userguide/set-builtin-node-pools.html), [create a NodePool](https://docs.aws.amazon.com/eks/latest/userguide/create-node-pool.html) and [upgrades](https://docs.aws.amazon.com/eks/latest/userguide/auto-upgrade.html)
   What AWS runs for you in Auto Mode. Use for: lesson 13 and for interview questions about Auto Mode.
+- [Karpenter docs: migrating from Cluster Autoscaler](https://karpenter.sh/docs/getting-started/migrating-from-cas/) and [getting started](https://karpenter.sh/docs/getting-started/getting-started-with-karpenter/)
+  The Helm install, the IAM setup and the migration steps. Use for: `reference/eks-design.html` and for interview questions about a migration.
 - [KWOK](https://kwok.sigs.k8s.io/)
   The fake-kubelet project. Use for: stages and fake node behavior.
 
@@ -23,4 +25,4 @@
 ## Gaps
 
 - This list has no blog, talk or video yet. The `aws/karpenter-provider-aws` README lists talks, but they are older than Karpenter v1.
-- No source yet for a real Karpenter migration from the Cluster Autoscaler.
+- No case study yet of a real Karpenter migration from the Cluster Autoscaler. The official guide gives only the steps.

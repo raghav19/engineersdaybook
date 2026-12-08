@@ -9,4 +9,5 @@ spec:
     - key: kubernetes.io/arch
       operator: In
       values: ["arm64"]
+  # Karpenter compares instance types at this adjusted price.
   priceAdjustment: "-20%"

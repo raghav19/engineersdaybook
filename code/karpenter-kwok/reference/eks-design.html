@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karpenter on EKS: install and design rules</title>
+<link rel="stylesheet" href="../assets/lesson.css">
+</head>
+<body>
+<nav><a href="../README.md">Course</a><a href="../lessons/0001-first-node.html">Lesson 01</a><a href="glossary.html">Glossary</a><a href="cheatsheet.html">Cheat sheet</a></nav>
+<h1>Karpenter on EKS: install and design rules</h1>
+<p class="meta">Karpenter v1.15. The number in a row is the lesson that shows the rule on KWOK. Terms follow the <a href="glossary.html">glossary</a>. For the EKS view of each lesson and for EKS Auto Mode, read <a href="../docs/from-kwok-to-eks.md">From KWOK to EKS</a>.</p>
+
+<h2 id="install">Install it in place of Cluster Autoscaler</h2>
+<ul>
+<li>Install Karpenter with its Helm chart, <code>oci://public.ecr.aws/karpenter/karpenter</code>. It is not an EKS add-on. EKS Auto Mode is the version that AWS runs for you.</li>
+<li>Before the install, make the IAM roles (one for the controller, one for the nodes) and the SQS queue for interruption events.</li>
+<li>Run the controller on capacity that Karpenter does not manage: a managed node group or Fargate. If Karpenter removes the node that it runs on, nothing can make new nodes.</li>
+<li>The Helm chart makes no NodePool. Apply at least one NodePool and one <code>EC2NodeClass</code>.</li>
+<li>Do not let both autoscalers scale the same workloads. The migration guide scales Cluster Autoscaler to 0 replicas, then shrinks the node groups.</li>
+<li>Karpenter does not use Auto Scaling groups or node groups. It calls the EC2 API (<code>CreateFleet</code>).</li>
+</ul>
+<p class="sources">Sources: <a href="https://karpenter.sh/docs/getting-started/getting-started-with-karpenter/">Getting started</a> · <a href="https://karpenter.sh/docs/getting-started/migrating-from-cas/">Migrating from Cluster Autoscaler</a> · <a href="https://docs.aws.amazon.com/eks/latest/userguide/workloads-add-ons-available-eks.html">EKS add-ons</a> · <a href="https://docs.aws.amazon.com/eks/latest/userguide/community-addons.html">EKS community add-ons</a></p>
+
+<h2 id="mapping">Node groups and NodePools</h2>
+<table>
+<thead><tr><th>Cluster Autoscaler</th><th>Karpenter</th></tr></thead>
+<tbody>
+<tr><td>Launch template: AMI, subnets, security groups, IAM</td><td>NodeClass (<code>EC2NodeClass</code>). Many NodePools can share one.</td></tr>
+<tr><td>The instance types of each node group</td><td>NodePool <code>requirements</code></td></tr>
+<tr><td>Labels and taints of each node group</td><td>NodePool <code>template.metadata.labels</code> and <code>template.spec.taints</code></td></tr>
+<tr><td><code>maxSize</code></td><td>NodePool <code>limits</code>: CPU and memory, not a node count (01, 04)</td></tr>
+<tr><td><code>minSize</code> and <code>desiredSize</code></td><td>None. Nodes exist only when pods need them. A static NodePool is the exception (11).</td></tr>
+<tr><td>Scale-down settings</td><td>NodePool <code>disruption</code> (05, 07)</td></tr>
+<tr><td>One node group for each instance size</td><td>One NodePool that allows all those sizes</td></tr>
+</tbody>
+</table>
+<p>A NodePool is a template and a set of rules, not a group of nodes. When you migrate, merge the node groups that differ only by instance type into one wide NodePool.</p>
+
+<h2 id="when-to-split">When to make another NodePool</h2>
+<p>One wide NodePool serves CPU-heavy pods and memory-heavy pods. Karpenter selects the family from the pod requests (02). Make another NodePool for different <strong>rules</strong>, not for a different node shape:</p>
+<table>
+<thead><tr><th>Reason</th><th>Example</th><th>Lesson</th></tr></thead>
+<tbody>
+<tr><td>Capacity type with fallback</td><td>A spot NodePool with a higher <code>weight</code>, and an on-demand NodePool behind it</td><td>04</td></tr>
+<tr><td>A team or isolation</td><td>A custom label, and a taint that keeps other pods off</td><td>02, 13</td></tr>
+<tr><td>Special hardware</td><td>GPU nodes with a taint</td><td>-</td></tr>
+<tr><td>Different disruption rules</td><td>Stateful pods with strict budgets</td><td>05, 07</td></tr>
+<tr><td>A spend limit for each team</td><td><code>limits.cpu</code> for each NodePool</td><td>04</td></tr>
+<tr><td>Architecture</td><td>An arm64 NodePool for arm64-only images</td><td>03, 12</td></tr>
+</tbody>
+</table>
+
+<h2 id="labels">Where the labels come from</h2>
+<ol>
+<li><strong>Catalog.</strong> The AWS provider reads the instance types and their offerings from the EC2 API. Each type has label values, for example <code>c5.2xlarge</code>: family <code>c5</code>, 8 CPUs, amd64.</li>
+<li><strong>Filter.</strong> Karpenter keeps the types and offerings that match the NodePool requirements and the pod. It selects the cheapest fit.</li>
+<li><strong>NodeClaim.</strong> Karpenter writes the label values of its choice and the template labels on the NodeClaim.</li>
+<li><strong>Registration.</strong> The node gets the same labels. EC2 does not set them. Karpenter does (01).</li>
+</ol>
+<table>
+<thead><tr><th>Keys</th><th>Examples</th><th>Find the values</th></tr></thead>
+<tbody>
+<tr><td>Kubernetes well-known</td><td><code>kubernetes.io/arch</code>, <code>topology.kubernetes.io/zone</code>, <code>node.kubernetes.io/instance-type</code></td><td rowspan="3"><a href="https://karpenter.sh/docs/concepts/scheduling/#well-known-labels">Well-Known Labels</a> for the keys, <a href="https://karpenter.sh/docs/reference/instance-types/">Instance Types</a> for the values of each EC2 type</td></tr>
+<tr><td>Karpenter</td><td><code>karpenter.sh/capacity-type</code>, <code>karpenter.sh/nodepool</code></td></tr>
+<tr><td>AWS provider</td><td><code>karpenter.k8s.aws/instance-category</code>, <code>instance-family</code>, <code>instance-generation</code>, <code>instance-cpu</code></td></tr>
+</tbody>
+</table>
+<ul>
+<li>A requirement only narrows. A key with no requirement allows every value (02, 03).</li>
+<li>A pod can select a custom label only when a NodePool defines its key. Use <code>In</code> for one fixed value. Use <code>Exists</code> to let each pod choose the value. You can also use a template label. Otherwise the pod stays Pending: <code>label "team" does not have known values</code> (02).</li>
+<li>You cannot set your own labels in the <code>karpenter.sh</code> and <code>karpenter.k8s.aws</code> domains.</li>
+<li>Operators: <code>In</code>, <code>NotIn</code>, <code>Exists</code>, <code>DoesNotExist</code>, <code>Gt</code>, <code>Lt</code>, <code>Gte</code>, <code>Lte</code>.</li>
+<li><code>minValues</code> makes Karpenter keep at least that many values of a key as options, for example 5 families for spot. The field is alpha.</li>
+</ul>
+<p class="sources">Sources: <a href="https://karpenter.sh/docs/concepts/scheduling/">Scheduling</a> · <a href="https://karpenter.sh/docs/concepts/nodepools/">NodePools</a> · <a href="https://github.com/kubernetes-sigs/karpenter/blob/v1.15.2/pkg/scheduling/requirements.go#L185">Karpenter source: custom labels</a></p>
+
+<h2 id="zones">Zones</h2>
+<p>A node is possible only where all layers agree:</p>
+<table>
+<thead><tr><th>Layer</th><th>What it decides</th><th>Use it when</th></tr></thead>
+<tbody>
+<tr><td>NodeClass <code>subnetSelectorTerms</code></td><td>The zones where any node of this NodeClass can go. A subnet is in one zone.</td><td>All NodePools of the NodeClass must use these zones. This is the main control.</td></tr>
+<tr><td>Catalog</td><td>The types that AWS offers in each zone. Karpenter reads them from the EC2 API.</td><td>You do not set it. Check a rare type, for example a GPU type, with <code>aws ec2 describe-instance-type-offerings --location-type availability-zone</code>.</td></tr>
+<tr><td>NodePool <code>topology.kubernetes.io/zone</code></td><td>Narrows the zones for all pods of the NodePool</td><td>A whole NodePool must stay in some zones</td></tr>
+<tr><td>Pod <code>nodeSelector</code> or affinity</td><td>Narrows the zones for one workload</td><td>One workload needs one zone</td></tr>
+</tbody>
+</table>
+<ul>
+<li>A NodePool cannot add a zone that the catalog does not have. The pod stays Pending (03, <code>lost</code>).</li>
+<li>If more than one subnet in a zone matches, Karpenter uses the subnet with the most free IP addresses. Make the subnets large: with the VPC CNI, each pod gets an IP address from the subnet.</li>
+<li>For a pod with a persistent volume, Karpenter makes the node in the zone of the volume. You add no zone rule.</li>
+<li>When EC2 has no capacity for an offering, Karpenter does not use that type and zone for 3 minutes, and tries the next offering. A wide NodePool gives it more offerings to try.</li>
+</ul>
+
+<h3>Checklist: nodes in 3 zones</h3>
+<table>
+<thead><tr><th>Layer</th><th>Do this</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>NodeClass</td><td>One large subnet in each of the 3 zones, selected by tag</td><td>Makes the 3 zones possible</td></tr>
+<tr><td>NodePool</td><td>Many types. Usually no zone requirement.</td><td>Each zone has capacity options</td></tr>
+<tr><td>Pods</td><td>A spread on <code>topology.kubernetes.io/zone</code>, and at least 3 replicas</td><td>Subnets do not spread nodes. Karpenter picks the cheapest zone. The spread puts replicas, and so nodes, in each zone.</td></tr>
+<tr><td>PDB</td><td>For example <code>maxUnavailable: 1</code></td><td>Disruption does not remove the replicas of two zones at the same time (06)</td></tr>
+</tbody>
+</table>
+
+<h3>Spread rules</h3>
+<ul>
+<li>A spread names a label key, not zones. Karpenter finds the <a href="glossary.html#domain">domains</a>. A zone is a domain when an allowed type has an offering there. A zone that a NodePool lists with <code>In</code> is also a domain, and so is a zone with a node.</li>
+<li>Trap: a zone that a NodePool lists but that has no offering is still a domain. With <code>DoNotSchedule</code>, pods wait for a node that cannot exist (03).</li>
+<li>A capacity shortage in one zone has the same effect, mostly with spot or a rare type.</li>
+<li><code>whenUnsatisfiable: ScheduleAnyway</code> is a preference. Karpenter can relax it. Use <code>DoNotSchedule</code> only with many types that exist in every zone.</li>
+<li>Karpenter supports <code>minDomains</code> with <code>DoNotSchedule</code>. Its docs do not describe it. The source does.</li>
+</ul>
+<p class="sources">Sources: <a href="https://karpenter.sh/docs/concepts/nodeclasses/">NodeClasses</a> · <a href="https://karpenter.sh/docs/concepts/nodepools/">NodePools: capacity type</a> · <a href="https://karpenter.sh/docs/concepts/scheduling/">Scheduling: topology spread, persistent volume topology</a> · <a href="https://github.com/kubernetes-sigs/karpenter/blob/v1.15.2/pkg/controllers/provisioning/scheduling/topology.go#L105">Karpenter source: spread domains</a> · <a href="https://github.com/kubernetes-sigs/karpenter/blob/v1.15.2/pkg/controllers/provisioning/scheduling/topologygroup.go#L317">Karpenter source: minDomains</a></p>
+
+<h2 id="example">A wide general NodePool on EKS</h2>
+<pre><code>apiVersion: karpenter.k8s.aws/v1
+kind: EC2NodeClass
+metadata:
+  name: default
+spec:
+  role: KarpenterNodeRole-my-cluster     # the node IAM role
+  amiSelectorTerms:
+    - alias: al2023@v20241011            # pin a version; @latest is not for production
+  subnetSelectorTerms:
+    - tags:
+        karpenter.sh/discovery: my-cluster   # one subnet in each zone sets the zones
+  securityGroupSelectorTerms:
+    - tags:
+        karpenter.sh/discovery: my-cluster
+---
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: general
+spec:
+  template:
+    spec:
+      nodeClassRef:
+        group: karpenter.k8s.aws
+        kind: EC2NodeClass
+        name: default
+      requirements:                      # no zone requirement: the subnets set the zones
+        - key: karpenter.k8s.aws/instance-category
+          operator: In
+          values: ["c", "m", "r"]          # compute, general, memory
+        - key: karpenter.k8s.aws/instance-generation
+          operator: Gt
+          values: ["4"]                    # generation 5 or newer
+        - key: kubernetes.io/arch
+          operator: In
+          values: ["amd64", "arm64"]
+        - key: karpenter.sh/capacity-type
+          operator: In
+          values: ["spot", "on-demand"]
+  limits:
+    cpu: "1000"                          # cost guardrail
+  disruption:
+    consolidationPolicy: WhenEmptyOrUnderutilized
+    consolidateAfter: 1m</code></pre>
+<p class="sources">Sources: <a href="https://karpenter.sh/docs/concepts/nodeclasses/">NodeClasses</a> · <a href="https://karpenter.sh/docs/concepts/nodepools/">NodePools</a></p>
+<nav><a href="../README.md">Course</a><a href="../lessons/0001-first-node.html">Lesson 01</a><a href="glossary.html">Glossary</a><a href="cheatsheet.html">Cheat sheet</a></nav>
+</body>
+</html>

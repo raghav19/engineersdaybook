@@ -32,7 +32,7 @@
 <rect x="160" y="80" width="580" height="568" rx="16" fill="#ffffff" stroke="#82b366" stroke-width="2"/>
 <text x="170" y="97.5" text-anchor="start" dominant-baseline="central" font-size="16" font-style="italic"><tspan x="170" dy="0" font-weight="bold">Agent sandbox</tspan><tspan x="170" dy="19" font-weight="bold">Docker container on runc</tspan></text>
 <rect x="180" y="510" width="540" height="118" rx="16" fill="#ffffff" stroke="#9673a6" stroke-width="2"/>
-<text x="190" y="526.5" text-anchor="start" dominant-baseline="central" font-size="14"><tspan x="190" dy="0">nono: Claude and Qwen</tspan></text>
+<text x="190" y="526.5" text-anchor="start" dominant-baseline="central" font-size="14"><tspan x="190" dy="0">nono kernel sandbox (Landlock, seccomp): Claude and Qwen</tspan></text>
 <rect x="180" y="150" width="260" height="60" rx="10" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
 <text x="310" y="171.5" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="310" dy="0" font-weight="bold">Internal network only</tspan><tspan x="310" dy="17">No route to internet or host</tspan></text>
 <rect x="460" y="150" width="260" height="60" rx="10" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
@@ -50,7 +50,7 @@
 <rect x="460" y="360" width="260" height="60" rx="10" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
 <text x="590" y="376.5" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="590" dy="0" font-weight="bold">nono: paths of the profile</tspan><tspan x="590" dy="17">The rest gets Permission denied</tspan></text>
 <rect x="180" y="430" width="260" height="60" rx="10" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
-<text x="310" y="446.5" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="310" dy="0" font-weight="bold">nono: sockets and signals</tspan><tspan x="310" dy="17">Only its own</tspan></text>
+<text x="310" y="446.5" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="310" dy="0" font-weight="bold">nono: sockets, signals, TCP</tspan><tspan x="310" dy="17">Its own. TCP: only to port 18080</tspan></text>
 <rect x="460" y="430" width="260" height="60" rx="10" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
 <text x="590" y="446.5" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="590" dy="0" font-weight="bold">Files that you run</tspan><tspan x="590" dy="17">Read-only hooks, mise trust</tspan></text>
 <rect x="200" y="551" width="200" height="66" rx="10" fill="#d5e8d4" stroke="#82b366" stroke-width="1"/>

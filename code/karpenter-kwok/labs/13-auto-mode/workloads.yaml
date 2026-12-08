@@ -14,8 +14,10 @@ spec:
       labels:
         app: addon
     spec:
+      # Keeps the pod off the real k3s node, and on the fake lab nodes.
       nodeSelector:
         karpenter-lab: "true"
+        # An add-on selects the system pool and tolerates its CriticalAddonsOnly taint.
         karpenter.sh/nodepool: system
       tolerations:
         - key: karpenter-lab
@@ -24,6 +26,7 @@ spec:
         - key: CriticalAddonsOnly
           operator: Exists
           effect: NoSchedule
+      # Two add-on replicas never share a node.
       affinity:
         podAntiAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
@@ -55,12 +58,14 @@ spec:
       labels:
         app: shop
     spec:
+      # Keeps the pod off the real k3s node, and on the fake lab nodes.
       nodeSelector:
         karpenter-lab: "true"
       tolerations:
         - key: karpenter-lab
           operator: Exists
           effect: NoSchedule
+      # Spreads the replicas over the zones: a zone outage takes only part of the shop.
       topologySpreadConstraints:
         - maxSkew: 1
           topologyKey: topology.kubernetes.io/zone
@@ -83,6 +88,7 @@ metadata:
   name: shop
   namespace: lab
 spec:
+  # 2 of 10 pods may be down. Drift starts each new node before the drain.
   maxUnavailable: 20%
   selector:
     matchLabels:

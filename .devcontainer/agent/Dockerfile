@@ -40,12 +40,6 @@ FROM stage1-base AS stage6-agents
 COPY agent/tools/agents.toml /etc/mise/conf.d/agents.toml
 RUN mise install --yes
 
-FROM stage1-base AS stage7-lsp
-COPY agent/tools/lsp.toml /etc/mise/conf.d/lsp.toml
-# Removes TypeScript. The JSON server, the only server Fresh uses, runs without it.
-RUN mise install --yes \
- && rm -rf /opt/mise/installs/npm-vscode-langservers-extracted/*/node_modules/.mise/typescript@*
-
 FROM stage1-base AS stage9-token-economizer
 ARG TE_REPO=https://github.com/microsoft/TokenEconomizer.git
 ARG TE_REF=747b8016538c13da7ba9d455b89e5e6595bf5294
@@ -63,13 +57,6 @@ ENV PATH=/opt/mise/shims:/opt/mise/bin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/
 RUN mise reshim
 
 RUN herdr plugin install --yes --ref 7f2689bb0880c72fe7465a1dbd44519fb5cb4476 pseudovar/herdr-plugin-token-usage
-
-# ADD fetches only the folder after the colon, without .git.
-# The target is plugins/, languages/ or themes/, then packages/<name>.
-ADD --chown=agent:agent https://github.com/sinelaw/fresh-plugins.git#3f327361b8b64e6e192386e5badda9d22241c854:todo-highlighter /home/agent/.config/fresh/plugins/packages/todo-highlighter
-ADD --chown=agent:agent https://github.com/sinelaw/fresh-plugins.git#3f327361b8b64e6e192386e5badda9d22241c854:color-highlighter /home/agent/.config/fresh/plugins/packages/color-highlighter
-ADD --chown=agent:agent https://github.com/sinelaw/fresh-plugins.git#3f327361b8b64e6e192386e5badda9d22241c854:themes/catppuccin /home/agent/.config/fresh/themes/packages/catppuccin
-ADD --chown=agent:agent https://github.com/2fd/dotfiles-fresh-language.git#2b8c0e58721001dba0b7f9bf7608ee8b52e04261 /home/agent/.config/fresh/languages/packages/dotfiles-fresh-language
 
 # Must equal CLAUDE_CONFIG_DIR in ../compose.yaml, so the paths in installed_plugins.json stay valid.
 ENV CLAUDE_CONFIG_DIR=/home/agent/.claude
@@ -92,7 +79,6 @@ COPY --from=stage2-runtimes --chown=agent:agent /opt/mise/installs /opt/mise/ins
 COPY --from=stage4-infra --chown=agent:agent /opt/mise/installs /opt/mise/installs
 COPY --from=stage5-dev --chown=agent:agent /opt/mise/installs /opt/mise/installs
 COPY --from=stage6-agents --chown=agent:agent /opt/mise/installs /opt/mise/installs
-COPY --from=stage7-lsp --chown=agent:agent /opt/mise/installs /opt/mise/installs
 COPY agent/tools/ /etc/mise/conf.d/
 RUN mise reshim
 # Triggers the [hooks] postinstall of each tools/*.toml. They write bash completions to
@@ -100,7 +86,6 @@ RUN mise reshim
 RUN mise install --yes
 
 # The config links of ../lifecycle/on-create.sh replace a stage8 file at the same path.
-COPY --from=stage8-plugins --chown=agent:agent /home/agent/.config/fresh /home/agent/.config/fresh
 COPY --from=stage8-plugins --chown=agent:agent /home/agent/.config/herdr /home/agent/.config/herdr
 COPY --from=stage8-plugins --chown=agent:agent /home/agent/.local/state/herdr /home/agent/.local/state/herdr
 COPY --from=stage8-plugins --chown=agent:agent /home/agent/.claude /home/agent/.claude

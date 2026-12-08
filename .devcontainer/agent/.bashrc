@@ -4,9 +4,14 @@
 # The cache exists only at run time.
 # shellcheck shell=bash disable=SC1091
 _cache=$HOME/.cache/shell-init
+_path=$PATH
 source "$_cache/mise-activate.bash"
 source "$_cache/mise-hook-env.bash"
-# Key bindings and completions of sk. The image build writes the file.
+# The mise cache replaces PATH. This keeps the `code` command of VS Code.
+PATH=$PATH:$_path
+command -v code >/dev/null && export EDITOR='code --wait'
+# Key bindings of sk, and completion of its flags.
+# The image build writes the file.
 source "$HOME/.local/share/skim/bindings.bash"
 # sk draws inline below the prompt and erases its lines on exit, as fzf did.
 # Full screen uses the alternate screen. If the terminal skips it, the list stays.
@@ -18,6 +23,13 @@ export SKIM_DEFAULT_OPTIONS="--height 40% --min-height 22"
 PS1='$(prmt --shell bash --code $? "\n{path:cyan.bold}{git:cyan.italic:short: } {ok:cyan.bold:❯}{fail:cyan.bold:✗} ")'
 # Completions live in ~/.local/share/bash-completion/completions, written by the
 # [hooks] postinstall of each agent/tools/*.toml at image build time.
-# bash-completion discovers them on the first Tab.
+# bash-completion loads each file at the first Tab of its command.
 export BASH_COMPLETION_USER_DIR="$HOME/.local/share/bash-completion"
+# Loads bash-completion at the first Tab, so a new shell starts fast.
+# _comp_complete_load completes the same Tab: it loads the file of the command.
+_load_completion() {
+    source /usr/share/bash-completion/bash_completion && _comp_complete_load "$@"
+}
+# A login shell has it already, from /etc/profile.d.
+[[ ${BASH_COMPLETION_VERSINFO-} ]] || complete -D -F _load_completion
 # Shell aliases (like k=kubectl) come from [shell_alias] in the agent/tools/*.toml files.

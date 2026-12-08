@@ -1,4 +1,4 @@
-# This pod asks for a zone that no NodePool offers. It stays Pending.
+# This pod asks for a zone that no instance type offers. It stays Pending.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -14,8 +14,10 @@ spec:
       labels:
         app: lost
     spec:
+      # Keeps the pod off the real k3s node, and on the fake lab nodes.
       nodeSelector:
         karpenter-lab: "true"
+        # A NodePool can only narrow the catalog. It cannot add this zone.
         topology.kubernetes.io/zone: eu-west-1a
       tolerations:
         - key: karpenter-lab

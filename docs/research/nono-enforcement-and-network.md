@@ -3,6 +3,7 @@
 Question: how does nono enforce its limits in the kernel, and does it add a network path next to iron-proxy?
 Source: the nono docs, read on 2026-12-07: https://nono.sh/docs/cli/internals/landlock.md , https://nono.sh/docs/cli/internals/security-model.md , https://nono.sh/docs/cli/features/networking.md , https://nono.sh/docs/cli/features/supervisor.md , https://nono.sh/docs/cli/usage/flags.md
 Related: [agent-sandbox-nono-for-claude](agent-sandbox-nono-for-claude.md): the tests of the setup.
+Related: [nono-tcp-port-rules](nono-tcp-port-rules.md): the profile now has a `network` key that limits TCP to the proxy port.
 
 ## Answer
 

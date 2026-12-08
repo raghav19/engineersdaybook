@@ -14,8 +14,10 @@ spec:
       labels:
         app: arm-batch
     spec:
+      # Keeps the pod off the real k3s node, and on the fake lab nodes.
       nodeSelector:
         karpenter-lab: "true"
+        # Karpenter adds this to the NodePool requirements, so it makes an arm64 node.
         kubernetes.io/arch: arm64
       tolerations:
         - key: karpenter-lab
@@ -27,5 +29,6 @@ spec:
           image: registry.k8s.io/pause:3.10
           resources:
             requests:
+              # Two pods need 4 CPUs. A 4-CPU node has only 3.9 allocatable CPUs.
               cpu: "2"
               memory: 2Gi

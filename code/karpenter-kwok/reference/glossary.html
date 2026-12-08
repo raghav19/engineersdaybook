@@ -50,9 +50,15 @@
 <dt id="allocatable">Allocatable</dt>
 <dd>The part of a node that pods can use. A 4-CPU KWOK node has 3.9 allocatable CPUs. 01</dd>
 <dt id="requirements">Requirements</dt>
-<dd>Label rules on a NodePool or a pod: architecture, zone, capacity type, family. Karpenter adds the pod requirements to the NodePool requirements. 02, 03</dd>
+<dd>Label rules on a NodePool or a pod: architecture, zone, capacity type, family. Karpenter adds the pod requirements to the NodePool requirements. A key with no requirement allows every value. 02, 03</dd>
 <dt id="offering">Offering</dt>
 <dd>One instance type in one zone with one capacity type and one price.</dd>
+<dt id="catalog">Catalog</dt>
+<dd>The instance types and offerings that the cloud provider gives Karpenter, with their label values. A NodePool can only narrow it. 01, 03</dd>
+<dt id="registration">Registration</dt>
+<dd>The step where Karpenter links a new node to its NodeClaim. It adds the NodePool labels and taints, then removes the taint <code>karpenter.sh/unregistered</code>. 01</dd>
+<dt id="domain">Domain</dt>
+<dd>One value of the topology key of a spread, for example one zone. A zone is a domain when an allowed type has an offering there, a NodePool lists it, or a node is there. 03</dd>
 <dt id="capacity-type">Capacity type</dt>
 <dd><code>on-demand</code>, <code>spot</code> (about 30% cheaper, can be interrupted) or <code>reserved</code>. 04</dd>
 <dt id="weight">Weight</dt>

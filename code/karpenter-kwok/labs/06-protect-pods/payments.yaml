@@ -14,6 +14,7 @@ spec:
       labels:
         app: payments
     spec:
+      # Keeps the pod off the real k3s node, and on the fake lab nodes.
       nodeSelector:
         karpenter-lab: "true"
       tolerations:
@@ -35,6 +36,8 @@ metadata:
   name: payments
   namespace: lab
 spec:
+  # Karpenter evicts with the Eviction API, so it cannot drain this node. Docs: https://karpenter.sh/docs/concepts/disruption/
+  # Blocks consolidation and drift. It does not block expiration or repair.
   maxUnavailable: 0
   selector:
     matchLabels:
