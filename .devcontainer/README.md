@@ -265,7 +265,7 @@ VS Code settings. The repo cannot set them, because `devcontainer.json` reaches 
 Extensions. VS Code installs them at first attach through the proxy, which allowlists the Marketplace hosts (`marketplace.visualstudio.com`, `*.gallery.vsassets.io`, `update.code.visualstudio.com`, and reads only on `*.gallerycdn.vsassets.io`):
 
 - The list is `customizations.vscode.extensions` in `devcontainer.json`. It is the only list.
-- To add, delete or update an extension, edit the list in `devcontainer.json`. Then make a new agent container: [Restart the sandbox](#restart-the-sandbox). `lifecycle/on-create.sh` makes VS Code apply the settings and the extensions again. CI builds a new image for each change of `devcontainer.json`.
+- To add, delete or update an extension, edit the list in `devcontainer.json`. Then make a new agent container: [Restart the sandbox](#restart-the-sandbox). `lifecycle/on-create.sh` deletes the machine settings file, so VS Code writes the settings and installs the extensions again. A change that you make by hand in the remote settings of the container is lost then. CI builds a new image for each change of `devcontainer.json`.
 
 Checked without VS Code, on 2026-12-05:
 
