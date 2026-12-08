@@ -1,4 +1,4 @@
-# ~/.bashrc of the agent. Debian ~/.bashrc sources it.
+# ~/.bashrc of the agent.
 # The Dockerfile puts it in the home skeleton; on-create.sh copies it to the home volume.
 # Sources the mise cache. lifecycle/post-start.sh writes it.
 # The cache exists only at run time.
@@ -13,9 +13,9 @@ command -v code >/dev/null && export EDITOR='code --wait'
 # Key bindings of sk, and completion of its flags.
 # The image build writes the file.
 source "$HOME/.local/share/skim/bindings.bash"
-# sk draws inline below the prompt and erases its lines on exit, as fzf did.
+# sk draws inline below the prompt and erases its lines on exit.
 # Full screen uses the alternate screen. If the terminal skips it, the list stays.
-# 22 rows is the minimum panel height of the fzf bindings.
+# 22 rows is the minimum height of the panel.
 export SKIM_DEFAULT_OPTIONS="--height 40% --min-height 22"
 # Prompt: directory, git branch, then ❯ (ok) or ✗ (last command failed).
 # prmt starts once for each prompt.

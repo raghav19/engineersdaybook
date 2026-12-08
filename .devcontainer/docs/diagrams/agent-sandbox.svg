@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="2030" height="3412" viewBox="0 0 2030 3412" font-family="Helvetica, Arial, sans-serif" fill="#000000">
+<svg xmlns="http://www.w3.org/2000/svg" width="2030" height="2372" viewBox="0 0 2030 2372" font-family="Helvetica, Arial, sans-serif" fill="#000000">
 <defs>
 <marker id="m333333" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#333333"/></marker>
 <marker id="md79b00" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#d79b00"/></marker>
 </defs>
-<rect width="2030" height="3412" fill="#ffffff"/>
+<rect width="2030" height="2372" fill="#ffffff"/>
 <g transform="translate(0,0)">
 <rect width="1820" height="780" fill="#ffffff"/>
 <text x="20" y="30" text-anchor="start" dominant-baseline="central" font-size="22"><tspan x="20" dy="0" font-weight="bold">How to design an agent sandbox</tspan></text>
@@ -53,8 +53,8 @@
 <text x="670" y="600" text-anchor="middle" dominant-baseline="central" font-size="14" font-style="italic"><tspan x="670" dy="0">allow or deny</tspan></text>
 </g>
 <g transform="translate(0,860)">
-<rect width="1760" height="940" fill="#ffffff"/>
-<text x="20" y="30" text-anchor="start" dominant-baseline="central" font-size="22"><tspan x="20" dy="0" font-weight="bold">Agent Sandbox and Builder with Docker Compose and gVisor</tspan></text>
+<rect width="1760" height="540" fill="#ffffff"/>
+<text x="20" y="30" text-anchor="start" dominant-baseline="central" font-size="22"><tspan x="20" dy="0" font-weight="bold">Agent Sandbox with Docker Compose and nono</tspan></text>
 <rect x="20" y="70" width="190" height="76" rx="10" fill="#ffe6cc" stroke="#d79b00" stroke-width="1"/>
 <text x="115" y="98.5" text-anchor="middle" dominant-baseline="central" font-size="16"><tspan x="115" dy="0" font-weight="bold">Bitwarden</tspan><tspan x="115" dy="19">Secrets Manager</tspan></text>
 <rect x="330" y="70" width="250" height="76" rx="10" fill="#f5f5f5" stroke="#666666" stroke-width="1"/>
@@ -68,29 +68,17 @@
 <rect x="290" y="200" width="980" height="320" rx="16" fill="#ffffff" stroke="#6c8ebf" stroke-width="2" stroke-dasharray="8 6"/>
 <text x="300" y="217.5" text-anchor="start" dominant-baseline="central" font-size="16" font-style="italic"><tspan x="300" dy="0" font-weight="bold">Network sandbox: internal, 10.200.0.0/29</tspan></text>
 <rect x="310" y="240" width="390" height="264" rx="16" fill="#ffffff" stroke="#666666" stroke-width="2"/>
-<text x="320" y="257.5" text-anchor="start" dominant-baseline="central" font-size="16"><tspan x="320" dy="0" font-weight="bold">agent: 10.200.0.3, 6 GB, 4 CPUs</tspan></text>
+<text x="320" y="257.5" text-anchor="start" dominant-baseline="central" font-size="16"><tspan x="320" dy="0" font-weight="bold">agent: 10.200.0.3, 6 GB, 8 CPUs, runc</tspan></text>
 <rect x="320" y="280" width="370" height="214" rx="16" fill="#ffffff" stroke="#9673a6" stroke-width="2"/>
-<text x="330" y="297.5" text-anchor="start" dominant-baseline="central" font-size="16"><tspan x="330" dy="0" font-weight="bold">gVisor: userspace kernel</tspan></text>
+<text x="330" y="297.5" text-anchor="start" dominant-baseline="central" font-size="16"><tspan x="330" dy="0" font-weight="bold">nono: kernel sandbox (Landlock, seccomp)</tspan></text>
 <rect x="335" y="320" width="340" height="60" rx="10" fill="#d5e8d4" stroke="#82b366" stroke-width="1"/>
-<text x="505" y="340.5" text-anchor="middle" dominant-baseline="central" font-size="16"><tspan x="505" dy="0" font-weight="bold">Agent tools</tspan><tspan x="505" dy="19">Claude, Qwen, Herdr</tspan></text>
+<text x="505" y="340.5" text-anchor="middle" dominant-baseline="central" font-size="16"><tspan x="505" dy="0" font-weight="bold">Agents</tspan><tspan x="505" dy="19">Claude, Qwen</tspan></text>
 <rect x="335" y="420" width="340" height="60" rx="10" fill="#fff2cc" stroke="#d6b656" stroke-width="1"/>
 <text x="505" y="440.5" text-anchor="middle" dominant-baseline="central" font-size="16"><tspan x="505" dy="0" font-weight="bold">Clone of the repo</tspan><tspan x="505" dy="19">in the volume sandbox-home</tspan></text>
 <rect x="940" y="280" width="310" height="110" rx="10" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1"/>
 <text x="1095" y="306.5" text-anchor="middle" dominant-baseline="central" font-size="16"><tspan x="1095" dy="0" font-weight="bold">proxy: 10.200.0.2:18080</tspan><tspan x="1095" dy="19">iron-proxy on runc, 256 MB</tspan><tspan x="1095" dy="19">allowlist, path rules,</tspan><tspan x="1095" dy="19">TLS, token swap</tspan></text>
-<rect x="730" y="545" width="200" height="70" rx="10" fill="#fff2cc" stroke="#d6b656" stroke-width="1"/>
-<text x="830" y="561" text-anchor="middle" dominant-baseline="central" font-size="16"><tspan x="830" dy="0" font-weight="bold">Volume buildkit-sock</tspan><tspan x="830" dy="19">buildkitd.sock</tspan><tspan x="830" dy="19">for docker build</tspan></text>
-<rect x="290" y="640" width="980" height="280" rx="16" fill="#ffffff" stroke="#6c8ebf" stroke-width="2" stroke-dasharray="8 6"/>
-<text x="300" y="657.5" text-anchor="start" dominant-baseline="central" font-size="16" font-style="italic"><tspan x="300" dy="0" font-weight="bold">Network build: internal, 10.200.0.8/29</tspan></text>
-<rect x="310" y="680" width="390" height="224" rx="16" fill="#ffffff" stroke="#666666" stroke-width="2"/>
-<text x="320" y="697.5" text-anchor="start" dominant-baseline="central" font-size="16"><tspan x="320" dy="0" font-weight="bold">builder: 10.200.0.11, 2 GB, 2 CPUs</tspan></text>
-<rect x="320" y="720" width="370" height="174" rx="16" fill="#ffffff" stroke="#9673a6" stroke-width="2"/>
-<text x="330" y="737.5" text-anchor="start" dominant-baseline="central" font-size="16"><tspan x="330" dy="0" font-weight="bold">gVisor: userspace kernel</tspan></text>
-<rect x="335" y="780" width="340" height="70" rx="10" fill="#d5e8d4" stroke="#82b366" stroke-width="1"/>
-<text x="505" y="805.5" text-anchor="middle" dominant-baseline="central" font-size="16"><tspan x="505" dy="0" font-weight="bold">BuildKit (buildkitd)</tspan><tspan x="505" dy="19">no token, cache in tmpfs</tspan></text>
-<rect x="940" y="777.5" width="310" height="110" rx="10" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1"/>
-<text x="1095" y="804" text-anchor="middle" dominant-baseline="central" font-size="16"><tspan x="1095" dy="0" font-weight="bold">builder-proxy: 10.200.0.10:18080</tspan><tspan x="1095" dy="19">iron-proxy on runc, 256 MB</tspan><tspan x="1095" dy="19">host names only (sni-only),</tspan><tspan x="1095" dy="19">no token</tspan></text>
-<rect x="1530" y="545" width="200" height="80" rx="10" fill="#f5f5f5" stroke="#666666" stroke-width="1"/>
-<text x="1630" y="575.5" text-anchor="middle" dominant-baseline="central" font-size="16"><tspan x="1630" dy="0" font-weight="bold">Internet</tspan><tspan x="1630" dy="19">allowed hosts</tspan></text>
+<rect x="1530" y="295" width="200" height="80" rx="10" fill="#f5f5f5" stroke="#666666" stroke-width="1"/>
+<text x="1630" y="325.5" text-anchor="middle" dominant-baseline="central" font-size="16"><tspan x="1630" dy="0" font-weight="bold">Internet</tspan><tspan x="1630" dy="19">allowed hosts</tspan></text>
 <ellipse cx="270" cy="128" rx="13" ry="13" fill="#6c8ebf" stroke="#6c8ebf"/>
 <text x="270" y="128" text-anchor="middle" dominant-baseline="central" font-size="14" fill="#ffffff"><tspan x="270" dy="0" font-weight="bold">1</tspan></text>
 <ellipse cx="610" cy="128" rx="13" ry="13" fill="#6c8ebf" stroke="#6c8ebf"/>
@@ -107,10 +95,6 @@
 <text x="728" y="318" text-anchor="middle" dominant-baseline="central" font-size="14" fill="#ffffff"><tspan x="728" dy="0" font-weight="bold">6</tspan></text>
 <ellipse cx="1470" cy="318" rx="13" ry="13" fill="#6c8ebf" stroke="#6c8ebf"/>
 <text x="1470" y="318" text-anchor="middle" dominant-baseline="central" font-size="14" fill="#ffffff"><tspan x="1470" dy="0" font-weight="bold">7</tspan></text>
-<ellipse cx="806" cy="455" rx="13" ry="13" fill="#6c8ebf" stroke="#6c8ebf"/>
-<text x="806" y="455" text-anchor="middle" dominant-baseline="central" font-size="14" fill="#ffffff"><tspan x="806" dy="0" font-weight="bold">8</tspan></text>
-<ellipse cx="728" cy="816" rx="13" ry="13" fill="#6c8ebf" stroke="#6c8ebf"/>
-<text x="728" y="816" text-anchor="middle" dominant-baseline="central" font-size="14" fill="#ffffff"><tspan x="728" dy="0" font-weight="bold">9</tspan></text>
 <path d="M330 108 L210 108" fill="none" stroke="#d79b00" stroke-width="2" marker-end="url(#md79b00)"/>
 <path d="M580 108 L640 108" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#m333333)"/>
 <path d="M650.002 240 L650.002 193.006 Q650.002 193 649.996 193 L649.996 193 Q649.99 193 649.99 192.994 L649.99 146" fill="none" stroke="#d79b00" stroke-width="2" marker-end="url(#md79b00)"/>
@@ -119,11 +103,7 @@
 <path d="M210 450 L335 450" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#m333333)"/>
 <path d="M505 380 L505 420" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#m333333)"/>
 <path d="M675 335 L940 335" fill="none" stroke="#333333" stroke-width="3" marker-end="url(#m333333)"/>
-<path d="M675 371 L806 371 Q830 371 830 395 L830 545" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#m333333)"/>
-<path d="M830 615 L830 773.5 Q830 797.5 806 797.5 L675 797.5" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#m333333)"/>
-<path d="M675 832.5 L940 832.5" fill="none" stroke="#333333" stroke-width="3" marker-end="url(#m333333)"/>
-<path d="M1250 335 L1606 335 Q1630 335 1630 359 L1630 545" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#m333333)"/>
-<path d="M1250 832.5 L1606 832.5 Q1630 832.5 1630 808.5 L1630 625" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#m333333)"/>
+<path d="M1250 335 L1530 335" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#m333333)"/>
 <text x="270" y="91.5" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="270" dy="0">fetches tokens</tspan></text>
 <text x="610" y="91.5" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="610" dy="0">writes</tspan></text>
 <text x="723.996" y="181" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="723.996" dy="0">reads ca.crt only</tspan></text>
@@ -132,15 +112,13 @@
 <text x="254.5" y="433.5" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="254.5" dy="0">clone</tspan></text>
 <text x="571" y="400" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="571" dy="0">reads and writes</tspan></text>
 <text x="807.5" y="318.5" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="807.5" dy="0">HTTPS_PROXY</tspan></text>
-<text x="807.5" y="816" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="807.5" dy="0">HTTPS_PROXY</tspan></text>
-<text x="1545" y="318.5" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="1545" dy="0">network default</tspan></text>
-<text x="1543.75" y="816" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="1543.75" dy="0">network default</tspan></text>
+<text x="1390" y="318.5" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="1390" dy="0">network default</tspan></text>
 </g>
-<g transform="translate(0,1880)">
-<rect width="2030" height="1532" fill="#ffffff"/>
+<g transform="translate(0,1480)">
+<rect width="2030" height="892" fill="#ffffff"/>
 <text x="20" y="30" text-anchor="start" dominant-baseline="central" font-size="22"><tspan x="20" dy="0" font-weight="bold">Security controls of the agent sandbox</tspan></text>
 <rect x="1150" y="80" width="580" height="568" rx="16" fill="#ffffff" stroke="#6c8ebf" stroke-width="2"/>
-<text x="1160" y="97.5" text-anchor="start" dominant-baseline="central" font-size="16" font-style="italic"><tspan x="1160" dy="0" font-weight="bold">Agent proxy</tspan><tspan x="1160" dy="19" font-weight="bold">Docker container on runc, no gVisor</tspan></text>
+<text x="1160" y="97.5" text-anchor="start" dominant-baseline="central" font-size="16" font-style="italic"><tspan x="1160" dy="0" font-weight="bold">Proxy</tspan><tspan x="1160" dy="19" font-weight="bold">Docker container on runc</tspan></text>
 <rect x="1170" y="150" width="260" height="60" rx="10" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
 <text x="1300" y="166.5" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="1300" dy="0" font-weight="bold">Allowlist of hosts</tspan><tspan x="1300" dy="17">Other hosts get 403</tspan></text>
 <rect x="1450" y="150" width="260" height="60" rx="10" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
@@ -163,28 +141,10 @@
 <text x="1580" y="451.5" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="1580" dy="0" font-weight="bold">Not root in the container</tspan><tspan x="1580" dy="17">User 10001</tspan></text>
 <rect x="1500" y="551" width="210" height="66" rx="10" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1"/>
 <text x="1605" y="574.5" text-anchor="middle" dominant-baseline="central" font-size="16"><tspan x="1605" dy="0">iron-proxy</tspan><tspan x="1605" dy="19">the egress proxy</tspan></text>
-<rect x="1150" y="858" width="580" height="568" rx="16" fill="#ffffff" stroke="#6c8ebf" stroke-width="2"/>
-<text x="1160" y="1389.5" text-anchor="start" dominant-baseline="central" font-size="16" font-style="italic"><tspan x="1160" dy="0" font-weight="bold">Builder proxy</tspan><tspan x="1160" dy="19" font-weight="bold">Docker container on runc, no gVisor</tspan></text>
-<rect x="1170" y="1016" width="260" height="60" rx="10" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
-<text x="1300" y="1032.5" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="1300" dy="0" font-weight="bold">Allowlist of host names</tspan><tspan x="1300" dy="17">Other hosts get 403</tspan></text>
-<rect x="1450" y="1016" width="260" height="60" rx="10" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
-<text x="1580" y="1046" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="1580" dy="0" font-weight="bold">TLS passthrough</tspan></text>
-<rect x="1170" y="1086" width="260" height="60" rx="10" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
-<text x="1300" y="1102.5" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="1300" dy="0" font-weight="bold">No URL path rules</tspan><tspan x="1300" dy="17">The proxy sees the host name</tspan><tspan x="1300" dy="17">only. It does not decrypt TLS.</tspan></text>
-<rect x="1450" y="1086" width="260" height="60" rx="10" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
-<text x="1580" y="1102.5" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="1580" dy="0" font-weight="bold">Hardened container</tspan><tspan x="1580" dy="17">No capability or new privilege</tspan><tspan x="1580" dy="17">Read-only root file system</tspan></text>
-<rect x="1170" y="1156" width="260" height="60" rx="10" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
-<text x="1300" y="1172.5" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="1300" dy="0" font-weight="bold">Limits (compose.yaml)</tspan><tspan x="1300" dy="17">256 MB, no swap, 256 PIDs</tspan></text>
-<rect x="1450" y="1156" width="260" height="60" rx="10" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
-<text x="1580" y="1186" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="1580" dy="0" font-weight="bold">No token, no CA</tspan></text>
-<rect x="1170" y="1226" width="260" height="60" rx="10" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
-<text x="1300" y="1247.5" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="1300" dy="0" font-weight="bold">Not root in the container</tspan><tspan x="1300" dy="17">User 10001</tspan></text>
-<rect x="1500" y="889" width="210" height="66" rx="10" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1"/>
-<text x="1605" y="912.5" text-anchor="middle" dominant-baseline="central" font-size="16"><tspan x="1605" dy="0">iron-proxy</tspan><tspan x="1605" dy="19">the egress proxy</tspan></text>
 <rect x="160" y="80" width="580" height="568" rx="16" fill="#ffffff" stroke="#82b366" stroke-width="2"/>
-<text x="170" y="97.5" text-anchor="start" dominant-baseline="central" font-size="16" font-style="italic"><tspan x="170" dy="0" font-weight="bold">Agent sandbox</tspan><tspan x="170" dy="19" font-weight="bold">Docker container + gVisor</tspan></text>
+<text x="170" y="97.5" text-anchor="start" dominant-baseline="central" font-size="16" font-style="italic"><tspan x="170" dy="0" font-weight="bold">Agent sandbox</tspan><tspan x="170" dy="19" font-weight="bold">Docker container on runc</tspan></text>
 <rect x="180" y="510" width="540" height="118" rx="16" fill="#ffffff" stroke="#9673a6" stroke-width="2"/>
-<text x="190" y="526.5" text-anchor="start" dominant-baseline="central" font-size="14"><tspan x="190" dy="0">gVisor: userspace kernel</tspan></text>
+<text x="190" y="526.5" text-anchor="start" dominant-baseline="central" font-size="14"><tspan x="190" dy="0">nono kernel sandbox (Landlock, seccomp): Claude and Qwen</tspan></text>
 <rect x="180" y="150" width="260" height="60" rx="10" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
 <text x="310" y="171.5" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="310" dy="0" font-weight="bold">Internal network only</tspan><tspan x="310" dy="17">No route to internet or host</tspan></text>
 <rect x="460" y="150" width="260" height="60" rx="10" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
@@ -192,43 +152,23 @@
 <rect x="180" y="220" width="260" height="60" rx="10" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
 <text x="310" y="236.5" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="310" dy="0" font-weight="bold">Hardened container</tspan><tspan x="310" dy="17">No capability or new privilege</tspan><tspan x="310" dy="17">Read-only root file system</tspan></text>
 <rect x="460" y="220" width="260" height="60" rx="10" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
-<text x="590" y="236.5" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="590" dy="0" font-weight="bold">Read-only mounts</tspan><tspan x="590" dy="17">CA cert, .git, builder socket</tspan></text>
+<text x="590" y="236.5" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="590" dy="0" font-weight="bold">Read-only mounts</tspan><tspan x="590" dy="17">CA cert, .git, git hooks</tspan></text>
 <rect x="180" y="290" width="260" height="60" rx="10" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
 <text x="310" y="306.5" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="310" dy="0" font-weight="bold">Read-only configs and scripts</tspan><tspan x="310" dy="17">Managed settings and lifecycle/</tspan></text>
 <rect x="460" y="290" width="260" height="60" rx="10" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
-<text x="590" y="306.5" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="590" dy="0" font-weight="bold">Limits (compose.yaml)</tspan><tspan x="590" dy="17">6 GB, no swap, 4 CPUs, 2048 PIDs</tspan></text>
+<text x="590" y="306.5" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="590" dy="0" font-weight="bold">Limits (compose.yaml)</tspan><tspan x="590" dy="17">6 GB, no swap, 8 CPUs, 2048 PIDs</tspan></text>
 <rect x="180" y="360" width="260" height="60" rx="10" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
 <text x="310" y="376.5" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="310" dy="0" font-weight="bold">Private clone of the repo</tspan><tspan x="310" dy="17">Your .git is read-only</tspan></text>
+<rect x="460" y="360" width="260" height="60" rx="10" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
+<text x="590" y="376.5" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="590" dy="0" font-weight="bold">nono: paths of the profile</tspan><tspan x="590" dy="17">The rest gets Permission denied</tspan></text>
+<rect x="180" y="430" width="260" height="60" rx="10" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
+<text x="310" y="446.5" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="310" dy="0" font-weight="bold">nono: sockets, signals, TCP</tspan><tspan x="310" dy="17">Its own. TCP: only to port 18080</tspan></text>
+<rect x="460" y="430" width="260" height="60" rx="10" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
+<text x="590" y="446.5" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="590" dy="0" font-weight="bold">Files that you run</tspan><tspan x="590" dy="17">Read-only hooks, mise trust</tspan></text>
 <rect x="200" y="551" width="200" height="66" rx="10" fill="#d5e8d4" stroke="#82b366" stroke-width="1"/>
-<text x="300" y="574.5" text-anchor="middle" dominant-baseline="central" font-size="16"><tspan x="300" dy="0">Agent tools</tspan><tspan x="300" dy="19">placeholders only</tspan></text>
-<rect x="160" y="858" width="580" height="568" rx="16" fill="#ffffff" stroke="#82b366" stroke-width="2"/>
-<text x="170" y="1389.5" text-anchor="start" dominant-baseline="central" font-size="16" font-style="italic"><tspan x="170" dy="0" font-weight="bold">Builder sandbox</tspan><tspan x="170" dy="19" font-weight="bold">Docker container + gVisor</tspan></text>
-<rect x="180" y="878" width="540" height="118" rx="16" fill="#ffffff" stroke="#9673a6" stroke-width="2"/>
-<text x="190" y="979.5" text-anchor="start" dominant-baseline="central" font-size="14"><tspan x="190" dy="0">gVisor: userspace kernel</tspan></text>
-<rect x="180" y="1016" width="260" height="60" rx="10" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
-<text x="310" y="1037.5" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="310" dy="0" font-weight="bold">Internal network only</tspan><tspan x="310" dy="17">No route to internet or host</tspan></text>
-<rect x="460" y="1016" width="260" height="60" rx="10" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
-<text x="590" y="1032.5" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="590" dy="0" font-weight="bold">Not root in the container</tspan><tspan x="590" dy="17">User 1000</tspan></text>
-<rect x="180" y="1086" width="260" height="60" rx="10" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
-<text x="310" y="1116" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="310" dy="0" font-weight="bold">No token, no secret</tspan></text>
-<rect x="460" y="1086" width="260" height="60" rx="10" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
-<text x="590" y="1102.5" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="590" dy="0" font-weight="bold">3 capabilities only</tspan><tspan x="590" dy="17">SETUID, SETGID, SYS_CHROOT</tspan></text>
-<rect x="180" y="1156" width="260" height="60" rx="10" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
-<text x="310" y="1177.5" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="310" dy="0" font-weight="bold">BuildKit socket in a volume</tspan><tspan x="310" dy="17">The agent mounts it read-only</tspan></text>
-<rect x="460" y="1156" width="260" height="60" rx="10" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
-<text x="590" y="1172.5" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="590" dy="0" font-weight="bold">BuildKit cache: tmpfs</tspan><tspan x="590" dy="17">1 GB, in memory</tspan></text>
-<rect x="180" y="1226" width="260" height="60" rx="10" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
-<text x="310" y="1242.5" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="310" dy="0" font-weight="bold">RUN steps run as root</tspan><tspan x="310" dy="17">only inside the rootless build</tspan></text>
-<rect x="460" y="1226" width="260" height="60" rx="10" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
-<text x="590" y="1242.5" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="590" dy="0" font-weight="bold">Limits (compose.yaml)</tspan><tspan x="590" dy="17">2 GB, no swap, 2 CPUs, 1024 PIDs</tspan></text>
-<rect x="180" y="1296" width="260" height="60" rx="10" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
-<text x="310" y="1326" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="310" dy="0" font-weight="bold">Cache wiped at each stop</tspan></text>
-<rect x="200" y="889" width="200" height="66" rx="10" fill="#d5e8d4" stroke="#82b366" stroke-width="1"/>
-<text x="300" y="912.5" text-anchor="middle" dominant-baseline="central" font-size="16"><tspan x="300" dy="0">BuildKit</tspan><tspan x="300" dy="19">runs the builds</tspan></text>
+<text x="300" y="574.5" text-anchor="middle" dominant-baseline="central" font-size="16"><tspan x="300" dy="0">Agents</tspan><tspan x="300" dy="19">placeholders only</tspan></text>
 <rect x="860" y="551" width="170" height="66" rx="10" fill="#fff2cc" stroke="#d6b656" stroke-width="1"/>
 <text x="945" y="565" text-anchor="middle" dominant-baseline="central" font-size="16"><tspan x="945" dy="0">Network sandbox</tspan><tspan x="945" dy="19">internal</tspan><tspan x="945" dy="19">the only way out</tspan></text>
-<rect x="860" y="889" width="170" height="66" rx="10" fill="#fff2cc" stroke="#d6b656" stroke-width="1"/>
-<text x="945" y="903" text-anchor="middle" dominant-baseline="central" font-size="16"><tspan x="945" dy="0">Network build</tspan><tspan x="945" dy="19">internal</tspan><tspan x="945" dy="19">the only way out</tspan></text>
 <rect x="160" y="728" width="1570" height="50" rx="10" fill="#f5f5f5" stroke="#666666" stroke-width="1"/>
 <text x="170" y="753" text-anchor="start" dominant-baseline="central" font-size="16"><tspan x="170" dy="0" font-weight="bold">Host kernel</tspan></text>
 <rect x="1830" y="100" width="180" height="70" rx="10" fill="#ffe6cc" stroke="#d79b00" stroke-width="1"/>
@@ -239,49 +179,35 @@
 <text x="1920" y="260" text-anchor="middle" dominant-baseline="central" font-size="16"><tspan x="1920" dy="0" font-weight="bold">init.sh on the host</tspan></text>
 <rect x="1850" y="728" width="140" height="50" rx="10" fill="#f5f5f5" stroke="#666666" stroke-width="1"/>
 <text x="1860" y="753" text-anchor="start" dominant-baseline="central" font-size="16"><tspan x="1860" dy="0">Internet</tspan></text>
-<rect x="455" y="1450" width="1140" height="58" rx="10" fill="#ffffff" stroke="#999999" stroke-width="1"/>
-<text x="465" y="1479" text-anchor="start" dominant-baseline="central" font-size="14"><tspan x="465" dy="0" font-weight="bold">Legend</tspan></text>
-<rect x="545" y="1460" width="160" height="38" rx="10" fill="#d5e8d4" stroke="#82b366" stroke-width="1"/>
-<text x="625" y="1479" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="625" dy="0">Part of a sandbox</tspan></text>
-<rect x="717" y="1460" width="140" height="38" rx="10" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1"/>
-<text x="787" y="1479" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="787" dy="0">Part of a proxy</tspan></text>
-<rect x="869" y="1460" width="150" height="38" rx="10" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
-<text x="944" y="1479" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="944" dy="0">Security control</tspan></text>
-<rect x="1031" y="1460" width="190" height="38" rx="10" fill="#fff2cc" stroke="#d6b656" stroke-width="1"/>
-<text x="1126" y="1479" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="1126" dy="0">Internal network</tspan></text>
-<rect x="1233" y="1460" width="140" height="38" rx="10" fill="#ffe6cc" stroke="#d79b00" stroke-width="1"/>
-<text x="1303" y="1479" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="1303" dy="0">Secrets</tspan></text>
-<rect x="1385" y="1460" width="190" height="38" rx="10" fill="#f5f5f5" stroke="#666666" stroke-width="1"/>
-<text x="1480" y="1479" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="1480" dy="0">Host parts, Internet</tspan></text>
+<rect x="455" y="810" width="1140" height="58" rx="10" fill="#ffffff" stroke="#999999" stroke-width="1"/>
+<text x="465" y="839" text-anchor="start" dominant-baseline="central" font-size="14"><tspan x="465" dy="0" font-weight="bold">Legend</tspan></text>
+<rect x="545" y="820" width="160" height="38" rx="10" fill="#d5e8d4" stroke="#82b366" stroke-width="1"/>
+<text x="625" y="839" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="625" dy="0">Part of a sandbox</tspan></text>
+<rect x="717" y="820" width="140" height="38" rx="10" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1"/>
+<text x="787" y="839" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="787" dy="0">Part of a proxy</tspan></text>
+<rect x="869" y="820" width="150" height="38" rx="10" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
+<text x="944" y="839" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="944" dy="0">Security control</tspan></text>
+<rect x="1031" y="820" width="190" height="38" rx="10" fill="#fff2cc" stroke="#d6b656" stroke-width="1"/>
+<text x="1126" y="839" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="1126" dy="0">Internal network</tspan></text>
+<rect x="1233" y="820" width="140" height="38" rx="10" fill="#ffe6cc" stroke="#d79b00" stroke-width="1"/>
+<text x="1303" y="839" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="1303" dy="0">Secrets</tspan></text>
+<rect x="1385" y="820" width="190" height="38" rx="10" fill="#f5f5f5" stroke="#666666" stroke-width="1"/>
+<text x="1480" y="839" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="1480" dy="0">Host parts, Internet</tspan></text>
 <path d="M400 584 L860 584" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#m333333)"/>
 <path d="M1030 584 L1500 584" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#m333333)"/>
 <path d="M1710 584 L1896 584 Q1920 584 1920 608 L1920 728" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#m333333)"/>
 <path d="M1730 134.982 L1779.99 134.982 Q1780 134.982 1780 134.991 L1780 134.991 Q1780 135 1780.01 135 L1830 135" fill="none" stroke="#d79b00" stroke-width="2" marker-end="url(#md79b00)"/>
-<path d="M400 922 L860 922" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#m333333)"/>
-<path d="M1030 922 L1500 922" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#m333333)"/>
-<path d="M1710 922 L1896 922 Q1920 922 1920 898 L1920 778" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#m333333)"/>
-<path d="M200 584 L94 584 Q70 584 70 608 L70 898 Q70 922 94 922 L200 922" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#m333333)"/>
 <path d="M450 628 L450 677.99 Q450 678 449.99 678 L449.99 678 Q449.979 678 449.979 678.01 L449.979 728" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#m333333)"/>
-<path d="M450 878 L450 828.01 Q450 828 449.99 828 L449.99 828 Q449.979 828 449.979 827.99 L449.979 778" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#m333333)"/>
 <path d="M1440 648 L1440 687.99 Q1440 688 1440.01 688 L1440.01 688 Q1440.02 688 1440.02 688.01 L1440.02 728" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#m333333)"/>
-<path d="M1440 858 L1440 818.01 Q1440 818 1440.01 818 L1440.01 818 Q1440.02 818 1440.02 817.99 L1440.02 778" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#m333333)"/>
 <path d="M1920 230 L1920 170" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#m333333)"/>
 <path d="M1920 290 L1920 350" fill="none" stroke="#d79b00" stroke-width="2" marker-end="url(#md79b00)"/>
 <text x="630" y="550.5" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="630" dy="0">HTTPS_PROXY</tspan><tspan x="630" dy="17">10.200.0.2:18080</tspan></text>
 <text x="1265" y="567.5" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="1265" dy="0">TCP</tspan></text>
 <text x="1780" y="101.491" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="1780" dy="0">reads</tspan><tspan x="1780" dy="17">tokens, CA</tspan></text>
-<text x="630" y="938.5" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="630" dy="0">HTTPS_PROXY</tspan><tspan x="630" dy="17">10.200.0.10:18080</tspan></text>
-<text x="1265" y="905.5" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="1265" dy="0">TCP</tspan></text>
-<rect x="12.1" y="734" width="115.8" height="38" fill="#ffffff"/>
-<text x="70" y="744.5" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="70" dy="0">docker over</tspan><tspan x="70" dy="17">buildkitd.sock</tspan></text>
 <rect x="399.79" y="667.5" width="100.4" height="21" fill="#ffffff"/>
 <text x="449.99" y="678" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="449.99" dy="0">system calls</tspan></text>
-<rect x="399.79" y="817.5" width="100.4" height="21" fill="#ffffff"/>
-<text x="449.99" y="828" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="449.99" dy="0">system calls</tspan></text>
 <rect x="1389.81" y="677.5" width="100.4" height="21" fill="#ffffff"/>
 <text x="1440.01" y="688" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="1440.01" dy="0">system calls</tspan></text>
-<rect x="1389.81" y="807.5" width="100.4" height="21" fill="#ffffff"/>
-<text x="1440.01" y="818" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="1440.01" dy="0">system calls</tspan></text>
 <text x="1891" y="200" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="1891" dy="0">writes</tspan></text>
 <text x="1862" y="320" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="1862" dy="0">fetches tokens</tspan></text>
 </g>

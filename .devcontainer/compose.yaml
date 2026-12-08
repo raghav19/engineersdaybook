@@ -49,6 +49,8 @@ x-proxy: &proxy
     timeout: 3s
     retries: 30
     start_period: 60s
+    # The agent waits for this check. The default is 5s between checks at start.
+    start_interval: 1s
 services:
   # Deletes the files of init.sh when the sandbox stops or goes down.
   # A hard kill skips this. Details: docs/security-controls.md
@@ -195,7 +197,6 @@ services:
       GIT_CONFIG_KEY_2: core.hooksPath
       GIT_CONFIG_VALUE_2: /run/sandbox/configs/git-hooks
       # runtimes
-      HF_HUB_OFFLINE: "1"
       # The plugin folders are read-only, so Python cannot save .pyc files there.
       # Without a cache, each TokenEconomizer hook call compiles its code. The cache volume keeps it.
       PYTHONPYCACHEPREFIX: /home/agent/.cache/pycache
