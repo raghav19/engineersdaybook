@@ -112,3 +112,8 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 
 - Added `nono-tcp-port-rules.md` and its index line.
 - Added a `Related:` line to `nono-enforcement-and-network.md`, `agent-sandbox-nono-for-claude.md` and `agent-sandbox-single-container.md`.
+
+## [2026-12-07] ingest | Cost of shell completion in the agent sandbox
+
+- Added `agent-sandbox-shell-completion-cost.md` and its index line.
+- Added a `Related:` line to `agent-sandbox-prompt-and-finder.md`.

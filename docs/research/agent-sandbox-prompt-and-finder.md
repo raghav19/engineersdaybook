@@ -5,6 +5,7 @@ Question: Can prmt (prompt) and skim (fuzzy finder) replace starship and fzf in 
 Source: prmt v0.7.0 (README, `Cargo.toml`, `src/modules/git.rs`, release assets), skim v5.9.0 (README, release assets, `sk --help`), mise 2026.12.3 (registry, install test), starship 1.27 (generated `starship.bash`). Research date: 2026-12-06.
 
 Related: [agent-sandbox-memory-footprint](agent-sandbox-memory-footprint.md): it says each bash loads `starship init` and `fzf --bash`. This note replaces that line.
+Related: [agent-sandbox-shell-completion-cost](agent-sandbox-shell-completion-cost.md): on `runc`, the skim bindings cost much more than 5 ms. The sandbox now cuts the `**` completion.
 
 Evidence tags: **[primary]** means the claim comes from the project that owns the tool. **[repo]** means the claim comes from a file in this repo. **[measured]** means a measurement in the running agent container, with the host load average at about 8 on 16 cores. **[inference]** means a conclusion that this note did not test.
 
