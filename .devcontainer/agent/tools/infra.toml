@@ -10,7 +10,6 @@ flux2 = "2.10"
 "github:fluxcd/flux-schema" = "0.18"
 # Pushes the tar of a build to a registry. Reads the login of docker.
 crane = "0.22"
-tflint = "0.66"
 # The Kubernetes MCP server. configs/managed-mcp.json starts it.
 "github:containers/kubernetes-mcp-server" = "0.1"
 
