@@ -13,8 +13,6 @@ proxy_uid=10001
 cleanup_uid=10002
 # Must equal the k3s CA mount in compose.yaml.
 k3s_ca="$XDG_RUNTIME_DIR/sandbox-k3s-ca"
-# Mode 644: README step 1 of code/agent-ops sets K3S_KUBECONFIG_MODE.
-k3s_kubeconfig=/etc/rancher/k3s/k3s.yaml
 
 fail() {
     echo "sandbox: $1. See .devcontainer/README.md#prerequisites" >&2
@@ -50,16 +48,11 @@ setfacl -m "u:$proxy_uid:r" "$secrets/ca.key"
 # The agent (uid 1000) reads the CA. The CA is public.
 chmod 0644 "$secrets/ca.crt"
 
-# The proxy trusts the k3s API with this CA. README.md#read-the-cluster
-# No k3s on the host: the folder stays empty, and the proxy starts without the cluster.
-install -d -m 0755 "$k3s_ca"
-rm -f "$k3s_ca/server-ca.crt"
-if [ -e "$k3s_kubeconfig" ]; then
-    # TODO: check that this equals /var/lib/rancher/k3s/server/tls/server-ca.crt (sudo cmp) on the next k3s install.
-    sed -n 's/^ *certificate-authority-data: //p' "$k3s_kubeconfig" | base64 -d >"$k3s_ca/server-ca.crt" &&
-        [ -s "$k3s_ca/server-ca.crt" ] ||
-        fail "cannot read the k3s CA from $k3s_kubeconfig"
-    chmod 0644 "$k3s_ca/server-ca.crt"
+# The proxy trusts the k3s API with this CA. No k3s: the folder stays empty.
+# The kubeconfig is readable (code/agent-ops/README.md). The k3s tls folder can be root-only.
+install -d -m 0755 "$k3s_ca" && rm -f "$k3s_ca/server-ca.crt"
+if [ -e /etc/rancher/k3s/k3s.yaml ]; then
+    yq '.clusters[0].cluster.certificate-authority-data | @base64d' /etc/rancher/k3s/k3s.yaml >"$k3s_ca/server-ca.crt"
 fi
 
 # The Bitwarden access token stays in this script and in bws.
