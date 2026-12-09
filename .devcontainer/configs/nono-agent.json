@@ -10,6 +10,7 @@
   "filesystem": {
     "allow": [
       "$HOME/engineersdaybook",
+      "$HOME/engineersdaybook.worktrees",
       "$HOME/.claude",
       "$HOME/.qwen",
       "$HOME/.local/state/claude",

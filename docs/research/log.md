@@ -128,3 +128,9 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 - Added `gpu-inference-stack.md`.
 - `karpenter-eks-design-rules.md`: added a `Related:` line.
 - `index.md`: added the section GPU inference.
+
+## [2026-12-09] ingest | How VS Code finds and shows git worktrees
+
+- Added `vscode-git-worktrees.md`.
+- `herdr-with-nono.md`: added a `Related:` line.
+- `index.md`: added a line in Tools and conventions.

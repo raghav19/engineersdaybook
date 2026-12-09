@@ -163,7 +163,7 @@ services:
       TMPDIR: /tmp
       SANDBOX_WORKSPACE: /home/agent/engineersdaybook
       REPO_URL: https://github.com/raghav19/engineersdaybook
-      MISE_IGNORED_CONFIG_PATHS: /home/agent/engineersdaybook/mise.toml:/home/agent/engineersdaybook/.herdr/worktrees
+      MISE_IGNORED_CONFIG_PATHS: /home/agent/engineersdaybook/mise.toml:/home/agent/engineersdaybook.worktrees
       # mise trusts a config by its content.
       # After an agent edits one, run `mise trust` again.
       MISE_PARANOID: "1"
