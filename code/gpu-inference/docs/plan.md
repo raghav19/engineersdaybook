@@ -328,9 +328,9 @@ Delete `test/500m.bin` after the test.
 
 - **Flux**: the AWS Load Balancer Controller and the NLB. The `EnvoyProxy` object sets the NLB annotations and `loadBalancerSourceRanges`. The NLB SG allows only your IP, and the NLB keeps the client IP (`preserve_client_ip.enabled=true`).
 - **Security**: a `SecurityPolicy` checks the API key and your IP. A global rate limit (the rate limit service and Redis) limits the tokens.
-- **WAF**: an `EnvoyExtensionPolicy` loads the Coraza Wasm filter 0.6.0 with the OWASP Core Rule Set. Start in detection mode, fix the false positives on prompts, then block. Measure rung 8 again with the filter.
+- **WAF** ([the front door](front-door.md)): an `EnvoyExtensionPolicy` loads the Coraza Wasm filter 0.6.0 with the OWASP Core Rule Set. Start in detection mode, fix the false positives on prompts, then block. Measure rung 8 again with the filter.
 - **Bring-up**: SOCI parallel pull, and weights from S3 compared with weights from a model image.
-- **Check**: OpenCode on your laptop works through the gateway. In blocking mode, a request with an SQL injection pattern gets a `403`, and a normal long prompt passes. Requests over the token limit get a `429`. The bring-up times are recorded.
+- **Check**: OpenCode on your laptop works through the gateway. In blocking mode, an SQL injection pattern in the query string gets a `403`, and a normal long prompt passes. The traps in [the front door](front-door.md#traps-to-check-on-day-5) pass. Requests over the token limit get a `429`. The bring-up times are recorded.
 
 ## Day 6: 1M context, a second model, the write-up
 
@@ -349,4 +349,5 @@ Delete `test/500m.bin` after the test.
 4. Limit the public endpoint of the EKS API to your IP (`public_access_cidrs`)? No ADR has this yet.
 5. The weights copy Job needs a write role. Add it to the ACK resources of ADR 0005?
 6. Are the flow logs optional or required?
-7. Add AWS Global Accelerator (L4, at the AWS edge) in front of the NLB on Day 5, for stronger DDoS protection? Its price is not checked.
+7. Closed: no AWS Global Accelerator. The NLB, its security group and Shield Standard are the edge ([the front door](front-door.md)).
+8. Where do the TLS certificate and the API keys come from? They are not in Git, and the cluster is new each day. Options: create them with `kubectl` each day, SOPS in Flux, or AWS Secrets Manager.

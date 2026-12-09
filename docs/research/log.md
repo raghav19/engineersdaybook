@@ -163,3 +163,9 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 - `index.md`: added a line in the section GPU inference.
 - `envoy-ai-gateway-inference-and-waf.md`: added a `Related:` line.
 - `gpu-inference-stack.md`: added a `Related:` line.
+
+## [2026-12-09] ingest | Where to put a WAF and DoS protection in Kubernetes (CNCF blog, NGINX, 2022)
+
+- Added `waf-and-dos-placement-in-kubernetes.md`.
+- `index.md`: added a line in the section GPU inference.
+- `aws-edge-protection-nlb.md`: added a `Related:` line.

@@ -23,8 +23,9 @@ A coding agent sends long prompts, and the user waits for the first token. GPU t
 3. [Glossary](docs/glossary.md): TTFT, TTFO, prefill, FP8, KV cache, with the math of this lab.
 4. [Concepts](docs/concepts.md): the path of one request and what each rung changes.
 5. [VPC](docs/vpc.md): the network.
-6. [ADRs](docs/adr/): the decisions and their reasons.
-7. [`CONTEXT.md`](CONTEXT.md): the project words.
+6. [Front door](docs/front-door.md): the NLB, the Envoy filters and the WAF rules.
+7. [ADRs](docs/adr/): the decisions and their reasons.
+8. [`CONTEXT.md`](CONTEXT.md): the project words.
 
 The facts and their sources are in the research notes [`gpu-inference-stack.md`](../../docs/research/gpu-inference-stack.md) and [`aws-vpc-eks-lab-facts.md`](../../docs/research/aws-vpc-eks-lab-facts.md).
 

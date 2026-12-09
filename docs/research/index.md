@@ -57,6 +57,7 @@ Search the notes with the commands in the Search section of that guide.
 - [aws-edge-protection-nlb](aws-edge-protection-nlb.md): Shield Standard protects every AWS resource from L3 and L4 DDoS at no charge. WAF cannot attach to an NLB. CloudFront with WAF can use an internal NLB as a VPC origin. The CloudFront response timeout is 30 seconds by default.
 - [agentgateway-security-policies](agentgateway-security-policies.md): agentgateway v1.8.1 has API key and JWT authentication, rate limits by requests or tokens with a CEL key, prompt guards and TLS settings. A Gateway gets a generated Service that `AgentgatewayParameters` can patch.
 - [envoy-ai-gateway-inference-and-waf](envoy-ai-gateway-inference-and-waf.md): Envoy AI Gateway v1.3.0 (Agent Router): InferencePool routes, token costs, token limits with Redis, SecurityPolicy and the Coraza Wasm filter.
+- [waf-and-dos-placement-in-kubernetes](waf-and-dos-placement-in-kubernetes.md): The CNCF guidance on where to put a WAF and DoS protection, and how this lab maps to it.
 - [llm-mcp-guardrails-upstream](llm-mcp-guardrails-upstream.md): No upstream Kubernetes project released an API for LLM guardrails. Gateway API has only pre-routing filters. `XAccessPolicy` authorizes MCP tools. Agent Router `GuardrailPolicy` is an open PR. Today, use ExtProc or a dynamic module.
 
 ## Agent ops

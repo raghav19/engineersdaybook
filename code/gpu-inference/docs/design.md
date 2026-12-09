@@ -120,6 +120,8 @@ There is one L7 hop: Envoy, run by Envoy AI Gateway. The NLB only forwards packe
 - **All L7 protection is in the gateway**, as policy objects in Git ([ADR 0010](adr/0010-envoy-ai-gateway-with-the-coraza-wasm-waf.md)). A `SecurityPolicy` checks the API key and your IP. A `BackendTrafficPolicy` limits the tokens of each user.
 - **The WAF is a filter, not a hop**. An `EnvoyExtensionPolicy` loads the official Coraza Wasm filter with the OWASP Core Rule Set into Envoy. No separate WAF pod exists.
 - **No prompt guards** in this lab. Envoy AI Gateway has none built in.
+
+The settings of each filter and the traps are in [the front door](front-door.md).
 - **No ALB and no CloudFront** ([ADR 0004](adr/0004-private-vpc-one-nat-and-an-nlb-in-front-of-the-gateway.md)). They add a second L7 hop and an AWS-only edge.
 
 ### Each request: TTFT and TTFO

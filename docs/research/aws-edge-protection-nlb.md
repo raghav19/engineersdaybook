@@ -2,6 +2,7 @@
 
 Question: How is an NLB protected from DDoS and L7 attacks on AWS? Can the GPU inference lab (`code/gpu-inference/`) add WAF without an ALB?
 
+Related: [waf-and-dos-placement-in-kubernetes](waf-and-dos-placement-in-kubernetes.md): the CNCF guidance on where to put a WAF and DoS protection.
 Related: [agentgateway-security-policies](agentgateway-security-policies.md): the L7 protection that agentgateway gives behind a plain NLB.
 
 Research date: 2026-12-09.
