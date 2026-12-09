@@ -23,6 +23,7 @@
       "$HOME/.tokeneconomizer",
       "$HOME/.plannotator",
       "$HOME/.agents",
+      "$HOME/.config/ponytail",
       "/tmp/agent"
     ],
     "read": ["/opt", "/run/sandbox", "/etc/claude-code", "/etc/qwen-code"],
