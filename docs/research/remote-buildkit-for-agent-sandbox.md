@@ -2,6 +2,7 @@
 
 Question: Can the agent sandbox stay on libkrun (the podman-krun design), or stay on podman with gVisor? Can it build images with a remote BuildKit in place of the `build.sock` Go listener? The builder can be a remote BuildKit, or a remote BuildKit in its own sandbox. A harness such as Claude Code must drive it with no custom code.
 Related: [nono-deny-and-buildx-builder](nono-deny-and-buildx-builder.md): rootless BuildKit for your shell on `runc`, denied to the agents by nono (2026-12-09).
+Related: the shipped design mounts the host rootless `buildkitd` socket and builds with buildx on the remote driver. The sandbox installs the Docker CLI and buildx from mise (`aqua:docker/cli`, `aqua:docker/buildx`), and `agent/Dockerfile` links buildx into the docker cli-plugins folder. `docker build` is "a wrapper around Buildx" (https://docs.docker.com/build/concepts/overview/, read 2026-12-09), so `docker build` with `BUILDX_BUILDER=sandbox` runs on the host BuildKit (2026-12-09).
 
 Research date: 2026-11-18. Local repo state: `main` at `46ba18e`, with the untracked handoff files listed in `gitStatus`.
 

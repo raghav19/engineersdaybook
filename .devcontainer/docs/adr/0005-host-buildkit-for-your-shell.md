@@ -10,13 +10,13 @@ You want to run `docker buildx build` in the sandbox. ADR 0003 removed the build
 
 - The host runs a standalone rootless `buildkitd`. Its socket is `$XDG_RUNTIME_DIR/buildkit/buildkitd.sock` by default. This is a host prerequisite that you set up: [README.md#build-images-in-the-sandbox](../../README.md#build-images-in-the-sandbox). The sandbox does not start it.
 - `compose.yaml` bind-mounts that socket read-only at `/run/buildkit/buildkitd.sock`. `init.sh` resolves the host path and writes `BUILDKIT_HOST_SOCKET` into `.devcontainer/.env`, because Compose cannot expand `$XDG_RUNTIME_DIR` in a variable.
-- The agent image has the Docker CLI and the buildx plugin, with no `dockerd` and no daemon. `lifecycle/on-create.sh` defines the builder `sandbox` with the remote driver on that socket. `BUILDX_BUILDER` selects it.
+- The agent image has the Docker CLI and buildx from mise (`agent/tools/infra.toml`), with no `dockerd` and no daemon. `agent/Dockerfile` links buildx into the docker cli-plugins folder, so `docker build` (a wrapper around buildx) finds it. `lifecycle/on-create.sh` defines the builder `sandbox` with the remote driver on that socket. `BUILDX_BUILDER` selects it.
 - `DOCKER_CONFIG` is `~/.config/docker` in the home volume. It holds only the ghcr.io placeholder for `crane` and the buildx state. It survives a restart. VS Code keeps `~/.docker` for its credential helper.
 - The agents cannot use the socket. nono blocks it with its settings only, and no custom code:
   - `linux.af_unix_mediation: "pathname"` makes nono check each connect to a pathname socket. The profile grants no Unix socket in `/run/buildkit`, so the connect gets `EACCES`.
   - `filesystem.deny` lists `/run/buildkit`, `~/.docker` and `~/.config/docker`.
 - The push path uses `crane`, not the builder. Build to a file, then push:
-  `docker buildx build --output type=docker,dest=~/.cache/img.tar .`, then `crane push ~/.cache/img.tar <ref>`. `crane` goes through the proxy, which swaps the placeholder for the real token. No new secret enters the container.
+  `docker build --output type=docker,dest=~/.cache/img.tar .`, then `crane push ~/.cache/img.tar <ref>`. `crane` goes through the proxy, which swaps the placeholder for the real token. No new secret enters the container.
 
 ## Why
 

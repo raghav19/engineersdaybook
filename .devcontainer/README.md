@@ -345,7 +345,7 @@ Then [restart the sandbox](#restart-the-sandbox). After the test, run `git resto
 
 ## Build images in the sandbox
 
-Your shell and the VS Code terminals build with `docker buildx`. The build runs in a rootless `buildkitd` on the host, through the buildx remote driver. There is no Docker daemon in the container. The agents in nono cannot reach the socket: [ADR 0005](docs/adr/0005-host-buildkit-for-your-shell.md).
+Your shell and the VS Code terminals build with `docker build`. `docker build` is a wrapper around buildx, and buildx runs the build in a rootless `buildkitd` on the host, through the remote driver. There is no Docker daemon in the container. The Docker CLI and buildx come from mise (`agent/tools/infra.toml`). The agents in nono cannot reach the socket: [ADR 0005](docs/adr/0005-host-buildkit-for-your-shell.md).
 
 **Host prerequisite.** Run a rootless `buildkitd` on the host, so its socket is at `$XDG_RUNTIME_DIR/buildkit/buildkitd.sock`:
 
@@ -362,7 +362,7 @@ Then start or restart the sandbox. `init.sh` finds the socket and writes its pat
 **Build and push.** The remote driver cannot `--load` (no local daemon), and a `--push` would send the ghcr.io placeholder past the proxy. So build to a file, then push with `crane`, which goes through the proxy:
 
 ```shell
-docker buildx build --output type=docker,dest=~/.cache/img.tar .
+docker build --output type=docker,dest=~/.cache/img.tar .
 crane push ~/.cache/img.tar ghcr.io/raghav19/<NAME>:<TAG>
 ```
 
@@ -373,11 +373,11 @@ The `RUN` steps and the base-image pull go from the host `buildkitd`, not throug
 ```shell
 docker buildx inspect sandbox            # shows the remote driver, status running
 printf 'FROM alpine:3.22\nRUN echo hello from buildkit > /h\n' > /tmp/Dockerfile.test
-docker buildx build -f /tmp/Dockerfile.test --output type=docker,dest=~/.cache/test.tar /tmp
+docker build -f /tmp/Dockerfile.test --output type=docker,dest=~/.cache/test.tar /tmp
 crane validate --tarball ~/.cache/test.tar   # the tar is a valid image crane can push
 ```
 
-In a `claude` session, the same `docker buildx build` and a connect to the socket fail, because nono blocks the agent.
+In a `claude` session, `docker build` and a connect to the socket fail, because nono blocks the agent.
 
 ## Restart the sandbox
 
