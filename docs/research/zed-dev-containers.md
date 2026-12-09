@@ -59,3 +59,7 @@ Source: `docs/src/migrate/vs-code.md`, `visual-customization.md`, `key-bindings.
 - The Git Panel shows the active repository and branch, the changed files and the staging state. It has a flat list (default) and a tree view. [doc] `git.md` lines 27-49.
 - `git.worktree_directory` defaults to `"../worktrees"`. When the folder is outside the project root, Zed appends the project name. So `"../engineersdaybook.worktrees"` gives `~/engineersdaybook.worktrees/engineersdaybook/<name>`, not the AGENTS.md path. [doc] `reference/all-settings.md` lines 7327-7351. [inference] for the example path.
 - Zed creates a new worktree in detached HEAD. You pick the branch after the switch. [doc] `git.md` lines 214-216.
+- On 2026-12-09, `ZedCustomization` on the `main` branch still has only `extensions`. [src] `crates/dev_container/src/devcontainer_json.rs` lines 200-203 on `main`.
+- A project file `.zed/settings.json` overrides user settings for that project. "Settings that affect the editor globally (like `theme` or `vim_mode`) only work in user settings." [doc] `configuring-zed.md` lines 43-60.
+- Git settings "are not read from project `.zed/settings.json` files". Put them in user or server settings. [doc] `reference/all-settings.md` lines 3491-3496.
+- When a project is trusted, Zed syncs project settings and downloads and starts language and MCP servers. [doc] `reference/all-settings.md` line 2268.
