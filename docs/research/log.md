@@ -168,3 +168,4 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 - `zed-dev-containers.md`: added the section "The VS Code look and keys".
 - `zed-dev-containers.md`: added the git panel and worktree folder facts.
 - `zed-dev-containers.md`: added the project and server settings facts.
+- `zed-dev-containers.md`: added the blocker: no dev container on an SSH host in Zed `v1.32.0`.

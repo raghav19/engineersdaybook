@@ -8,7 +8,8 @@ Evidence tags: [doc] the docs say it. [src] the code says it. [measured] I ran a
 
 ## Answer
 
-1. **Zed can likely open this config with no change.** It parses every key that `.devcontainer/devcontainer.json` uses. It runs `initializeCommand` on the host first. It honors `name: sandbox`, so it uses the same Compose project as VS Code. [src] I did not run it. [inference]
+0. **Blocker: Zed `v1.32.0` cannot open a dev container on an SSH host.** In this setup Docker runs on a headless host, and the editor runs on a laptop (`.devcontainer/README.md`, "Edit in VS Code"). Zed builds the dev container with the local `docker` and the local disk. It skips the prompt for a project that is not local. [src] The feature request #59500 is open. Two PRs that added it (#62680, #65198) closed with no merge. [src] Points 1 to 5 hold only when Zed and Docker run on the same machine.
+1. **Zed can likely open this config with no change, on the Docker machine.** It parses every key that `.devcontainer/devcontainer.json` uses. It runs `initializeCommand` on the local machine first. It honors `name: sandbox`, so it uses the same Compose project as VS Code. [src] I did not run it. [inference]
 2. **Zed uses the pinned image as it is.** A Compose service with an `image` and no `features` gets no extra build. [src]
 3. **The proxy does not block the Zed server install.** Zed first downloads its server in the container with `curl` or `wget`. When that fails, it downloads the server on the host and copies it in with `docker exec`. [src]
 4. **Two gaps can break the experience.** `customizations.zed` takes only `extensions`, not settings. [src] Zed settings for the server go in `~/.config/zed/settings.json` in the container. [doc] The Zed server downloads language servers in the container through the proxy variables of the container. [doc] The allow list has GitHub and `registry.npmjs.org`. [src] Whether each language server needs another host is UNVERIFIED.
@@ -63,3 +64,11 @@ Source: `docs/src/migrate/vs-code.md`, `visual-customization.md`, `key-bindings.
 - A project file `.zed/settings.json` overrides user settings for that project. "Settings that affect the editor globally (like `theme` or `vim_mode`) only work in user settings." [doc] `configuring-zed.md` lines 43-60.
 - Git settings "are not read from project `.zed/settings.json` files". Put them in user or server settings. [doc] `reference/all-settings.md` lines 3491-3496.
 - When a project is trusted, Zed syncs project settings and downloads and starts language and MCP servers. [doc] `reference/all-settings.md` line 2268.
+
+## Remote Docker host (added later on 2026-12-09)
+
+- `DevContainerContext::from_workspace` takes the local `fs` of the app and the local project environment. [src] `crates/dev_container/src/lib.rs` lines 108-124.
+- The "Open in Container" prompt returns early when the worktree is not local. [src] `crates/recent_projects/src/dev_container_suggest.rs` line 99.
+- Issue #59500 "Support connecting to remote devcontainers (devcontainer on remote host)" is open, with 173 reactions. [src] https://github.com/zed-industries/zed/issues/59500
+- PR #62680 added a `DockerHost::Ssh` option. It closed on 2026-10-22 with no merge. PR #65198 combined it with other changes. It closed on 2026-10-05 with no merge. [src] https://github.com/zed-industries/zed/pull/62680 and https://github.com/zed-industries/zed/pull/65198
+- A container that already runs skips `initializeCommand`. Zed runs it only when it must start the container. [src] `crates/dev_container/src/devcontainer_manifest.rs` lines 2441-2452.

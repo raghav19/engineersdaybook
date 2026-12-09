@@ -70,7 +70,7 @@ Search the notes with the commands in the Search section of that guide.
 - [python-conventions](python-conventions.md): The repo already follows the Python rules. Only the rule text and three small gaps were missing.
 - [terminal-mermaid-rendering](terminal-mermaid-rendering.md): Use the Claude Code plugin `ejklock/claude-mermaid-render` in `unicode` mode. Herdr shows only images in the Kitty graphics format.
 - [typer-ty-tools](typer-ty-tools.md): All four build tools use typer and type hints. The build fails on a missing or wrong hint.
-- [zed-dev-containers](zed-dev-containers.md): Zed `v1.32.0` parses the sandbox `devcontainer.json`, runs `initializeCommand` and uses the same Compose project. Not tested. Set `base_keymap` and the docks to get the VS Code layout. Zed has no activity bar.
+- [zed-dev-containers](zed-dev-containers.md): Zed `v1.32.0` cannot open a dev container on an SSH host (issue #59500 open). On the Docker machine it parses the sandbox `devcontainer.json`. `customizations.zed` takes only extensions. Zed has no activity bar.
 - [vscode-git-worktrees](vscode-git-worktrees.md): VS Code lists every worktree from `.git/worktrees/`, at any path, but a path inside `.git/` breaks the list. The Worktrees section is off by default. VS Code puts its own worktrees in `<repo>.worktrees`.
 - [vm-editor-options](vm-editor-options.md): Use Fresh as the editor in the sandbox VM.
 - [vm-editor-ttt](vm-editor-ttt.md): Use TTT in place of Fresh.
