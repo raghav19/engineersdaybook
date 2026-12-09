@@ -4,6 +4,7 @@ Question: Can agentgateway do the L7 protection of the GPU inference lab (`code/
 
 Research date: 2026-12-09.
 
+Related: [envoy-ai-gateway-inference-and-waf](envoy-ai-gateway-inference-and-waf.md): Envoy AI Gateway, the other gateway with a Coraza Wasm filter.
 Related: [aws-edge-protection-nlb](aws-edge-protection-nlb.md): the AWS side (Shield Standard, where WAF attaches).
 
 Evidence tags: [doc] a page that was opened. [src] a source file at tag `v1.8.1` that was read. [unverified] no primary source was opened.
@@ -61,3 +62,16 @@ Read on 2026-12-09 from the `corazawaf` GitHub organization [src]:
 - The maintained connectors: `coraza-caddy` (Caddy), `coraza-proxy-wasm` (a proxy-wasm filter for Envoy), `coraza-spoa` (HAProxy). `coraza-nginx` and `coraza-apache` are experimental. The `corazawaf/charts` repo has Helm charts for `coraza-caddy` and `coraza-spoa` only.
 - No connector implements the Envoy ExtProc API.
 - The agentgateway v1.8.1 policy API has no Wasm field. So agentgateway cannot load `coraza-proxy-wasm`.
+
+## Community Coraza ExtProc servers
+
+A GitHub search on 2026-12-09 found these projects. None of them is in the `corazawaf` organization [src]:
+
+| Repo | Stars | Note |
+|---|---|---|
+| `inkwall-dev/inkwall` | 10 | A Kubernetes WAF operator with Coraza and the CRS. It was created on 2026-09-30. |
+| `rikatz/coraza-envoy-extproc` | 3 | Its description says "an Envoy ext_authz filter". |
+| `davideshay/coraza-extproc` | 3 | No description. |
+| `UtterSecure/envoy-extproc-waf` | 0 | An ext_proc sidecar with Coraza and the CRS. |
+
+Not checked: whether each one works with the agentgateway `traffic.extProc` policy, and its release history [unverified].
