@@ -13,7 +13,7 @@ flowchart LR
   d1["Day 1: VPC"] --> d2["Day 2: EKS, Flux, ACK"]
   d2 --> d3["Day 3: GPU nodes, Grafana, rungs 1-3"]
   d3 --> d4["Day 4: rungs 4-8"]
-  d4 --> d5["Day 5: NLB, bring-up"]
+  d4 --> d5["Day 5: NLB, WAF, bring-up"]
   d5 --> d6["Day 6: 1M, second model, write-up"]
 ```
 
@@ -23,7 +23,7 @@ flowchart LR
 | 2 | Phase 3 and the ACK part of Phase 4. EKS, Flux, CI, ACK and the weights in S3. Check: Flux is ready, and about 30.9 GB of weights are in S3. |
 | 3 | The rest of Phase 4, then Phase 5. Karpenter, GPU nodes, Prometheus and Grafana, rungs 1 to 3. Check: Grafana shows TTFT during the load test. |
 | 4 | Phases 6 and 7. Rungs 4 to 8. Check: the TTFT of rungs 4 to 8. |
-| 5 | Phases 8 and 9. The NLB, the API key, OpenCode, the bring-up tests. Check: OpenCode works through the gateway. |
+| 5 | Phases 8 and 9. The NLB, the API key, the WAF, OpenCode, the bring-up tests. Check: OpenCode works through the gateway. |
 | 6 | Phases 10, 11 and 12. The 1M session, the write-up, the second model. Check: one URL answers for both models. |
 
 You asked for 5 days. The work needs 6, because the second model (Phase 12) is new and Day 5 was already full.
@@ -37,7 +37,7 @@ flowchart TD
   e --> f["Flux: OCI artifact from GHCR"]
   f --> a["ACK: IAM roles, SQS, EventBridge, Pod Identity"]
   a --> k["Karpenter and NodePools: GPU nodes"]
-  k --> w["Prometheus, Grafana, agentgateway, vLLM, Jobs"]
+  k --> w["Prometheus, Grafana, Envoy AI Gateway, vLLM, Jobs"]
 ```
 
 - **Terraform** builds only what must exist before Flux can run.
@@ -209,7 +209,7 @@ Do each step, then its check.
 
 1. **`infra/persistent`, local state.**
    - S3 bucket: versioning, encryption, all 4 Block Public Access settings, "bucket owner enforced". A bucket policy that denies requests without TLS.
-   - ECR repositories for the vLLM image, the model image and the WAF server image.
+   - ECR repositories for the vLLM image, the model image and the Coraza Wasm filter.
    - Budget: $100, email alerts at $50 and $80. It must exist before the NAT gateway, which costs money each hour.
    - Check: `aws s3api get-public-access-block --bucket <bucket>` shows 4 × `true`. `aws budgets describe-budgets --account-id <id>` shows the budget.
 2. **`infra/cluster`: the backend and the VPC.**
@@ -289,7 +289,7 @@ Delete `test/500m.bin` after the test.
 - [NAT gateways](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html), [S3 gateway endpoints](https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html)
 - [Security groups](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html), [network ACLs](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-acls.html), [flow logs](https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs.html)
 - [EKS networking requirements](https://docs.aws.amazon.com/eks/latest/userguide/network-reqs.html)
-- This lab: [`vpc.md`](vpc.md), [ADR 0004](adr/0004-private-vpc-one-nat-and-an-nlb-in-front-of-agentgateway.md)
+- This lab: [`vpc.md`](vpc.md), [ADR 0004](adr/0004-private-vpc-one-nat-and-an-nlb-in-front-of-the-gateway.md)
 
 ## Day 2: EKS, Flux, ACK and the weights
 
@@ -315,20 +315,22 @@ Delete `test/500m.bin` after the test.
 
 ## Day 4: caching and routing
 
-![Day 4: a second vLLM pod and agentgateway](diagrams/day-4.svg)
+![Day 4: a second vLLM pod and Envoy AI Gateway](diagrams/day-4.svg)
 
 - **Rungs 4 to 6**: prefix caching, pre-warm, LMCache CPU offload.
-- **Rungs 7 and 8**: agentgateway with prefix-aware routing over 2 pods, and the gateway overhead. The time-slicing lab.
-- **Check**: the TTFT of rungs 4 to 8, on the dashboard and in the bench results.
+- **Flux**: Envoy Gateway v1.10.0 with the InferencePool values, then Envoy AI Gateway v1.3.0 ([ADR 0010](adr/0010-envoy-ai-gateway-with-the-coraza-wasm-waf.md)). An `AIGatewayRoute` sends the model to the InferencePool.
+- **Rungs 7 and 8**: prefix-aware routing over 2 pods, and the gateway overhead. The time-slicing lab.
+- **Check**: the TTFT of rungs 4 to 8, on the dashboard and in the bench results. `kubectl top node` shows that the system node has memory left.
 
 ## Day 5: the edge and the bring-up
 
-![Day 5: the NLB](diagrams/day-5.svg)
+![Day 5: the NLB, the WAF filter and the token limits](diagrams/day-5.svg)
 
-- **Flux**: the AWS Load Balancer Controller and the NLB. The NLB SG allows only your IP, and the NLB keeps the client IP (`preserve_client_ip.enabled=true`). agentgateway checks an API key.
-- **WAF server** ([ADR 0009](adr/0009-a-coraza-waf-server-behind-agentgateway.md)): you write `waf-server` in Go (Envoy ExtProc API, Coraza, OWASP Core Rule Set). An `AgentgatewayPolicy` attaches it. Start in detection mode, fix the false positives on prompts, then block.
+- **Flux**: the AWS Load Balancer Controller and the NLB. The `EnvoyProxy` object sets the NLB annotations and `loadBalancerSourceRanges`. The NLB SG allows only your IP, and the NLB keeps the client IP (`preserve_client_ip.enabled=true`).
+- **Security**: a `SecurityPolicy` checks the API key and your IP. A global rate limit (the rate limit service and Redis) limits the tokens.
+- **WAF**: an `EnvoyExtensionPolicy` loads the Coraza Wasm filter 0.6.0 with the OWASP Core Rule Set. Start in detection mode, fix the false positives on prompts, then block. Measure rung 8 again with the filter.
 - **Bring-up**: SOCI parallel pull, and weights from S3 compared with weights from a model image.
-- **Check**: OpenCode on your laptop works through the gateway. A request with an SQL injection pattern gets a `403`, and a normal long prompt passes. The bring-up times are recorded.
+- **Check**: OpenCode on your laptop works through the gateway. In blocking mode, a request with an SQL injection pattern gets a `403`, and a normal long prompt passes. Requests over the token limit get a `429`. The bring-up times are recorded.
 
 ## Day 6: 1M context, a second model, the write-up
 
@@ -336,7 +338,7 @@ Delete `test/500m.bin` after the test.
 
 - **1M context**: one session on g6e.12xlarge. It needs 48 vCPU of quota.
 - **Write-up**: the ladder chart with the measured numbers next to the estimates.
-- **Second model**: Qwen3.5-9B on a g6.xlarge (L4), in its own pool. agentgateway selects the pool by the `model` field. An autoscaler adds pods when requests wait ([ADR 0008](adr/0008-a-second-model-after-the-ladder.md)).
+- **Second model**: Qwen3.5-9B on a g6.xlarge (L4), in its own pool. An `AIGatewayRoute` rule selects the pool by the `model` field. An autoscaler adds pods when requests wait ([ADR 0008](adr/0008-a-second-model-after-the-ladder.md)).
 - **Check**: the same URL answers for `model=Qwen3.8-27B-FP8` and for `model=Qwen3.5-9B`. Under load, Karpenter adds a node of the right GPU type.
 
 ## Open questions

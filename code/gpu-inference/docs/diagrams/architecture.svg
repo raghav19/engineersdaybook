@@ -33,7 +33,7 @@
 <text x="1235.0" y="169.0" font-size="14" text-anchor="middle" fill="#000000">weights, Terraform state</text>
 <rect x="1380" y="110" width="220" height="90" rx="8" fill="#fff2cc" stroke="#d6b656" stroke-width="1"/>
 <text x="1490.0" y="151.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">ECR</text>
-<text x="1490.0" y="169.0" font-size="14" text-anchor="middle" fill="#000000">vLLM and model images</text>
+<text x="1490.0" y="169.0" font-size="14" text-anchor="middle" fill="#000000">vLLM, model and WAF images</text>
 <rect x="300" y="240" width="1300" height="740" rx="6" fill="#fafafa" stroke="#666666" stroke-width="2"/>
 <text x="310" y="262" font-size="16" font-weight="bold" fill="#000000">VPC 10.0.0.0/16, 3 AZs</text>
 <rect x="320" y="280" width="740" height="110" rx="6" fill="#fafafa" stroke="#666666" stroke-width="2"/>
@@ -54,11 +54,11 @@
 <rect x="340" y="470" width="440" height="460" rx="6" fill="#fafafa" stroke="#666666" stroke-width="2"/>
 <text x="350" y="492" font-size="16" font-weight="bold" fill="#000000">System node (t4g.large)</text>
 <rect x="360" y="500" width="400" height="50" rx="8" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
-<text x="560.0" y="521.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">agentgateway</text>
-<text x="560.0" y="539.0" font-size="14" text-anchor="middle" fill="#000000">TLS, API key, token limits, model routing</text>
+<text x="560.0" y="521.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">Envoy AI Gateway</text>
+<text x="560.0" y="539.0" font-size="14" text-anchor="middle" fill="#000000">model routing, API key, Coraza WAF filter</text>
 <rect x="360" y="562" width="400" height="50" rx="8" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
-<text x="560.0" y="583.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">waf-server</text>
-<text x="560.0" y="601.0" font-size="14" text-anchor="middle" fill="#000000">Coraza and the OWASP Core Rule Set</text>
+<text x="560.0" y="583.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">Rate limit service and Redis</text>
+<text x="560.0" y="601.0" font-size="14" text-anchor="middle" fill="#000000">token limits</text>
 <rect x="360" y="624" width="400" height="50" rx="8" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
 <text x="560.0" y="645.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">ACK controllers</text>
 <text x="560.0" y="663.0" font-size="14" text-anchor="middle" fill="#000000">AWS resources as YAML</text>

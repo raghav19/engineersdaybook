@@ -41,7 +41,7 @@ Each phase is one branch and one PR. A phase starts when the phase before it pas
 | 5. Baseline serving | Rungs 1 to 3: baseline, chunked prefill, FP8 KV cache. |
 | 6. Caching | Rungs 4 to 6: prefix caching, pre-warm, LMCache CPU offload. |
 | 7. Routing and gateway | Rungs 7 and 8: prefix-aware routing over 2 pods, gateway overhead. Time-slicing lab. |
-| 8. Edge and demo | NLB, API key, the WAF server (Coraza with the OWASP Core Rule Set), OpenCode through the gateway. |
+| 8. Edge and demo | NLB, API key, token limits, the Coraza WAF filter with the OWASP Core Rule Set, OpenCode through the gateway. |
 | 9. Bring-up | SOCI parallel pull, and weights from S3 against weights from a model image. |
 | 10. 1M context | One session on 4 × L40S. |
 | 11. Write-up | The ladder chart and the measured numbers next to the estimates. |

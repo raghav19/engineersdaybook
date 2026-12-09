@@ -169,10 +169,10 @@ Why: vLLM reads S3 and the ACK controllers call AWS without secrets. When: alway
 ## Traffic path
 
 **Agent gateway**:
-The entry point for agents: authentication, rate limits, MCP and tool traffic. Here: agentgateway.
+The entry point for agents: authentication, rate limits, MCP and tool traffic. Here: Envoy AI Gateway.
 
 **LLM proxy**:
-One OpenAI-compatible URL in front of one or more model servers. agentgateway does this job too.
+One OpenAI-compatible URL in front of one or more model servers. Envoy AI Gateway does this job too.
 
 **Gateway API Inference Extension**:
 A Kubernetes API (`InferencePool`) that sends LLM requests to an endpoint picker, which selects the pod.
