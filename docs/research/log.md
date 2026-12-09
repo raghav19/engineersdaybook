@@ -169,3 +169,34 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 - Added `waf-and-dos-placement-in-kubernetes.md`.
 - `index.md`: added a line in the section GPU inference.
 - `aws-edge-protection-nlb.md`: added a `Related:` line.
+
+## [2026-12-09] ingest | nono deny rules and a buildx builder for the shell
+
+- Added `nono-deny-and-buildx-builder.md` and its index line.
+- Added a `Related:` line to `agent-sandbox-nono-for-claude.md` and `remote-buildkit-for-agent-sandbox.md`.
+
+## [2026-12-09] ingest | How the agents are kept from the Docker socket
+
+- Added `nono-docker-socket-block.md` and its index line.
+- Added a `Related:` line to `nono-deny-and-buildx-builder.md` and `agent-sandbox-nono-for-claude.md`. Updated the design link in `nono-deny-and-buildx-builder.md`.
+
+## [2026-12-09] ingest | Docker socket block: nono settings only
+
+- `nono-docker-socket-block.md`: the wrapper is now a rejected option. Added nono issue #2080 and PR #2391 as the upstream fix.
+- Updated the `Related:` lines in `agent-sandbox-nono-for-claude.md` and `nono-deny-and-buildx-builder.md`, and the index line.
+
+## [2026-12-09] ingest | Host BuildKit socket: proven af_unix race
+
+- `nono-docker-socket-block.md`: retitled for Docker and BuildKit sockets. Upgraded the TOCTOU from theoretical to proven (a live race won ~25%). Added the nono #2080 fix detail (Landlock ABI 9, NEP-0004, outer VM for high risk).
+- Updated the `Related:` lines in `nono-deny-and-buildx-builder.md` and the index line, for the host BuildKit design.
+
+## [2026-12-09] ingest | How VS Code finds and shows git worktrees
+
+- Added `vscode-git-worktrees.md`.
+- `herdr-with-nono.md`: added a `Related:` line.
+- `index.md`: added a line in Tools and conventions.
+
+## [2026-12-09] ingest | agentgateway: authorization by the SPIFFE ID of the caller
+
+- Added `agentgateway-spiffe-authz.md` and its index line.
+- `mcp-client-workload-identity.md`: added a `Related:` line.

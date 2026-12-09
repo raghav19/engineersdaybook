@@ -24,7 +24,8 @@
       "Bash(git push -f:*)"
     ],
     "additionalDirectories": [
-      "/home/agent/.claude"
+      "/home/agent/.claude",
+      "/home/agent/engineersdaybook.worktrees"
     ],
     "disableBypassPermissionsMode": "disable",
     "blockWritesOutsideWorkingDirectories": true

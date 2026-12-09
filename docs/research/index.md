@@ -11,6 +11,8 @@ Search the notes with the commands in the Search section of that guide.
 - [agent-sandbox-nono-for-claude](agent-sandbox-nono-for-claude.md): nono can sandbox Claude alone on `runc` with the default Docker profiles. Turn on Unix socket mediation. Keep iron-proxy for egress. A spike on `runc` blocked outer sockets, signals and files.
 - [herdr-with-nono](herdr-with-nono.md): Herdr detection and socket safety for agents in nono.
 - [nono-enforcement-and-network](nono-enforcement-and-network.md): Landlock and seccomp in the agent; the nono proxy and approvals are off; iron-proxy stays the only way out.
+- [nono-deny-and-buildx-builder](nono-deny-and-buildx-builder.md): rootless BuildKit for your shell; `filesystem.deny` keeps the agents from its socket and the docker config.
+- [nono-docker-socket-block](nono-docker-socket-block.md): nono 0.83 blocks a host Unix socket (Docker, BuildKit) with a seccomp notifier, not Landlock; a live race won ~25%; the kernel fix (ABI 9) waits for nono #2080 and PR #2391.
 - [nono-tcp-port-rules](nono-tcp-port-rules.md): `connect_port` limits the agents to the proxy port, and `listen_port` alone limits nothing.
 - [agent-sandbox-single-container](agent-sandbox-single-container.md): keep two containers; nono cannot replace iron-proxy and the internal network.
 - [agent-sandbox-startup-time](agent-sandbox-startup-time.md): measured start times of Claude Code in nono; a 1 s start is not reliable.
@@ -33,6 +35,7 @@ Search the notes with the commands in the Search section of that guide.
 
 ## Identity
 
+- [agentgateway-spiffe-authz](agentgateway-spiffe-authz.md): agentgateway ends mTLS with a SPIRE SVID and gives CEL the caller ID as `source.spiffeId`.
 - [mcp-client-workload-identity](mcp-client-workload-identity.md): Keep two identities, the SVID and the user JWT, and join them at the gateway. The note puts the SVID in Envoy. Later notes changed where the SVID key lives.
 - [microvm-workload-attestation-spire](microvm-workload-attestation-spire.md): SPIRE 1.15.5 has no workload attestor for a VM.
 
@@ -73,6 +76,7 @@ Search the notes with the commands in the Search section of that guide.
 - [python-conventions](python-conventions.md): The repo already follows the Python rules. Only the rule text and three small gaps were missing.
 - [terminal-mermaid-rendering](terminal-mermaid-rendering.md): Use the Claude Code plugin `ejklock/claude-mermaid-render` in `unicode` mode. Herdr shows only images in the Kitty graphics format.
 - [typer-ty-tools](typer-ty-tools.md): All four build tools use typer and type hints. The build fails on a missing or wrong hint.
+- [vscode-git-worktrees](vscode-git-worktrees.md): VS Code lists every worktree from `.git/worktrees/`, at any path, but a path inside `.git/` breaks the list. The Worktrees section is off by default. VS Code puts its own worktrees in `<repo>.worktrees`.
 - [vm-editor-options](vm-editor-options.md): Use Fresh as the editor in the sandbox VM.
 - [vm-editor-ttt](vm-editor-ttt.md): Use TTT in place of Fresh.
 
