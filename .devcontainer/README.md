@@ -368,6 +368,17 @@ crane push ~/.cache/img.tar ghcr.io/raghav19/<NAME>:<TAG>
 
 The `RUN` steps and the base-image pull go from the host `buildkitd`, not through the proxy.
 
+**Check it.** In a VS Code terminal, confirm the builder is up and run a sample build:
+
+```shell
+docker buildx inspect sandbox            # shows the remote driver, status running
+printf 'FROM alpine:3.22\nRUN echo hello from buildkit > /h\n' > /tmp/Dockerfile.test
+docker buildx build -f /tmp/Dockerfile.test --output type=docker,dest=~/.cache/test.tar /tmp
+crane validate --tarball ~/.cache/test.tar   # the tar is a valid image crane can push
+```
+
+In a `claude` session, the same `docker buildx build` and a connect to the socket fail, because nono blocks the agent.
+
 ## Restart the sandbox
 
 Run this on the host, in your main checkout. It applies an edit of `compose.yaml`, `devcontainer.json`, a policy, `init.sh` or a file in `lifecycle/` or `configs/`. It also applies a new agent image pin.
