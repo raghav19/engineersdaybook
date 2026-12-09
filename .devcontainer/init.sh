@@ -19,6 +19,14 @@ fail() {
     exit 1
 }
 
+# The BuildKit socket of the host, for compose.yaml. Compose reads .env in this folder, which cannot expand $XDG_RUNTIME_DIR.
+# The user runs a rootless buildkitd. README.md#build-images-in-the-sandbox. The file holds no secret.
+# Order: BUILDKIT_HOST_SOCKET, then the path of BUILDKIT_HOST (the buildx variable, without the unix:// prefix), then the default.
+sock=${BUILDKIT_HOST_SOCKET:-${BUILDKIT_HOST#unix://}}
+sock=${sock:-$XDG_RUNTIME_DIR/buildkit/buildkitd.sock}
+[ -S "$sock" ] || fail "no BuildKit socket at $sock. Start a rootless buildkitd on the host"
+printf 'BUILDKIT_HOST_SOCKET=%s\n' "$sock" >.env
+
 # A running proxy has its CA and tokens. Only a new proxy needs them.
 if [ -n "$(docker compose -p sandbox -f compose.yaml ps -q --status running proxy)" ]; then
     exit 0

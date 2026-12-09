@@ -31,9 +31,15 @@ if [ ! -d "$ws/.git" ]; then
     git -C "$ws" remote set-url origin "$REPO_URL" || fail "could not set origin to $REPO_URL"
 fi
 
-# The docker config holds the ghcr.io login placeholder for crane. Keys: https://docs.docker.com/reference/cli/docker/#docker-cli-configuration-file-configjson-properties
-mkdir -p "$HOME/.docker" || fail "could not make ~/.docker"
-# Remove first: the home volume may hold a stale symlink to the read-only configs mount.
-# cp without rm would follow the symlink and get Permission denied.
-rm -f "$HOME/.docker/config.json"
-cp /run/sandbox/configs/docker-config.json "$HOME/.docker/config.json"
+# The config holds the ghcr.io placeholder that crane sends. The proxy swaps in the real token.
+# DOCKER_CONFIG is in the home volume (../compose.yaml), so a restart keeps it and the buildx state.
+dc=${DOCKER_CONFIG:?DOCKER_CONFIG is not set}
+mkdir -p "$dc" || fail "could not make $dc"
+cp /run/sandbox/configs/docker-config.json "$dc/config.json" || fail "could not write $dc/config.json"
+
+# Create the buildx builder. BUILDKIT_HOST gives the socket (../compose.yaml).
+# create fails if the builder exists, so inspect checks first.
+if ! docker buildx inspect "$BUILDX_BUILDER" >/dev/null 2>&1; then
+    docker buildx create --name "$BUILDX_BUILDER" --driver remote >/dev/null ||
+        fail "could not create the builder $BUILDX_BUILDER"
+fi

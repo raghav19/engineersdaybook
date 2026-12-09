@@ -198,6 +198,14 @@ services:
       CHECKPOINT_DISABLE: "1"
       # catppuccin-mocha or tokyo-night (configs/k9s-skins/*.yaml)
       K9S_SKIN: catppuccin-mocha
+      # Holds the ghcr.io placeholder for crane and the buildx state. In the home volume, so a restart keeps them.
+      # Not ~/.docker: VS Code rewrites a credential helper there at each attach.
+      # on-create.sh makes the folder. nono denies it to the agents.
+      DOCKER_CONFIG: /home/agent/.config/docker
+      # The buildx builder name. on-create.sh creates the builder.
+      BUILDX_BUILDER: sandbox
+      # The builder socket: the host BuildKit mount below.
+      BUILDKIT_HOST: unix:///run/buildkit/buildkitd.sock
       # Read-only: Herdr cannot change its config. The session stays in ~/.config/herdr.
       HERDR_CONFIG_PATH: /run/sandbox/configs/herdr-config.toml
       # agents
@@ -234,5 +242,12 @@ services:
       - ./configs/managed-settings.json:/etc/claude-code/managed-settings.json:ro
       - ./configs/managed-mcp.json:/etc/claude-code/managed-mcp.json:ro
       - ./configs/qwen-settings.json:/etc/qwen-code/settings.json:ro
+      # The host BuildKit socket. buildx uses it through the remote driver. Builds only, no Docker API.
+      # init.sh writes BUILDKIT_HOST_SOCKET to .env. create_host_path false: Docker must not make a folder if the socket is absent.
+      - type: bind
+        source: ${BUILDKIT_HOST_SOCKET:?BUILDKIT_HOST_SOCKET is not set. Run init.sh}
+        target: /run/buildkit/buildkitd.sock
+        read_only: true
+        bind: {create_host_path: false}
     networks:
       sandbox: {ipv4_address: 10.200.0.3}
