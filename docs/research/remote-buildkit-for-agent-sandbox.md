@@ -1,6 +1,7 @@
 # Remote BuildKit for the agent sandbox
 
 Question: Can the agent sandbox stay on libkrun (the podman-krun design), or stay on podman with gVisor? Can it build images with a remote BuildKit in place of the `build.sock` Go listener? The builder can be a remote BuildKit, or a remote BuildKit in its own sandbox. A harness such as Claude Code must drive it with no custom code.
+Related: [nono-deny-and-buildx-builder](nono-deny-and-buildx-builder.md): rootless BuildKit for your shell on `runc`, denied to the agents by nono (2026-12-09).
 
 Research date: 2026-11-18. Local repo state: `main` at `46ba18e`, with the untracked handoff files listed in `gitStatus`.
 

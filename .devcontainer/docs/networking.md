@@ -20,6 +20,7 @@ On the host:
 |---|---|
 | Network `sandbox` | Internal, 10.200.0.0/29. The agent and the proxy. |
 | Network `default` | The Compose bridge. Only the proxy. Its way to the Internet. |
+| Network `build` | A plain bridge. Only the builder. Builds reach the Internet without the proxy: [ADR 0005](adr/0005-builder-for-your-shell.md). |
 
 The containers:
 

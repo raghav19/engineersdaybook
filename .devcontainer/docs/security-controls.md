@@ -3,7 +3,8 @@
 ## The idea
 
 - Each container has its own set of controls.
-- The proxy is the only way out. It allows listed hosts only. An unlisted host gets `403`.
+- The proxy is the only way out for the agents. It allows listed hosts only. An unlisted host gets `403`.
+- The builder is a second way out, for your shell only. nono denies its socket to the agents.
 - nono runs each AI agent inside the container. The agent reaches only the paths of its profile.
 - The real tokens stay in the agent proxy. The agent holds placeholders.
 
@@ -18,6 +19,7 @@ The diagram shows each control in the container that has it.
 - **No route out.** The internal network has no route to the Internet or to the host. A tool that ignores `HTTPS_PROXY` gets `network unreachable`.
 - **Container.** `runc` with the default seccomp and AppArmor profiles, no capabilities, `no-new-privileges` and a read-only root file system. The container shares the host kernel.
 - **nono.** `configs/nono-agent.json` lists the paths of the agent. nono denies the rest, the Unix sockets outside the profile, signals to your processes, and each TCP connection but one to port 18080. The agent cannot listen on a TCP port. Details: [The agent in nono](../README.md#the-agent-in-nono).
+- **Builder.** Rootless BuildKit on `runc` with `seccomp=unconfined` and `apparmor=unconfined`. Its socket is the only link to the agent container. Each process outside nono can use it: your shell, VS Code and its extensions. The proxy does not see the socket or the traffic of the builder. A RUN step reaches the Internet directly, but gets no token. nono denies the agents the socket folder, `~/.docker` and `~/.config/docker`. Details: [ADR 0005](adr/0005-builder-for-your-shell.md).
 - **Files that you run.** `core.hooksPath` points to read-only hooks. `MISE_PARANOID` asks you to trust a mise config again after each edit.
 - **Path rules.** The agent proxy checks the path of each URL. A merge, a file removal, a gist, a fork and GraphQL get `403`.
 - **Private addresses.** The agent proxy refuses to connect to the loopback, the LAN, the host and the cloud metadata address. The list is `upstream_deny_cidrs` in `policy/agent.yaml`.

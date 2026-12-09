@@ -128,3 +128,8 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 - Added `gpu-inference-stack.md`.
 - `karpenter-eks-design-rules.md`: added a `Related:` line.
 - `index.md`: added the section GPU inference.
+
+## [2026-12-09] ingest | nono deny rules and a buildx builder for the shell
+
+- Added `nono-deny-and-buildx-builder.md` and its index line.
+- Added a `Related:` line to `agent-sandbox-nono-for-claude.md` and `remote-buildkit-for-agent-sandbox.md`.

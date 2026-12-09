@@ -26,6 +26,7 @@
       "/tmp/agent"
     ],
     "read": ["/opt", "/run/sandbox", "/etc/claude-code", "/etc/qwen-code"],
+    "deny": ["$HOME/.docker", "$HOME/.config/docker", "/run/buildkit"],
     "unix_socket_dir_bind": ["/tmp/agent/cc-socks"]
   },
   "network": { "connect_port": [18080] },

@@ -45,8 +45,12 @@ ln -sfn "$c/k9s-skin-catppuccin-mocha.yaml" "$HOME/.config/k9s/skins/catppuccin-
 ln -sfn "$c/k9s-skin-tokyo-night.yaml" "$HOME/.config/k9s/skins/tokyo-night.yaml"
 
 # The docker config holds the ghcr.io login placeholder for crane. Keys: https://docs.docker.com/reference/cli/docker/#docker-cli-configuration-file-configjson-properties
-mkdir -p "$HOME/.docker" || fail "could not make ~/.docker"
-# Remove first: the home volume may hold a stale symlink to the read-only configs mount.
-# cp without rm would follow the symlink and get Permission denied.
-rm -f "$HOME/.docker/config.json"
-cp "$c/docker-config.json" "$HOME/.docker/config.json"
+# DOCKER_CONFIG and BUILDX_BUILDER come from ../compose.yaml. The home volume keeps the folder after a restart.
+dc=${DOCKER_CONFIG:?DOCKER_CONFIG is not set}
+mkdir -p "$dc" || fail "could not make $dc"
+cp "$c/docker-config.json" "$dc/config.json" || fail "could not write $dc/config.json"
+# The builder. buildx keeps it in $dc/buildx, and create refuses a name that exists.
+# The endpoint must equal the --addr of the builder in ../compose.yaml, under the mount of the agent.
+docker buildx inspect "$BUILDX_BUILDER" >/dev/null 2>&1 ||
+    docker buildx create --name "$BUILDX_BUILDER" --driver remote unix:///run/buildkit/buildkitd.sock >/dev/null ||
+    fail "could not define the builder $BUILDX_BUILDER"
