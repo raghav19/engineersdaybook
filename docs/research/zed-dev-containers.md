@@ -40,3 +40,18 @@ Evidence tags: [doc] the docs say it. [src] the code says it. [measured] I ran a
 - VS Code extensions map to Zed as follows. Python (ruff and ty) and YAML are built in. TOML, Terraform and just need extensions. [doc, prior note] [vm-editor-options](vm-editor-options.md). A Zed match for `timonwong.shellcheck` is UNVERIFIED.
 - The VS Code-only parts stay harmless: the tmpfs mounts `/usr/local/bin` and `/home/agent/.docker`, and `customizations.vscode`. [inference]
 - Test before a switch: open the sandbox in Zed. Check that `init.sh` runs, that the containers are the same, and that YAML, Terraform and Python show diagnostics. Then compare `ps -eo rss,args` with the numbers in [agent-sandbox-memory-footprint](agent-sandbox-memory-footprint.md).
+
+## The VS Code look and keys
+
+Source: `docs/src/migrate/vs-code.md`, `visual-customization.md`, `key-bindings.md`, `git.md`, `windows-and-projects.md`, `assets/settings/default.json` and `assets/keymaps/` at tag `v1.32.0`. Also the page `zed.dev/extensions?query=vscode`, read on 2026-12-09.
+
+- `base_keymap` takes `"VSCode"`. The default is `"Zed"`. [src] `assets/settings/default.json` lines 15-27.
+- On Linux the default keymap already has the four keys that the migration guide lists as different: `alt-up`/`alt-down` move a line, `ctrl-\` splits, `ctrl-r` opens a recent project, and `ctrl-shift-g` opens the git panel. The guide table uses macOS keys. [src] `assets/keymaps/default-linux.json` lines 545-546, 598, 651 and 712. [doc] `migrate/vs-code.md`.
+- "Zed doesn't import extensions or keybindings". The action `zed::ImportVsCodeSettings` imports about 100 editor, terminal, tab, panel and git settings. [doc] `migrate/vs-code.md`.
+- Default docks: project panel, git panel and outline panel `right`. Agent panel and threads sidebar `left`. Terminal and debugger `bottom`. [src] `default.json` lines 892, 1020, 1098, 1187, 1201, 2105 and 3039.
+- The panel buttons are in the status bar. Each panel has `"button"` to show or hide its status bar icon. [doc] `visual-customization.md` lines 127-136. `default.json` has no activity bar setting. [src] `rg -i activity` found none. So Zed has no VS Code activity bar. [inference]
+- Panel Layout > Classic (`workspace::UseClassicLayout`) restores the editor layout. Agentic keeps the threads sidebar and the agent panel on the left. [doc] `windows-and-projects.md` line 10.
+- `disable_ai` turns off all AI features. `telemetry.metrics` and `telemetry.diagnostics` default to `true`. `title_bar.show_menus` defaults to `false`. [src] `default.json` lines 1734-1746 and 640.
+- The worktree picker is in the title bar, next to the project picker. It creates, switches and opens worktrees. [doc] `git.md` lines 200-212.
+- Extensions on zed.dev: `vscode-dark-modern` (307k downloads), `vscode-dark-plus`, `vscode-light-modern`, and the icon themes `vscode-icons` and `vscode-great-icons`. The search showed no shellcheck extension. [doc] `zed.dev/extensions?query=vscode`.
+- `api.zed.dev` returns `403` from the proxy. [measured]
