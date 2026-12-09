@@ -1,0 +1,36 @@
+// Zed user settings that give the VS Code experience. Link: ../README.md#edit-in-zed
+// Zed reads them from ~/.config/zed/settings.json on your machine, not from the container.
+{
+  // VS Code keys, theme, icons and layout.
+  "base_keymap": "VSCode",
+  // The extensions vscode-dark-modern and vscode-icons supply these. devcontainer.json installs them.
+  "theme": "VSCode Dark Modern",
+  "icon_theme": "VSCode Icons for Zed (Dark)",
+  "title_bar": { "show_menus": true },
+  // Zed docks these panels on the right. VS Code has them on the left.
+  "project_panel": { "dock": "left" },
+  "git_panel": { "dock": "left" },
+  "outline_panel": { "dock": "left" },
+  "collaboration_panel": { "button": false },
+
+  // The match of each setting in customizations.vscode.settings of devcontainer.json.
+  // telemetry.telemetryLevel: off
+  "telemetry": { "metrics": false, "diagnostics": false },
+  // chat.disableAIFeatures
+  "disable_ai": true,
+  // extensions.ignoreRecommendations
+  "suggest_extensions": false,
+  // extensions.autoUpdate. Must name each extension of customizations.zed in devcontainer.json.
+  "auto_update_extensions": {
+    "toml": false,
+    "terraform": false,
+    "just": false,
+    "basher": false,
+    "vscode-dark-modern": false,
+    "vscode-icons": false
+  },
+  // editor.renderWhitespace
+  "show_whitespaces": "none",
+  // breadcrumbs.enabled
+  "toolbar": { "breadcrumbs": false }
+}

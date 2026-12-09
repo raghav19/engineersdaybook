@@ -303,25 +303,24 @@ Limits:
 
 Zed opens the same sandbox as VS Code. Use either editor. Zed must run on the machine that runs Docker. Zed `v1.32.0` cannot open a dev container over SSH: [#59500](https://github.com/zed-industries/zed/issues/59500). The facts are in [zed-dev-containers](../docs/research/zed-dev-containers.md).
 
-1. Set the Zed settings below.
+1. Link the Zed settings into Zed. The link fails when you already have a settings file. Then copy the keys by hand.
+
+   ```shell
+   mkdir -p ~/.config/zed
+   ln -s "$PWD/.devcontainer/configs/zed-settings.json" ~/.config/zed/settings.json
+   ```
+
 2. Open the folder of your checkout in Zed. Choose "Open in Container". Zed runs `init.sh`, starts the Compose project `sandbox`, and attaches to the agent. You are done when the terminal of Zed shows `/home/agent/engineersdaybook`.
 3. Run Herdr in a terminal: `herdr`.
 
-Zed settings. `devcontainer.json` holds only the Zed extension list (`customizations.zed.extensions`). Zed reads no other key there. Put these settings in `~/.config/zed/settings.json` on your machine:
+Zed settings. `customizations.zed` in `devcontainer.json` holds only the extension list. Zed reads no settings there, so [`configs/zed-settings.json`](configs/zed-settings.json) holds them. It gives the VS Code keymap, theme, icons and panel layout. A comment names the VS Code setting that each Zed setting matches. Zed has no activity bar: the panel buttons are in the status bar. To see the changes of an agent worktree, open the worktree picker in the title bar, then the git panel (`Ctrl+Shift+G`).
 
-```json
-{
-  "base_keymap": "VSCode",
-  "disable_ai": true,
-  "telemetry": { "metrics": false, "diagnostics": false },
-  "title_bar": { "show_menus": true },
-  "project_panel": { "dock": "left" },
-  "git_panel": { "dock": "left" },
-  "outline_panel": { "dock": "left" }
-}
-```
+These VS Code settings need no Zed setting. Zed already acts this way, or has no such feature:
 
-`base_keymap` and the three `dock` keys give the VS Code keys and layout. Zed has no activity bar: the panel buttons are in the status bar. `disable_ai` matches `chat.disableAIFeatures`. Zed asks before it trusts a folder: keep `session.trust_all_worktrees` at `false`. To see the changes of an agent worktree, open the worktree picker in the title bar, then the git panel (`Ctrl+Shift+G`).
+- `editor.minimap.enabled`, `git.autofetch`, `security.workspace.trust.*`: the Zed defaults are the same.
+- `task.allowAutomaticTasks`: Zed starts no task when a folder opens. Its only hook, `create_worktree`, comes from `.zed/tasks.json`.
+- `scm.repositories.*`: Zed has the worktree picker in place of the Repositories view.
+- Not checked: `github.gitAuthentication`, `git.terminalAuthentication`, `remote.autoForwardPorts`, `remote.restoreForwardedPorts` and `git.autorefresh`. The Zed docs name no setting for them.
 
 Limits:
 

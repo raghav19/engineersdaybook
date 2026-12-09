@@ -63,11 +63,12 @@
         "nefrob.vscode-just-syntax"
       ]
     },
-    // The Zed list. Zed reads only `extensions` here. Its settings live outside the repo: README.md#edit-in-zed
+    // The Zed list. Zed reads only `extensions` here. Settings: configs/zed-settings.json
     // Python (ruff, ty) and YAML are built in.
     // basher runs bash-language-server. It uses the shellcheck of the image.
+    // configs/zed-settings.json selects the theme and icons of the last two.
     "zed": {
-      "extensions": ["toml", "terraform", "just", "basher"]
+      "extensions": ["toml", "terraform", "just", "basher", "vscode-dark-modern", "vscode-icons"]
     }
   }
 }

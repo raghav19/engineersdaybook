@@ -72,3 +72,14 @@ Source: `docs/src/migrate/vs-code.md`, `visual-customization.md`, `key-bindings.
 - Issue #59500 "Support connecting to remote devcontainers (devcontainer on remote host)" is open, with 173 reactions. [src] https://github.com/zed-industries/zed/issues/59500
 - PR #62680 added a `DockerHost::Ssh` option. It closed on 2026-10-22 with no merge. PR #65198 combined it with other changes. It closed on 2026-10-05 with no merge. [src] https://github.com/zed-industries/zed/pull/62680 and https://github.com/zed-industries/zed/pull/65198
 - A container that already runs skips `initializeCommand`. Zed runs it only when it must start the container. [src] `crates/dev_container/src/devcontainer_manifest.rs` lines 2441-2452.
+
+## Settings for the VS Code experience (added later on 2026-12-09)
+
+- The HTTP client uses `rustls-platform-verifier`. It falls back to the bundled webpki roots only when the platform verifier fails to load. [src] `crates/http_client_tls/src/http_client_tls.rs` lines 3-24. On Linux the platform verifier reads the system CA file, which `compose.yaml` replaces with the proxy CA. [inference]
+- The remote server builds its HTTP client from `read_proxy_settings`, and `http_client::read_proxy_from_env` reads the proxy variables. [src] `crates/remote_server/src/server.rs` lines 24, 810-816 and 1434.
+- Zed uses `node` and `npm` from `PATH` when the version is 22 or later. Else it downloads Node `v24.22.1`. `node.path` and `node.npm_path` override the lookup. [src] `crates/node_runtime/src/node_runtime.rs` lines 114-195, 609 and 910. [src] `default.json` lines 2386-2399. The image has Node 24 under `/opt/mise/installs/node/24/bin/`. [measured]
+- `suggest_extensions` (default `true`) suggests extensions for the files you open. `auto_update_extensions` pins one extension with `false`. By default each extension updates when Zed starts. [src] `default.json` line 2408. [doc] `reference/all-settings.md` lines 392-407.
+- `toolbar.breadcrumbs` defaults to `true`. `show_whitespaces` defaults to `"selection"`. `minimap.show` defaults to `"never"`. [src] `default.json` lines 583, 599 and 697-706.
+- The only task hook is `create_worktree`. It runs after Zed creates a linked worktree. Hook tasks come from global and worktree-local `tasks.json`. [doc] `tasks.md` lines 233-241.
+- Theme names: the extension `vscode-dark-modern` 0.1.6 has the theme `VSCode Dark Modern`. The extension `vscode-icons` 13.0.0 has the icon theme `VSCode Icons for Zed (Dark)` and seven others. [src] `zed-industries/extensions` `extensions.toml` and `.gitmodules`, `kevcamel/vscode_dark_modern.zed` `themes/vscode-dark-modern.json`, `vscode-icons/vscode-icons-zed` `icon_themes/vsicons-icon-theme-zed.json`.
+- Extension IDs on zed.dev: `toml`, `terraform`, `just` and `basher` (bash-language-server). No extension names shellcheck. [doc] `zed.dev/extensions` searches for toml, terraform, just and bash.
