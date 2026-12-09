@@ -21,3 +21,4 @@ GPU nodes are expensive and must exist only while a GPU pod needs them. The inst
 
 - Karpenter needs IAM roles, an SQS interruption queue and EventBridge rules. ACK creates them (ADR 0005).
 - `just down` must wait until Karpenter removes all its nodes before `terraform destroy`.
+- ADR 0007 changes the system node to t4g.large, because it also holds Prometheus and Grafana.
