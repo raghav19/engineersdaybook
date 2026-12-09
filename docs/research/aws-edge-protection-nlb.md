@@ -40,3 +40,9 @@ From [origin settings](https://docs.aws.amazon.com/AmazonCloudFront/latest/Devel
 ## NLB security groups
 
 - "You can associate security groups with a Network Load Balancer when you create it." ([NLB security groups](https://docs.aws.amazon.com/elasticloadbalancing/latest/network/load-balancer-security-groups.html)) [doc]
+
+## WAF in front of an LLM API
+
+- The AWS managed core rule set has the rule `SizeRestrictions_BODY`. It "inspects for request bodies that are over 8 KB (8,192 bytes)", and its action is Block ([baseline rule groups](https://docs.aws.amazon.com/waf/latest/developerguide/aws-managed-rule-groups-baseline.html)) [doc]. A long prompt is larger, so an LLM API must set this rule to Count.
+- The AWS Load Balancer Controller attaches a web ACL to an ALB with the annotation `alb.ingress.kubernetes.io/wafv2-acl-arn`. The annotation `alb.ingress.kubernetes.io/load-balancer-attributes: idle_timeout.timeout_seconds=600` sets the idle timeout ([annotations](https://github.com/kubernetes-sigs/aws-load-balancer-controller/blob/main/docs/guide/ingress/annotations.md)) [doc].
+- ACK has a WAFv2 controller, `aws-controllers-k8s/wafv2-controller`. Its latest release is v1.10.0, published on 2026-12-07 ([repo](https://github.com/aws-controllers-k8s/wafv2-controller)) [src].
