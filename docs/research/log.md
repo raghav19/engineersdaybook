@@ -200,3 +200,16 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 
 - Added `agentgateway-spiffe-authz.md` and its index line.
 - `mcp-client-workload-identity.md`: added a `Related:` line.
+
+## [2026-12-09] ingest | Zed and the agent sandbox dev container
+
+- Added `zed-dev-containers.md`.
+- `vm-editor-options.md`, `agent-sandbox-memory-footprint.md`: added a `Related:` line.
+- `index.md`: added a line in Tools and conventions.
+- `zed-dev-containers.md`: added the section "The VS Code look and keys".
+- `zed-dev-containers.md`: added the git panel and worktree folder facts.
+- `zed-dev-containers.md`: added the project and server settings facts.
+- `zed-dev-containers.md`: added the blocker: no dev container on an SSH host in Zed `v1.32.0`.
+- `zed-dev-containers.md`: the SSH limit does not block the owner. VS Code and Docker run on one machine.
+- `zed-dev-containers.md`: added the settings for the VS Code experience.
+- `zed-dev-containers.md`: added the Omazed facts.
