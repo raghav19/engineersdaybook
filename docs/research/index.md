@@ -54,6 +54,7 @@ Search the notes with the commands in the Search section of that guide.
 
 - [gpu-inference-stack](gpu-inference-stack.md): Qwen3.8-27B-FP8 has 16 full-attention layers, 32 KiB of FP8 KV for each token and a 30.9 GB checkpoint. vLLM v0.35.0 caches prefixes of hybrid models by default. EKS 1.37 supports image volumes and SOCI parallel pull. An uncached 1M prompt takes minutes; only a cache hit is fast.
 - [aws-vpc-eks-lab-facts](aws-vpc-eks-lab-facts.md): AWS has a regional NAT gateway that needs no public subnet. Each subnet loses 5 IPs. The S3 gateway endpoint is free and works in one region. Terraform 1.11 locks S3 state with `use_lockfile`. EKS can run ACK as a managed capability.
+- [aws-edge-protection-nlb](aws-edge-protection-nlb.md): Shield Standard protects every AWS resource from L3 and L4 DDoS at no charge. WAF cannot attach to an NLB. CloudFront with WAF can use an internal NLB as a VPC origin. The CloudFront response timeout is 30 seconds by default.
 
 ## Agent ops
 

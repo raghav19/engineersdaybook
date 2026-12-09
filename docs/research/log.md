@@ -134,3 +134,9 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 - Added `aws-vpc-eks-lab-facts.md`.
 - `gpu-inference-stack.md`: added a `Related:` line.
 - `index.md`: added a line in the section GPU inference.
+
+## [2026-12-09] ingest | AWS edge protection for an NLB: Shield Standard, WAF targets, CloudFront VPC origins
+
+- Added `aws-edge-protection-nlb.md`.
+- `gpu-inference-stack.md`: added a `Related:` line.
+- `index.md`: added a line in the section GPU inference.
