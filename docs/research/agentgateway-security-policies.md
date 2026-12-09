@@ -38,3 +38,17 @@ Searched on 2026-12-09: the 422 pages of `agentgateway.dev` under `/docs/kuberne
 - The section "AWS EKS load balancer annotations" uses the `service` overlay of `AgentgatewayParameters`. It sets `service.beta.kubernetes.io/aws-load-balancer-type: "nlb"`, `aws-load-balancer-internal: "true"` for no public IP, cross-zone load balancing, and the subnets ([custom configs](https://agentgateway.dev/docs/kubernetes/latest/documentation/setup/customize/configs/)) [doc]. The NLB sends traffic directly to agentgateway. No ALB is in the example.
 - v1.2.0 added "PROXY protocol v1/v2 (strict or optional)" ([release blog](https://agentgateway.dev/blog/2026-05-11-agentgateway-v1.2.0/)) [doc]. With it, agentgateway can see the client IP behind an L4 load balancer.
 - No page mentions WAF, DDoS or an L7 load balancer in front of agentgateway [doc].
+
+## Solo.io: reference architecture and Solo Enterprise for agentgateway
+
+Read on 2026-12-09, Solo Enterprise for agentgateway docs version 2026.12.0.
+
+- The only Solo.io reference architecture page is about agents built with kagent and ADK. It does not show the edge of a cluster ([BYO ADK kagent](https://www.solo.io/reference-architecture/byo-adk-kagent)) [doc].
+- The network architecture shows clients that connect directly to the agentgateway proxy on the listener port, over a "public or cluster network". The diagram has no WAF or L7 load balancer in front ([network architecture](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/about/architecture/network/)) [doc].
+- Solo Enterprise has "a built-in Web Application Firewall (WAF) that is powered by the open source Coraza rule engine" ([about WAF](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/security/waf/overview/)) [doc]:
+  - A `WAFPolicy` resource holds the rules. An `EnterpriseAgentgatewayPolicy` attaches it to a route or a Gateway.
+  - Options: the OWASP Core Rule Set v4, IP filtering, and custom Coraza SecLang rules.
+  - The controller starts one shared `waf-server` for each GatewayClass. The proxy sends the request to it over the ExtProc API (gRPC, port 8084), and the server returns allow or block. The WAF checks request headers, request body, response headers and response body, in 4 phases.
+- IP filtering uses `REMOTE_ADDR`, the peer IP of the connection. Behind a cloud load balancer, this is the address of the load balancer, not the client. The proxy does not use `X-Forwarded-For` for it ([IP filtering](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/security/waf/ip-filtering/)) [doc].
+- The install needs a Solo Enterprise license key. The docs say to contact an account representative to get one ([Helm install](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/install/helm/)) [doc].
+- The open-source API has an `extProc` field. A GitHub search for a Coraza ExtProc server found one repository, `UtterSecure/envoy-extproc-waf`, with 0 stars [src]. Whether it works with agentgateway is [unverified].
