@@ -138,3 +138,8 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 
 - Added `nono-docker-socket-block.md` and its index line.
 - Added a `Related:` line to `nono-deny-and-buildx-builder.md` and `agent-sandbox-nono-for-claude.md`. Updated the design link in `nono-deny-and-buildx-builder.md`.
+
+## [2026-12-09] ingest | Docker socket block: nono settings only
+
+- `nono-docker-socket-block.md`: the wrapper is now a rejected option. Added nono issue #2080 and PR #2391 as the upstream fix.
+- Updated the `Related:` lines in `agent-sandbox-nono-for-claude.md` and `nono-deny-and-buildx-builder.md`, and the index line.

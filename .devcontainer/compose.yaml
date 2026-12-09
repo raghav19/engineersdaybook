@@ -204,7 +204,7 @@ services:
       # Not ~/.docker: VS Code writes its credential helper there at each attach, and that helper is gone after a restart.
       # lifecycle/on-create.sh writes the folder. nono denies it to the agents.
       DOCKER_CONFIG: /home/agent/.config/docker
-      # The Docker socket of the host: the volume entry below. nono and configs/landlock-unix-sockets block it for the agents.
+      # The Docker socket of the host: the volume entry below. nono blocks it for the agents: configs/nono-agent.json
       DOCKER_HOST: unix:///run/docker/docker.sock
       # Read-only: Herdr cannot change its config. The session stays in ~/.config/herdr.
       HERDR_CONFIG_PATH: /run/sandbox/configs/herdr-config.toml

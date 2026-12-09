@@ -9,8 +9,8 @@ herdr = "0.9"
 # sh holds HERDR_AGENT, so Herdr detects the agent. nono hides its own environment.
 # `exit $?` keeps sh as the parent: a shell can otherwise replace itself with nono.
 [shell_alias]
-claude = "HERDR_AGENT=claude sh -c 'nono run -s --profile /run/sandbox/configs/nono-agent.json --allow-cwd -- /run/sandbox/configs/landlock-unix-sockets claude \"$@\"; exit $?' claude"
-qwen = "HERDR_AGENT=qwen sh -c 'nono run -s --profile /run/sandbox/configs/nono-agent.json --allow-cwd -- /run/sandbox/configs/landlock-unix-sockets qwen \"$@\"; exit $?' qwen"
+claude = "HERDR_AGENT=claude sh -c 'nono run -s --profile /run/sandbox/configs/nono-agent.json --allow-cwd -- claude \"$@\"; exit $?' claude"
+qwen = "HERDR_AGENT=qwen sh -c 'nono run -s --profile /run/sandbox/configs/nono-agent.json --allow-cwd -- qwen \"$@\"; exit $?' qwen"
 
 [hooks]
 postinstall = """

@@ -3,7 +3,7 @@
 Question: Can nono sandbox Claude Code alone in the agent container on `runc`, with iron-proxy for egress?
 
 Source: the nono README and docs (read on 2026-12-07): https://github.com/nolabs-ai/nono , https://nono.sh/docs/cli/internals/landlock.md , https://nono.sh/docs/cli/internals/security-model.md , https://nono.sh/docs/cli/features/networking.md , https://nono.sh/docs/cli/clients/claude.md , https://nono.sh/docs/cli/operations/containers.md , https://nono.sh/docs/cli/getting_started/installation.md
-Related: [nono-docker-socket-block](nono-docker-socket-block.md): the kernel source for the race of the Unix socket check, and a Landlock ABI 9 layer that closes it (2026-12-09).
+Related: [nono-docker-socket-block](nono-docker-socket-block.md): the kernel source for the race of the Unix socket check, and the upstream Landlock ABI 9 fix in nono #2080 (2026-12-09).
 Related: [nono-deny-and-buildx-builder](nono-deny-and-buildx-builder.md): `filesystem.deny`, and the required group `deny_credentials` that denies `~/.docker`.
 Related: [agent-sandbox-startup-time](agent-sandbox-startup-time.md): the start time that nono adds, measured on 2026-12-07.
 Related: [agent-sandbox-single-container](agent-sandbox-single-container.md): one container instead of agent and iron-proxy was tested and rejected (2026-12-07).
