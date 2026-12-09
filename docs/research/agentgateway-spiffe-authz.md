@@ -1,10 +1,10 @@
 # agentgateway: authorization by the SPIFFE ID of the caller
 
-Question: Can agentgateway on Kubernetes end mTLS with an SVID from SPIRE, check the client SVID, and allow or deny a request by the SPIFFE ID of the caller? Which CEL fields hold that ID?
+Question: Can agentgateway on Kubernetes end mTLS with an SVID from SPIRE and check the client SVID? Can it allow or deny a request by the SPIFFE ID of the caller? Which CEL fields hold that ID?
 
 Source: the agentgateway v1.5.0 release on GitHub, the Kubernetes 1.5.x release notes in `agentgateway/website`, and issue `agentgateway/website#1355`. Research date: 2026-12-09. Local repo state: `main` at `4e304cd`.
 
-Related: [mcp-client-workload-identity](mcp-client-workload-identity.md): that note did not check the `source.spiffeId` field. This note confirms that the field exists. It does not check a CEL rule that compares the field with a JWT claim.
+Related: [mcp-client-workload-identity](mcp-client-workload-identity.md): that note did not check the `source.spiffeId` field. This note shows that the field exists. It does not check a CEL rule that compares the field with a JWT claim.
 
 Evidence tags: **[release]** is the GitHub release page `agentgateway/agentgateway` v1.5.0. **[notes]** is `content/docs/kubernetes/1.5.x/release-notes/release-notes.md` in `agentgateway/website`. **[issue]** is `agentgateway/website#1355`. **[search]** is a search result that I did not read at its source. **[inference]** is my own conclusion.
 
@@ -18,8 +18,8 @@ Evidence tags: **[release]** is the GitHub release page `agentgateway/agentgatew
 | Each listener and each backend opts in. A listener uses the option `agentgateway.dev/tls-certificate-source: SPIFFE`. A backend uses `backend.tls.certificateSource: SPIFFE` in an `AgentgatewayPolicy`. | [notes] |
 | agentgateway rotates the SVID without a restart. | [notes] |
 | CEL gets the peer ID as `source.spiffeId`: the first `spiffe://` URI SAN of the client certificate. | [release] [notes] [issue] |
-| `source.identity` is an object with `trustDomain`, `namespace` and `serviceAccount`. It is set only for an ID with the Istio shape `spiffe://<td>/ns/<ns>/sa/<sa>`. | [issue] |
-| The field `source.tls.identity` in the standalone docs does not exist. A rule with it refuses every client. The issue was verified on v1.6.0 and closed on 2026-10-26. | [issue] |
+| `source.identity` is an object with `trustDomain`, `namespace` and `serviceAccount`. agentgateway sets it only for an ID with the Istio shape `spiffe://<td>/ns/<ns>/sa/<sa>`. | [issue] |
+| The field `source.tls.identity` in the standalone docs does not exist. A rule with it refuses every client. The issue author checked this on v1.6.0. The issue closed on 2026-10-26. | [issue] |
 | A field is absent when no client certificate identity exists. Guard a rule with `has(...)`. | [search] |
 
 ## For this repo
