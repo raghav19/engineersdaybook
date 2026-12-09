@@ -110,10 +110,13 @@ flowchart LR
 
 The lab has no web UI. The client is OpenCode or the load client, and it calls the OpenAI-compatible API. Until Day 5, the client uses `kubectl port-forward` to agentgateway, and no load balancer exists.
 
-- **NLB (L4)**: the only way in from the internet. Its SG drops all traffic that does not come from your IP.
-- **agentgateway (L7)**: reads each request. It checks the API key, limits the rate, and selects the model pool and the pod.
-- **No WAF** ([ADR 0004](adr/0004-private-vpc-one-nat-and-an-nlb-in-front-of-agentgateway.md)): WAF cannot attach to an NLB. WAF reads only the first part of a request body, so it cannot inspect a long prompt. With one allowed IP, WAF rules add little.
-- **A public service** needs more: an ALB or CloudFront with WAF in front of agentgateway, for IP reputation lists and rate rules at the edge. The prompt checks stay in the L7 gateway.
+There is one L7 hop: agentgateway. The NLB only forwards packets.
+
+- **NLB (L4)**: you do not design it. The Gateway object gets a Service of type `LoadBalancer`, and AWS makes it an NLB. Another cloud makes its own L4 load balancer from the same manifest.
+- **Who can connect**: `loadBalancerSourceRanges` on that Service allows only your IP. It is a Kubernetes field, not an AWS one.
+- **L3 and L4 DDoS**: AWS Shield Standard protects the NLB with no setup and no charge.
+- **All L7 protection is in agentgateway**, as `AgentgatewayPolicy` objects in Git. They set TLS, the API key or JWT, rate limits by requests and by tokens for each user, and prompt guards.
+- **No WAF, no ALB, no CloudFront** ([ADR 0004](adr/0004-private-vpc-one-nat-and-an-nlb-in-front-of-agentgateway.md)). WAF cannot attach to an NLB, and it reads at most 64 KB of a body. A token limit in the gateway fits an LLM better than a request limit at the edge.
 
 ### Each request: TTFT and TTFO
 
@@ -195,7 +198,7 @@ Each pool has its own pods and its own GPU type. Each pool scales on its own.
 - **One commit for each rung**: each row of the ladder has its own Git state ([ADR 0006](adr/0006-one-commit-for-each-rung.md)).
 - **Prometheus and Grafana in the cluster**: no extra service charge ([ADR 0007](adr/0007-prometheus-and-grafana-in-the-cluster.md)).
 - **A second model after the ladder**: proves one URL for many models, without a change to the ladder ([ADR 0008](adr/0008-a-second-model-after-the-ladder.md)).
-- **NLB, then agentgateway, and no WAF**: only your IP gets in, and only an L7 gateway can read the prompt ([ADR 0004](adr/0004-private-vpc-one-nat-and-an-nlb-in-front-of-agentgateway.md)).
+- **NLB, then agentgateway, and no WAF**: one L7 hop, the security policy is in Git, and the same manifests work on another cloud ([ADR 0004](adr/0004-private-vpc-one-nat-and-an-nlb-in-front-of-agentgateway.md)).
 - **No EFA and no ENA Express**: each model runs inside one node, so no traffic between GPU nodes needs a fast link.
 
 ## The names

@@ -15,12 +15,15 @@ The nodes must not be reachable from the internet. Large downloads (weights, ima
 - Until Phase 8, the client reaches agentgateway through `kubectl port-forward`.
 - From Phase 8: NLB (L4) with a security group that allows only your IP, then agentgateway (L7) with an API key.
 - No WAF.
+- agentgateway does all L7 security with `AgentgatewayPolicy`: TLS, API key or JWT, rate limits by requests and tokens, prompt guards.
+- The Gateway's own Service makes the NLB. `loadBalancerSourceRanges` on that Service allows only your IP. Shield Standard protects the NLB from L3 and L4 DDoS.
 
 ## Considered options
 
 - **Public subnets, no NAT.** No network cost, but each node has a public IP.
 - **Interface endpoints, no NAT.** Fully private, but costs more than one NAT gateway, and Hugging Face is not reachable.
-- **ALB with WAF in front of agentgateway.** WAF cannot attach to an NLB. WAF reads only the first part of a request body, so it cannot inspect a long prompt.
+- **ALB with WAF in front of agentgateway.** WAF cannot attach to an NLB. WAF reads at most 64 KB of a request body, so it cannot inspect a long prompt. It adds a second L7 hop.
+- **CloudFront with WAF and an internal NLB.** No ALB and no public load balancer, but a second L7 hop and an AWS-only edge. CloudFront waits 30 seconds for the first byte by default, and a long prefill takes longer.
 
 ## Consequences
 

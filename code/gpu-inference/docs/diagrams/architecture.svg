@@ -44,7 +44,7 @@
 <text x="670.0" y="338.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">NAT gateway</text>
 <text x="670.0" y="356.0" font-size="14" text-anchor="middle" fill="#000000">AZ a only</text>
 <rect x="820" y="312" width="200" height="60" rx="8" fill="#d5e8d4" stroke="#82b366" stroke-width="1"/>
-<text x="920.0" y="338.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">NLB</text>
+<text x="920.0" y="338.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">NLB (L4 only)</text>
 <text x="920.0" y="356.0" font-size="14" text-anchor="middle" fill="#000000">your IP only</text>
 <rect x="1120" y="312" width="230" height="60" rx="8" fill="#d5e8d4" stroke="#82b366" stroke-width="1"/>
 <text x="1235.0" y="338.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">S3 gateway endpoint</text>
@@ -55,7 +55,7 @@
 <text x="350" y="492" font-size="16" font-weight="bold" fill="#000000">System node (t4g.large)</text>
 <rect x="360" y="500" width="400" height="56" rx="8" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
 <text x="560.0" y="524.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">agentgateway</text>
-<text x="560.0" y="542.0" font-size="14" text-anchor="middle" fill="#000000">one OpenAI URL, picks the pool by model</text>
+<text x="560.0" y="542.0" font-size="14" text-anchor="middle" fill="#000000">TLS, API key, token limits, model routing</text>
 <rect x="360" y="570" width="400" height="56" rx="8" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
 <text x="560.0" y="594.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">ACK controllers</text>
 <text x="560.0" y="612.0" font-size="14" text-anchor="middle" fill="#000000">AWS resources as YAML</text>

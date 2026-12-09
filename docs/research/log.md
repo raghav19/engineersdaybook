@@ -140,3 +140,9 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 - Added `aws-edge-protection-nlb.md`.
 - `gpu-inference-stack.md`: added a `Related:` line.
 - `index.md`: added a line in the section GPU inference.
+
+## [2026-12-09] ingest | agentgateway v1.8.1: security policies at L7, and the Service of a Gateway
+
+- Added `agentgateway-security-policies.md`.
+- `index.md`: added a line in the section GPU inference.
+- `aws-edge-protection-nlb.md`: added a `Related:` line.
