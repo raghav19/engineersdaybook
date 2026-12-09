@@ -31,13 +31,15 @@ if [ ! -d "$ws/.git" ]; then
     git -C "$ws" remote set-url origin "$REPO_URL" || fail "could not set origin to $REPO_URL"
 fi
 
-# The docker config holds the ghcr.io login placeholder for crane. Keys: https://docs.docker.com/reference/cli/docker/#docker-cli-configuration-file-configjson-properties
-# DOCKER_CONFIG comes from ../compose.yaml. The home volume keeps the folder and the buildx state after a restart.
+# The config holds the ghcr.io placeholder that crane sends. The proxy swaps in the real token.
+# DOCKER_CONFIG is in the home volume (../compose.yaml), so a restart keeps it and the buildx state.
 dc=${DOCKER_CONFIG:?DOCKER_CONFIG is not set}
 mkdir -p "$dc" || fail "could not make $dc"
 cp /run/sandbox/configs/docker-config.json "$dc/config.json" || fail "could not write $dc/config.json"
-# The builder: buildx with the remote driver on the buildkit socket of the host (the mount of ../compose.yaml).
-# BUILDX_BUILDER names it. create refuses a name that exists, so inspect first.
-docker buildx inspect "$BUILDX_BUILDER" >/dev/null 2>&1 ||
+
+# Define the buildx builder on the host BuildKit socket (the mount in ../compose.yaml).
+# create fails if the name exists, so check first.
+if ! docker buildx inspect "$BUILDX_BUILDER" >/dev/null 2>&1; then
     docker buildx create --name "$BUILDX_BUILDER" --driver remote unix:///run/buildkit/buildkitd.sock >/dev/null ||
-    fail "could not define the builder $BUILDX_BUILDER"
+        fail "could not create the builder $BUILDX_BUILDER"
+fi

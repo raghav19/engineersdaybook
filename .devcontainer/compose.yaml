@@ -198,11 +198,11 @@ services:
       CHECKPOINT_DISABLE: "1"
       # catppuccin-mocha or tokyo-night (configs/k9s-skins/*.yaml)
       K9S_SKIN: catppuccin-mocha
-      # docker and buildx: the ghcr.io placeholder for crane and the buildx state, in the home volume.
-      # Not ~/.docker: VS Code writes its credential helper there at each attach, and that helper is gone after a restart.
-      # lifecycle/on-create.sh writes the folder. nono denies it to the agents.
+      # Holds the ghcr.io placeholder for crane and the buildx state. In the home volume, so a restart keeps them.
+      # Not ~/.docker: VS Code rewrites a credential helper there at each attach.
+      # on-create.sh makes the folder. nono denies it to the agents.
       DOCKER_CONFIG: /home/agent/.config/docker
-      # The builder. on-create.sh defines it with the buildkit socket of the host, the volume entry below.
+      # The builder name. on-create.sh creates it on the host BuildKit socket (the mount below).
       BUILDX_BUILDER: sandbox
       # Read-only: Herdr cannot change its config. The session stays in ~/.config/herdr.
       HERDR_CONFIG_PATH: /run/sandbox/configs/herdr-config.toml
@@ -240,8 +240,8 @@ services:
       - ./configs/managed-settings.json:/etc/claude-code/managed-settings.json:ro
       - ./configs/managed-mcp.json:/etc/claude-code/managed-mcp.json:ro
       - ./configs/qwen-settings.json:/etc/qwen-code/settings.json:ro
-      # The BuildKit socket of the host. buildx talks to it with the remote driver. Build only, no Docker API.
-      # init.sh writes BUILDKIT_HOST_SOCKET into .env. Docker must not make a folder if the socket is missing.
+      # The host BuildKit socket. buildx uses it through the remote driver. Builds only, no Docker API.
+      # init.sh writes BUILDKIT_HOST_SOCKET to .env. create_host_path false: Docker must not make a folder if the socket is absent.
       - type: bind
         source: ${BUILDKIT_HOST_SOCKET:?BUILDKIT_HOST_SOCKET is not set. Run init.sh}
         target: /run/buildkit/buildkitd.sock
