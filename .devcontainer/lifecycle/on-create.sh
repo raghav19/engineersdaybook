@@ -37,8 +37,8 @@ dc=${DOCKER_CONFIG:?DOCKER_CONFIG is not set}
 mkdir -p "$dc" || fail "could not make $dc"
 cp /run/sandbox/configs/docker-config.json "$dc/config.json" || fail "could not write $dc/config.json"
 
-# Define the buildx builder. BUILDKIT_HOST gives the endpoint (../compose.yaml).
-# create fails if the name exists, so check first.
+# Create the buildx builder. BUILDKIT_HOST gives the socket (../compose.yaml).
+# create fails if the builder exists, so inspect checks first.
 if ! docker buildx inspect "$BUILDX_BUILDER" >/dev/null 2>&1; then
     docker buildx create --name "$BUILDX_BUILDER" --driver remote >/dev/null ||
         fail "could not create the builder $BUILDX_BUILDER"
