@@ -87,10 +87,10 @@ COPY --from=stage6-agents --chown=agent:agent /opt/mise/installs /opt/mise/insta
 COPY agent/tools/ /etc/mise/conf.d/
 RUN mise reshim
 # Triggers the [hooks] postinstall of each tools/*.toml. They write bash completions to
-# ~/.local/share/bash-completion/completions. The bashrc (below) points bash-completion there.
+# ~/.local/share/bash-completion/completions, the default user folder of bash-completion.
 RUN mise install --yes
 
-# The config links of ../lifecycle/on-create.sh replace a stage8 file at the same path.
+# HERDR_CONFIG_PATH in ../compose.yaml replaces the config.toml of stage8.
 COPY --from=stage8-plugins --chown=agent:agent /home/agent/.config/herdr /home/agent/.config/herdr
 COPY --from=stage8-plugins --chown=agent:agent /home/agent/.local/state/herdr /home/agent/.local/state/herdr
 COPY --from=stage8-plugins --chown=agent:agent /home/agent/.claude /home/agent/.claude
@@ -101,7 +101,7 @@ COPY --from=stage8-plugins /home/agent/claude-seed /opt/claude-seed
 COPY --from=stage9-token-economizer /home/agent/token-economizer /opt/token-economizer
 RUN mkdir -p /home/agent/.tokeneconomizer /home/agent/.qwen
 
-# Shell setup: mise activation, prmt prompt, sk bindings, aliases, completions dir.
+# Shell setup: mise activation, prmt prompt, sk bindings, aliases, completions.
 # on-create.sh copies the skeleton into the home volume.
 COPY --chown=agent:agent agent/.bashrc /home/agent/.bashrc
 
@@ -115,7 +115,7 @@ RUN chmod -R go-w /opt/claude-seed /opt/token-economizer
 # Without them, Docker makes the parent folders as root, and VS Code Server cannot write there.
 RUN mkdir -p /usr/share/sandbox \
  && mv /home/agent /usr/share/sandbox/home \
- && mkdir -p /home/agent/engineersdaybook /home/agent/.herdr/worktrees /home/agent/.vscode-server /home/agent/.docker /home/agent/.cache \
+ && mkdir -p /home/agent/engineersdaybook /home/agent/.herdr/worktrees /home/agent/.vscode-server /home/agent/.docker /home/agent/.cache /home/agent/.config/k9s/skins \
  && echo '{}' > /home/agent/.docker/config.json \
  && chown -R agent:agent /home/agent
 

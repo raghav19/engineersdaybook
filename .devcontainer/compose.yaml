@@ -114,7 +114,7 @@ services:
   agent:
     # The tag is the sha1 of the git tree sha of agent/ and the blob sha of devcontainer.json. The digest pins the content.
     # Update: README.md#update-the-agent-image. yq -i writes this line, so keep the yq format.
-    image: &agent-image ghcr.io/raghav19/engineersdaybook/sandbox-dev:d7b339fd370c0a75ae3fe4a11cf77f5f2e46504a@sha256:745547c4cc6172b3feb77e2c125cac9289df8101565a8f6e42347bba6be4b7c2
+    image: &agent-image ghcr.io/raghav19/engineersdaybook/sandbox-dev:a677630beaad6631f841ef26db280403a815b763@sha256:217014ec531dcd121e4223e30ee59e1bf817a602d64ffe35b249ae902aef5a4a
     user: agent
     # The group of the Docker socket on a rootful host. Rootless Docker: docs/adr/0005-docker-socket-for-your-shell.md
     group_add: ["${DOCKER_GID:?DOCKER_GID is not set. Run init.sh}"]
@@ -136,15 +136,7 @@ services:
     # /run holds only mount points.
     # /usr/local/bin: writable for the VS Code Dev Containers credential helper. The image's mise binary is at /opt/mise/bin.
     # /home/agent/.docker: writable for the Dev Containers CLI to write config.json on attach.
-    # /home/agent/.cache/shell-init: the shell cache. In RAM, so each start fills it new.
-    tmpfs: ["/tmp:size=512m", "/run:size=64m", "/usr/local/bin:size=16m,mode=1777", "/home/agent/.docker:size=1m,mode=1777", "/home/agent/.cache/shell-init:size=1m,mode=1777"]
-    # Healthy after lifecycle/post-start.sh writes the file.
-    healthcheck:
-      test: ["CMD", "test", "-e", "/tmp/sandbox-ready"]
-      interval: 5s
-      timeout: 3s
-      retries: 3
-      start_period: 180s
+    tmpfs: ["/tmp:size=512m", "/run:size=64m", "/usr/local/bin:size=16m,mode=1777", "/home/agent/.docker:size=1m,mode=1777"]
     depends_on:
       proxy: {condition: service_healthy}
     environment:
@@ -177,6 +169,10 @@ services:
       # mise trusts a config by its content.
       # After an agent edits one, run `mise trust` again.
       MISE_PARANOID: "1"
+      # In the /tmp tmpfs: each start removes the stale "install not finished" markers.
+      # With a marker, mise installs again and fails: /opt/mise is read-only.
+      # Trap: each start also removes the trust records. Run `mise trust` again after a restart.
+      MISE_STATE_DIR: /tmp/mise-state
       # base
       # A VS Code terminal replaces this with `code --wait`: agent/.bashrc
       EDITOR: nano
@@ -202,7 +198,7 @@ services:
       PYTHONPYCACHEPREFIX: /home/agent/.cache/pycache
       TF_PLUGIN_CACHE_DIR: /home/agent/.cache/terraform-providers
       CHECKPOINT_DISABLE: "1"
-      # catppuccin-mocha or tokyo-night (configs/k9s-skin-*.yaml)
+      # catppuccin-mocha or tokyo-night (configs/k9s-skins/*.yaml)
       K9S_SKIN: catppuccin-mocha
       # docker and buildx: the ghcr.io placeholder for crane and the builder state, in the home volume.
       # Not ~/.docker: VS Code writes its credential helper there at each attach, and that helper is gone after a restart.
@@ -210,6 +206,8 @@ services:
       DOCKER_CONFIG: /home/agent/.config/docker
       # The Docker socket of the host: the volume entry below. nono and configs/landlock-unix-sockets block it for the agents.
       DOCKER_HOST: unix:///run/docker/docker.sock
+      # Read-only: Herdr cannot change its config. The session stays in ~/.config/herdr.
+      HERDR_CONFIG_PATH: /run/sandbox/configs/herdr-config.toml
       # agents
       CLAUDE_CONFIG_DIR: /home/agent/.claude
       # Must equal the folder that agent/Dockerfile copies the seed to.
@@ -239,6 +237,8 @@ services:
       - sandbox-cache:/home/agent/.cache
       - ./lifecycle:/run/sandbox/lifecycle:ro
       - ./configs:/run/sandbox/configs:ro
+      # The image makes this folder, so Docker does not make ~/.config as root.
+      - ./configs/k9s-skins:/home/agent/.config/k9s/skins:ro
       - ./configs/managed-settings.json:/etc/claude-code/managed-settings.json:ro
       - ./configs/managed-mcp.json:/etc/claude-code/managed-mcp.json:ro
       - ./configs/qwen-settings.json:/etc/qwen-code/settings.json:ro

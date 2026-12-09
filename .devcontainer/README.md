@@ -107,7 +107,7 @@ A file in `agent/` goes into the agent image. Every other file stays in your che
 ├── compose.yaml         # the containers, the networks, the limits and the mounts
 ├── policy/
 │   └── agent.yaml       # agent proxy: allowlist, path rules, token swap
-├── lifecycle/           # on-create.sh and post-start.sh, a read-only mount in the agent
+├── lifecycle/           # on-create.sh, a read-only mount in the agent
 ├── configs/             # tool and agent settings, a read-only mount in the agent
 │   ├── bws.toml         # init.sh, on the host: bws saves no login state
 │   ├── nono-agent.json  # nono profile of the agents
@@ -205,7 +205,7 @@ When the agent gets `Permission denied` for a path that it needs:
 2. Add the path to `allow` (read and write) or `read` in `configs/nono-agent.json`. Grant the smallest folder. nono refuses a folder that holds one of its denied paths, for example all of `~/.config`.
 3. Start the agent again. The profile is a read-only mount, so you do not restart the container.
 
-Grant no file that your own shell runs, for example `~/.bashrc` or `~/.cache/shell-init`. Grant no socket of Herdr or VS Code: through it, the agent can type commands into your terminals. In each case the agent could run code outside nono. Two more settings close the same gap for the clone:
+Grant no file that your own shell runs, for example `~/.bashrc`. Grant no socket of Herdr or VS Code: through it, the agent can type commands into your terminals. In each case the agent could run code outside nono. Two more settings close the same gap for the clone:
 
 - `core.hooksPath` points git to the read-only hooks in `configs/git-hooks/`.
 - `MISE_PARANOID` makes mise trust a config by its content. After an agent edits a `mise.toml`, run `mise trust` again.
@@ -495,11 +495,11 @@ The proxy reads the file again and swaps in the new policy. The agent can retry 
 | `init.sh` says `cannot open the Bitwarden token` | The password is wrong, the command has no terminal, or `age` is missing (`mise install`). Run `devcontainer up --workspace-folder .` in a terminal. A token file without the password layer also gives this error: do [step 4](#prerequisites) again. |
 | `init.sh` says `bws cannot read the secrets` | The access token is wrong or expired. Remove `~/.config/credstore.encrypted/bws-token`, then do [step 4](#prerequisites) again with the new token. |
 | `init.sh` says `Bitwarden has no secret <name>` | The Bitwarden project has no secret of that name. Add it, or change the names in `init.sh` and `policy/agent.yaml`. |
-| `docker compose -p sandbox ps` shows `unhealthy` | Run `docker logs sandbox-agent-1`. The agent is healthy only after `lifecycle/post-start.sh` writes `/tmp/sandbox-ready`. |
+| `docker compose -p sandbox ps` shows the proxy as `unhealthy` | Run `docker logs sandbox-proxy-1`. The agent starts only after the proxy is healthy. |
 | A tool, download or API call in the agent gets `403` | The host is not in `policy/agent.yaml`. Add it, then call the reload API: [Allow a host](#allow-a-host). |
 | `crane push` gets `403` | The namespace is not `raghav19`. Push to `ghcr.io/raghav19/<NAME>:<TAG>`. |
 | A GitHub call gets `403` | The agent proxy allows a push to `raghav19/engineersdaybook` and a REST write on its issues and pull requests. It denies a merge, a file write, a removal and GraphQL. To change this, edit `policy/agent.yaml`, then call the reload API: [Allow a host](#allow-a-host). |
-| Herdr opens its panes in `/home/agent`, not in the clone | Herdr restores the folders of its saved session. Close Herdr, run `rm ~/.herdr/session.json` in the sandbox, then open Herdr again. |
+| Herdr opens its panes in `/home/agent`, not in the clone | Herdr restores the folders of its saved session. Close Herdr, run `rm ~/.config/herdr/session.json` in the sandbox, then open Herdr again. |
 | `docker compose -p sandbox ps -a` shows the agent as `exited` | Read `docker logs sandbox-agent-1`. A limit can stop the container. Run `devcontainer up --workspace-folder .` again. The clone stays in the volume `sandbox-home`. |
 | A tool fails with `network unreachable` | The tool ignores `HTTPS_PROXY`. Set the proxy of the tool to `http://10.200.0.2:18080`. |
 | HTTPS calls in the agent fail with a certificate error | The agent proxy has a new CA, and the running agent still trusts the old one. [Restart the sandbox](#restart-the-sandbox). |
