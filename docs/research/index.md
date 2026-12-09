@@ -33,6 +33,7 @@ Search the notes with the commands in the Search section of that guide.
 
 ## Identity
 
+- [agentgateway-spiffe-authz](agentgateway-spiffe-authz.md): agentgateway ends mTLS with a SPIRE SVID and gives CEL the caller ID as `source.spiffeId`.
 - [mcp-client-workload-identity](mcp-client-workload-identity.md): Keep two identities, the SVID and the user JWT, and join them at the gateway. The note puts the SVID in Envoy. Later notes changed where the SVID key lives.
 - [microvm-workload-attestation-spire](microvm-workload-attestation-spire.md): SPIRE 1.15.5 has no workload attestor for a VM.
 

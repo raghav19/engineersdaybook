@@ -128,3 +128,8 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 - Added `gpu-inference-stack.md`.
 - `karpenter-eks-design-rules.md`: added a `Related:` line.
 - `index.md`: added the section GPU inference.
+
+## [2026-12-09] ingest | agentgateway: authorization by the SPIFFE ID of the caller
+
+- Added `agentgateway-spiffe-authz.md` and its index line.
+- `mcp-client-workload-identity.md`: added a `Related:` line.
