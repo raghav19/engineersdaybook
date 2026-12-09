@@ -114,7 +114,7 @@ services:
   agent:
     # The tag is the sha1 of the git tree sha of agent/ and the blob sha of devcontainer.json. The digest pins the content.
     # Update: README.md#update-the-agent-image. yq -i writes this line, so keep the yq format.
-    image: &agent-image ghcr.io/raghav19/engineersdaybook/sandbox-dev:a677630beaad6631f841ef26db280403a815b763@sha256:217014ec531dcd121e4223e30ee59e1bf817a602d64ffe35b249ae902aef5a4a
+    image: &agent-image ghcr.io/raghav19/engineersdaybook/sandbox-dev:a730d0682c0f4985ba59c1837283c4ed606406c9@sha256:b80cac7c0ba7cd009312ce9c4b5eb93716b6ca152541f9bb886812a0bf3ba545
     user: agent
     working_dir: /home/agent
     # devcontainer.json keeps this command (overrideCommand false).
@@ -163,7 +163,7 @@ services:
       TMPDIR: /tmp
       SANDBOX_WORKSPACE: /home/agent/engineersdaybook
       REPO_URL: https://github.com/raghav19/engineersdaybook
-      MISE_IGNORED_CONFIG_PATHS: /home/agent/engineersdaybook/mise.toml:/home/agent/engineersdaybook/.herdr/worktrees
+      MISE_IGNORED_CONFIG_PATHS: /home/agent/engineersdaybook/mise.toml:/home/agent/engineersdaybook.worktrees
       # mise trusts a config by its content.
       # After an agent edits one, run `mise trust` again.
       MISE_PARANOID: "1"
