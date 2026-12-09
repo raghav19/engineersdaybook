@@ -53,6 +53,10 @@ Do not offer the other options again without a new reason. The ADRs and the rese
 3. Day 1: do steps 1 to 9 of [the plan](../plan.md#day-1-the-vpc). → check: the checks of each step, then the SSM test instance reaches the internet through the NAT and S3 through the endpoint.
 4. Before Day 5: the owner answers open question 8 (the TLS certificate and the API keys). → check: the plan has the answer.
 
+## Other work that depends on this lab
+
+- The part 3 MCP handoff [`agentgateway-aws-spiffe-2026-12-09.md`](../../../mcp-sandbox/part-3-mcp-guardrails/docs/handoff/agentgateway-aws-spiffe-2026-12-09.md) plans the MCP gateway on the agentgateway of this lab. ADR 0010 replaces agentgateway in this lab with Envoy AI Gateway. The owner did not approve the part 3 design, so it stays open for its own session. That session selects one of two options: part 3 on Envoy AI Gateway, or its own agentgateway next to Envoy AI Gateway.
+
 ## Owner steps before Day 1
 
 The owner does these on the host. The agent sandbox has no AWS credentials.
