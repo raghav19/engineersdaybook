@@ -200,7 +200,7 @@ services:
       CHECKPOINT_DISABLE: "1"
       # catppuccin-mocha or tokyo-night (configs/k9s-skins/*.yaml)
       K9S_SKIN: catppuccin-mocha
-      # docker and buildx: the ghcr.io placeholder for crane and the builder state, in the home volume.
+      # docker and buildx: the ghcr.io placeholder for crane and the buildx state, in the home volume.
       # Not ~/.docker: VS Code writes its credential helper there at each attach, and that helper is gone after a restart.
       # lifecycle/on-create.sh writes the folder. nono denies it to the agents.
       DOCKER_CONFIG: /home/agent/.config/docker

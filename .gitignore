@@ -25,3 +25,6 @@ __pycache__/
 # The git worktrees of the agents (AGENTS.md, Workflow)
 .herdr/
 
+
+# Written by .devcontainer/init.sh on the host: the Docker socket path and group
+.devcontainer/.env

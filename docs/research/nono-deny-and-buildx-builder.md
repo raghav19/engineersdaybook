@@ -2,12 +2,13 @@
 
 Question: can the sandbox give your shell a `docker buildx` builder, and keep the agents in nono away from it and from the docker config?
 Source: tests in the running agent container on 2026-12-09, with nono 0.83.0 (`nono profile schema`, `nono profile groups deny_credentials`, `nono profile validate`, `nono why`). The image config of `moby/buildkit:v0.35.1-rootless` (`crane config`). The Docker apt index for Debian trixie: https://download.docker.com/linux/debian/dists/trixie/stable/binary-amd64/Packages
+Related: [nono-docker-socket-block](nono-docker-socket-block.md): the user chose the host Docker socket, not this builder. That note shows that the nono socket check is a seccomp notifier, and adds a Landlock layer.
 Related: [remote-buildkit-for-agent-sandbox](remote-buildkit-for-agent-sandbox.md): the rootless BuildKit flags and the `remote` driver. This note adds the nono side.
 Related: [agent-sandbox-nono-for-claude](agent-sandbox-nono-for-claude.md): the nono profile. This note adds `filesystem.deny`.
 
 ## Answer
 
-Yes. Rootless BuildKit in its own container shares only its Unix socket. The nono profile denies the socket folder and both docker config folders. nono also refuses the connect, because the profile grants no Unix socket there. The design is in `.devcontainer/docs/adr/0005-builder-for-your-shell.md`.
+Yes. Rootless BuildKit in its own container shares only its Unix socket. The nono profile denies the socket folder and both docker config folders. nono also refuses the connect, because the profile grants no Unix socket there. That refusal is a seccomp notifier, not Landlock: [nono-docker-socket-block](nono-docker-socket-block.md). The user did not keep this design: see `.devcontainer/docs/adr/0005-docker-socket-for-your-shell.md`.
 
 ## Facts
 

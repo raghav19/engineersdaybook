@@ -12,6 +12,7 @@ Search the notes with the commands in the Search section of that guide.
 - [herdr-with-nono](herdr-with-nono.md): Herdr detection and socket safety for agents in nono.
 - [nono-enforcement-and-network](nono-enforcement-and-network.md): Landlock and seccomp in the agent; the nono proxy and approvals are off; iron-proxy stays the only way out.
 - [nono-deny-and-buildx-builder](nono-deny-and-buildx-builder.md): rootless BuildKit for your shell; `filesystem.deny` keeps the agents from its socket and the docker config.
+- [nono-docker-socket-block](nono-docker-socket-block.md): nono checks Unix sockets with a seccomp notifier; a Landlock ABI 9 layer (Linux 7.1) blocks the Docker socket in the kernel.
 - [nono-tcp-port-rules](nono-tcp-port-rules.md): `connect_port` limits the agents to the proxy port, and `listen_port` alone limits nothing.
 - [agent-sandbox-single-container](agent-sandbox-single-container.md): keep two containers; nono cannot replace iron-proxy and the internal network.
 - [agent-sandbox-startup-time](agent-sandbox-startup-time.md): measured start times of Claude Code in nono; a 1 s start is not reliable.

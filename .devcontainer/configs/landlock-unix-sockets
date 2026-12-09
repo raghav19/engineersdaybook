@@ -1,4 +1,5 @@
 #!/usr/bin/env -S python3 -I
+# Not `uv run --script`: it runs in nono at each agent start, and nono denies the uv cache there.
 # Runs a command with no access to the pathname Unix sockets that exist before it starts.
 # The agent aliases of ../agent/tools/agents.toml run it inside nono. It blocks the Docker socket
 # and every other outer socket in the kernel. Sockets that the command makes itself stay usable.
@@ -8,6 +9,7 @@ import ctypes
 import os
 import struct
 import sys
+from typing import NoReturn
 
 SYS_CREATE_RULESET, SYS_RESTRICT_SELF = 444, 446  # x86_64
 CREATE_RULESET_VERSION = 1
@@ -17,7 +19,7 @@ PR_SET_NO_NEW_PRIVS = 38
 libc = ctypes.CDLL(None, use_errno=True)
 
 
-def fail(msg):
+def fail(msg: str) -> NoReturn:
     sys.exit(f"landlock-unix-sockets: {msg}. The agent does not start.")
 
 

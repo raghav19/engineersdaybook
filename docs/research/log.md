@@ -133,3 +133,8 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 
 - Added `nono-deny-and-buildx-builder.md` and its index line.
 - Added a `Related:` line to `agent-sandbox-nono-for-claude.md` and `remote-buildkit-for-agent-sandbox.md`.
+
+## [2026-12-09] ingest | How the agents are kept from the Docker socket
+
+- Added `nono-docker-socket-block.md` and its index line.
+- Added a `Related:` line to `nono-deny-and-buildx-builder.md` and `agent-sandbox-nono-for-claude.md`. Updated the design link in `nono-deny-and-buildx-builder.md`.

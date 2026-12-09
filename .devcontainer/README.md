@@ -93,7 +93,7 @@ More detail:
 - [Flows](docs/flows.md): the start, the image update and each request.
 - [Security controls](docs/security-controls.md): the controls of each container.
 - [ADR 0003](docs/adr/0003-nono-on-runc.md): why nono on `runc` replaces gVisor.
-- [ADR 0005](docs/adr/0005-builder-for-your-shell.md): the builder for your shell, and why the agents cannot use it.
+- [ADR 0005](docs/adr/0005-docker-socket-for-your-shell.md): the host Docker socket for your shell, and why the agents cannot use it.
 
 ### Files
 
@@ -111,6 +111,7 @@ A file in `agent/` goes into the agent image. Every other file stays in your che
 ├── configs/             # tool and agent settings, a read-only mount in the agent
 │   ├── bws.toml         # init.sh, on the host: bws saves no login state
 │   ├── nono-agent.json  # nono profile of the agents
+│   ├── landlock-unix-sockets  # runs in nono before each agent: no outer Unix socket, in the kernel
 │   └── git-hooks/       # read-only git hooks: core.hooksPath
 └── agent/               # the agent image. Its git tree sha and the blob sha of devcontainer.json make the image tag.
     ├── Dockerfile
@@ -183,8 +184,9 @@ Your shell, VS Code and Herdr run in the container as user `agent`. Each AI agen
 |---|---|
 | `[shell_alias]` in `agent/tools/agents.toml` | `claude` and `qwen` run `nono run --profile /run/sandbox/configs/nono-agent.json --allow-cwd -- <agent>`. Each interactive shell loads the aliases, also in a Herdr pane and in `herdr agent start`. |
 | `filesystem` in the profile | The agent writes the clone, the worktrees, its own state and `/tmp/agent`. It reads `/opt` and `/run/sandbox`. nono always denies SSH keys, credentials, shell configs and shell history. |
-| `af_unix_mediation` in the profile | The agent cannot connect to a Unix socket outside the profile: the SSH agent, `git.sock`, the VS Code sockets and the builder. |
-| `filesystem.deny` in the profile | The agent cannot read the builder socket folder `/run/buildkit`, `~/.docker` or `DOCKER_CONFIG` (`~/.config/docker`). |
+| `af_unix_mediation` in the profile | The agent cannot connect to a Unix socket outside the profile: the SSH agent, `git.sock`, the VS Code sockets and the Docker socket. |
+| `filesystem.deny` in the profile | The agent cannot read `/run/docker` (the Docker socket), `~/.docker` or `DOCKER_CONFIG` (`~/.config/docker`). |
+| `configs/landlock-unix-sockets` in the alias | A Landlock layer in the kernel: the agent cannot connect to a pathname socket that exists before it starts. It needs Linux 7.1 or later, else the agent does not start. [ADR 0005](docs/adr/0005-docker-socket-for-your-shell.md) |
 | `signal_mode` in the profile | The agent can signal only its own processes. |
 | `network.connect_port` in the profile | The agent can open a TCP connection only to port 18080, the port of the agent proxy. It cannot listen on a TCP port. [`policy/agent.yaml`](policy/agent.yaml) sets the hosts that it reaches. |
 | `environment.set_vars` in the profile | The agent gets its own `TMPDIR`, mise cache, mise state and prek folder. It cannot change the mise trust or the git hook programs of your shell. Its `EDITOR` is `nano`, because it cannot reach VS Code. |
@@ -343,16 +345,17 @@ Then [restart the sandbox](#restart-the-sandbox). After the test, run `git resto
 
 3. Apply it: [Restart the sandbox](#restart-the-sandbox).
 
-## Build an image in the sandbox
+## Docker in the sandbox
 
-The service `builder` runs BuildKit. Use it from your shell or a VS Code terminal. The agents in nono cannot use it: [ADR 0005](docs/adr/0005-builder-for-your-shell.md).
+Your shell and the VS Code terminals use the Docker daemon of the host through its socket. The agents in nono cannot use it: [ADR 0005](docs/adr/0005-docker-socket-for-your-shell.md). Each process outside nono has the power of the daemon: root on a rootful host.
+
+`docker push` does not work: the daemon sends the ghcr.io placeholder past the proxy. Push with `crane`, which goes through the proxy:
 
 ```shell
-docker buildx build --output type=docker,dest=/tmp/app.tar .
-crane push /tmp/app.tar ghcr.io/raghav19/<NAME>:<TAG>
+docker save -o ~/.cache/app.tar ghcr.io/raghav19/<NAME>:<TAG> && crane push ~/.cache/app.tar ghcr.io/raghav19/<NAME>:<TAG>
 ```
 
-`crane` goes through the proxy, which swaps the ghcr.io placeholder for the real token. `--load` and `--push` do not work: the sandbox has no Docker daemon, and the builder does not use the proxy. A RUN step reaches the Internet directly.
+Builds and pulls go from the host daemon, not through the proxy.
 
 ## Restart the sandbox
 
