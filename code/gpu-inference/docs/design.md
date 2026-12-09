@@ -37,7 +37,7 @@ In the AWS region, outside the VPC:
 
 - **EKS control plane**: the Kubernetes API. AWS runs it.
 - **S3 bucket**: the model weights and the Terraform state of the daily stack. It stays.
-- **ECR**: the vLLM image and the model image. It stays.
+- **ECR**: the vLLM image, the model image and the WAF server image. It stays.
 - **Budget**: sends an email at $50 and $80. It stays.
 - **IAM roles, SQS queue, EventBridge rules**: ACK creates them each day for Karpenter and vLLM.
 
@@ -54,6 +54,7 @@ On the system node (t4g.large, on-demand):
 - **Karpenter**: starts and stops the GPU nodes.
 - **agentgateway**: the OpenAI-compatible URL. It selects the model pool and, in each pool, the pod that has the prompt prefix in its cache.
 - **Prometheus and Grafana**: collect and show the metrics.
+- **waf-server**: Coraza with the OWASP Core Rule Set. agentgateway asks it about each request. You build it in Phase 8.
 - **Jobs**: the weights copy, the pre-warm and the load test.
 
 On the GPU nodes (spot):
@@ -104,7 +105,8 @@ A broken manifest stops at the CI check. It never reaches the cluster.
 ```mermaid
 flowchart LR
   c["OpenCode or the load client on your laptop"] -->|"HTTPS"| n["NLB (L4): SG allows only your IP"]
-  n -->|"TCP"| g["agentgateway (L7): API key, rate limit, model and prefix routing"]
+  n -->|"TCP, client IP kept"| g["agentgateway (L7): API key, token limits, routing"]
+  g -.->|"gRPC check"| w["waf-server: Coraza + OWASP CRS"]
   g --> v["vLLM pod"]
 ```
 
@@ -116,7 +118,8 @@ There is one L7 hop: agentgateway. The NLB only forwards packets.
 - **Who can connect**: `loadBalancerSourceRanges` on that Service allows only your IP. It is a Kubernetes field, not an AWS one.
 - **L3 and L4 DDoS**: AWS Shield Standard protects the NLB with no setup and no charge.
 - **All L7 protection is in agentgateway**, as `AgentgatewayPolicy` objects in Git. They set TLS, the API key or JWT, rate limits by requests and by tokens for each user, and prompt guards.
-- **No WAF, no ALB, no CloudFront** ([ADR 0004](adr/0004-private-vpc-one-nat-and-an-nlb-in-front-of-agentgateway.md)). WAF cannot attach to an NLB, and it reads at most 64 KB of a body. A token limit in the gateway fits an LLM better than a request limit at the edge.
+- **The WAF is a check, not a hop** ([ADR 0009](adr/0009-a-coraza-waf-server-behind-agentgateway.md)). agentgateway sends each request to `waf-server` (Coraza with the OWASP Core Rule Set) and stops it on a block. The rules are a ConfigMap in Git.
+- **No ALB and no CloudFront** ([ADR 0004](adr/0004-private-vpc-one-nat-and-an-nlb-in-front-of-agentgateway.md)). They add a second L7 hop and an AWS-only edge.
 
 ### Each request: TTFT and TTFO
 
@@ -198,7 +201,7 @@ Each pool has its own pods and its own GPU type. Each pool scales on its own.
 - **One commit for each rung**: each row of the ladder has its own Git state ([ADR 0006](adr/0006-one-commit-for-each-rung.md)).
 - **Prometheus and Grafana in the cluster**: no extra service charge ([ADR 0007](adr/0007-prometheus-and-grafana-in-the-cluster.md)).
 - **A second model after the ladder**: proves one URL for many models, without a change to the ladder ([ADR 0008](adr/0008-a-second-model-after-the-ladder.md)).
-- **NLB, then agentgateway, and no WAF**: one L7 hop, the security policy is in Git, and the same manifests work on another cloud ([ADR 0004](adr/0004-private-vpc-one-nat-and-an-nlb-in-front-of-agentgateway.md)).
+- **NLB, then agentgateway with a WAF check**: one L7 hop, and the security policy is in Git. The same manifests work on another cloud ([ADR 0004](adr/0004-private-vpc-one-nat-and-an-nlb-in-front-of-agentgateway.md), [ADR 0009](adr/0009-a-coraza-waf-server-behind-agentgateway.md)).
 - **No EFA and no ENA Express**: each model runs inside one node, so no traffic between GPU nodes needs a fast link.
 
 ## The names
@@ -212,6 +215,7 @@ Planned paths. Phase 2 creates the first two.
 - `infra/persistent/`: the S3 bucket, ECR and the budget.
 - `infra/cluster/`: the VPC, EKS, the system node and Flux.
 - `platform/`: the manifests that Flux applies (ACK, Karpenter, monitoring, agentgateway, vLLM). Each rung is an overlay `platform/vllm/overlays/rung-N`.
+- `waf-server/`: the Go code of the WAF server (Phase 8).
 - `.github/workflows/`: the CI job that pushes the OCI artifact.
 - The diagram source: [`diagrams/architecture.drawio`](diagrams/architecture.drawio).
 

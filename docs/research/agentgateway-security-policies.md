@@ -52,3 +52,12 @@ Read on 2026-12-09, Solo Enterprise for agentgateway docs version 2026.12.0.
 - IP filtering uses `REMOTE_ADDR`, the peer IP of the connection. Behind a cloud load balancer, this is the address of the load balancer, not the client. The proxy does not use `X-Forwarded-For` for it ([IP filtering](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/security/waf/ip-filtering/)) [doc].
 - The install needs a Solo Enterprise license key. The docs say to contact an account representative to get one ([Helm install](https://docs.solo.io/agentgateway/kubernetes/latest/documentation/install/helm/)) [doc].
 - The open-source API has an `extProc` field. A GitHub search for a Coraza ExtProc server found one repository, `UtterSecure/envoy-extproc-waf`, with 0 stars [src]. Whether it works with agentgateway is [unverified].
+
+## The Coraza connectors
+
+Read on 2026-12-09 from the `corazawaf` GitHub organization [src]:
+
+- OWASP Coraza is the WAF engine, a Go library (4,099 stars). `coraza-coreruleset` packages the OWASP Core Rule Set for it.
+- The maintained connectors: `coraza-caddy` (Caddy), `coraza-proxy-wasm` (a proxy-wasm filter for Envoy), `coraza-spoa` (HAProxy). `coraza-nginx` and `coraza-apache` are experimental. The `corazawaf/charts` repo has Helm charts for `coraza-caddy` and `coraza-spoa` only.
+- No connector implements the Envoy ExtProc API.
+- The agentgateway v1.8.1 policy API has no Wasm field. So agentgateway cannot load `coraza-proxy-wasm`.

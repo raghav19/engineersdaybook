@@ -209,7 +209,7 @@ Do each step, then its check.
 
 1. **`infra/persistent`, local state.**
    - S3 bucket: versioning, encryption, all 4 Block Public Access settings, "bucket owner enforced". A bucket policy that denies requests without TLS.
-   - ECR repositories for the vLLM image and the model image.
+   - ECR repositories for the vLLM image, the model image and the WAF server image.
    - Budget: $100, email alerts at $50 and $80. It must exist before the NAT gateway, which costs money each hour.
    - Check: `aws s3api get-public-access-block --bucket <bucket>` shows 4 × `true`. `aws budgets describe-budgets --account-id <id>` shows the budget.
 2. **`infra/cluster`: the backend and the VPC.**
@@ -325,9 +325,10 @@ Delete `test/500m.bin` after the test.
 
 ![Day 5: the NLB](diagrams/day-5.svg)
 
-- **Flux**: the AWS Load Balancer Controller and the NLB. The NLB SG allows only your IP. agentgateway checks an API key.
+- **Flux**: the AWS Load Balancer Controller and the NLB. The NLB SG allows only your IP, and the NLB keeps the client IP (`preserve_client_ip.enabled=true`). agentgateway checks an API key.
+- **WAF server** ([ADR 0009](adr/0009-a-coraza-waf-server-behind-agentgateway.md)): you write `waf-server` in Go (Envoy ExtProc API, Coraza, OWASP Core Rule Set). An `AgentgatewayPolicy` attaches it. Start in detection mode, fix the false positives on prompts, then block.
 - **Bring-up**: SOCI parallel pull, and weights from S3 compared with weights from a model image.
-- **Check**: OpenCode on your laptop works through the gateway. The bring-up times are recorded.
+- **Check**: OpenCode on your laptop works through the gateway. A request with an SQL injection pattern gets a `403`, and a normal long prompt passes. The bring-up times are recorded.
 
 ## Day 6: 1M context, a second model, the write-up
 
@@ -346,3 +347,4 @@ Delete `test/500m.bin` after the test.
 4. Limit the public endpoint of the EKS API to your IP (`public_access_cidrs`)? No ADR has this yet.
 5. The weights copy Job needs a write role. Add it to the ACK resources of ADR 0005?
 6. Are the flow logs optional or required?
+7. Add AWS Global Accelerator (L4, at the AWS edge) in front of the NLB on Day 5, for stronger DDoS protection? Its price is not checked.

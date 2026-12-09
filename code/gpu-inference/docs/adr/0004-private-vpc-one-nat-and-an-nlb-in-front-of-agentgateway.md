@@ -14,7 +14,7 @@ The nodes must not be reachable from the internet. Large downloads (weights, ima
 - No interface endpoints.
 - Until Phase 8, the client reaches agentgateway through `kubectl port-forward`.
 - From Phase 8: NLB (L4) with a security group that allows only your IP, then agentgateway (L7) with an API key.
-- No WAF.
+- No WAF in front of the gateway. The WAF is a check that agentgateway calls ([ADR 0009](0009-a-coraza-waf-server-behind-agentgateway.md)).
 - agentgateway does all L7 security with `AgentgatewayPolicy`: TLS, API key or JWT, rate limits by requests and tokens, prompt guards.
 - The Gateway's own Service makes the NLB. `loadBalancerSourceRanges` on that Service allows only your IP. Shield Standard protects the NLB from L3 and L4 DDoS.
 

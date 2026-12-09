@@ -146,3 +146,7 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 - Added `agentgateway-security-policies.md`.
 - `index.md`: added a line in the section GPU inference.
 - `aws-edge-protection-nlb.md`: added a `Related:` line.
+
+## [2026-12-09] update | agentgateway-security-policies: the Coraza connectors
+
+- `agentgateway-security-policies.md`: added the section "The Coraza connectors".

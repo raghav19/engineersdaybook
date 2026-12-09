@@ -105,11 +105,12 @@ GPU memory holds about 390k tokens of FP8 KV. When it is full, LMCache keeps old
 - One L40S holds about 390k tokens of FP8 KV. 1M tokens (30.5 GiB of KV) need the 4 GPUs of a g6e.12xlarge.
 - It calls tools well, which OpenCode needs. See [ADR 0001](adr/0001-one-27b-model-on-l40s-for-every-rung.md).
 
-### L4 first, then L7, and no WAF
+### L4 first, then L7, and a WAF check
 
 - An NLB works at layer 4: it passes TCP and does not read the request.
 - agentgateway works at layer 7. It must, because prefix-aware routing reads the prompt.
-- AWS WAF attaches to an ALB, CloudFront or API Gateway, not to an NLB. WAF reads only the first part of a request body, so it cannot inspect a long prompt.
+- AWS WAF attaches to an ALB, CloudFront or API Gateway, not to an NLB. So the lab does not use AWS WAF.
+- agentgateway sends each request to `waf-server` (OWASP Coraza with the OWASP Core Rule Set) and waits for allow or block. It is a check, not a second hop. The WAF reads only the first part of a long prompt. See [ADR 0009](adr/0009-a-coraza-waf-server-behind-agentgateway.md).
 - A security group that allows only your IP blocks the internet at the NLB. An API key in agentgateway checks each request. See [ADR 0004](adr/0004-private-vpc-one-nat-and-an-nlb-in-front-of-agentgateway.md).
 
 ### Two weight paths
