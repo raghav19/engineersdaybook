@@ -62,7 +62,7 @@ The sandbox limits what a fooled agent can do. Other layers handle the rest. The
 | A tool of the MCP server writes outside this repository | The central MCP gateway. The proxy does not read MCP calls. |
 | A write goes to `main` | Branch protection on GitHub. A rule in the proxy cannot see the branch. |
 | A token has more scope than the agent needs | The scope of the token. Use a fine-grained token for one repository. |
-| A pushed branch holds bad code | You. Read the diff before you merge or check it out. Read the agent config files too: `.claude/` and `.vscode/tasks.json`. |
+| A pushed branch holds bad code | You. Read the diff before you merge or check it out. Read the agent config files too: `.claude/`, `.vscode/tasks.json` and `.zed/`. |
 | Data leaves through a listed host | The allowlists. Keep them short, and add a host only when the agent needs it. |
 
 The sandbox has two limits of its own:
@@ -101,7 +101,7 @@ A file in `agent/` goes into the agent image. Every other file stays in your che
 
 ```text
 .devcontainer/
-├── devcontainer.json    # run config of the agent: VS Code lists this file
+├── devcontainer.json    # run config of the agent: VS Code and Zed read this file
 ├── init.sh              # host: a new CA, the API tokens and the reload key in a tmpfs, for a new proxy.
 │                        #   The service secrets-cleanup of compose.yaml deletes them at stop
 ├── compose.yaml         # the containers, the networks, the limits and the mounts
@@ -119,7 +119,7 @@ A file in `agent/` goes into the agent image. Every other file stays in your che
 
 A change outside `agent/` needs a restart of the sandbox: [Restart the sandbox](#restart-the-sandbox). The exception is a new host: [Allow a host](#allow-a-host). A change in `agent/` needs a new image, a push and a new pin in `compose.yaml`. See [Update the agent image](#update-the-agent-image).
 
-`devcontainer.json` is the single config: it runs the agent (VS Code auto-detects it). The lifecycle hooks run the scripts from the read-only mount of `lifecycle/`, so a change of a script needs no new image.
+`devcontainer.json` is the single config: it runs the agent (VS Code and Zed auto-detect it). The lifecycle hooks run the scripts from the read-only mount of `lifecycle/`, so a change of a script needs no new image.
 
 ## Prerequisites
 
@@ -298,6 +298,36 @@ Limits:
 - A forwarded port shows a page of the agent in your browser. That page can call any host. Forward only a server that you started.
 - The Markdown preview loads remote `https` images from your host, outside the proxy. Read the image URLs in a diff before you open the preview.
 - A trusted VS Code extension can run code in the agent container. The agent has proxy-mediated network access and placeholder tokens that the proxy swaps.
+
+## Edit in Zed
+
+Zed opens the same sandbox as VS Code. Use either editor. Zed must run on the machine that runs Docker. Zed `v1.32.0` cannot open a dev container over SSH: [#59500](https://github.com/zed-industries/zed/issues/59500). The facts are in [zed-dev-containers](../docs/research/zed-dev-containers.md).
+
+1. Set the Zed settings below.
+2. Open the folder of your checkout in Zed. Choose "Open in Container". Zed runs `init.sh`, starts the Compose project `sandbox`, and attaches to the agent. You are done when the terminal of Zed shows `/home/agent/engineersdaybook`.
+3. Run Herdr in a terminal: `herdr`.
+
+Zed settings. `devcontainer.json` holds only the Zed extension list (`customizations.zed.extensions`). Zed reads no other key there. Put these settings in `~/.config/zed/settings.json` on your machine:
+
+```json
+{
+  "base_keymap": "VSCode",
+  "disable_ai": true,
+  "telemetry": { "metrics": false, "diagnostics": false },
+  "title_bar": { "show_menus": true },
+  "project_panel": { "dock": "left" },
+  "git_panel": { "dock": "left" },
+  "outline_panel": { "dock": "left" }
+}
+```
+
+`base_keymap` and the three `dock` keys give the VS Code keys and layout. Zed has no activity bar: the panel buttons are in the status bar. `disable_ai` matches `chat.disableAIFeatures`. Zed asks before it trusts a folder: keep `session.trust_all_worktrees` at `false`. To see the changes of an agent worktree, open the worktree picker in the title bar, then the git panel (`Ctrl+Shift+G`).
+
+Limits:
+
+- A change to `devcontainer.json` does not reach the open container. Delete the agent container and open the folder again.
+- A trusted `.zed/settings.json` can start any program as a language server, outside nono. Read `.zed/` in a diff of an agent before you open its worktree.
+- Zed copies the extensions from your machine into the agent. An extension runs in the agent container, outside nono.
 
 ## Update the agent image
 

@@ -62,6 +62,12 @@
         "astral-sh.ty",
         "nefrob.vscode-just-syntax"
       ]
+    },
+    // The Zed list. Zed reads only `extensions` here. Its settings live outside the repo: README.md#edit-in-zed
+    // Python (ruff, ty) and YAML are built in.
+    // basher runs bash-language-server. It uses the shellcheck of the image.
+    "zed": {
+      "extensions": ["toml", "terraform", "just", "basher"]
     }
   }
 }
