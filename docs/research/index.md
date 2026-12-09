@@ -56,6 +56,12 @@ Search the notes with the commands in the Search section of that guide.
 ## GPU inference
 
 - [gpu-inference-stack](gpu-inference-stack.md): Qwen3.8-27B-FP8 has 16 full-attention layers, 32 KiB of FP8 KV for each token and a 30.9 GB checkpoint. vLLM v0.35.0 caches prefixes of hybrid models by default. EKS 1.37 supports image volumes and SOCI parallel pull. An uncached 1M prompt takes minutes; only a cache hit is fast.
+- [aws-vpc-eks-lab-facts](aws-vpc-eks-lab-facts.md): AWS has a regional NAT gateway that needs no public subnet. Each subnet loses 5 IPs. The S3 gateway endpoint is free and works in one region. Terraform 1.11 locks S3 state with `use_lockfile`. EKS can run ACK as a managed capability.
+- [aws-edge-protection-nlb](aws-edge-protection-nlb.md): Shield Standard protects every AWS resource from L3 and L4 DDoS at no charge. WAF cannot attach to an NLB. CloudFront with WAF can use an internal NLB as a VPC origin. The CloudFront response timeout is 30 seconds by default.
+- [agentgateway-security-policies](agentgateway-security-policies.md): agentgateway v1.8.1 has API key and JWT authentication, rate limits by requests or tokens with a CEL key, prompt guards and TLS settings. A Gateway gets a generated Service that `AgentgatewayParameters` can patch.
+- [envoy-ai-gateway-inference-and-waf](envoy-ai-gateway-inference-and-waf.md): Envoy AI Gateway v1.3.0 (Agent Router): InferencePool routes, token costs, token limits with Redis, SecurityPolicy and the Coraza Wasm filter.
+- [waf-and-dos-placement-in-kubernetes](waf-and-dos-placement-in-kubernetes.md): The CNCF guidance on where to put a WAF and DoS protection, and how this lab maps to it.
+- [llm-mcp-guardrails-upstream](llm-mcp-guardrails-upstream.md): No upstream Kubernetes project released an API for LLM guardrails. Gateway API has only pre-routing filters. `XAccessPolicy` authorizes MCP tools. Agent Router `GuardrailPolicy` is an open PR. Today, use ExtProc or a dynamic module.
 
 ## Agent ops
 

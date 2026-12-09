@@ -1,0 +1,845 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="architecture" name="architecture">
+    <mxGraphModel dx="1000" dy="600" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1640" pageHeight="1010" background="#ffffff" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="architecture-title" value="Architecture of the GPU inference lab" style="text;html=0;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="20" y="10" width="1600" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="architecture-laptop" value="&lt;b&gt;Your laptop&lt;/b&gt;&lt;br&gt;OpenCode, kubectl,&lt;br&gt;Grafana" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f8cecc;strokeColor=#b85450;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="20" y="110" width="220" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="architecture-internet" value="&lt;b&gt;Internet&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f8cecc;strokeColor=#b85450;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="20" y="305" width="220" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="architecture-github" value="&lt;b&gt;GitHub&lt;/b&gt;&lt;br&gt;repo and CI" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f8cecc;strokeColor=#b85450;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="20" y="560" width="220" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="architecture-ghcr" value="&lt;b&gt;GHCR&lt;/b&gt;&lt;br&gt;OCI artifact" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f8cecc;strokeColor=#b85450;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="20" y="700" width="220" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="architecture-hf" value="&lt;b&gt;Hugging Face&lt;/b&gt;&lt;br&gt;model weights" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f8cecc;strokeColor=#b85450;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="20" y="840" width="220" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="architecture-region" value="AWS region (us-east-1)" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#fafafa;strokeColor=#666666;fontColor=#000000;strokeWidth=2;align=left;spacingLeft=10;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="280" y="70" width="1340" height="930" as="geometry" />
+        </mxCell>
+        <mxCell id="architecture-eks" value="&lt;b&gt;EKS control plane&lt;/b&gt;&lt;br&gt;kubectl, IAM sign-in" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#fff2cc;strokeColor=#d6b656;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="300" y="110" width="230" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="architecture-ackres" value="&lt;b&gt;IAM, SQS, EventBridge&lt;/b&gt;&lt;br&gt;made by ACK" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#fff2cc;strokeColor=#d6b656;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="560" y="110" width="250" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="architecture-budget" value="&lt;b&gt;Budget&lt;/b&gt;&lt;br&gt;$100, alerts at $50, $80" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#fff2cc;strokeColor=#d6b656;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="840" y="110" width="230" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="architecture-s3" value="&lt;b&gt;S3 bucket&lt;/b&gt;&lt;br&gt;weights, Terraform state" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#fff2cc;strokeColor=#d6b656;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="1120" y="110" width="230" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="architecture-ecr" value="&lt;b&gt;ECR&lt;/b&gt;&lt;br&gt;vLLM, model and WAF images" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#fff2cc;strokeColor=#d6b656;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="1380" y="110" width="220" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="architecture-vpc" value="VPC 10.0.0.0/16, 3 AZs" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#fafafa;strokeColor=#666666;fontColor=#000000;strokeWidth=2;align=left;spacingLeft=10;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="300" y="240" width="1300" height="740" as="geometry" />
+        </mxCell>
+        <mxCell id="architecture-pub" value="Public subnets (/24)" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#fafafa;strokeColor=#666666;fontColor=#000000;strokeWidth=2;align=left;spacingLeft=10;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="320" y="280" width="740" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="architecture-igw" value="&lt;b&gt;Internet gateway&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#d5e8d4;strokeColor=#82b366;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="340" y="312" width="180" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="architecture-nat" value="&lt;b&gt;NAT gateway&lt;/b&gt;&lt;br&gt;AZ a only" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#d5e8d4;strokeColor=#82b366;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="580" y="312" width="180" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="architecture-nlb" value="&lt;b&gt;NLB (L4 only)&lt;/b&gt;&lt;br&gt;your IP only" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#d5e8d4;strokeColor=#82b366;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="820" y="312" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="architecture-endpoint" value="&lt;b&gt;S3 gateway endpoint&lt;/b&gt;&lt;br&gt;free, no NAT" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#d5e8d4;strokeColor=#82b366;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="1120" y="312" width="230" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="architecture-priv" value="Private subnets (/19): all nodes" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#fafafa;strokeColor=#666666;fontColor=#000000;strokeWidth=2;align=left;spacingLeft=10;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="320" y="410" width="1260" height="550" as="geometry" />
+        </mxCell>
+        <mxCell id="architecture-sysnode" value="System node (t4g.large)" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#fafafa;strokeColor=#666666;fontColor=#000000;strokeWidth=2;align=left;spacingLeft=10;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="340" y="470" width="440" height="460" as="geometry" />
+        </mxCell>
+        <mxCell id="architecture-agw" value="&lt;b&gt;Envoy AI Gateway&lt;/b&gt;&lt;br&gt;model routing, API key, Coraza WAF filter" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#e1d5e7;strokeColor=#9673a6;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="360" y="500" width="400" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="architecture-rlim" value="&lt;b&gt;Rate limit service and Redis&lt;/b&gt;&lt;br&gt;token limits" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#e1d5e7;strokeColor=#9673a6;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="360" y="562" width="400" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="architecture-ack" value="&lt;b&gt;ACK controllers&lt;/b&gt;&lt;br&gt;AWS resources as YAML" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#e1d5e7;strokeColor=#9673a6;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="360" y="624" width="400" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="architecture-flux" value="&lt;b&gt;Flux&lt;/b&gt;&lt;br&gt;applies the OCI artifact" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#e1d5e7;strokeColor=#9673a6;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="360" y="686" width="400" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="architecture-karp" value="&lt;b&gt;Karpenter&lt;/b&gt;&lt;br&gt;starts and stops GPU nodes" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#e1d5e7;strokeColor=#9673a6;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="360" y="748" width="400" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="architecture-prom" value="&lt;b&gt;Prometheus and Grafana&lt;/b&gt;&lt;br&gt;TTFT and TTFO panels" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#e1d5e7;strokeColor=#9673a6;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="360" y="810" width="400" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="architecture-jobs" value="&lt;b&gt;Jobs&lt;/b&gt;&lt;br&gt;weights copy, load test" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#e1d5e7;strokeColor=#9673a6;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="360" y="872" width="400" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="architecture-gpua" value="GPU nodes: g6e (L40S), spot" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#fafafa;strokeColor=#666666;fontColor=#000000;strokeWidth=2;align=left;spacingLeft=10;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="880" y="470" width="420" height="460" as="geometry" />
+        </mxCell>
+        <mxCell id="architecture-poda1" value="&lt;b&gt;vLLM pod 1&lt;/b&gt;&lt;br&gt;Qwen3.8-27B-FP8 on 1 L40S" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#dae8fc;strokeColor=#6c8ebf;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="900" y="500" width="380" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="architecture-poda2" value="&lt;b&gt;vLLM pod 2&lt;/b&gt;&lt;br&gt;same model, for routing" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#dae8fc;strokeColor=#6c8ebf;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="900" y="600" width="380" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="architecture-devplug" value="&lt;b&gt;NVIDIA device plugin&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#dae8fc;strokeColor=#6c8ebf;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="900" y="700" width="380" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="architecture-onem" value="&lt;b&gt;1M-context session&lt;/b&gt;&lt;br&gt;g6e.12xlarge, 4 GPUs" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#dae8fc;strokeColor=#6c8ebf;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="900" y="780" width="380" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="architecture-gpub" value="GPU node: g6 (L4)" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#fafafa;strokeColor=#666666;fontColor=#000000;strokeWidth=2;align=left;spacingLeft=10;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="1320" y="470" width="260" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="architecture-podb" value="&lt;b&gt;vLLM pod&lt;/b&gt;&lt;br&gt;Qwen3.5-9B" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#dae8fc;strokeColor=#6c8ebf;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="1340" y="510" width="220" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="architecture-e-priv_ep" value="S3 route" style="edgeStyle=none;rounded=1;curved=1;html=0;labelBackgroundColor=#ffffff;fontSize=14;strokeWidth=2;strokeColor=#333333;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1235" y="410" as="sourcePoint" />
+            <mxPoint x="1235" y="372" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="architecture-e-ep_s3" value="inside AWS" style="edgeStyle=none;rounded=1;curved=1;html=0;labelBackgroundColor=#ffffff;fontSize=14;strokeWidth=2;strokeColor=#333333;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1235" y="312" as="sourcePoint" />
+            <mxPoint x="1235" y="200" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="architecture-e-laptop_eks" value="" style="edgeStyle=none;rounded=1;curved=1;html=0;labelBackgroundColor=#ffffff;fontSize=14;strokeWidth=2;strokeColor=#333333;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="240" y="155" as="sourcePoint" />
+            <mxPoint x="300" y="155" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="architecture-e-github_ghcr" value="CI push" style="edgeStyle=none;rounded=1;curved=1;html=0;labelBackgroundColor=#ffffff;fontSize=14;strokeWidth=2;strokeColor=#333333;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="130" y="640" as="sourcePoint" />
+            <mxPoint x="130" y="700" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="architecture-e-flux_ghcr" value="pulls" style="edgeStyle=none;rounded=1;curved=1;html=0;labelBackgroundColor=#ffffff;fontSize=14;strokeWidth=2;strokeColor=#333333;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="360" y="711" as="sourcePoint" />
+            <mxPoint x="240" y="740" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="270" y="711" />
+              <mxPoint x="270" y="740" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="architecture-e-jobs_hf" value="weights" style="edgeStyle=none;rounded=1;curved=1;html=0;labelBackgroundColor=#ffffff;fontSize=14;strokeWidth=2;strokeColor=#333333;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="360" y="897" as="sourcePoint" />
+            <mxPoint x="240" y="897" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="architecture-e-karp_gpu" value="starts" style="edgeStyle=none;rounded=1;curved=1;html=0;labelBackgroundColor=#ffffff;fontSize=14;strokeWidth=2;strokeColor=#333333;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="760" y="773" as="sourcePoint" />
+            <mxPoint x="880" y="773" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="architecture-e-prom_gpu" value="scrapes" style="edgeStyle=none;rounded=1;curved=1;html=0;labelBackgroundColor=#ffffff;fontSize=14;strokeWidth=2;strokeColor=#333333;endArrow=block;endFill=1;dashed=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="760" y="835" as="sourcePoint" />
+            <mxPoint x="880" y="835" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="architecture-e-agw_poda1" value="" style="edgeStyle=none;rounded=1;curved=1;html=0;labelBackgroundColor=#ffffff;fontSize=14;strokeWidth=2;strokeColor=#333333;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="760" y="525" as="sourcePoint" />
+            <mxPoint x="900" y="525" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="architecture-e-agw_rlim" value="" style="edgeStyle=none;rounded=1;curved=1;html=0;labelBackgroundColor=#ffffff;fontSize=14;strokeWidth=2;strokeColor=#333333;endArrow=block;endFill=1;dashed=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="560" y="550" as="sourcePoint" />
+            <mxPoint x="560" y="562" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="architecture-e-laptop_nlb" value="HTTPS, your IP" style="edgeStyle=none;rounded=1;curved=1;html=0;labelBackgroundColor=#ffffff;fontSize=14;strokeWidth=2;strokeColor=#333333;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="240" y="185" as="sourcePoint" />
+            <mxPoint x="920" y="312" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="260" y="185" />
+              <mxPoint x="260" y="220" />
+              <mxPoint x="920" y="220" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="architecture-e-nlb_agw" value="" style="edgeStyle=none;rounded=1;curved=1;html=0;labelBackgroundColor=#ffffff;fontSize=14;strokeWidth=2;strokeColor=#333333;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="850" y="372" as="sourcePoint" />
+            <mxPoint x="700" y="500" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="850" y="432" />
+              <mxPoint x="700" y="432" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="architecture-e-agw_podb" value="model = Qwen3.5-9B" style="edgeStyle=none;rounded=1;curved=1;html=0;labelBackgroundColor=#ffffff;fontSize=14;strokeWidth=2;strokeColor=#333333;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="740" y="500" as="sourcePoint" />
+            <mxPoint x="1540" y="510" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="740" y="448" />
+              <mxPoint x="1540" y="448" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="day-1" name="day-1">
+    <mxGraphModel dx="1000" dy="600" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1640" pageHeight="1010" background="#ffffff" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="day-1-title" value="Day 1: the budget, S3, ECR and the VPC" style="text;html=0;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="20" y="10" width="1600" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="day-1-laptop" value="&lt;b&gt;Your laptop&lt;/b&gt;&lt;br&gt;OpenCode, kubectl,&lt;br&gt;Grafana" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f8cecc;strokeColor=#b85450;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="20" y="110" width="220" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="day-1-internet" value="&lt;b&gt;Internet&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f8cecc;strokeColor=#b85450;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="20" y="305" width="220" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="day-1-region" value="AWS region (us-east-1)" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#fafafa;strokeColor=#666666;fontColor=#000000;strokeWidth=2;align=left;spacingLeft=10;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="280" y="70" width="1340" height="930" as="geometry" />
+        </mxCell>
+        <mxCell id="day-1-budget" value="&lt;b&gt;Budget&lt;/b&gt;&lt;br&gt;$100, alerts at $50, $80" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#fff2cc;strokeColor=#d6b656;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="840" y="110" width="230" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="day-1-s3" value="&lt;b&gt;S3 bucket&lt;/b&gt;&lt;br&gt;weights, Terraform state" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#fff2cc;strokeColor=#d6b656;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="1120" y="110" width="230" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="day-1-ecr" value="&lt;b&gt;ECR&lt;/b&gt;&lt;br&gt;vLLM, model and WAF images" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#fff2cc;strokeColor=#d6b656;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="1380" y="110" width="220" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="day-1-vpc" value="VPC 10.0.0.0/16, 3 AZs" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#fafafa;strokeColor=#666666;fontColor=#000000;strokeWidth=2;align=left;spacingLeft=10;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="300" y="240" width="1300" height="740" as="geometry" />
+        </mxCell>
+        <mxCell id="day-1-pub" value="Public subnets (/24)" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#fafafa;strokeColor=#666666;fontColor=#000000;strokeWidth=2;align=left;spacingLeft=10;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="320" y="280" width="740" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="day-1-igw" value="&lt;b&gt;Internet gateway&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#d5e8d4;strokeColor=#82b366;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="340" y="312" width="180" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="day-1-nat" value="&lt;b&gt;NAT gateway&lt;/b&gt;&lt;br&gt;AZ a only" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#d5e8d4;strokeColor=#82b366;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="580" y="312" width="180" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="day-1-endpoint" value="&lt;b&gt;S3 gateway endpoint&lt;/b&gt;&lt;br&gt;free, no NAT" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#d5e8d4;strokeColor=#82b366;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="1120" y="312" width="230" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="day-1-priv" value="Private subnets (/19): all nodes" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#fafafa;strokeColor=#666666;fontColor=#000000;strokeWidth=2;align=left;spacingLeft=10;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="320" y="410" width="1260" height="550" as="geometry" />
+        </mxCell>
+        <mxCell id="day-1-e-priv_nat" value="out" style="edgeStyle=none;rounded=1;curved=1;html=0;labelBackgroundColor=#ffffff;fontSize=14;strokeWidth=2;strokeColor=#333333;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="670" y="410" as="sourcePoint" />
+            <mxPoint x="670" y="372" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="day-1-e-nat_igw" value="" style="edgeStyle=none;rounded=1;curved=1;html=0;labelBackgroundColor=#ffffff;fontSize=14;strokeWidth=2;strokeColor=#333333;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="580" y="342" as="sourcePoint" />
+            <mxPoint x="520" y="342" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="day-1-e-igw_int" value="" style="edgeStyle=none;rounded=1;curved=1;html=0;labelBackgroundColor=#ffffff;fontSize=14;strokeWidth=2;strokeColor=#333333;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="340" y="340" as="sourcePoint" />
+            <mxPoint x="240" y="340" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="day-1-e-priv_ep" value="S3 route" style="edgeStyle=none;rounded=1;curved=1;html=0;labelBackgroundColor=#ffffff;fontSize=14;strokeWidth=2;strokeColor=#333333;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1235" y="410" as="sourcePoint" />
+            <mxPoint x="1235" y="372" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="day-1-e-ep_s3" value="inside AWS" style="edgeStyle=none;rounded=1;curved=1;html=0;labelBackgroundColor=#ffffff;fontSize=14;strokeWidth=2;strokeColor=#333333;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1235" y="312" as="sourcePoint" />
+            <mxPoint x="1235" y="200" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="day-2" name="day-2">
+    <mxGraphModel dx="1000" dy="600" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1640" pageHeight="1010" background="#ffffff" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="day-2-title" value="Day 2: EKS, Flux, ACK and the weights. Grey parts come from earlier days." style="text;html=0;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="20" y="10" width="1600" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="day-2-laptop" value="&lt;b&gt;Your laptop&lt;/b&gt;&lt;br&gt;OpenCode, kubectl,&lt;br&gt;Grafana" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f8cecc;strokeColor=#b85450;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="20" y="110" width="220" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="day-2-internet" value="&lt;b&gt;Internet&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f8cecc;strokeColor=#b85450;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="20" y="305" width="220" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="day-2-github" value="&lt;b&gt;GitHub&lt;/b&gt;&lt;br&gt;repo and CI" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f8cecc;strokeColor=#b85450;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="20" y="560" width="220" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="day-2-ghcr" value="&lt;b&gt;GHCR&lt;/b&gt;&lt;br&gt;OCI artifact" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f8cecc;strokeColor=#b85450;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="20" y="700" width="220" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="day-2-hf" value="&lt;b&gt;Hugging Face&lt;/b&gt;&lt;br&gt;model weights" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f8cecc;strokeColor=#b85450;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="20" y="840" width="220" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="day-2-region" value="AWS region (us-east-1)" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#fafafa;strokeColor=#666666;fontColor=#000000;strokeWidth=2;align=left;spacingLeft=10;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="280" y="70" width="1340" height="930" as="geometry" />
+        </mxCell>
+        <mxCell id="day-2-eks" value="&lt;b&gt;EKS control plane&lt;/b&gt;&lt;br&gt;kubectl, IAM sign-in" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#fff2cc;strokeColor=#d6b656;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="300" y="110" width="230" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="day-2-ackres" value="&lt;b&gt;IAM, SQS, EventBridge&lt;/b&gt;&lt;br&gt;made by ACK" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#fff2cc;strokeColor=#d6b656;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="560" y="110" width="250" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="day-2-budget" value="&lt;b&gt;Budget&lt;/b&gt;&lt;br&gt;$100, alerts at $50, $80" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="840" y="110" width="230" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="day-2-s3" value="&lt;b&gt;S3 bucket&lt;/b&gt;&lt;br&gt;weights, Terraform state" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="1120" y="110" width="230" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="day-2-ecr" value="&lt;b&gt;ECR&lt;/b&gt;&lt;br&gt;vLLM, model and WAF images" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="1380" y="110" width="220" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="day-2-vpc" value="VPC 10.0.0.0/16, 3 AZs" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#fafafa;strokeColor=#666666;fontColor=#000000;strokeWidth=2;align=left;spacingLeft=10;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="300" y="240" width="1300" height="740" as="geometry" />
+        </mxCell>
+        <mxCell id="day-2-pub" value="Public subnets (/24)" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#fafafa;strokeColor=#666666;fontColor=#000000;strokeWidth=2;align=left;spacingLeft=10;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="320" y="280" width="740" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="day-2-igw" value="&lt;b&gt;Internet gateway&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="340" y="312" width="180" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="day-2-nat" value="&lt;b&gt;NAT gateway&lt;/b&gt;&lt;br&gt;AZ a only" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="580" y="312" width="180" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="day-2-endpoint" value="&lt;b&gt;S3 gateway endpoint&lt;/b&gt;&lt;br&gt;free, no NAT" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="1120" y="312" width="230" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="day-2-priv" value="Private subnets (/19): all nodes" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#fafafa;strokeColor=#666666;fontColor=#000000;strokeWidth=2;align=left;spacingLeft=10;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="320" y="410" width="1260" height="550" as="geometry" />
+        </mxCell>
+        <mxCell id="day-2-sysnode" value="System node (t4g.large)" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#fafafa;strokeColor=#666666;fontColor=#000000;strokeWidth=2;align=left;spacingLeft=10;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="340" y="470" width="440" height="460" as="geometry" />
+        </mxCell>
+        <mxCell id="day-2-ack" value="&lt;b&gt;ACK controllers&lt;/b&gt;&lt;br&gt;AWS resources as YAML" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#e1d5e7;strokeColor=#9673a6;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="360" y="624" width="400" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="day-2-flux" value="&lt;b&gt;Flux&lt;/b&gt;&lt;br&gt;applies the OCI artifact" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#e1d5e7;strokeColor=#9673a6;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="360" y="686" width="400" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="day-2-jobs" value="&lt;b&gt;Jobs&lt;/b&gt;&lt;br&gt;weights copy, load test" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#e1d5e7;strokeColor=#9673a6;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="360" y="872" width="400" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="day-2-e-laptop_eks" value="" style="edgeStyle=none;rounded=1;curved=1;html=0;labelBackgroundColor=#ffffff;fontSize=14;strokeWidth=2;strokeColor=#333333;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="240" y="155" as="sourcePoint" />
+            <mxPoint x="300" y="155" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="day-2-e-github_ghcr" value="CI push" style="edgeStyle=none;rounded=1;curved=1;html=0;labelBackgroundColor=#ffffff;fontSize=14;strokeWidth=2;strokeColor=#333333;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="130" y="640" as="sourcePoint" />
+            <mxPoint x="130" y="700" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="day-2-e-flux_ghcr" value="pulls" style="edgeStyle=none;rounded=1;curved=1;html=0;labelBackgroundColor=#ffffff;fontSize=14;strokeWidth=2;strokeColor=#333333;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="360" y="711" as="sourcePoint" />
+            <mxPoint x="240" y="740" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="270" y="711" />
+              <mxPoint x="270" y="740" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="day-2-e-ack_res" value="creates" style="edgeStyle=none;rounded=1;curved=1;html=0;labelBackgroundColor=#ffffff;fontSize=14;strokeWidth=2;strokeColor=#333333;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="760" y="649" as="sourcePoint" />
+            <mxPoint x="790" y="200" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="790" y="649" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="day-2-e-jobs_hf" value="weights" style="edgeStyle=none;rounded=1;curved=1;html=0;labelBackgroundColor=#ffffff;fontSize=14;strokeWidth=2;strokeColor=#333333;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="360" y="897" as="sourcePoint" />
+            <mxPoint x="240" y="897" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="day-3" name="day-3">
+    <mxGraphModel dx="1000" dy="600" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1640" pageHeight="1010" background="#ffffff" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="day-3-title" value="Day 3: Karpenter, GPU nodes, Prometheus and Grafana, rungs 1 to 3. Grey: earlier days." style="text;html=0;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="20" y="10" width="1600" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="day-3-laptop" value="&lt;b&gt;Your laptop&lt;/b&gt;&lt;br&gt;OpenCode, kubectl,&lt;br&gt;Grafana" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f8cecc;strokeColor=#b85450;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="20" y="110" width="220" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="day-3-internet" value="&lt;b&gt;Internet&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f8cecc;strokeColor=#b85450;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="20" y="305" width="220" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="day-3-github" value="&lt;b&gt;GitHub&lt;/b&gt;&lt;br&gt;repo and CI" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="20" y="560" width="220" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="day-3-ghcr" value="&lt;b&gt;GHCR&lt;/b&gt;&lt;br&gt;OCI artifact" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="20" y="700" width="220" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="day-3-hf" value="&lt;b&gt;Hugging Face&lt;/b&gt;&lt;br&gt;model weights" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="20" y="840" width="220" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="day-3-region" value="AWS region (us-east-1)" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#fafafa;strokeColor=#666666;fontColor=#000000;strokeWidth=2;align=left;spacingLeft=10;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="280" y="70" width="1340" height="930" as="geometry" />
+        </mxCell>
+        <mxCell id="day-3-eks" value="&lt;b&gt;EKS control plane&lt;/b&gt;&lt;br&gt;kubectl, IAM sign-in" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="300" y="110" width="230" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="day-3-ackres" value="&lt;b&gt;IAM, SQS, EventBridge&lt;/b&gt;&lt;br&gt;made by ACK" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="560" y="110" width="250" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="day-3-budget" value="&lt;b&gt;Budget&lt;/b&gt;&lt;br&gt;$100, alerts at $50, $80" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="840" y="110" width="230" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="day-3-s3" value="&lt;b&gt;S3 bucket&lt;/b&gt;&lt;br&gt;weights, Terraform state" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="1120" y="110" width="230" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="day-3-ecr" value="&lt;b&gt;ECR&lt;/b&gt;&lt;br&gt;vLLM, model and WAF images" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="1380" y="110" width="220" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="day-3-vpc" value="VPC 10.0.0.0/16, 3 AZs" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#fafafa;strokeColor=#666666;fontColor=#000000;strokeWidth=2;align=left;spacingLeft=10;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="300" y="240" width="1300" height="740" as="geometry" />
+        </mxCell>
+        <mxCell id="day-3-pub" value="Public subnets (/24)" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#fafafa;strokeColor=#666666;fontColor=#000000;strokeWidth=2;align=left;spacingLeft=10;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="320" y="280" width="740" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="day-3-igw" value="&lt;b&gt;Internet gateway&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="340" y="312" width="180" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="day-3-nat" value="&lt;b&gt;NAT gateway&lt;/b&gt;&lt;br&gt;AZ a only" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="580" y="312" width="180" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="day-3-endpoint" value="&lt;b&gt;S3 gateway endpoint&lt;/b&gt;&lt;br&gt;free, no NAT" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="1120" y="312" width="230" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="day-3-priv" value="Private subnets (/19): all nodes" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#fafafa;strokeColor=#666666;fontColor=#000000;strokeWidth=2;align=left;spacingLeft=10;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="320" y="410" width="1260" height="550" as="geometry" />
+        </mxCell>
+        <mxCell id="day-3-sysnode" value="System node (t4g.large)" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#fafafa;strokeColor=#666666;fontColor=#000000;strokeWidth=2;align=left;spacingLeft=10;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="340" y="470" width="440" height="460" as="geometry" />
+        </mxCell>
+        <mxCell id="day-3-ack" value="&lt;b&gt;ACK controllers&lt;/b&gt;&lt;br&gt;AWS resources as YAML" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="360" y="624" width="400" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="day-3-flux" value="&lt;b&gt;Flux&lt;/b&gt;&lt;br&gt;applies the OCI artifact" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="360" y="686" width="400" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="day-3-karp" value="&lt;b&gt;Karpenter&lt;/b&gt;&lt;br&gt;starts and stops GPU nodes" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#e1d5e7;strokeColor=#9673a6;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="360" y="748" width="400" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="day-3-prom" value="&lt;b&gt;Prometheus and Grafana&lt;/b&gt;&lt;br&gt;TTFT and TTFO panels" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#e1d5e7;strokeColor=#9673a6;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="360" y="810" width="400" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="day-3-jobs" value="&lt;b&gt;Jobs&lt;/b&gt;&lt;br&gt;weights copy, load test" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="360" y="872" width="400" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="day-3-gpua" value="GPU nodes: g6e (L40S), spot" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#fafafa;strokeColor=#666666;fontColor=#000000;strokeWidth=2;align=left;spacingLeft=10;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="880" y="470" width="420" height="460" as="geometry" />
+        </mxCell>
+        <mxCell id="day-3-poda1" value="&lt;b&gt;vLLM pod 1&lt;/b&gt;&lt;br&gt;Qwen3.8-27B-FP8 on 1 L40S" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#dae8fc;strokeColor=#6c8ebf;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="900" y="500" width="380" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="day-3-devplug" value="&lt;b&gt;NVIDIA device plugin&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#dae8fc;strokeColor=#6c8ebf;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="900" y="700" width="380" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="day-3-e-karp_gpu" value="starts" style="edgeStyle=none;rounded=1;curved=1;html=0;labelBackgroundColor=#ffffff;fontSize=14;strokeWidth=2;strokeColor=#333333;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="760" y="773" as="sourcePoint" />
+            <mxPoint x="880" y="773" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="day-3-e-prom_gpu" value="scrapes" style="edgeStyle=none;rounded=1;curved=1;html=0;labelBackgroundColor=#ffffff;fontSize=14;strokeWidth=2;strokeColor=#333333;endArrow=block;endFill=1;dashed=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="760" y="835" as="sourcePoint" />
+            <mxPoint x="880" y="835" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="day-4" name="day-4">
+    <mxGraphModel dx="1000" dy="600" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1640" pageHeight="1010" background="#ffffff" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="day-4-title" value="Day 4: a second vLLM pod and Envoy AI Gateway, rungs 4 to 8. Grey: earlier days." style="text;html=0;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="20" y="10" width="1600" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="day-4-laptop" value="&lt;b&gt;Your laptop&lt;/b&gt;&lt;br&gt;OpenCode, kubectl,&lt;br&gt;Grafana" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f8cecc;strokeColor=#b85450;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="20" y="110" width="220" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="day-4-internet" value="&lt;b&gt;Internet&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f8cecc;strokeColor=#b85450;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="20" y="305" width="220" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="day-4-github" value="&lt;b&gt;GitHub&lt;/b&gt;&lt;br&gt;repo and CI" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="20" y="560" width="220" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="day-4-ghcr" value="&lt;b&gt;GHCR&lt;/b&gt;&lt;br&gt;OCI artifact" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="20" y="700" width="220" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="day-4-hf" value="&lt;b&gt;Hugging Face&lt;/b&gt;&lt;br&gt;model weights" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="20" y="840" width="220" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="day-4-region" value="AWS region (us-east-1)" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#fafafa;strokeColor=#666666;fontColor=#000000;strokeWidth=2;align=left;spacingLeft=10;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="280" y="70" width="1340" height="930" as="geometry" />
+        </mxCell>
+        <mxCell id="day-4-eks" value="&lt;b&gt;EKS control plane&lt;/b&gt;&lt;br&gt;kubectl, IAM sign-in" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="300" y="110" width="230" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="day-4-ackres" value="&lt;b&gt;IAM, SQS, EventBridge&lt;/b&gt;&lt;br&gt;made by ACK" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="560" y="110" width="250" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="day-4-budget" value="&lt;b&gt;Budget&lt;/b&gt;&lt;br&gt;$100, alerts at $50, $80" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="840" y="110" width="230" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="day-4-s3" value="&lt;b&gt;S3 bucket&lt;/b&gt;&lt;br&gt;weights, Terraform state" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="1120" y="110" width="230" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="day-4-ecr" value="&lt;b&gt;ECR&lt;/b&gt;&lt;br&gt;vLLM, model and WAF images" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="1380" y="110" width="220" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="day-4-vpc" value="VPC 10.0.0.0/16, 3 AZs" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#fafafa;strokeColor=#666666;fontColor=#000000;strokeWidth=2;align=left;spacingLeft=10;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="300" y="240" width="1300" height="740" as="geometry" />
+        </mxCell>
+        <mxCell id="day-4-pub" value="Public subnets (/24)" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#fafafa;strokeColor=#666666;fontColor=#000000;strokeWidth=2;align=left;spacingLeft=10;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="320" y="280" width="740" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="day-4-igw" value="&lt;b&gt;Internet gateway&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="340" y="312" width="180" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="day-4-nat" value="&lt;b&gt;NAT gateway&lt;/b&gt;&lt;br&gt;AZ a only" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="580" y="312" width="180" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="day-4-endpoint" value="&lt;b&gt;S3 gateway endpoint&lt;/b&gt;&lt;br&gt;free, no NAT" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="1120" y="312" width="230" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="day-4-priv" value="Private subnets (/19): all nodes" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#fafafa;strokeColor=#666666;fontColor=#000000;strokeWidth=2;align=left;spacingLeft=10;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="320" y="410" width="1260" height="550" as="geometry" />
+        </mxCell>
+        <mxCell id="day-4-sysnode" value="System node (t4g.large)" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#fafafa;strokeColor=#666666;fontColor=#000000;strokeWidth=2;align=left;spacingLeft=10;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="340" y="470" width="440" height="460" as="geometry" />
+        </mxCell>
+        <mxCell id="day-4-agw" value="&lt;b&gt;Envoy AI Gateway&lt;/b&gt;&lt;br&gt;model routing, API key, Coraza WAF filter" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#e1d5e7;strokeColor=#9673a6;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="360" y="500" width="400" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="day-4-ack" value="&lt;b&gt;ACK controllers&lt;/b&gt;&lt;br&gt;AWS resources as YAML" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="360" y="624" width="400" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="day-4-flux" value="&lt;b&gt;Flux&lt;/b&gt;&lt;br&gt;applies the OCI artifact" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="360" y="686" width="400" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="day-4-karp" value="&lt;b&gt;Karpenter&lt;/b&gt;&lt;br&gt;starts and stops GPU nodes" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="360" y="748" width="400" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="day-4-prom" value="&lt;b&gt;Prometheus and Grafana&lt;/b&gt;&lt;br&gt;TTFT and TTFO panels" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="360" y="810" width="400" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="day-4-jobs" value="&lt;b&gt;Jobs&lt;/b&gt;&lt;br&gt;weights copy, load test" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="360" y="872" width="400" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="day-4-gpua" value="GPU nodes: g6e (L40S), spot" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#fafafa;strokeColor=#666666;fontColor=#000000;strokeWidth=2;align=left;spacingLeft=10;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="880" y="470" width="420" height="460" as="geometry" />
+        </mxCell>
+        <mxCell id="day-4-poda1" value="&lt;b&gt;vLLM pod 1&lt;/b&gt;&lt;br&gt;Qwen3.8-27B-FP8 on 1 L40S" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="900" y="500" width="380" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="day-4-poda2" value="&lt;b&gt;vLLM pod 2&lt;/b&gt;&lt;br&gt;same model, for routing" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#dae8fc;strokeColor=#6c8ebf;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="900" y="600" width="380" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="day-4-devplug" value="&lt;b&gt;NVIDIA device plugin&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="900" y="700" width="380" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="day-4-e-agw_poda1" value="" style="edgeStyle=none;rounded=1;curved=1;html=0;labelBackgroundColor=#ffffff;fontSize=14;strokeWidth=2;strokeColor=#333333;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="760" y="525" as="sourcePoint" />
+            <mxPoint x="900" y="525" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="day-5" name="day-5">
+    <mxGraphModel dx="1000" dy="600" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1640" pageHeight="1010" background="#ffffff" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="day-5-title" value="Day 5: the NLB, the WAF filter, token limits and the bring-up tests. Grey: earlier days." style="text;html=0;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="20" y="10" width="1600" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="day-5-laptop" value="&lt;b&gt;Your laptop&lt;/b&gt;&lt;br&gt;OpenCode, kubectl,&lt;br&gt;Grafana" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f8cecc;strokeColor=#b85450;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="20" y="110" width="220" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="day-5-internet" value="&lt;b&gt;Internet&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f8cecc;strokeColor=#b85450;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="20" y="305" width="220" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="day-5-github" value="&lt;b&gt;GitHub&lt;/b&gt;&lt;br&gt;repo and CI" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="20" y="560" width="220" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="day-5-ghcr" value="&lt;b&gt;GHCR&lt;/b&gt;&lt;br&gt;OCI artifact" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="20" y="700" width="220" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="day-5-hf" value="&lt;b&gt;Hugging Face&lt;/b&gt;&lt;br&gt;model weights" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="20" y="840" width="220" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="day-5-region" value="AWS region (us-east-1)" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#fafafa;strokeColor=#666666;fontColor=#000000;strokeWidth=2;align=left;spacingLeft=10;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="280" y="70" width="1340" height="930" as="geometry" />
+        </mxCell>
+        <mxCell id="day-5-eks" value="&lt;b&gt;EKS control plane&lt;/b&gt;&lt;br&gt;kubectl, IAM sign-in" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="300" y="110" width="230" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="day-5-ackres" value="&lt;b&gt;IAM, SQS, EventBridge&lt;/b&gt;&lt;br&gt;made by ACK" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="560" y="110" width="250" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="day-5-budget" value="&lt;b&gt;Budget&lt;/b&gt;&lt;br&gt;$100, alerts at $50, $80" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="840" y="110" width="230" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="day-5-s3" value="&lt;b&gt;S3 bucket&lt;/b&gt;&lt;br&gt;weights, Terraform state" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="1120" y="110" width="230" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="day-5-ecr" value="&lt;b&gt;ECR&lt;/b&gt;&lt;br&gt;vLLM, model and WAF images" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="1380" y="110" width="220" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="day-5-vpc" value="VPC 10.0.0.0/16, 3 AZs" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#fafafa;strokeColor=#666666;fontColor=#000000;strokeWidth=2;align=left;spacingLeft=10;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="300" y="240" width="1300" height="740" as="geometry" />
+        </mxCell>
+        <mxCell id="day-5-pub" value="Public subnets (/24)" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#fafafa;strokeColor=#666666;fontColor=#000000;strokeWidth=2;align=left;spacingLeft=10;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="320" y="280" width="740" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="day-5-igw" value="&lt;b&gt;Internet gateway&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="340" y="312" width="180" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="day-5-nat" value="&lt;b&gt;NAT gateway&lt;/b&gt;&lt;br&gt;AZ a only" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="580" y="312" width="180" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="day-5-nlb" value="&lt;b&gt;NLB (L4 only)&lt;/b&gt;&lt;br&gt;your IP only" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#d5e8d4;strokeColor=#82b366;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="820" y="312" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="day-5-endpoint" value="&lt;b&gt;S3 gateway endpoint&lt;/b&gt;&lt;br&gt;free, no NAT" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="1120" y="312" width="230" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="day-5-priv" value="Private subnets (/19): all nodes" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#fafafa;strokeColor=#666666;fontColor=#000000;strokeWidth=2;align=left;spacingLeft=10;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="320" y="410" width="1260" height="550" as="geometry" />
+        </mxCell>
+        <mxCell id="day-5-sysnode" value="System node (t4g.large)" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#fafafa;strokeColor=#666666;fontColor=#000000;strokeWidth=2;align=left;spacingLeft=10;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="340" y="470" width="440" height="460" as="geometry" />
+        </mxCell>
+        <mxCell id="day-5-agw" value="&lt;b&gt;Envoy AI Gateway&lt;/b&gt;&lt;br&gt;model routing, API key, Coraza WAF filter" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="360" y="500" width="400" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="day-5-rlim" value="&lt;b&gt;Rate limit service and Redis&lt;/b&gt;&lt;br&gt;token limits" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#e1d5e7;strokeColor=#9673a6;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="360" y="562" width="400" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="day-5-ack" value="&lt;b&gt;ACK controllers&lt;/b&gt;&lt;br&gt;AWS resources as YAML" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="360" y="624" width="400" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="day-5-flux" value="&lt;b&gt;Flux&lt;/b&gt;&lt;br&gt;applies the OCI artifact" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="360" y="686" width="400" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="day-5-karp" value="&lt;b&gt;Karpenter&lt;/b&gt;&lt;br&gt;starts and stops GPU nodes" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="360" y="748" width="400" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="day-5-prom" value="&lt;b&gt;Prometheus and Grafana&lt;/b&gt;&lt;br&gt;TTFT and TTFO panels" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="360" y="810" width="400" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="day-5-jobs" value="&lt;b&gt;Jobs&lt;/b&gt;&lt;br&gt;weights copy, load test" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="360" y="872" width="400" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="day-5-gpua" value="GPU nodes: g6e (L40S), spot" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#fafafa;strokeColor=#666666;fontColor=#000000;strokeWidth=2;align=left;spacingLeft=10;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="880" y="470" width="420" height="460" as="geometry" />
+        </mxCell>
+        <mxCell id="day-5-poda1" value="&lt;b&gt;vLLM pod 1&lt;/b&gt;&lt;br&gt;Qwen3.8-27B-FP8 on 1 L40S" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="900" y="500" width="380" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="day-5-poda2" value="&lt;b&gt;vLLM pod 2&lt;/b&gt;&lt;br&gt;same model, for routing" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="900" y="600" width="380" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="day-5-devplug" value="&lt;b&gt;NVIDIA device plugin&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="900" y="700" width="380" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="day-5-e-agw_rlim" value="" style="edgeStyle=none;rounded=1;curved=1;html=0;labelBackgroundColor=#ffffff;fontSize=14;strokeWidth=2;strokeColor=#333333;endArrow=block;endFill=1;dashed=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="560" y="550" as="sourcePoint" />
+            <mxPoint x="560" y="562" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="day-5-e-laptop_nlb" value="HTTPS, your IP" style="edgeStyle=none;rounded=1;curved=1;html=0;labelBackgroundColor=#ffffff;fontSize=14;strokeWidth=2;strokeColor=#333333;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="240" y="185" as="sourcePoint" />
+            <mxPoint x="920" y="312" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="260" y="185" />
+              <mxPoint x="260" y="220" />
+              <mxPoint x="920" y="220" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="day-5-e-nlb_agw" value="" style="edgeStyle=none;rounded=1;curved=1;html=0;labelBackgroundColor=#ffffff;fontSize=14;strokeWidth=2;strokeColor=#333333;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="850" y="372" as="sourcePoint" />
+            <mxPoint x="700" y="500" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="850" y="432" />
+              <mxPoint x="700" y="432" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="day-6" name="day-6">
+    <mxGraphModel dx="1000" dy="600" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1640" pageHeight="1010" background="#ffffff" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="day-6-title" value="Day 6: 1M context, a second model and the write-up. Grey: earlier days." style="text;html=0;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="20" y="10" width="1600" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="day-6-laptop" value="&lt;b&gt;Your laptop&lt;/b&gt;&lt;br&gt;OpenCode, kubectl,&lt;br&gt;Grafana" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f8cecc;strokeColor=#b85450;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="20" y="110" width="220" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="day-6-internet" value="&lt;b&gt;Internet&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f8cecc;strokeColor=#b85450;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="20" y="305" width="220" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="day-6-github" value="&lt;b&gt;GitHub&lt;/b&gt;&lt;br&gt;repo and CI" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="20" y="560" width="220" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="day-6-ghcr" value="&lt;b&gt;GHCR&lt;/b&gt;&lt;br&gt;OCI artifact" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="20" y="700" width="220" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="day-6-hf" value="&lt;b&gt;Hugging Face&lt;/b&gt;&lt;br&gt;model weights" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="20" y="840" width="220" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="day-6-region" value="AWS region (us-east-1)" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#fafafa;strokeColor=#666666;fontColor=#000000;strokeWidth=2;align=left;spacingLeft=10;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="280" y="70" width="1340" height="930" as="geometry" />
+        </mxCell>
+        <mxCell id="day-6-eks" value="&lt;b&gt;EKS control plane&lt;/b&gt;&lt;br&gt;kubectl, IAM sign-in" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="300" y="110" width="230" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="day-6-ackres" value="&lt;b&gt;IAM, SQS, EventBridge&lt;/b&gt;&lt;br&gt;made by ACK" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="560" y="110" width="250" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="day-6-budget" value="&lt;b&gt;Budget&lt;/b&gt;&lt;br&gt;$100, alerts at $50, $80" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="840" y="110" width="230" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="day-6-s3" value="&lt;b&gt;S3 bucket&lt;/b&gt;&lt;br&gt;weights, Terraform state" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="1120" y="110" width="230" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="day-6-ecr" value="&lt;b&gt;ECR&lt;/b&gt;&lt;br&gt;vLLM, model and WAF images" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="1380" y="110" width="220" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="day-6-vpc" value="VPC 10.0.0.0/16, 3 AZs" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#fafafa;strokeColor=#666666;fontColor=#000000;strokeWidth=2;align=left;spacingLeft=10;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="300" y="240" width="1300" height="740" as="geometry" />
+        </mxCell>
+        <mxCell id="day-6-pub" value="Public subnets (/24)" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#fafafa;strokeColor=#666666;fontColor=#000000;strokeWidth=2;align=left;spacingLeft=10;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="320" y="280" width="740" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="day-6-igw" value="&lt;b&gt;Internet gateway&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="340" y="312" width="180" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="day-6-nat" value="&lt;b&gt;NAT gateway&lt;/b&gt;&lt;br&gt;AZ a only" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="580" y="312" width="180" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="day-6-nlb" value="&lt;b&gt;NLB (L4 only)&lt;/b&gt;&lt;br&gt;your IP only" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="820" y="312" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="day-6-endpoint" value="&lt;b&gt;S3 gateway endpoint&lt;/b&gt;&lt;br&gt;free, no NAT" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="1120" y="312" width="230" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="day-6-priv" value="Private subnets (/19): all nodes" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#fafafa;strokeColor=#666666;fontColor=#000000;strokeWidth=2;align=left;spacingLeft=10;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="320" y="410" width="1260" height="550" as="geometry" />
+        </mxCell>
+        <mxCell id="day-6-sysnode" value="System node (t4g.large)" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#fafafa;strokeColor=#666666;fontColor=#000000;strokeWidth=2;align=left;spacingLeft=10;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="340" y="470" width="440" height="460" as="geometry" />
+        </mxCell>
+        <mxCell id="day-6-agw" value="&lt;b&gt;Envoy AI Gateway&lt;/b&gt;&lt;br&gt;model routing, API key, Coraza WAF filter" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="360" y="500" width="400" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="day-6-rlim" value="&lt;b&gt;Rate limit service and Redis&lt;/b&gt;&lt;br&gt;token limits" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="360" y="562" width="400" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="day-6-ack" value="&lt;b&gt;ACK controllers&lt;/b&gt;&lt;br&gt;AWS resources as YAML" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="360" y="624" width="400" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="day-6-flux" value="&lt;b&gt;Flux&lt;/b&gt;&lt;br&gt;applies the OCI artifact" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="360" y="686" width="400" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="day-6-karp" value="&lt;b&gt;Karpenter&lt;/b&gt;&lt;br&gt;starts and stops GPU nodes" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="360" y="748" width="400" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="day-6-prom" value="&lt;b&gt;Prometheus and Grafana&lt;/b&gt;&lt;br&gt;TTFT and TTFO panels" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="360" y="810" width="400" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="day-6-jobs" value="&lt;b&gt;Jobs&lt;/b&gt;&lt;br&gt;weights copy, load test" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="360" y="872" width="400" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="day-6-gpua" value="GPU nodes: g6e (L40S), spot" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#fafafa;strokeColor=#666666;fontColor=#000000;strokeWidth=2;align=left;spacingLeft=10;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="880" y="470" width="420" height="460" as="geometry" />
+        </mxCell>
+        <mxCell id="day-6-poda1" value="&lt;b&gt;vLLM pod 1&lt;/b&gt;&lt;br&gt;Qwen3.8-27B-FP8 on 1 L40S" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="900" y="500" width="380" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="day-6-poda2" value="&lt;b&gt;vLLM pod 2&lt;/b&gt;&lt;br&gt;same model, for routing" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="900" y="600" width="380" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="day-6-devplug" value="&lt;b&gt;NVIDIA device plugin&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#b3b3b3;fontColor=#808080;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="900" y="700" width="380" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="day-6-onem" value="&lt;b&gt;1M-context session&lt;/b&gt;&lt;br&gt;g6e.12xlarge, 4 GPUs" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#dae8fc;strokeColor=#6c8ebf;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="900" y="780" width="380" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="day-6-gpub" value="GPU node: g6 (L4)" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fontSize=16;fontStyle=1;fillColor=#fafafa;strokeColor=#666666;fontColor=#000000;strokeWidth=2;align=left;spacingLeft=10;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="1320" y="470" width="260" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="day-6-podb" value="&lt;b&gt;vLLM pod&lt;/b&gt;&lt;br&gt;Qwen3.5-9B" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#dae8fc;strokeColor=#6c8ebf;fontColor=#000000;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="1340" y="510" width="220" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="day-6-e-agw_podb" value="model = Qwen3.5-9B" style="edgeStyle=none;rounded=1;curved=1;html=0;labelBackgroundColor=#ffffff;fontSize=14;strokeWidth=2;strokeColor=#333333;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="740" y="500" as="sourcePoint" />
+            <mxPoint x="1540" y="510" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="740" y="448" />
+              <mxPoint x="1540" y="448" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

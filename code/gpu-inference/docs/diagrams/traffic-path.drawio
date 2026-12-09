@@ -13,7 +13,7 @@
         <mxCell id="nlb" value="&lt;b&gt;NLB (L4)&lt;/b&gt;&lt;br&gt;your IP only&lt;br&gt;(Phase 8)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#ffffff;strokeColor=#666666;align=center;verticalAlign=middle;dashed=1;" vertex="1" parent="1">
           <mxGeometry x="320" y="200" width="200" height="90" as="geometry" />
         </mxCell>
-        <mxCell id="agw" value="&lt;b&gt;agentgateway (L7)&lt;/b&gt;&lt;br&gt;API key, rate limit&lt;br&gt;OpenAI-compatible URL" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#e1d5e7;strokeColor=#9673a6;align=center;verticalAlign=middle;" vertex="1" parent="1">
+        <mxCell id="agw" value="&lt;b&gt;Envoy AI Gateway (L7)&lt;/b&gt;&lt;br&gt;API key, WAF, token limits&lt;br&gt;OpenAI-compatible URL" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#e1d5e7;strokeColor=#9673a6;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="600" y="200" width="260" height="90" as="geometry" />
         </mxCell>
         <mxCell id="epp" value="&lt;b&gt;Endpoint picker&lt;/b&gt;&lt;br&gt;Which pod has&lt;br&gt;this prompt prefix?" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#e1d5e7;strokeColor=#9673a6;align=center;verticalAlign=middle;" vertex="1" parent="1">

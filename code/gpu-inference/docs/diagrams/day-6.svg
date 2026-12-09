@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1640" height="1010" viewBox="0 0 1640 1010" font-family="Liberation Sans, Helvetica, Arial, sans-serif">
+<defs><marker id="arr" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L10,5 L0,10 z" fill="#333333"/></marker></defs>
+<rect width="1640" height="1010" fill="#ffffff"/>
+<text x="20" y="38" font-size="22" font-weight="bold" fill="#000000">Day 6: 1M context, a second model and the write-up. Grey: earlier days.</text>
+<rect x="20" y="110" width="220" height="90" rx="8" fill="#f8cecc" stroke="#b85450" stroke-width="1"/>
+<text x="130.0" y="142.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">Your laptop</text>
+<text x="130.0" y="160.0" font-size="14" text-anchor="middle" fill="#000000">OpenCode, kubectl,</text>
+<text x="130.0" y="178.0" font-size="14" text-anchor="middle" fill="#000000">Grafana</text>
+<rect x="20" y="305" width="220" height="70" rx="8" fill="#f8cecc" stroke="#b85450" stroke-width="1"/>
+<text x="130.0" y="345.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">Internet</text>
+<rect x="20" y="560" width="220" height="80" rx="8" fill="#f5f5f5" stroke="#b3b3b3" stroke-width="1"/>
+<text x="130.0" y="596.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#808080">GitHub</text>
+<text x="130.0" y="614.0" font-size="14" text-anchor="middle" fill="#808080">repo and CI</text>
+<rect x="20" y="700" width="220" height="80" rx="8" fill="#f5f5f5" stroke="#b3b3b3" stroke-width="1"/>
+<text x="130.0" y="736.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#808080">GHCR</text>
+<text x="130.0" y="754.0" font-size="14" text-anchor="middle" fill="#808080">OCI artifact</text>
+<rect x="20" y="840" width="220" height="80" rx="8" fill="#f5f5f5" stroke="#b3b3b3" stroke-width="1"/>
+<text x="130.0" y="876.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#808080">Hugging Face</text>
+<text x="130.0" y="894.0" font-size="14" text-anchor="middle" fill="#808080">model weights</text>
+<rect x="280" y="70" width="1340" height="930" rx="6" fill="#fafafa" stroke="#666666" stroke-width="2"/>
+<text x="290" y="92" font-size="16" font-weight="bold" fill="#000000">AWS region (us-east-1)</text>
+<rect x="300" y="110" width="230" height="90" rx="8" fill="#f5f5f5" stroke="#b3b3b3" stroke-width="1"/>
+<text x="415.0" y="151.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#808080">EKS control plane</text>
+<text x="415.0" y="169.0" font-size="14" text-anchor="middle" fill="#808080">kubectl, IAM sign-in</text>
+<rect x="560" y="110" width="250" height="90" rx="8" fill="#f5f5f5" stroke="#b3b3b3" stroke-width="1"/>
+<text x="685.0" y="151.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#808080">IAM, SQS, EventBridge</text>
+<text x="685.0" y="169.0" font-size="14" text-anchor="middle" fill="#808080">made by ACK</text>
+<rect x="840" y="110" width="230" height="90" rx="8" fill="#f5f5f5" stroke="#b3b3b3" stroke-width="1"/>
+<text x="955.0" y="151.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#808080">Budget</text>
+<text x="955.0" y="169.0" font-size="14" text-anchor="middle" fill="#808080">$100, alerts at $50, $80</text>
+<rect x="1120" y="110" width="230" height="90" rx="8" fill="#f5f5f5" stroke="#b3b3b3" stroke-width="1"/>
+<text x="1235.0" y="151.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#808080">S3 bucket</text>
+<text x="1235.0" y="169.0" font-size="14" text-anchor="middle" fill="#808080">weights, Terraform state</text>
+<rect x="1380" y="110" width="220" height="90" rx="8" fill="#f5f5f5" stroke="#b3b3b3" stroke-width="1"/>
+<text x="1490.0" y="151.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#808080">ECR</text>
+<text x="1490.0" y="169.0" font-size="14" text-anchor="middle" fill="#808080">vLLM, model and WAF images</text>
+<rect x="300" y="240" width="1300" height="740" rx="6" fill="#fafafa" stroke="#666666" stroke-width="2"/>
+<text x="310" y="262" font-size="16" font-weight="bold" fill="#000000">VPC 10.0.0.0/16, 3 AZs</text>
+<rect x="320" y="280" width="740" height="110" rx="6" fill="#fafafa" stroke="#666666" stroke-width="2"/>
+<text x="330" y="302" font-size="16" font-weight="bold" fill="#000000">Public subnets (/24)</text>
+<rect x="340" y="312" width="180" height="60" rx="8" fill="#f5f5f5" stroke="#b3b3b3" stroke-width="1"/>
+<text x="430.0" y="347.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#808080">Internet gateway</text>
+<rect x="580" y="312" width="180" height="60" rx="8" fill="#f5f5f5" stroke="#b3b3b3" stroke-width="1"/>
+<text x="670.0" y="338.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#808080">NAT gateway</text>
+<text x="670.0" y="356.0" font-size="14" text-anchor="middle" fill="#808080">AZ a only</text>
+<rect x="820" y="312" width="200" height="60" rx="8" fill="#f5f5f5" stroke="#b3b3b3" stroke-width="1"/>
+<text x="920.0" y="338.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#808080">NLB (L4 only)</text>
+<text x="920.0" y="356.0" font-size="14" text-anchor="middle" fill="#808080">your IP only</text>
+<rect x="1120" y="312" width="230" height="60" rx="8" fill="#f5f5f5" stroke="#b3b3b3" stroke-width="1"/>
+<text x="1235.0" y="338.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#808080">S3 gateway endpoint</text>
+<text x="1235.0" y="356.0" font-size="14" text-anchor="middle" fill="#808080">free, no NAT</text>
+<rect x="320" y="410" width="1260" height="550" rx="6" fill="#fafafa" stroke="#666666" stroke-width="2"/>
+<text x="330" y="432" font-size="16" font-weight="bold" fill="#000000">Private subnets (/19): all nodes</text>
+<rect x="340" y="470" width="440" height="460" rx="6" fill="#fafafa" stroke="#666666" stroke-width="2"/>
+<text x="350" y="492" font-size="16" font-weight="bold" fill="#000000">System node (t4g.large)</text>
+<rect x="360" y="500" width="400" height="50" rx="8" fill="#f5f5f5" stroke="#b3b3b3" stroke-width="1"/>
+<text x="560.0" y="521.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#808080">Envoy AI Gateway</text>
+<text x="560.0" y="539.0" font-size="14" text-anchor="middle" fill="#808080">model routing, API key, Coraza WAF filter</text>
+<rect x="360" y="562" width="400" height="50" rx="8" fill="#f5f5f5" stroke="#b3b3b3" stroke-width="1"/>
+<text x="560.0" y="583.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#808080">Rate limit service and Redis</text>
+<text x="560.0" y="601.0" font-size="14" text-anchor="middle" fill="#808080">token limits</text>
+<rect x="360" y="624" width="400" height="50" rx="8" fill="#f5f5f5" stroke="#b3b3b3" stroke-width="1"/>
+<text x="560.0" y="645.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#808080">ACK controllers</text>
+<text x="560.0" y="663.0" font-size="14" text-anchor="middle" fill="#808080">AWS resources as YAML</text>
+<rect x="360" y="686" width="400" height="50" rx="8" fill="#f5f5f5" stroke="#b3b3b3" stroke-width="1"/>
+<text x="560.0" y="707.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#808080">Flux</text>
+<text x="560.0" y="725.0" font-size="14" text-anchor="middle" fill="#808080">applies the OCI artifact</text>
+<rect x="360" y="748" width="400" height="50" rx="8" fill="#f5f5f5" stroke="#b3b3b3" stroke-width="1"/>
+<text x="560.0" y="769.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#808080">Karpenter</text>
+<text x="560.0" y="787.0" font-size="14" text-anchor="middle" fill="#808080">starts and stops GPU nodes</text>
+<rect x="360" y="810" width="400" height="50" rx="8" fill="#f5f5f5" stroke="#b3b3b3" stroke-width="1"/>
+<text x="560.0" y="831.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#808080">Prometheus and Grafana</text>
+<text x="560.0" y="849.0" font-size="14" text-anchor="middle" fill="#808080">TTFT and TTFO panels</text>
+<rect x="360" y="872" width="400" height="50" rx="8" fill="#f5f5f5" stroke="#b3b3b3" stroke-width="1"/>
+<text x="560.0" y="893.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#808080">Jobs</text>
+<text x="560.0" y="911.0" font-size="14" text-anchor="middle" fill="#808080">weights copy, load test</text>
+<rect x="880" y="470" width="420" height="460" rx="6" fill="#fafafa" stroke="#666666" stroke-width="2"/>
+<text x="890" y="492" font-size="16" font-weight="bold" fill="#000000">GPU nodes: g6e (L40S), spot</text>
+<rect x="900" y="500" width="380" height="80" rx="8" fill="#f5f5f5" stroke="#b3b3b3" stroke-width="1"/>
+<text x="1090.0" y="536.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#808080">vLLM pod 1</text>
+<text x="1090.0" y="554.0" font-size="14" text-anchor="middle" fill="#808080">Qwen3.8-27B-FP8 on 1 L40S</text>
+<rect x="900" y="600" width="380" height="80" rx="8" fill="#f5f5f5" stroke="#b3b3b3" stroke-width="1"/>
+<text x="1090.0" y="636.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#808080">vLLM pod 2</text>
+<text x="1090.0" y="654.0" font-size="14" text-anchor="middle" fill="#808080">same model, for routing</text>
+<rect x="900" y="700" width="380" height="56" rx="8" fill="#f5f5f5" stroke="#b3b3b3" stroke-width="1"/>
+<text x="1090.0" y="733.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#808080">NVIDIA device plugin</text>
+<rect x="900" y="780" width="380" height="80" rx="8" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1"/>
+<text x="1090.0" y="816.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">1M-context session</text>
+<text x="1090.0" y="834.0" font-size="14" text-anchor="middle" fill="#000000">g6e.12xlarge, 4 GPUs</text>
+<rect x="1320" y="470" width="260" height="150" rx="6" fill="#fafafa" stroke="#666666" stroke-width="2"/>
+<text x="1330" y="492" font-size="16" font-weight="bold" fill="#000000">GPU node: g6 (L4)</text>
+<rect x="1340" y="510" width="220" height="80" rx="8" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1"/>
+<text x="1450.0" y="546.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">vLLM pod</text>
+<text x="1450.0" y="564.0" font-size="14" text-anchor="middle" fill="#000000">Qwen3.5-9B</text>
+<path d="M740,500 L740,448 L1540,448 L1540,510" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="1069" y="438" width="141" height="19" fill="#ffffff"/>
+<text x="1140" y="452" font-size="14" text-anchor="middle" fill="#000000">model = Qwen3.5-9B</text>
+</svg>

@@ -73,14 +73,14 @@ sequenceDiagram
   participant You as Your laptop
   participant API as EKS API (public)
   participant NLB as NLB (Phase 8)
-  participant GW as agentgateway pod
+  participant GW as Envoy pod (Envoy AI Gateway)
   You->>API: kubectl port-forward (IAM auth)
   API->>GW: stream to the pod
   You->>NLB: HTTPS, only your IP
   NLB->>GW: TCP (L4)
 ```
 
-Until Phase 8, the only way in is the EKS API, which checks your IAM identity. In Phase 8, the NLB gives a second way in. Its security group allows only your IP, and agentgateway checks an API key.
+Until Phase 8, the only way in is the EKS API, which checks your IAM identity. In Phase 8, the NLB gives a second way in. Its security group allows only your IP, and the gateway checks an API key.
 
 ## Lifetimes
 
@@ -108,7 +108,7 @@ Until Phase 8, the only way in is the EKS API, which checks your IAM identity. I
 ## Where each part is in the repo
 
 - The VPC Terraform: `infra/cluster/` (Phase 2).
-- The decision: [ADR 0004](adr/0004-private-vpc-one-nat-and-an-nlb-in-front-of-agentgateway.md).
+- The decision: [ADR 0004](adr/0004-private-vpc-one-nat-and-an-nlb-in-front-of-the-gateway.md).
 - The diagram source: [`diagrams/vpc.drawio`](diagrams/vpc.drawio).
 
 ## What comes next

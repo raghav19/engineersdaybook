@@ -23,11 +23,11 @@ On your laptop:
 
 At the edge of AWS:
 
-- **NLB** (Phase 8): passes TCP from your IP to agentgateway. It does not read the request.
+- **NLB** (Phase 8): passes TCP from your IP to the gateway. It does not read the request.
 
 In the cluster:
 
-- **agentgateway**: checks the API key, gives one OpenAI-compatible URL, and sends each request to the pod that the endpoint picker selects.
+- **Envoy AI Gateway**: checks the API key and runs the Coraza WAF filter. It gives one OpenAI-compatible URL, and sends each request to the pod that the endpoint picker selects.
 - **Endpoint picker**: scores each pod by how much of the prompt prefix it has in cache, and by its load.
 - **InferencePool**: the set of vLLM pods for one model.
 - **vLLM pod**: runs the model on one L40S. It keeps the KV cache in GPU memory.
@@ -58,7 +58,7 @@ Bring-up takes minutes and is not part of TTFT. The pre-warm Job at the end fill
 ```mermaid
 sequenceDiagram
   participant C as OpenCode
-  participant G as agentgateway
+  participant G as Envoy AI Gateway
   participant P as Endpoint picker
   participant V as vLLM pod
   participant K as KV cache (GPU, CPU)
@@ -105,12 +105,13 @@ GPU memory holds about 390k tokens of FP8 KV. When it is full, LMCache keeps old
 - One L40S holds about 390k tokens of FP8 KV. 1M tokens (30.5 GiB of KV) need the 4 GPUs of a g6e.12xlarge.
 - It calls tools well, which OpenCode needs. See [ADR 0001](adr/0001-one-27b-model-on-l40s-for-every-rung.md).
 
-### L4 first, then L7, and no WAF
+### L4 first, then L7, and a WAF filter
 
 - An NLB works at layer 4: it passes TCP and does not read the request.
-- agentgateway works at layer 7. It must, because prefix-aware routing reads the prompt.
-- AWS WAF attaches to an ALB, CloudFront or API Gateway, not to an NLB. WAF reads only the first part of a request body, so it cannot inspect a long prompt.
-- A security group that allows only your IP blocks the internet at the NLB. An API key in agentgateway checks each request. See [ADR 0004](adr/0004-private-vpc-one-nat-and-an-nlb-in-front-of-agentgateway.md).
+- Envoy AI Gateway works at layer 7. It must, because prefix-aware routing reads the prompt.
+- AWS WAF attaches to an ALB, CloudFront or API Gateway, not to an NLB. So the lab does not use AWS WAF.
+- The WAF is the official Coraza Wasm filter with the OWASP Core Rule Set. It runs inside Envoy, so it is not a second hop. See [ADR 0010](adr/0010-envoy-ai-gateway-with-the-coraza-wasm-waf.md).
+- A security group that allows only your IP blocks the internet at the NLB. An API key in the gateway checks each request. See [ADR 0004](adr/0004-private-vpc-one-nat-and-an-nlb-in-front-of-the-gateway.md).
 
 ### Two weight paths
 
@@ -190,7 +191,7 @@ The glossary gives two base costs. The weights cost **0.15 ms for each new token
 
 ### Gateway overhead (rung 8)
 
-- Use case: the same cached request, direct to the pod and through agentgateway.
+- Use case: the same cached request, direct to the pod and through the gateway. Measure it with the WAF filter and without it.
 - Formula: overhead = TTFT through the gateway − TTFT direct.
 - Numbers: expect a few milliseconds. It is visible only because the cached prefill is small.
 
@@ -221,7 +222,7 @@ See [the glossary](glossary.md) for each term, and [`CONTEXT.md`](../CONTEXT.md)
 ## Where each part is in the repo
 
 - vLLM rungs: `platform/vllm/overlays/rung-N` (Phase 5 to 7).
-- agentgateway and the endpoint picker: `platform/addons/agentgateway` (Phase 7).
+- Envoy Gateway, Envoy AI Gateway and the endpoint picker: `platform/addons/envoy-ai-gateway` (Phase 7).
 - Bench and pre-warm Jobs: `platform/jobs` (Phase 5 and 6).
 - The diagram source: [`diagrams/traffic-path.drawio`](diagrams/traffic-path.drawio).
 

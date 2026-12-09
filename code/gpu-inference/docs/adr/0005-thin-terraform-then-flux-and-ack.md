@@ -15,7 +15,7 @@ The lab must teach the GitOps model: AWS resources and add-ons are Kubernetes ob
   2. ACK resources: Karpenter IAM, SQS queue, EventBridge rules, Pod Identity associations, the vLLM S3 role.
   3. Karpenter, then the NodePools.
   4. The NVIDIA device plugin and the AWS Load Balancer Controller.
-  5. agentgateway, vLLM and the jobs.
+  5. Envoy Gateway, Envoy AI Gateway, vLLM and the jobs.
 - Charts install through Flux HelmRelease objects. All configuration is Kustomize bases and overlays.
 - A GitHub Actions job builds, validates and pushes the OCI artifact to GHCR on each push.
 
