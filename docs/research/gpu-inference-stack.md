@@ -2,6 +2,8 @@
 
 Question: Which facts does the GPU inference latency ladder (`code/gpu-inference/`) need? The topics are Qwen3.8-27B-FP8, vLLM, LMCache, the L40S, EKS, SOCI, ACK, agentgateway and AWS prices. The last topic is how large providers serve long context.
 
+Related: [aws-vpc-eks-lab-facts](aws-vpc-eks-lab-facts.md): adds the regional NAT gateway, the S3 gateway endpoint limits and managed ACK through EKS Capabilities. The NAT rate of this note is still not checked for us-east-1.
+
 Research date: 2026-12-08.
 
 Evidence tags: [doc] a page that was opened. [src] code or a repo file that was read. [paper] a paper abstract or text, read on `huggingface.co/papers/<arxiv-id>` because arxiv.org was blocked. [computed] arithmetic from the facts above it. [unverified] no primary source was opened.

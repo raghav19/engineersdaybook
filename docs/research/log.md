@@ -128,3 +128,9 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 - Added `gpu-inference-stack.md`.
 - `karpenter-eks-design-rules.md`: added a `Related:` line.
 - `index.md`: added the section GPU inference.
+
+## [2026-12-09] ingest | AWS VPC facts for the EKS lab: regional NAT, reserved IPs, S3 gateway endpoint, EKS subnets, managed ACK
+
+- Added `aws-vpc-eks-lab-facts.md`.
+- `gpu-inference-stack.md`: added a `Related:` line.
+- `index.md`: added a line in the section GPU inference.
