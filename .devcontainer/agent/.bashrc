@@ -1,14 +1,7 @@
 # ~/.bashrc of the agent.
 # The Dockerfile puts it in the home skeleton; on-create.sh copies it to the home volume.
-# Sources the mise cache. lifecycle/post-start.sh writes it.
-# The cache exists only at run time.
 # shellcheck shell=bash disable=SC1091
-_cache=$HOME/.cache/shell-init
-_path=$PATH
-source "$_cache/mise-activate.bash"
-source "$_cache/mise-hook-env.bash"
-# The mise cache replaces PATH. This keeps the `code` command of VS Code.
-PATH=$PATH:$_path
+eval "$(mise activate bash)"
 command -v code >/dev/null && export EDITOR='code --wait'
 # Key bindings of sk, and completion of its flags.
 # The image build writes the file.
@@ -21,15 +14,8 @@ export SKIM_DEFAULT_OPTIONS="--height 40% --min-height 22"
 # prmt starts once for each prompt.
 # `short` shows the branch only: git status is slow on the volume.
 PS1='$(prmt --shell bash --code $? "\n{path:cyan.bold}{git:cyan.italic:short: } {ok:cyan.bold:❯}{fail:cyan.bold:✗} ")'
-# Completions live in ~/.local/share/bash-completion/completions, written by the
-# [hooks] postinstall of each agent/tools/*.toml at image build time.
-# bash-completion loads each file at the first Tab of its command.
-export BASH_COMPLETION_USER_DIR="$HOME/.local/share/bash-completion"
-# Loads bash-completion at the first Tab, so a new shell starts fast.
-# _comp_complete_load completes the same Tab: it loads the file of the command.
-_load_completion() {
-    source /usr/share/bash-completion/bash_completion && _comp_complete_load "$@"
-}
+# Reads the completions in ~/.local/share/bash-completion/completions, its default user folder.
+# The [hooks] postinstall of each agent/tools/*.toml writes them at image build time.
 # A login shell has it already, from /etc/profile.d.
-[[ ${BASH_COMPLETION_VERSINFO-} ]] || complete -D -F _load_completion
+[[ ${BASH_COMPLETION_VERSINFO-} ]] || source /usr/share/bash-completion/bash_completion
 # Shell aliases (like k=kubectl) come from [shell_alias] in the agent/tools/*.toml files.
