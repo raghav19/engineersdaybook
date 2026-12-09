@@ -9,7 +9,7 @@ ENV MISE_DATA_DIR=/opt/mise \
     MISE_INSTALL_PATH=/opt/mise/bin/mise \
     PATH=/opt/mise/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
-# The image has no container engine: CI builds the images. ../README.md#update-the-agent-image
+# The image has no Docker daemon. infra.toml adds the Docker CLI and buildx for the host BuildKit of ../compose.yaml.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
       curl ca-certificates git xz-utils bzip2 bash-completion tar gzip libstdc++6 procps less openssh-client nano \
@@ -102,6 +102,9 @@ COPY --chown=agent:agent agent/.bashrc /home/agent/.bashrc
 USER root
 # `read_only` in ../compose.yaml stops each change to the plugins at run time.
 RUN chmod -R go-w /opt/claude-seed /opt/token-economizer
+# docker build is a wrapper around buildx. Register the mise buildx as the docker plugin, so docker build finds it.
+RUN mkdir -p /usr/local/lib/docker/cli-plugins \
+ && ln -s "$(mise which buildx 2>/dev/null || mise which docker-buildx)" /usr/local/lib/docker/cli-plugins/docker-buildx
 # Skeleton: the home is a volume at run time. ../lifecycle/on-create.sh copies it.
 # Docker copies the empty clone folder into a new home volume.
 # The first hook then finds the workspaceFolder of ../devcontainer.json.

@@ -85,7 +85,7 @@ The numbers follow one session:
 6. A tool sends each request to the proxy through `HTTPS_PROXY`.
 7. The proxy checks the request, swaps the placeholder for the token, and sends the request out on the network `default`.
 
-Both containers run on `runc`, the Docker default. The allowed hosts are in `policy/agent.yaml`.
+Each container runs on `runc`, the Docker default. The allowed hosts are in `policy/agent.yaml`.
 
 More detail:
 
@@ -93,6 +93,7 @@ More detail:
 - [Flows](docs/flows.md): the start, the image update and each request.
 - [Security controls](docs/security-controls.md): the controls of each container.
 - [ADR 0003](docs/adr/0003-nono-on-runc.md): why nono on `runc` replaces gVisor.
+- [ADR 0005](docs/adr/0005-host-buildkit-for-your-shell.md): host BuildKit for your shell, and why the agents cannot use it.
 
 ### Files
 
@@ -182,7 +183,8 @@ Your shell, VS Code and Herdr run in the container as user `agent`. Each AI agen
 |---|---|
 | `[shell_alias]` in `agent/tools/agents.toml` | `claude` and `qwen` run `nono run --profile /run/sandbox/configs/nono-agent.json --allow-cwd -- <agent>`. Each interactive shell loads the aliases, also in a Herdr pane and in `herdr agent start`. |
 | `filesystem` in the profile | The agent writes the clone, the worktrees, its own state and `/tmp/agent`. It reads `/opt` and `/run/sandbox`. nono always denies SSH keys, credentials, shell configs and shell history. |
-| `af_unix_mediation` in the profile | The agent cannot connect to a Unix socket outside the profile: the SSH agent, `git.sock` and the VS Code sockets. |
+| `af_unix_mediation` in the profile | The agent cannot connect to a Unix socket outside the profile: the SSH agent, `git.sock`, the VS Code sockets and the BuildKit socket. This check is not a kernel wall: [ADR 0005](docs/adr/0005-host-buildkit-for-your-shell.md). |
+| `filesystem.deny` in the profile | The agent cannot read `/run/buildkit` (the BuildKit socket), `~/.docker` or `DOCKER_CONFIG` (`~/.config/docker`). |
 | `signal_mode` in the profile | The agent can signal only its own processes. |
 | `network.connect_port` in the profile | The agent can open a TCP connection only to port 18080, the port of the agent proxy. It cannot listen on a TCP port. [`policy/agent.yaml`](policy/agent.yaml) sets the hosts that it reaches. |
 | `environment.set_vars` in the profile | The agent gets its own `TMPDIR`, mise cache, mise state and prek folder. It cannot change the mise trust or the git hook programs of your shell. Its `EDITOR` is `nano`, because it cannot reach VS Code. |
@@ -218,7 +220,7 @@ Herdr runs outside nono and shows the state of each agent. Three settings apply:
 | No Herdr socket and no `~/.config/herdr` | `configs/nono-agent.json` | The socket has the full Herdr API with no check of the caller. The folder holds session snapshots and logs. |
 | `resume_agents_on_restore = false` | `configs/herdr-config.toml` | Herdr resumes an agent with a plain `claude --resume`, which can skip the alias. After a server restart, start the agent again. |
 
-An agent uses `git worktree add` under `.herdr/worktrees/` in the clone, so VS Code shows the worktree. To move an old worktree from `~/.herdr/worktrees/`, run `git worktree move <old path> ~/engineersdaybook/.herdr/worktrees/<slug>` outside nono. A `herdr` command that talks to the server, for example `herdr worktree create`, fails in nono. Keep the Claude integration of Herdr uninstalled: its hook needs the socket. The facts are in [herdr-with-nono](../docs/research/herdr-with-nono.md).
+An agent uses `git worktree add` under `~/engineersdaybook.worktrees/`, the folder that VS Code uses for its own worktrees. VS Code shows each worktree in the Source Control Repositories view. `devcontainer.json` turns on this view with `scm.repositories.explorer`. To move an old worktree, run `git worktree move <old path> ~/engineersdaybook.worktrees/<slug>` outside nono. VS Code finds a worktree from the path before the first `/.git`, so a worktree inside `.git/` shows as the clone. The facts are in [vscode-git-worktrees](../docs/research/vscode-git-worktrees.md). A `herdr` command that talks to the server, for example `herdr worktree create`, fails in nono. Keep the Claude integration of Herdr uninstalled: its hook needs the socket. The facts are in [herdr-with-nono](../docs/research/herdr-with-nono.md).
 
 ### Limits
 
@@ -341,6 +343,42 @@ Then [restart the sandbox](#restart-the-sandbox). After the test, run `git resto
 
 3. Apply it: [Restart the sandbox](#restart-the-sandbox).
 
+## Build images in the sandbox
+
+Your shell and the VS Code terminals build with `docker build`. `docker build` is a wrapper around buildx, and buildx runs the build in a rootless `buildkitd` on the host, through the remote driver. There is no Docker daemon in the container. The Docker CLI and buildx come from mise (`agent/tools/infra.toml`). The agents in nono cannot reach the socket: [ADR 0005](docs/adr/0005-host-buildkit-for-your-shell.md).
+
+**Host prerequisite.** Run a rootless `buildkitd` on the host, so its socket is at `$XDG_RUNTIME_DIR/buildkit/buildkitd.sock`:
+
+```shell
+# Install: https://github.com/moby/buildkit/releases (buildkit-vX.Y.Z.linux-amd64.tar.gz) into ~/.local/bin
+# Run it as a user service, so it starts at login and makes the socket:
+systemctl --user enable --now buildkit.service   # from the rootless unit of the release (examples/systemd/user)
+# Or run it by hand (keep it running):
+rootlesskit buildkitd
+```
+
+Then start or restart the sandbox. `init.sh` finds the socket and writes its path into `.devcontainer/.env`.
+
+**Build and push.** The remote driver cannot `--load` (no local daemon), and a `--push` would send the ghcr.io placeholder past the proxy. So build to a file, then push with `crane`, which goes through the proxy:
+
+```shell
+docker build --output type=docker,dest=~/.cache/img.tar .
+crane push ~/.cache/img.tar ghcr.io/raghav19/<NAME>:<TAG>
+```
+
+The `RUN` steps and the base-image pull go from the host `buildkitd`, not through the proxy.
+
+**Check it.** In a VS Code terminal, confirm the builder is up and run a sample build:
+
+```shell
+docker buildx inspect sandbox            # shows the remote driver, status running
+printf 'FROM alpine:3.22\nRUN echo hello from buildkit > /h\n' > /tmp/Dockerfile.test
+docker build -f /tmp/Dockerfile.test --output type=docker,dest=~/.cache/test.tar /tmp
+crane validate --tarball ~/.cache/test.tar   # the tar is a valid image crane can push
+```
+
+In a `claude` session, `docker build` and a connect to the socket fail, because nono blocks the agent.
+
 ## Restart the sandbox
 
 Run this on the host, in your main checkout. It applies an edit of `compose.yaml`, `devcontainer.json`, a policy, `init.sh` or a file in `lifecycle/` or `configs/`. It also applies a new agent image pin.
@@ -391,7 +429,7 @@ These settings are the second layer. A check inside the agent can fail ([The pro
 | A hostile issue tells the agent to merge a pull request or delete a file. It can also tell the agent to copy your code into a new repository. | `permissions.deny` | Refuses these GitHub tools: merge a pull request, delete a file, and delete, create or fork a repository. |
 | The agent pushes to `main`, or forces a push. | `permissions.deny` | Refuses `git push origin main`, `git push origin HEAD:main` and force pushes. |
 | Someone enables a mode with no prompts. The agent then calls MCP tools without asking you. | `permissions.disableBypassPermissionsMode` | Blocks the `bypassPermissions` mode. |
-| The agent writes a line into `~/.bashrc` with a file tool. The line runs at the next shell start. | `permissions.blockWritesOutsideWorkingDirectories`, `permissions.additionalDirectories` | The Write, Edit and NotebookEdit tools refuse paths outside the clone and `~/.claude`. |
+| The agent writes a line into `~/.bashrc` with a file tool. The line runs at the next shell start. | `permissions.blockWritesOutsideWorkingDirectories`, `permissions.additionalDirectories` | The Write, Edit and NotebookEdit tools refuse paths outside the clone, `~/engineersdaybook.worktrees` and `~/.claude`. |
 | The agent installs a plugin from an unknown source. The plugin adds hooks and tools. | `strictKnownMarketplaces` | Adds plugins only from the three marketplaces in [Claude Code plugins](#claude-code-plugins) and from skills folders. |
 | A script or task starts Claude Code with `--mcp-config` or `--plugin-dir` to skip the lists above. | `disableSideloadFlags` | Exits at startup when you pass `--plugin-dir`, `--plugin-url`, `--agents` or `--mcp-config`. |
 | The author of a plugin pushes a new version with bad code. | `enabledPlugins`, `extraKnownMarketplaces` | Loads three plugins from the read-only image. `agent/Dockerfile` pins each GitHub plugin to a full commit SHA. |
