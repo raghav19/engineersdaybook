@@ -166,3 +166,4 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 - `vm-editor-options.md`, `agent-sandbox-memory-footprint.md`: added a `Related:` line.
 - `index.md`: added a line in Tools and conventions.
 - `zed-dev-containers.md`: added the section "The VS Code look and keys".
+- `zed-dev-containers.md`: added the git panel and worktree folder facts.

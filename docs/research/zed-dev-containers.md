@@ -55,3 +55,7 @@ Source: `docs/src/migrate/vs-code.md`, `visual-customization.md`, `key-bindings.
 - The worktree picker is in the title bar, next to the project picker. It creates, switches and opens worktrees. [doc] `git.md` lines 200-212.
 - Extensions on zed.dev: `vscode-dark-modern` (307k downloads), `vscode-dark-plus`, `vscode-light-modern`, and the icon themes `vscode-icons` and `vscode-great-icons`. The search showed no shellcheck extension. [doc] `zed.dev/extensions?query=vscode`.
 - `api.zed.dev` returns `403` from the proxy. [measured]
+- `git.md` says "By default, the Git Panel docks on the left." `default.json` sets `git_panel.dock` to `"right"`. The two sources disagree. [doc] `git.md` line 41. [src] `default.json` line 1098.
+- The Git Panel shows the active repository and branch, the changed files and the staging state. It has a flat list (default) and a tree view. [doc] `git.md` lines 27-49.
+- `git.worktree_directory` defaults to `"../worktrees"`. When the folder is outside the project root, Zed appends the project name. So `"../engineersdaybook.worktrees"` gives `~/engineersdaybook.worktrees/engineersdaybook/<name>`, not the AGENTS.md path. [doc] `reference/all-settings.md` lines 7327-7351. [inference] for the example path.
+- Zed creates a new worktree in detached HEAD. You pick the branch after the switch. [doc] `git.md` lines 214-216.
