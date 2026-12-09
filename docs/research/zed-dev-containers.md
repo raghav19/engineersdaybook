@@ -1,0 +1,42 @@
+# Zed and the agent sandbox dev container
+
+Question: Can Zed open the agent sandbox (`.devcontainer/`) the way VS Code does? The config uses Compose, a workspace that is a clone in a volume, an `initializeCommand` on the host, and an egress proxy.
+Research date: 2026-12-09. Zed `v1.32.0` (released 2026-12-09). This repo at `86e8d9e`.
+Source: the Zed docs page `docs/src/dev-containers.md` and the crates `dev_container` and `remote` in `zed-industries/zed` at tag `v1.32.0`, read from `raw.githubusercontent.com`. Also the live pages `zed.dev/docs/dev-containers` and `zed.dev/docs/remote-development`, read on 2026-12-09 after the user allowed `zed.dev` in the proxy.
+
+Evidence tags: [doc] the docs say it. [src] the code says it. [measured] I ran a read-only command in the sandbox. [inference] my own conclusion. UNVERIFIED: no source and no test.
+
+## Answer
+
+1. **Zed can likely open this config with no change.** It parses every key that `.devcontainer/devcontainer.json` uses. It runs `initializeCommand` on the host first. It honors `name: sandbox`, so it uses the same Compose project as VS Code. [src] I did not run it. [inference]
+2. **Zed uses the pinned image as it is.** A Compose service with an `image` and no `features` gets no extra build. [src]
+3. **The proxy does not block the Zed server install.** Zed first downloads its server in the container with `curl` or `wget`. When that fails, it downloads the server on the host and copies it in with `docker exec`. [src]
+4. **Two gaps can break the experience.** `customizations.zed` takes only `extensions`, not settings. [src] Zed settings for the server go in `~/.config/zed/settings.json` in the container. [doc] The Zed server downloads language servers in the container through the proxy variables of the container. [doc] The allow list has GitHub and `registry.npmjs.org`. [src] Whether each language server needs another host is UNVERIFIED.
+5. **The memory saving is UNVERIFIED.** The language servers stay the same processes, for example `yaml-language-server` on Node. The saving can come only from the VS Code server processes and the VS Code window. [inference]
+
+## Facts
+
+- Requirements: Docker or Podman on `PATH`. The project must have `.devcontainer/devcontainer.json`. Zed shows a prompt "Open in Container", or you use "Project: Open Remote". [doc] https://github.com/zed-industries/zed/blob/v1.32.0/docs/src/dev-containers.md
+- Known limitation: a change to `devcontainer.json` does not rebuild or reload the container. Remove the container and open the project again. The feature "is still in development". [doc] same page.
+- `customizations.zed.extensions` installs extensions. "these extensions will exist on your local Zed instances as well." [doc] same page. The struct `ZedCustomization` has only the field `extensions`. [src] `crates/dev_container/src/devcontainer_json.rs` lines 195-203.
+- The parser has `remoteUser`, `remoteEnv`, `containerUser`, `updateRemoteUserUID`, `overrideCommand`, `workspaceMount`, `workspaceFolder`, `dockerComposeFile`, `runServices` and all six lifecycle commands. [src] `devcontainer_json.rs` lines 269-306.
+- For Compose, `overrideCommand` defaults to `false`. [src] `devcontainer_json.rs` lines 346-350 and the test at line 681.
+- `build_and_run` calls `run_initialize_commands` first. It runs `initializeCommand` in the local project folder. [src] `crates/dev_container/src/devcontainer_manifest.rs` lines 2299-2302 and 2424-2440.
+- A Compose service with `image` and empty `features` is only inspected. No image build runs. [src] `devcontainer_manifest.rs` lines 1205-1211.
+- The runtime override for Compose adds labels, metadata and the volumes of features. It sets `entrypoint` only when `overrideCommand` is true. [src] `devcontainer_manifest.rs` lines 1356-1470 and 881-895.
+- The project name follows the Dev Containers CLI. It reads `name:` from the Compose files. [src] `devcontainer_manifest.rs` line 2513 onward.
+- Zed finds an existing container by the labels `devcontainer.local_folder` and `devcontainer.config_file`. [src] `devcontainer_manifest.rs` lines 126-138. The Dev Containers CLI uses the same label names. So Zed can find the container that VS Code made. [inference]
+- `remoteEnv` merges over the container environment. `${containerEnv:PATH}` is replaced. `HOME` is removed from the merge. [src] `devcontainer_manifest.rs` lines 208-223.
+- Server install: unless `upload_binary_over_docker_exec` is set, Zed tries a download in the container with `curl`, then `wget`. On failure it downloads on the host and uploads with `docker exec`. The server goes in the home folder of the remote user. [src] `crates/remote/src/transport/docker.rs` lines 121, 302-351 and 670-734.
+- Before the user allowed `zed.dev`, it returned `403` from the sandbox proxy. `raw.githubusercontent.com` returned `200`. [measured] `curl -w '%{http_code}'`.
+- "The source code, language servers, tasks, and the terminal all run on the remote server." Local extensions "will be propagated to the remote server." [doc] https://zed.dev/docs/remote-development
+- "The remote server will not use your local machine's proxy configuration." When proxy variables are set on the remote, "Zed will automatically use them when downloading language servers". [doc] same page.
+- "Zed forwards your local user settings to the server, where server settings override them." [doc] same page.
+- The live page `zed.dev/docs/dev-containers` agrees with the `v1.32.0` source page. It adds the example `docker rm -f <container>`. [doc] https://zed.dev/docs/dev-containers
+- The proxy allow list has `github.com`, `*.githubusercontent.com` and `registry.npmjs.org`. [src] `.devcontainer/policy/agent.yaml`. The image has Node 24 at `/opt/mise/installs/node/24/bin/node`. [measured] `which node`.
+
+## Effect on the sandbox
+
+- VS Code extensions map to Zed as follows. Python (ruff and ty) and YAML are built in. TOML, Terraform and just need extensions. [doc, prior note] [vm-editor-options](vm-editor-options.md). A Zed match for `timonwong.shellcheck` is UNVERIFIED.
+- The VS Code-only parts stay harmless: the tmpfs mounts `/usr/local/bin` and `/home/agent/.docker`, and `customizations.vscode`. [inference]
+- Test before a switch: open the sandbox in Zed. Check that `init.sh` runs, that the containers are the same, and that YAML, Terraform and Python show diagnostics. Then compare `ps -eo rss,args` with the numbers in [agent-sandbox-memory-footprint](agent-sandbox-memory-footprint.md).

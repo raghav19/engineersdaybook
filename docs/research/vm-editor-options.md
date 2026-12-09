@@ -8,6 +8,8 @@ Source: the repositories and docs of each editor, read on 2026-10-29. Fresh `v0.
 
 Related: [vm-editor-ttt](vm-editor-ttt.md): Replaced this verdict on 2026-10-31. [`.devcontainer/README.md`](../../.devcontainer/README.md): The `.devcontainer/` sandbox, which replaced the msb sandbox, runs Fresh.
 
+Related: [zed-dev-containers](zed-dev-containers.md): Zed `v1.32.0` opens the `.devcontainer/` sandbox as a dev container, with no SSH link. Read it before the Zed row of section 1.
+
 Evidence tags: **documented** means the docs say it. **source** means the code says it. **measured** means we ran it on 2026-10-29.
 
 ## Verdict

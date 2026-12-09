@@ -159,3 +159,9 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 
 - Added `agentgateway-spiffe-authz.md` and its index line.
 - `mcp-client-workload-identity.md`: added a `Related:` line.
+
+## [2026-12-09] ingest | Zed and the agent sandbox dev container
+
+- Added `zed-dev-containers.md`.
+- `vm-editor-options.md`, `agent-sandbox-memory-footprint.md`: added a `Related:` line.
+- `index.md`: added a line in Tools and conventions.
