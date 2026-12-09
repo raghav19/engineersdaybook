@@ -15,7 +15,6 @@
       "$HOME/.qwen",
       "$HOME/.local/state/claude",
       "$HOME/.local/share/claude",
-      "$HOME/.cache/pycache",
       "$HOME/.cache/terraform-providers",
       "$HOME/.cache/uv",
       "$HOME/.cache/prek-agent",
@@ -38,6 +37,7 @@
       "MISE_CACHE_DIR": "/tmp/agent/mise-cache",
       "MISE_STATE_DIR": "/tmp/agent/mise-state",
       "PREK_HOME": "$HOME/.cache/prek-agent",
+      "PYTHONPYCACHEPREFIX": "/tmp/agent/pycache",
       "MISE_TRUSTED_CONFIG_PATHS": "$HOME/engineersdaybook"
     }
   },
