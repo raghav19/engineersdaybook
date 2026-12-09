@@ -104,7 +104,7 @@ USER root
 RUN chmod -R go-w /opt/claude-seed /opt/token-economizer
 # docker build is a wrapper around buildx. Register the mise buildx as the docker plugin, so docker build finds it.
 RUN mkdir -p /usr/local/lib/docker/cli-plugins \
- && ln -s "$(mise which buildx 2>/dev/null || mise which docker-buildx)" /usr/local/lib/docker/cli-plugins/docker-buildx
+ && ln -s "$(mise which docker-cli-plugin-docker-buildx)" /usr/local/lib/docker/cli-plugins/docker-buildx
 # Skeleton: the home is a volume at run time. ../lifecycle/on-create.sh copies it.
 # Docker copies the empty clone folder into a new home volume.
 # The first hook then finds the workspaceFolder of ../devcontainer.json.
