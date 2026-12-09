@@ -19,6 +19,12 @@
       "skillPath": "skills/core-skills/aws-auth/SKILL.md",
       "computedHash": "00c682191927f4d13fa26cff9feee40b2e3feb894bac102329ba6bda00139992"
     },
+    "aws-billing-and-cost-management": {
+      "source": "aws/agent-toolkit-for-aws",
+      "sourceType": "github",
+      "skillPath": "skills/core-skills/aws-billing-and-cost-management/SKILL.md",
+      "computedHash": "fc4fdba7657b5f45417bf8b0364d87e900c7352c7ddf3b0b0a22ded72bba2151"
+    },
     "aws-compute": {
       "source": "aws/agent-toolkit-for-aws",
       "sourceType": "github",
@@ -84,6 +90,12 @@
       "sourceType": "github",
       "skillPath": "skills/engineering/domain-modeling/SKILL.md",
       "computedHash": "5eee729e76933b1d8c6d6fcab9a9fd5f9a78b7187c5e29adb7787a0ce38f03a4"
+    },
+    "estimating-aws-workload-costs": {
+      "source": "aws/agent-toolkit-for-aws",
+      "sourceType": "github",
+      "skillPath": "skills/specialized-skills/aws-billing-and-cost-management-skills/estimating-aws-workload-costs/SKILL.md",
+      "computedHash": "4b0d373311311812d92af69a9b44219f6bfc0157f976d80fdf28a8cf2a706bee"
     },
     "gitops-cluster-debug": {
       "source": "fluxcd/agent-skills",
