@@ -7,7 +7,7 @@
 - A Docker internal network gives this: a container on it has no route out.
 - The proxy is on two networks: the internal network and the Compose network `default`.
 - nono does not change the network. An agent in nono uses the same proxy as your shell.
-- The Docker socket of the host is not a network. Builds and pulls through it go from the host daemon, not through the proxy: [ADR 0005](adr/0005-docker-socket-for-your-shell.md).
+- The BuildKit socket of the host is not a network. A build and its base-image pull go from the host `buildkitd`, not through the proxy: [ADR 0005](adr/0005-host-buildkit-for-your-shell.md).
 
 ## The picture
 

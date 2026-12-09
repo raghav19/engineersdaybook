@@ -26,5 +26,5 @@ __pycache__/
 .herdr/
 
 
-# Written by .devcontainer/init.sh on the host: the Docker socket path and group
+# Written by .devcontainer/init.sh on the host: the BuildKit socket path
 .devcontainer/.env

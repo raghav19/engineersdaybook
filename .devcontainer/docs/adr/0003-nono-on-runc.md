@@ -4,7 +4,7 @@ status: accepted
 
 # nono on runc, not gVisor
 
-The agent container ran on gVisor. Each process start in it took about 10 times longer than on `runc`, so the terminal, Ctrl-R and Herdr felt slow. This decision moves the agent container to `runc`, the Docker default, and runs each AI agent in [nono](https://nono.sh), a process sandbox. It removes gVisor and the builder. It replaces the gVisor part of [ADR 0002](0002-compose-over-quadlet.md). [ADR 0005](0005-docker-socket-for-your-shell.md) gives your shell the host Docker socket again.
+The agent container ran on gVisor. Each process start in it took about 10 times longer than on `runc`, so the terminal, Ctrl-R and Herdr felt slow. This decision moves the agent container to `runc`, the Docker default, and runs each AI agent in [nono](https://nono.sh), a process sandbox. It removes gVisor and the builder. It replaces the gVisor part of [ADR 0002](0002-compose-over-quadlet.md). [ADR 0005](0005-host-buildkit-for-your-shell.md) gives your shell host BuildKit.
 
 ## Decision
 

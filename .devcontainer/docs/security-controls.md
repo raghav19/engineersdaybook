@@ -4,7 +4,7 @@
 
 - Each container has its own set of controls.
 - The proxy is the only way out for the agents. It allows listed hosts only. An unlisted host gets `403`.
-- The Docker socket of the host is a second way out, for your shell only. nono blocks it for the agents.
+- The BuildKit socket of the host is a second way out, for your shell only. nono blocks it for the agents.
 - nono runs each AI agent inside the container. The agent reaches only the paths of its profile.
 - The real tokens stay in the agent proxy. The agent holds placeholders.
 
@@ -19,7 +19,7 @@ The diagram shows each control in the container that has it.
 - **No route out.** The internal network has no route to the Internet or to the host. A tool that ignores `HTTPS_PROXY` gets `network unreachable`.
 - **Container.** `runc` with the default seccomp and AppArmor profiles, no capabilities, `no-new-privileges` and a read-only root file system. The container shares the host kernel.
 - **nono.** `configs/nono-agent.json` lists the paths of the agent. nono denies the rest, the Unix sockets outside the profile, signals to your processes, and each TCP connection but one to port 18080. The agent cannot listen on a TCP port. Details: [The agent in nono](../README.md#the-agent-in-nono).
-- **Docker socket.** The host socket is at `/run/docker/docker.sock`. Each process outside nono has the full Docker API: your shell, VS Code and its extensions, the git hooks. That is root on a rootful host, and your host user on a rootless host. The proxy does not see the socket, builds or pulls. Any of them can also mount `$XDG_RUNTIME_DIR/sandbox-secrets` and read the real tokens. nono blocks the socket for the agents with `af_unix_mediation` and `filesystem.deny`. That check is a seccomp notifier, not Landlock, so a deliberate program can in theory race it. The kernel fix waits for nono ([nono #2080](https://github.com/nolabs-ai/nono/issues/2080), [nono PR #2391](https://github.com/nolabs-ai/nono/pull/2391)). Details: [ADR 0005](adr/0005-docker-socket-for-your-shell.md).
+- **BuildKit socket.** The host `buildkitd` socket is at `/run/buildkit/buildkitd.sock`, read-only. Each process outside nono can build with it: your shell, VS Code and its extensions, the git hooks. A build runs code in the host `buildkitd` worker: your host user with a rootless `buildkitd`, host root with a rootful one. The proxy does not see the socket, the `RUN` steps or the base-image pull. The socket runs builds only, not the Docker API, so it cannot start a container or mount the token files. nono blocks the socket for the agents with `af_unix_mediation` and `filesystem.deny`. That check is a seccomp notifier, not Landlock: a live race won about 25% of the time, so a deliberate program can reach the socket. The kernel fix waits for nono ([nono #2080](https://github.com/nolabs-ai/nono/issues/2080), [nono PR #2391](https://github.com/nolabs-ai/nono/pull/2391)). Details: [ADR 0005](adr/0005-host-buildkit-for-your-shell.md).
 - **Files that you run.** `core.hooksPath` points to read-only hooks. `MISE_PARANOID` asks you to trust a mise config again after each edit.
 - **Path rules.** The agent proxy checks the path of each URL. A merge, a file removal, a gist, a fork and GraphQL get `403`.
 - **Private addresses.** The agent proxy refuses to connect to the loopback, the LAN, the host and the cloud metadata address. The list is `upstream_deny_cidrs` in `policy/agent.yaml`.

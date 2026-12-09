@@ -19,12 +19,11 @@ fail() {
     exit 1
 }
 
-# The Docker socket of the host and its group, for compose.yaml. Compose reads .env in this folder.
-# docker context gives the socket of rootful and of rootless Docker. The file holds no secret.
-sock=$(docker context inspect --format '{{.Endpoints.docker.Host}}') || fail "cannot read the docker context"
-sock=${sock#unix://}
-[ -S "$sock" ] || fail "no Docker socket at $sock"
-printf 'DOCKER_SOCKET=%s\nDOCKER_GID=%s\n' "$sock" "$(stat -c %g "$sock")" >.env
+# The BuildKit socket of the host, for compose.yaml. Compose reads .env in this folder, which cannot expand $XDG_RUNTIME_DIR.
+# The user runs a rootless buildkitd. README.md#build-images-in-the-sandbox. The file holds no secret.
+sock=${BUILDKIT_HOST_SOCKET:-$XDG_RUNTIME_DIR/buildkit/buildkitd.sock}
+[ -S "$sock" ] || fail "no BuildKit socket at $sock. Start a rootless buildkitd on the host"
+printf 'BUILDKIT_HOST_SOCKET=%s\n' "$sock" >.env
 
 # A running proxy has its CA and tokens. Only a new proxy needs them.
 if [ -n "$(docker compose -p sandbox -f compose.yaml ps -q --status running proxy)" ]; then

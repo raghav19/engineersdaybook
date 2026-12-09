@@ -9,7 +9,7 @@ ENV MISE_DATA_DIR=/opt/mise \
     MISE_INSTALL_PATH=/opt/mise/bin/mise \
     PATH=/opt/mise/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
-# The image has no Docker daemon. stage10 adds the Docker CLI and buildx for the host socket of ../compose.yaml.
+# The image has no Docker daemon. stage10 adds the Docker CLI and buildx for the host BuildKit of ../compose.yaml.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
       curl ca-certificates git xz-utils bzip2 bash-completion tar gzip libstdc++6 procps less openssh-client nano \
@@ -70,7 +70,7 @@ RUN claude plugin marketplace add /opt/token-economizer && claude plugin install
 
 FROM stage1-base AS stage10-final
 USER root
-# Docker CLI and buildx only, no daemon. They use the host socket of ../compose.yaml.
+# Docker CLI and buildx only, no daemon. buildx uses the host BuildKit of ../compose.yaml.
 # Steps: https://docs.docker.com/engine/install/debian/
 RUN install -m 0755 -d /etc/apt/keyrings \
  && curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc \

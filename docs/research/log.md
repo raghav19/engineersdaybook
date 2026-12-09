@@ -143,3 +143,8 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 
 - `nono-docker-socket-block.md`: the wrapper is now a rejected option. Added nono issue #2080 and PR #2391 as the upstream fix.
 - Updated the `Related:` lines in `agent-sandbox-nono-for-claude.md` and `nono-deny-and-buildx-builder.md`, and the index line.
+
+## [2026-12-09] ingest | Host BuildKit socket: proven af_unix race
+
+- `nono-docker-socket-block.md`: retitled for Docker and BuildKit sockets. Upgraded the TOCTOU from theoretical to proven (a live race won ~25%). Added the nono #2080 fix detail (Landlock ABI 9, NEP-0004, outer VM for high risk).
+- Updated the `Related:` lines in `nono-deny-and-buildx-builder.md` and the index line, for the host BuildKit design.

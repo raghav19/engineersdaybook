@@ -93,7 +93,7 @@ More detail:
 - [Flows](docs/flows.md): the start, the image update and each request.
 - [Security controls](docs/security-controls.md): the controls of each container.
 - [ADR 0003](docs/adr/0003-nono-on-runc.md): why nono on `runc` replaces gVisor.
-- [ADR 0005](docs/adr/0005-docker-socket-for-your-shell.md): the host Docker socket for your shell, and why the agents cannot use it.
+- [ADR 0005](docs/adr/0005-host-buildkit-for-your-shell.md): host BuildKit for your shell, and why the agents cannot use it.
 
 ### Files
 
@@ -183,8 +183,8 @@ Your shell, VS Code and Herdr run in the container as user `agent`. Each AI agen
 |---|---|
 | `[shell_alias]` in `agent/tools/agents.toml` | `claude` and `qwen` run `nono run --profile /run/sandbox/configs/nono-agent.json --allow-cwd -- <agent>`. Each interactive shell loads the aliases, also in a Herdr pane and in `herdr agent start`. |
 | `filesystem` in the profile | The agent writes the clone, the worktrees, its own state and `/tmp/agent`. It reads `/opt` and `/run/sandbox`. nono always denies SSH keys, credentials, shell configs and shell history. |
-| `af_unix_mediation` in the profile | The agent cannot connect to a Unix socket outside the profile: the SSH agent, `git.sock`, the VS Code sockets and the Docker socket. |
-| `filesystem.deny` in the profile | The agent cannot read `/run/docker` (the Docker socket), `~/.docker` or `DOCKER_CONFIG` (`~/.config/docker`). |
+| `af_unix_mediation` in the profile | The agent cannot connect to a Unix socket outside the profile: the SSH agent, `git.sock`, the VS Code sockets and the BuildKit socket. This check is not a kernel wall: [ADR 0005](docs/adr/0005-host-buildkit-for-your-shell.md). |
+| `filesystem.deny` in the profile | The agent cannot read `/run/buildkit` (the BuildKit socket), `~/.docker` or `DOCKER_CONFIG` (`~/.config/docker`). |
 | `signal_mode` in the profile | The agent can signal only its own processes. |
 | `network.connect_port` in the profile | The agent can open a TCP connection only to port 18080, the port of the agent proxy. It cannot listen on a TCP port. [`policy/agent.yaml`](policy/agent.yaml) sets the hosts that it reaches. |
 | `environment.set_vars` in the profile | The agent gets its own `TMPDIR`, mise cache, mise state and prek folder. It cannot change the mise trust or the git hook programs of your shell. Its `EDITOR` is `nano`, because it cannot reach VS Code. |
@@ -343,17 +343,30 @@ Then [restart the sandbox](#restart-the-sandbox). After the test, run `git resto
 
 3. Apply it: [Restart the sandbox](#restart-the-sandbox).
 
-## Docker in the sandbox
+## Build images in the sandbox
 
-Your shell and the VS Code terminals use the Docker daemon of the host through its socket. nono blocks it for the agents with `af_unix_mediation`. That check is a seccomp notifier, not a kernel wall: a deliberate program can in theory race it. The kernel fix waits for nono: [ADR 0005](docs/adr/0005-docker-socket-for-your-shell.md). Each process outside nono has the power of the daemon: root on a rootful host. It can also mount the token files.
+Your shell and the VS Code terminals build with `docker buildx`. The build runs in a rootless `buildkitd` on the host, through the buildx remote driver. There is no Docker daemon in the container. The agents in nono cannot reach the socket: [ADR 0005](docs/adr/0005-host-buildkit-for-your-shell.md).
 
-`docker push` does not work: the daemon sends the ghcr.io placeholder past the proxy. Push with `crane`, which goes through the proxy:
+**Host prerequisite.** Run a rootless `buildkitd` on the host, so its socket is at `$XDG_RUNTIME_DIR/buildkit/buildkitd.sock`:
 
 ```shell
-docker save -o ~/.cache/app.tar ghcr.io/raghav19/<NAME>:<TAG> && crane push ~/.cache/app.tar ghcr.io/raghav19/<NAME>:<TAG>
+# Install: https://github.com/moby/buildkit/releases (buildkit-vX.Y.Z.linux-amd64.tar.gz) into ~/.local/bin
+# Run it as a user service, so it starts at login and makes the socket:
+systemctl --user enable --now buildkit.service   # from the rootless unit of the release (examples/systemd/user)
+# Or run it by hand (keep it running):
+rootlesskit buildkitd
 ```
 
-Builds and pulls go from the host daemon, not through the proxy.
+Then start or restart the sandbox. `init.sh` finds the socket and writes its path into `.devcontainer/.env`.
+
+**Build and push.** The remote driver cannot `--load` (no local daemon), and a `--push` would send the ghcr.io placeholder past the proxy. So build to a file, then push with `crane`, which goes through the proxy:
+
+```shell
+docker buildx build --output type=docker,dest=~/.cache/img.tar .
+crane push ~/.cache/img.tar ghcr.io/raghav19/<NAME>:<TAG>
+```
+
+The `RUN` steps and the base-image pull go from the host `buildkitd`, not through the proxy.
 
 ## Restart the sandbox
 

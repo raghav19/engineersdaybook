@@ -116,8 +116,6 @@ services:
     # Update: README.md#update-the-agent-image. yq -i writes this line, so keep the yq format.
     image: &agent-image ghcr.io/raghav19/engineersdaybook/sandbox-dev:a677630beaad6631f841ef26db280403a815b763@sha256:217014ec531dcd121e4223e30ee59e1bf817a602d64ffe35b249ae902aef5a4a
     user: agent
-    # The group of the Docker socket on a rootful host. Rootless Docker: docs/adr/0005-docker-socket-for-your-shell.md
-    group_add: ["${DOCKER_GID:?DOCKER_GID is not set. Run init.sh}"]
     working_dir: /home/agent
     # devcontainer.json keeps this command (overrideCommand false).
     command: ["sleep", "infinity"]
@@ -204,8 +202,8 @@ services:
       # Not ~/.docker: VS Code writes its credential helper there at each attach, and that helper is gone after a restart.
       # lifecycle/on-create.sh writes the folder. nono denies it to the agents.
       DOCKER_CONFIG: /home/agent/.config/docker
-      # The Docker socket of the host: the volume entry below. nono blocks it for the agents: configs/nono-agent.json
-      DOCKER_HOST: unix:///run/docker/docker.sock
+      # The builder. on-create.sh defines it with the buildkit socket of the host, the volume entry below.
+      BUILDX_BUILDER: sandbox
       # Read-only: Herdr cannot change its config. The session stays in ~/.config/herdr.
       HERDR_CONFIG_PATH: /run/sandbox/configs/herdr-config.toml
       # agents
@@ -242,11 +240,12 @@ services:
       - ./configs/managed-settings.json:/etc/claude-code/managed-settings.json:ro
       - ./configs/managed-mcp.json:/etc/claude-code/managed-mcp.json:ro
       - ./configs/qwen-settings.json:/etc/qwen-code/settings.json:ro
-      # The Docker socket of the host: full Docker API access for each process outside nono. docs/adr/0005-docker-socket-for-your-shell.md
-      # init.sh writes DOCKER_SOCKET and DOCKER_GID into .env. Docker must not make a folder if the socket is missing.
+      # The BuildKit socket of the host. buildx talks to it with the remote driver. Build only, no Docker API.
+      # init.sh writes BUILDKIT_HOST_SOCKET into .env. Docker must not make a folder if the socket is missing.
       - type: bind
-        source: ${DOCKER_SOCKET:?DOCKER_SOCKET is not set. Run init.sh}
-        target: /run/docker/docker.sock
+        source: ${BUILDKIT_HOST_SOCKET:?BUILDKIT_HOST_SOCKET is not set. Run init.sh}
+        target: /run/buildkit/buildkitd.sock
+        read_only: true
         bind: {create_host_path: false}
     networks:
       sandbox: {ipv4_address: 10.200.0.3}

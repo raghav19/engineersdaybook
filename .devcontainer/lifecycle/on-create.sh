@@ -32,8 +32,12 @@ if [ ! -d "$ws/.git" ]; then
 fi
 
 # The docker config holds the ghcr.io login placeholder for crane. Keys: https://docs.docker.com/reference/cli/docker/#docker-cli-configuration-file-configjson-properties
-# DOCKER_CONFIG comes from ../compose.yaml. The home volume keeps the folder after a restart.
-# buildx keeps its state there too. The default builder uses DOCKER_HOST, the socket of the host.
+# DOCKER_CONFIG comes from ../compose.yaml. The home volume keeps the folder and the buildx state after a restart.
 dc=${DOCKER_CONFIG:?DOCKER_CONFIG is not set}
 mkdir -p "$dc" || fail "could not make $dc"
 cp /run/sandbox/configs/docker-config.json "$dc/config.json" || fail "could not write $dc/config.json"
+# The builder: buildx with the remote driver on the buildkit socket of the host (the mount of ../compose.yaml).
+# BUILDX_BUILDER names it. create refuses a name that exists, so inspect first.
+docker buildx inspect "$BUILDX_BUILDER" >/dev/null 2>&1 ||
+    docker buildx create --name "$BUILDX_BUILDER" --driver remote unix:///run/buildkit/buildkitd.sock >/dev/null ||
+    fail "could not define the builder $BUILDX_BUILDER"
