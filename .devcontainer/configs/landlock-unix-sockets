@@ -1,0 +1,37 @@
+#!/usr/bin/env -S python3 -I
+# Runs a command with no access to the pathname Unix sockets that exist before it starts.
+# The agent aliases of ../agent/tools/agents.toml run it inside nono. It blocks the Docker socket
+# and every other outer socket in the kernel. Sockets that the command makes itself stay usable.
+# nono 0.83 does not use this Landlock right, and its own socket check is a seccomp notifier.
+# Facts: ../../docs/research/nono-docker-socket-block.md
+import ctypes
+import os
+import struct
+import sys
+
+SYS_CREATE_RULESET, SYS_RESTRICT_SELF = 444, 446  # x86_64
+CREATE_RULESET_VERSION = 1
+ACCESS_FS_RESOLVE_UNIX = 1 << 16  # Landlock ABI 9, Linux 7.1
+PR_SET_NO_NEW_PRIVS = 38
+
+libc = ctypes.CDLL(None, use_errno=True)
+
+
+def fail(msg):
+    sys.exit(f"landlock-unix-sockets: {msg}. The agent does not start.")
+
+
+if len(sys.argv) < 2:
+    fail("no command")
+abi = libc.syscall(SYS_CREATE_RULESET, None, 0, CREATE_RULESET_VERSION)
+if abi < 9:
+    fail(f"the kernel has Landlock ABI {abi}, and pathname socket control needs ABI 9 (Linux 7.1)")
+# struct landlock_ruleset_attr: handled_access_fs, handled_access_net, scoped. No rule allows a socket.
+attr = ctypes.create_string_buffer(struct.pack("QQQ", ACCESS_FS_RESOLVE_UNIX, 0, 0))
+fd = libc.syscall(SYS_CREATE_RULESET, attr, len(attr.raw), 0)
+if fd < 0:
+    fail(f"landlock_create_ruleset: {os.strerror(ctypes.get_errno())}")
+if libc.prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) or libc.syscall(SYS_RESTRICT_SELF, fd, 0):
+    fail(f"landlock_restrict_self: {os.strerror(ctypes.get_errno())}")
+os.close(fd)
+os.execvp(sys.argv[1], sys.argv[1:])

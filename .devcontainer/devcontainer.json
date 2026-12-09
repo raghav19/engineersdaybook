@@ -5,7 +5,7 @@
   "name": "sandbox",
   "dockerComposeFile": "./compose.yaml",
   "service": "agent",
-  "runServices": ["secrets-cleanup", "proxy", "builder", "agent"],
+  "runServices": ["secrets-cleanup", "proxy", "agent"],
   // The clone. The image makes the empty folder, because the CLI enters it before on-create.sh.
   // Must equal SANDBOX_WORKSPACE in compose.yaml.
   "workspaceFolder": "/home/agent/engineersdaybook",

@@ -14,8 +14,6 @@ networks:
     # Fixed IPs: HTTPS_PROXY and tunnel_listen in policy/agent.yaml name the proxy by IP.
     ipam:
       config: [{subnet: 10.200.0.0/29}]
-  # The builder only. A plain bridge: builds reach the Internet without the proxy. docs/adr/0005-builder-for-your-shell.md
-  build: {}
 volumes:
   # Holds the clone, the logins and the Herdr sessions. Never run `down` with -v.
   sandbox-home:
@@ -23,10 +21,6 @@ volumes:
   # Holds the tool caches. Remove it to clear them: the clone and logins stay.
   sandbox-cache:
     name: sandbox-cache
-  # The socket of the builder. The image gives the volume root to uid 1000, the uid of buildkitd and of agent.
-  buildkit-sock: {}
-  # The build cache. Remove it to clear the cache.
-  buildkit-state: {}
 # The proxy: the upstream iron-proxy image, with a dedicated uid.
 # init.sh sets ACLs so that uid reads the CA and the secret files.
 x-proxy: &proxy
@@ -117,38 +111,13 @@ services:
       default: {}
       # Must equal tunnel_listen in policy/agent.yaml and HTTPS_PROXY of the agent.
       sandbox: {ipv4_address: 10.200.0.2}
-  # BuildKit for the builds of your shell. nono blocks the agents: configs/nono-agent.json
-  # Any holder of the socket can run any RUN step. docs/adr/0005-builder-for-your-shell.md
-  builder:
-    image: docker.io/moby/buildkit:v0.35.1-rootless@sha256:7d02292556e66feea6d2d89b7ec143503b57e4f59a4efc6b7ece8547e4d3e5be
-    # Flags of rootless BuildKit in Docker: https://github.com/moby/buildkit/blob/master/docs/rootless.md
-    # rootlesskit needs both to make its user namespace and its mounts.
-    # Trade-off: a RUN step can make any system call to the host kernel, as uid 1000 of the host.
-    # No no-new-privileges: rootlesskit runs the setuid newuidmap.
-    security_opt: ["seccomp=unconfined", "apparmor=unconfined"]
-    command:
-      # Must equal the endpoint of `docker buildx create` in lifecycle/on-create.sh, under the mount of the agent.
-      - --addr
-      - unix:///run/user/1000/buildkitd.sock
-      # No new /proc for RUN steps: the default /proc mask of Docker blocks it.
-      # Trade-off: a RUN step can kill buildkitd. The worst case is a failed build.
-      - --oci-worker-no-process-sandbox
-    restart: "no"
-    mem_limit: 4g
-    # No swap. See the proxy service.
-    memswap_limit: 4g
-    cpus: 4
-    pids_limit: 1024
-    volumes:
-      - buildkit-sock:/run/user/1000
-      - buildkit-state:/home/user/.local/share/buildkit
-    networks:
-      build: {}
   agent:
     # The tag is the sha1 of the git tree sha of agent/ and the blob sha of devcontainer.json. The digest pins the content.
     # Update: README.md#update-the-agent-image. yq -i writes this line, so keep the yq format.
     image: &agent-image ghcr.io/raghav19/engineersdaybook/sandbox-dev:d7b339fd370c0a75ae3fe4a11cf77f5f2e46504a@sha256:745547c4cc6172b3feb77e2c125cac9289df8101565a8f6e42347bba6be4b7c2
     user: agent
+    # The group of the Docker socket on a rootful host. Rootless Docker: docs/adr/0005-docker-socket-for-your-shell.md
+    group_add: ["${DOCKER_GID:?DOCKER_GID is not set. Run init.sh}"]
     working_dir: /home/agent
     # devcontainer.json keeps this command (overrideCommand false).
     command: ["sleep", "infinity"]
@@ -239,8 +208,8 @@ services:
       # Not ~/.docker: VS Code writes its credential helper there at each attach, and that helper is gone after a restart.
       # lifecycle/on-create.sh writes the folder. nono denies it to the agents.
       DOCKER_CONFIG: /home/agent/.config/docker
-      # Must equal the name in lifecycle/on-create.sh.
-      BUILDX_BUILDER: sandbox
+      # The Docker socket of the host: the volume entry below. nono and configs/landlock-unix-sockets block it for the agents.
+      DOCKER_HOST: unix:///run/docker/docker.sock
       # agents
       CLAUDE_CONFIG_DIR: /home/agent/.claude
       # Must equal the folder that agent/Dockerfile copies the seed to.
@@ -273,7 +242,11 @@ services:
       - ./configs/managed-settings.json:/etc/claude-code/managed-settings.json:ro
       - ./configs/managed-mcp.json:/etc/claude-code/managed-mcp.json:ro
       - ./configs/qwen-settings.json:/etc/qwen-code/settings.json:ro
-      # Only the socket folder of the builder. nono denies it to the agents.
-      - buildkit-sock:/run/buildkit:ro
+      # The Docker socket of the host: full Docker API access for each process outside nono. docs/adr/0005-docker-socket-for-your-shell.md
+      # init.sh writes DOCKER_SOCKET and DOCKER_GID into .env. Docker must not make a folder if the socket is missing.
+      - type: bind
+        source: ${DOCKER_SOCKET:?DOCKER_SOCKET is not set. Run init.sh}
+        target: /run/docker/docker.sock
+        bind: {create_host_path: false}
     networks:
       sandbox: {ipv4_address: 10.200.0.3}
