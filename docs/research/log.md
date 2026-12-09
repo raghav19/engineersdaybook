@@ -129,6 +129,47 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 - `karpenter-eks-design-rules.md`: added a `Related:` line.
 - `index.md`: added the section GPU inference.
 
+## [2026-12-09] ingest | AWS VPC facts for the EKS lab: regional NAT, reserved IPs, S3 gateway endpoint, EKS subnets, managed ACK
+
+- Added `aws-vpc-eks-lab-facts.md`.
+- `gpu-inference-stack.md`: added a `Related:` line.
+- `index.md`: added a line in the section GPU inference.
+
+## [2026-12-09] ingest | AWS edge protection for an NLB: Shield Standard, WAF targets, CloudFront VPC origins
+
+- Added `aws-edge-protection-nlb.md`.
+- `gpu-inference-stack.md`: added a `Related:` line.
+- `index.md`: added a line in the section GPU inference.
+
+## [2026-12-09] ingest | agentgateway v1.8.1: security policies at L7, and the Service of a Gateway
+
+- Added `agentgateway-security-policies.md`.
+- `index.md`: added a line in the section GPU inference.
+- `aws-edge-protection-nlb.md`: added a `Related:` line.
+
+## [2026-12-09] update | agentgateway-security-policies: the Coraza connectors
+
+- `agentgateway-security-policies.md`: added the section "The Coraza connectors".
+
+## [2026-12-09] ingest | Envoy AI Gateway v1.3.0 (Agent Router): LLM routing, token limits and a Coraza WAF on Envoy Gateway
+
+- Added `envoy-ai-gateway-inference-and-waf.md`.
+- `index.md`: added a line in the section GPU inference.
+- `agentgateway-security-policies.md`: added a `Related:` line.
+
+## [2026-12-09] ingest | Guardrails for LLM and MCP traffic at the gateway: upstream Kubernetes APIs and Envoy options
+
+- Added `llm-mcp-guardrails-upstream.md`.
+- `index.md`: added a line in the section GPU inference.
+- `envoy-ai-gateway-inference-and-waf.md`: added a `Related:` line.
+- `gpu-inference-stack.md`: added a `Related:` line.
+
+## [2026-12-09] ingest | Where to put a WAF and DoS protection in Kubernetes (CNCF blog, NGINX, 2022)
+
+- Added `waf-and-dos-placement-in-kubernetes.md`.
+- `index.md`: added a line in the section GPU inference.
+- `aws-edge-protection-nlb.md`: added a `Related:` line.
+
 ## [2026-12-09] ingest | nono deny rules and a buildx builder for the shell
 
 - Added `nono-deny-and-buildx-builder.md` and its index line.

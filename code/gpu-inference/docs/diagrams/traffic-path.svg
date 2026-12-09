@@ -10,8 +10,8 @@
 <text x="420.0" y="250.0" font-size="14" text-anchor="middle" fill="#000000">your IP only</text>
 <text x="420.0" y="268.0" font-size="14" text-anchor="middle" fill="#000000">(Phase 8)</text>
 <rect x="600" y="200" width="260" height="90" rx="8" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
-<text x="730.0" y="232.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">agentgateway (L7)</text>
-<text x="730.0" y="250.0" font-size="14" text-anchor="middle" fill="#000000">API key, rate limit</text>
+<text x="730.0" y="232.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">Envoy AI Gateway (L7)</text>
+<text x="730.0" y="250.0" font-size="14" text-anchor="middle" fill="#000000">API key, WAF, token limits</text>
 <text x="730.0" y="268.0" font-size="14" text-anchor="middle" fill="#000000">OpenAI-compatible URL</text>
 <rect x="600" y="370" width="260" height="90" rx="8" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
 <text x="730.0" y="402.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">Endpoint picker</text>

@@ -8,6 +8,10 @@ A lab on AWS EKS that serves an open-weight LLM with vLLM and lowers the time to
 The time from the moment the client sends a request to the moment it gets the first output token. The main metric of the project.
 _Avoid_: latency (too wide), response time
 
+**TTFO (time to first output token)**:
+The time from the request to the first token of the answer, after the thinking tokens. With thinking off, TTFO equals TTFT.
+_Avoid_: time to answer
+
 **Rung**:
 One row of the ladder: a vLLM or gateway setting that adds to all the rows before it. Each rung is one Kustomize overlay `platform/vllm/overlays/rung-N`.
 _Avoid_: step, level, experiment

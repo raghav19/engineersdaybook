@@ -1,0 +1,227 @@
+# Design of the GPU inference lab
+
+Status: draft for review.
+
+## The problem
+
+- A coding agent sends long prompts. The user waits for the first token, and the wait grows with the prompt length.
+- GPU time is expensive. A GPU node must run only while a model needs it.
+- Many speed-ups exist (FP8, caching, routing), but they are hard to compare without the same model, the same GPU and the same test.
+- A lab on AWS must be safe (no node on the internet) and must stay inside $100.
+
+## The solution approach
+
+- Serve one model with vLLM on EKS. Add one speed-up at a time (a **rung**) and measure TTFT and TTFO after each one.
+- Terraform builds only the base: the network, the cluster and Flux. Flux applies all the rest from Git. ACK creates the AWS resources that the add-ons need.
+- Karpenter starts a spot GPU node when a model pod waits, and deletes the node when it is empty.
+- Prometheus and Grafana show TTFT and TTFO live during each load test.
+- One OpenAI-compatible URL serves more than one model. The gateway selects the model pool by the `model` field.
+- `just up` builds the lab each day. `just down` deletes it. Only S3, ECR and the budget stay.
+
+## The picture
+
+![Architecture of the GPU inference lab](diagrams/architecture.svg)
+
+The network detail is in [the VPC doc](vpc.md). The path of one request is in [the concepts doc](concepts.md).
+
+## The cast
+
+Outside AWS:
+
+- **Your laptop**: runs OpenCode, `kubectl` and a browser for Grafana.
+- **GitHub**: holds the repo. A CI job checks the manifests and pushes them as an OCI artifact.
+- **GHCR**: stores the OCI artifact that Flux reads.
+- **Hugging Face**: the source of the model weights. A Job copies them to S3 one time.
+
+In the AWS region, outside the VPC:
+
+- **EKS control plane**: the Kubernetes API. AWS runs it.
+- **S3 bucket**: the model weights and the Terraform state of the daily stack. It stays.
+- **ECR**: the vLLM image, the model image and the Coraza Wasm filter. It stays.
+- **Budget**: sends an email at $50 and $80. It stays.
+- **IAM roles, SQS queue, EventBridge rules**: ACK creates them each day for Karpenter and vLLM.
+
+In the VPC (detail in [the VPC doc](vpc.md)):
+
+- **Public subnets**: the NAT gateway, the internet gateway and, from Day 5, the NLB.
+- **Private subnets**: all nodes. No node has a public IP.
+- **S3 gateway endpoint**: S3 traffic stays inside AWS and costs no NAT charge.
+
+On the system node (t4g.large, on-demand):
+
+- **Flux**: applies the OCI artifact to the cluster.
+- **ACK controllers**: turn Kubernetes objects into AWS resources.
+- **Karpenter**: starts and stops the GPU nodes.
+- **Envoy AI Gateway** (on Envoy Gateway): the OpenAI-compatible URL. It selects the model pool and, in each pool, the pod that has the prompt prefix in its cache. The Coraza WAF filter runs inside its Envoy.
+- **Prometheus and Grafana**: collect and show the metrics.
+- **Rate limit service and Redis**: keep the token counts for the token limits. Day 5 adds them.
+- **Jobs**: the weights copy, the pre-warm and the load test.
+
+On the GPU nodes (spot):
+
+- **vLLM pods of Qwen3.8-27B-FP8**: on g6e (1 × L40S, 48 GB). One pod for rungs 1 to 6, two pods for routing.
+- **The 1M-context session**: one pod on g6e.12xlarge (4 × L40S).
+- **vLLM pod of Qwen3.5-9B**: on g6 (1 × L4, 24 GB). Phase 12 only.
+- **NVIDIA device plugin**: tells Kubernetes how many GPUs a node has.
+
+## The flow in phases
+
+### Each day: the build order
+
+```mermaid
+flowchart TD
+  t1["Terraform: VPC, EKS, system node, Flux"] --> f["Flux reads the OCI artifact"]
+  f --> a["ACK controllers"]
+  a --> r["ACK: IAM roles, SQS, EventBridge"]
+  r --> k["Karpenter and NodePools"]
+  k --> m["Prometheus, Grafana, device plugin"]
+  m --> v["Envoy AI Gateway, vLLM, Jobs"]
+```
+
+Each box needs the box above it. Flux keeps this order with `dependsOn`. `just down` deletes in the reverse order ([ADR 0005](adr/0005-thin-terraform-then-flux-and-ack.md)).
+
+### Each change: from Git to the cluster
+
+```mermaid
+sequenceDiagram
+  participant You
+  participant GH as GitHub CI
+  participant OCI as GHCR
+  participant Flux
+  participant K8s as Cluster
+  participant AWS
+  You->>GH: git push (one rung = one commit)
+  GH->>GH: check the manifests
+  GH->>OCI: push the OCI artifact
+  Flux->>OCI: pull the new artifact
+  Flux->>K8s: apply the manifests
+  K8s->>AWS: ACK creates or changes AWS resources
+```
+
+A broken manifest stops at the CI check. It never reaches the cluster.
+
+### Each request: the front door
+
+```mermaid
+flowchart LR
+  c["OpenCode or the load client on your laptop"] -->|"HTTPS"| n["NLB (L4): SG allows only your IP"]
+  n -->|"TCP, client IP kept"| g["Envoy AI Gateway (L7): API key, Coraza WAF, routing"]
+  g -.->|"token counts"| r["Rate limit service + Redis"]
+  g --> v["vLLM pod"]
+```
+
+The lab has no web UI. The client is OpenCode or the load client, and it calls the OpenAI-compatible API. Until Day 5, the client uses `kubectl port-forward` to the gateway, and no load balancer exists.
+
+There is one L7 hop: Envoy, run by Envoy AI Gateway. The NLB only forwards packets.
+
+- **NLB (L4)**: you do not design it. The `EnvoyProxy` object gives Envoy a Service of type `LoadBalancer`, and AWS makes it an NLB. Another cloud makes its own L4 load balancer from the same manifest.
+- **Who can connect**: `loadBalancerSourceRanges` on that Service allows only your IP. It is a Kubernetes field, not an AWS one.
+- **L3 and L4 DDoS**: AWS Shield Standard protects the NLB with no setup and no charge.
+- **All L7 protection is in the gateway**, as policy objects in Git ([ADR 0010](adr/0010-envoy-ai-gateway-with-the-coraza-wasm-waf.md)). A `SecurityPolicy` checks the API key and your IP. A `BackendTrafficPolicy` limits the tokens of each user.
+- **The WAF is a filter, not a hop**. An `EnvoyExtensionPolicy` loads the official Coraza Wasm filter with the OWASP Core Rule Set into Envoy. No separate WAF pod exists.
+- **No prompt guards** in this lab. Envoy AI Gateway has none built in.
+
+The settings of each filter and the traps are in [the front door](front-door.md).
+- **No ALB and no CloudFront** ([ADR 0004](adr/0004-private-vpc-one-nat-and-an-nlb-in-front-of-the-gateway.md)). They add a second L7 hop and an AWS-only edge.
+
+### Each request: TTFT and TTFO
+
+```mermaid
+sequenceDiagram
+  participant C as Client
+  participant G as Envoy AI Gateway
+  participant V as vLLM pod
+  C->>G: POST /v1/chat/completions, model, prompt
+  G->>V: send to the pool of the model
+  V->>V: prefill: read the whole prompt
+  V-->>C: first token (TTFT)
+  V-->>C: thinking tokens
+  V-->>C: first answer token (TTFO)
+  V-->>C: rest of the answer
+```
+
+TTFT ends at the first token. TTFO ends at the first token of the answer, after the thinking tokens. With thinking off, the two are equal. [The concepts doc](concepts.md) shows what each rung changes in this path.
+
+### When the load grows: scale out
+
+```mermaid
+sequenceDiagram
+  participant P as Prometheus
+  participant A as Autoscaler
+  participant K as Karpenter
+  participant E as EC2
+  participant V as New vLLM pod
+  P->>A: requests wait in the queue
+  A->>V: add a pod (Pending)
+  K->>E: start a spot GPU node of the right type
+  E-->>V: node ready
+  V->>V: pull the image, load the weights from S3
+  V-->>A: pod ready, takes traffic
+```
+
+The new pod takes minutes to start. The bring-up work (SOCI, weights from S3) makes this time shorter. The autoscaler comes in Phase 12 ([ADR 0008](adr/0008-a-second-model-after-the-ladder.md)).
+
+### While a load test runs: the metrics
+
+```mermaid
+flowchart LR
+  v["vLLM pods: /metrics, server TTFT"] --> p["Prometheus"]
+  l["Load client: client TTFT and TTFO"] --> p
+  p --> g["Grafana dashboard"]
+  g --> y["Your browser, through kubectl port-forward"]
+```
+
+Prometheus scrapes the vLLM pods and the load client. Grafana shows the server and the client numbers side by side ([ADR 0007](adr/0007-prometheus-and-grafana-in-the-cluster.md)).
+
+### Two models behind one URL (Phase 12)
+
+```mermaid
+flowchart LR
+  c["Client: model = 27B or 9B"] --> g["Envoy AI Gateway"]
+  g -->|"Qwen3.8-27B-FP8"| a["Pool A: vLLM on g6e (L40S)"]
+  g -->|"Qwen3.5-9B"| b["Pool B: vLLM on g6 (L4)"]
+  a --> k["Karpenter adds the right GPU node"]
+  b --> k
+```
+
+Each pool has its own pods and its own GPU type. Each pool scales on its own.
+
+## Lifetimes
+
+- **S3 bucket, ECR, budget**: the whole project.
+- **VPC, EKS, nodes, Flux, ACK resources**: one day. `just down` deletes them.
+- **A GPU node**: while a pod needs it. Karpenter deletes an empty node.
+- **The weights in S3**: the whole project. The copy Job runs one time.
+- **Prometheus data**: one day. The ladder numbers go into the write-up.
+
+## Why the design looks like this
+
+- **One model and one GPU type for the ladder**: the rows stay comparable ([ADR 0001](adr/0001-one-27b-model-on-l40s-for-every-rung.md)).
+- **Karpenter only**: the node type follows the pod ([ADR 0002](adr/0002-karpenter-is-the-only-node-autoscaler.md)).
+- **Delete each day**: an idle cluster costs money each hour ([ADR 0003](adr/0003-daily-destroy-with-a-persistent-s3-bucket-and-ecr.md)).
+- **Private nodes, one NAT gateway, an S3 endpoint**: safe and low cost ([ADR 0004](adr/0004-private-vpc-one-nat-and-an-nlb-in-front-of-the-gateway.md)).
+- **Thin Terraform, then Flux and ACK**: you learn GitOps for the AWS resources too ([ADR 0005](adr/0005-thin-terraform-then-flux-and-ack.md)).
+- **One commit for each rung**: each row of the ladder has its own Git state ([ADR 0006](adr/0006-one-commit-for-each-rung.md)).
+- **Prometheus and Grafana in the cluster**: no extra service charge ([ADR 0007](adr/0007-prometheus-and-grafana-in-the-cluster.md)).
+- **A second model after the ladder**: proves one URL for many models, without a change to the ladder ([ADR 0008](adr/0008-a-second-model-after-the-ladder.md)).
+- **NLB, then the gateway**: one L7 hop, and the security policy is in Git. The same manifests work on another cloud ([ADR 0004](adr/0004-private-vpc-one-nat-and-an-nlb-in-front-of-the-gateway.md)).
+- **Envoy AI Gateway with the Coraza Wasm filter**: LLM routing, token limits and a WAF from upstream projects. No license and no custom code ([ADR 0010](adr/0010-envoy-ai-gateway-with-the-coraza-wasm-waf.md)).
+- **No EFA and no ENA Express**: each model runs inside one node, so no traffic between GPU nodes needs a fast link.
+
+## The names
+
+The project words are in [`CONTEXT.md`](../CONTEXT.md). The inference terms and their math are in [the glossary](glossary.md).
+
+## Where each part is in the repo
+
+Planned paths. Phase 2 creates the first two.
+
+- `infra/persistent/`: the S3 bucket, ECR and the budget.
+- `infra/cluster/`: the VPC, EKS, the system node and Flux.
+- `platform/`: the manifests that Flux applies (ACK, Karpenter, monitoring, Envoy AI Gateway, vLLM). Each rung is an overlay `platform/vllm/overlays/rung-N`.
+- `.github/workflows/`: the CI job that pushes the OCI artifact.
+- The diagram source: [`diagrams/architecture.drawio`](diagrams/architecture.drawio).
+
+## What comes next
+
+Read [the plan](plan.md) for the build, one day at a time.
