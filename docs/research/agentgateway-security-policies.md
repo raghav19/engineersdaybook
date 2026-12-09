@@ -29,3 +29,12 @@ From `controller/api/v1alpha1/agentgateway/agentgateway_policy_types.go` [src]:
 
 - The controller generates a Deployment and a Service for each Gateway. `AgentgatewayParameters` has a `service` overlay. Its `metadata` merges labels and annotations, and its `spec` is merged into the generated `ServiceSpec` with a strategic merge patch (`agentgateway_parameters_types.go`, `overlay_types.go`) [src].
 - That the AWS Load Balancer Controller turns `spec.loadBalancerSourceRanges` into NLB security group rules is [unverified].
+
+## Cloud deployment guidance in the agentgateway docs
+
+Searched on 2026-12-09: the 422 pages of `agentgateway.dev` under `/docs/kubernetes/latest/` and `/blog/`. www.solo.io and docs.solo.io did not open from the sandbox.
+
+- A Gateway gets a Service of type `LoadBalancer` (`agentgateway-proxy`). The setup guide checks its external IP ([gateway setup](https://agentgateway.dev/docs/kubernetes/latest/documentation/setup/gateway/)) [doc].
+- The section "AWS EKS load balancer annotations" uses the `service` overlay of `AgentgatewayParameters`. It sets `service.beta.kubernetes.io/aws-load-balancer-type: "nlb"`, `aws-load-balancer-internal: "true"` for no public IP, cross-zone load balancing, and the subnets ([custom configs](https://agentgateway.dev/docs/kubernetes/latest/documentation/setup/customize/configs/)) [doc]. The NLB sends traffic directly to agentgateway. No ALB is in the example.
+- v1.2.0 added "PROXY protocol v1/v2 (strict or optional)" ([release blog](https://agentgateway.dev/blog/2026-05-11-agentgateway-v1.2.0/)) [doc]. With it, agentgateway can see the client IP behind an L4 load balancer.
+- No page mentions WAF, DDoS or an L7 load balancer in front of agentgateway [doc].
