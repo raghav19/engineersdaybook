@@ -128,3 +128,8 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 - Added `gpu-inference-stack.md`.
 - `karpenter-eks-design-rules.md`: added a `Related:` line.
 - `index.md`: added the section GPU inference.
+
+## [2026-12-09] ingest | Rootless Docker for the agent sandbox
+
+- Added `rootless-docker-for-the-sandbox.md` and its index line.
+- Added a `Related:` line to `agent-sandbox-nono-for-claude.md`, `podman-sandbox-runtimes.md`, `agent-sandbox-build-capability.md` and `agent-sandbox-claude-process-sandbox.md`.

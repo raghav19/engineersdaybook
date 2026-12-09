@@ -9,6 +9,7 @@ Related: [nono-enforcement-and-network](nono-enforcement-and-network.md): the ke
 Related: [nono-tcp-port-rules](nono-tcp-port-rules.md): the profile now limits TCP to the proxy port. This replaces "nono needs no network policy" for local ports.
 Related: [herdr-with-nono](herdr-with-nono.md): the guidance of both projects for the Herdr setup, and the Herdr socket test.
 Related: [agent-sandbox-claude-process-sandbox](agent-sandbox-claude-process-sandbox.md) measured `bwrap` and Landlock on this host. This note adds the nono facts and a nono spike.
+Related: [rootless-docker-for-the-sandbox](rootless-docker-for-the-sandbox.md): nono also works under rootless Docker. Landlock works in any user namespace.
 
 ## Answer
 
