@@ -83,3 +83,14 @@ Source: `docs/src/migrate/vs-code.md`, `visual-customization.md`, `key-bindings.
 - The only task hook is `create_worktree`. It runs after Zed creates a linked worktree. Hook tasks come from global and worktree-local `tasks.json`. [doc] `tasks.md` lines 233-241.
 - Theme names: the extension `vscode-dark-modern` 0.1.6 has the theme `VSCode Dark Modern`. The extension `vscode-icons` 13.0.0 has the icon theme `VSCode Icons for Zed (Dark)` and seven others. [src] `zed-industries/extensions` `extensions.toml` and `.gitmodules`, `kevcamel/vscode_dark_modern.zed` `themes/vscode-dark-modern.json`, `vscode-icons/vscode-icons-zed` `icon_themes/vsicons-icon-theme-zed.json`.
 - Extension IDs on zed.dev: `toml`, `terraform`, `just` and `basher` (bash-language-server). No extension names shellcheck. [doc] `zed.dev/extensions` searches for toml, terraform, just and bash.
+
+## Omazed (added later on 2026-12-09)
+
+Source: `APS6/omazed` `v2.2.0` (released 2026-09-21): `README.md`, `omazed`, `omazed-font.sh` and `omazed-theme.tpl`.
+
+- Omazed writes `~/.config/zed/themes/omazed.json` from the Omarchy palette. The theme name is `Omazed`. [doc] `README.md`. [src] `omazed-theme.tpl` lines 3 and 7.
+- Omazed sets `"theme": "Omazed"` in `settings.json` once, after install or update. It writes a temp file with `awk` and replaces `settings.json` with `mv`. [src] `omazed` lines 313-358. So a symlink at `settings.json` becomes a plain file. [inference]
+- On each Omarchy font change, Omazed sets `buffer_font_family`. It removes trailing commas with `perl`, edits with `jq`, and writes back with `cat >`. [src] `omazed-font.sh` lines 53-76. `jq` rejects `//` comments, so a `settings.json` with comments stops the font sync. [inference]
+- With no font argument, Omazed takes the font from `fc-match monospace`. [src] `omazed-font.sh` lines 31-32.
+- Omazed is not in the Zed extension registry. Omarchy 3.8.0 and later installs it with Zed. [doc] `README.md`. [src] `zed-industries/extensions` `extensions.toml` has no `omazed` entry.
+- `terminal.font_family` defaults to the buffer font family. [src] `default.json` lines 2254-2256.
