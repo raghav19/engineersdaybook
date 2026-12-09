@@ -128,3 +128,9 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 - Added `gpu-inference-stack.md`.
 - `karpenter-eks-design-rules.md`: added a `Related:` line.
 - `index.md`: added the section GPU inference.
+
+## [2026-12-09] ingest | nono hardening settings for the agent sandbox
+
+- Added `nono-hardening-settings.md`.
+- `agent-sandbox-nono-for-claude.md`, `nono-enforcement-and-network.md`, `nono-tcp-port-rules.md`: added a `Related:` line.
+- `index.md`: added a line under Agent sandbox.

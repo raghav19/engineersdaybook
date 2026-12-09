@@ -9,6 +9,7 @@ Related: [nono-enforcement-and-network](nono-enforcement-and-network.md): the ke
 Related: [nono-tcp-port-rules](nono-tcp-port-rules.md): the profile now limits TCP to the proxy port. This replaces "nono needs no network policy" for local ports.
 Related: [herdr-with-nono](herdr-with-nono.md): the guidance of both projects for the Herdr setup, and the Herdr socket test.
 Related: [agent-sandbox-claude-process-sandbox](agent-sandbox-claude-process-sandbox.md) measured `bwrap` and Landlock on this host. This note adds the nono facts and a nono spike.
+Related: [nono-hardening-settings](nono-hardening-settings.md): the probes again on kernel 7.3 (2026-12-09), and an escape through the shared caches (`PYTHONPYCACHEPREFIX`).
 
 ## Answer
 

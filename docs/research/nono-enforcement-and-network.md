@@ -4,6 +4,7 @@ Question: how does nono enforce its limits in the kernel, and does it add a netw
 Source: the nono docs, read on 2026-12-07: https://nono.sh/docs/cli/internals/landlock.md , https://nono.sh/docs/cli/internals/security-model.md , https://nono.sh/docs/cli/features/networking.md , https://nono.sh/docs/cli/features/supervisor.md , https://nono.sh/docs/cli/usage/flags.md
 Related: [agent-sandbox-nono-for-claude](agent-sandbox-nono-for-claude.md): the tests of the setup.
 Related: [nono-tcp-port-rules](nono-tcp-port-rules.md): the profile now has a `network` key that limits TCP to the proxy port.
+Related: [nono-hardening-settings](nono-hardening-settings.md): Landlock ABI 7 to 11 on kernel 7.3; nono 0.83.0 still enforces V6 only.
 
 ## Answer
 

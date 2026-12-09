@@ -3,6 +3,7 @@
 Question: which nono profile rule lets the agents reach only the agent proxy, and stops them from listening on a TCP port?
 Source: tests in the running agent container on 2026-12-07, with nono 0.83.0 on kernel 6.12.121, and the help and the profile schema of that nono (`nono run --help`, `nono profile schema`).
 Related: [nono-enforcement-and-network](nono-enforcement-and-network.md): the enforcement, and why a port rule alone cannot force the proxy.
+Related: [nono-hardening-settings](nono-hardening-settings.md): the port rule tested again on kernel 7.3; UDP and raw sockets are denied by the seccomp filter of nono.
 
 ## Answer
 
