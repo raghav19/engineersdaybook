@@ -202,8 +202,9 @@ services:
       # Not ~/.docker: VS Code rewrites a credential helper there at each attach.
       # on-create.sh makes the folder. nono denies it to the agents.
       DOCKER_CONFIG: /home/agent/.config/docker
-      # The builder name. on-create.sh creates it on the host BuildKit socket (the mount below).
+      # The buildx builder. on-create.sh creates it. BUILDKIT_HOST gives the endpoint: the host BuildKit socket (the mount below).
       BUILDX_BUILDER: sandbox
+      BUILDKIT_HOST: unix:///run/buildkit/buildkitd.sock
       # Read-only: Herdr cannot change its config. The session stays in ~/.config/herdr.
       HERDR_CONFIG_PATH: /run/sandbox/configs/herdr-config.toml
       # agents
