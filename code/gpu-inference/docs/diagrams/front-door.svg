@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1640" height="820" viewBox="0 0 1640 820" font-family="Liberation Sans, Helvetica, Arial, sans-serif">
+<defs><marker id="arr" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L10,5 L0,10 z" fill="#333333"/></marker></defs>
+<rect width="1640" height="820" fill="#ffffff"/>
+<text x="20" y="38" font-size="22" font-weight="bold" fill="#000000">The front door: NLB, then the Envoy filter chain</text>
+<rect x="20" y="230" width="200" height="90" rx="8" fill="#f8cecc" stroke="#b85450" stroke-width="1"/>
+<text x="120.0" y="271.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">Your laptop</text>
+<text x="120.0" y="289.0" font-size="14" text-anchor="middle" fill="#000000">OpenCode, bench</text>
+<rect x="250" y="70" width="1370" height="730" rx="6" fill="#fafafa" stroke="#666666" stroke-width="2"/>
+<text x="260" y="92" font-size="16" font-weight="bold" fill="#000000">AWS region (us-east-1)</text>
+<rect x="270" y="110" width="260" height="70" rx="8" fill="#fff2cc" stroke="#d6b656" stroke-width="1"/>
+<text x="400.0" y="141.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">Shield Standard</text>
+<text x="400.0" y="159.0" font-size="14" text-anchor="middle" fill="#000000">L3 and L4 DDoS, no cost</text>
+<rect x="270" y="210" width="260" height="170" rx="6" fill="#fafafa" stroke="#666666" stroke-width="2"/>
+<text x="280" y="232" font-size="16" font-weight="bold" fill="#000000">Public subnets</text>
+<rect x="290" y="260" width="220" height="100" rx="8" fill="#d5e8d4" stroke="#82b366" stroke-width="1"/>
+<text x="400.0" y="288.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">NLB (L4)</text>
+<text x="400.0" y="306.0" font-size="14" text-anchor="middle" fill="#000000">TCP 443</text>
+<text x="400.0" y="324.0" font-size="14" text-anchor="middle" fill="#000000">SG: your IP only</text>
+<text x="400.0" y="342.0" font-size="14" text-anchor="middle" fill="#000000">client IP kept</text>
+<rect x="560" y="110" width="1040" height="670" rx="6" fill="#fafafa" stroke="#666666" stroke-width="2"/>
+<text x="570" y="132" font-size="16" font-weight="bold" fill="#000000">Private subnets</text>
+<rect x="580" y="150" width="420" height="580" rx="6" fill="#fafafa" stroke="#666666" stroke-width="2"/>
+<text x="590" y="172" font-size="16" font-weight="bold" fill="#000000">Envoy pod (Envoy AI Gateway)</text>
+<rect x="600" y="190" width="380" height="64" rx="8" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
+<text x="790.0" y="218.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">1. TLS</text>
+<text x="790.0" y="236.0" font-size="14" text-anchor="middle" fill="#000000">ends HTTPS with your certificate</text>
+<rect x="600" y="280" width="380" height="64" rx="8" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
+<text x="790.0" y="308.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">2. API key and IP check</text>
+<text x="790.0" y="326.0" font-size="14" text-anchor="middle" fill="#000000">SecurityPolicy</text>
+<rect x="600" y="370" width="380" height="64" rx="8" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
+<text x="790.0" y="398.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">3. AI Gateway filter</text>
+<text x="790.0" y="416.0" font-size="14" text-anchor="middle" fill="#000000">reads the model, counts tokens</text>
+<rect x="600" y="460" width="380" height="64" rx="8" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
+<text x="790.0" y="488.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">4. Coraza WAF</text>
+<text x="790.0" y="506.0" font-size="14" text-anchor="middle" fill="#000000">OWASP Core Rule Set, in Wasm</text>
+<rect x="600" y="550" width="380" height="64" rx="8" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
+<text x="790.0" y="578.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">5. Token limit</text>
+<text x="790.0" y="596.0" font-size="14" text-anchor="middle" fill="#000000">global rate limit</text>
+<rect x="600" y="640" width="380" height="64" rx="8" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
+<text x="790.0" y="668.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">6. Router</text>
+<text x="790.0" y="686.0" font-size="14" text-anchor="middle" fill="#000000">to the InferencePool</text>
+<rect x="1040" y="550" width="240" height="64" rx="8" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
+<text x="1160.0" y="578.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">Rate limit service</text>
+<text x="1160.0" y="596.0" font-size="14" text-anchor="middle" fill="#000000">Redis keeps the counts</text>
+<rect x="1040" y="640" width="240" height="64" rx="8" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
+<text x="1160.0" y="668.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">Endpoint picker</text>
+<text x="1160.0" y="686.0" font-size="14" text-anchor="middle" fill="#000000">selects the pod</text>
+<rect x="1320" y="150" width="260" height="300" rx="6" fill="#fafafa" stroke="#666666" stroke-width="2"/>
+<text x="1330" y="172" font-size="16" font-weight="bold" fill="#000000">GPU nodes (g6e, spot)</text>
+<rect x="1340" y="200" width="220" height="90" rx="8" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1"/>
+<text x="1450.0" y="241.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">vLLM pod 1</text>
+<text x="1450.0" y="259.0" font-size="14" text-anchor="middle" fill="#000000">Qwen3.8-27B-FP8</text>
+<rect x="1340" y="320" width="220" height="90" rx="8" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1"/>
+<text x="1450.0" y="361.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">vLLM pod 2</text>
+<text x="1450.0" y="379.0" font-size="14" text-anchor="middle" fill="#000000">same model</text>
+<path d="M220,275 L290,275" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#arr)"/>
+<path d="M400,180 L400,260" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arr)"/>
+<rect x="404" y="224" width="67" height="19" fill="#ffffff"/>
+<text x="408" y="238" font-size="14" text-anchor="start" fill="#000000">protects</text>
+<path d="M510,310 L545,310 L545,222 L600,222" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#arr)"/>
+<path d="M790,254 L790,280" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#arr)"/>
+<path d="M790,344 L790,370" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#arr)"/>
+<path d="M790,434 L790,460" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#arr)"/>
+<path d="M790,524 L790,550" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#arr)"/>
+<path d="M790,614 L790,640" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#arr)"/>
+<path d="M980,582 L1040,582" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arr)"/>
+<path d="M980,672 L1040,672" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arr)"/>
+<path d="M790,704 L790,760 L1450,760 L1450,410" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="1070" y="740" width="60" height="19" fill="#ffffff"/>
+<text x="1100" y="754" font-size="14" text-anchor="middle" fill="#000000">request</text>
+</svg>

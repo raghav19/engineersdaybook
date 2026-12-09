@@ -18,6 +18,10 @@ Why: a longer context needs more GPU memory and more time. When: select a model 
 The time from the request to the first output token.
 Why: this is the speed that a user feels. It is the main metric of this project. When: measure it at p50 and p95 for each context length.
 
+**TTFO (time to first output token)**:
+The time from the request to the first token of the answer. Qwen3.8 writes thinking tokens first when thinking is on. TTFT stops at the first thinking token. TTFO stops at the first answer token.
+Why: it is the wait that a user feels when thinking is on. When: measure it on the client, next to TTFT. With thinking off, TTFO equals TTFT.
+
 **ITL (inter-token latency)**:
 The time between two output tokens. Some tools call it TPOT (time per output token).
 Why: it sets the speed of the text stream after the first token. When: record it. This project does not optimize it.
@@ -165,10 +169,10 @@ Why: vLLM reads S3 and the ACK controllers call AWS without secrets. When: alway
 ## Traffic path
 
 **Agent gateway**:
-The entry point for agents: authentication, rate limits, MCP and tool traffic. Here: agentgateway.
+The entry point for agents: authentication, rate limits, MCP and tool traffic. Here: Envoy AI Gateway.
 
 **LLM proxy**:
-One OpenAI-compatible URL in front of one or more model servers. agentgateway does this job too.
+One OpenAI-compatible URL in front of one or more model servers. Envoy AI Gateway does this job too.
 
 **Gateway API Inference Extension**:
 A Kubernetes API (`InferencePool`) that sends LLM requests to an endpoint picker, which selects the pod.
