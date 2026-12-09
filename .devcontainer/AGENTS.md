@@ -4,13 +4,13 @@ Guidance for agents working on `.devcontainer/agent/`.
 
 ## Tool/completion coupling
 
-When adding or removing tools in `agent/tools/*.toml`, update the `[hooks] postinstall` of the same file. Add one completion line for each tool that has a bash completion. Remove the line of each tool that you remove. Completions are written to `~/.local/share/bash-completion/completions` at image build time. The `.bashrc` sets `BASH_COMPLETION_USER_DIR` so bash reads them.
+When adding or removing tools in `agent/tools/*.toml`, update the `[hooks] postinstall` of the same file. Add one completion line for each tool that has a bash completion. Remove the line of each tool that you remove. Completions are written to `~/.local/share/bash-completion/completions` at image build time. bash-completion reads this folder by default.
 
 Tools differ in how they print completions. Check `<tool> --help` for the syntax. Examples:
 - Most tools: `<tool> completion bash`
 - Some tools: `<tool> --completions bash` (e.g., `just`)
 - Others: `<tool> generate-shell-completion bash` (e.g., `uv`)
-- `sk` writes its completions and its key bindings to one file, `~/.local/share/skim/bindings.bash`. The `.bashrc` sources it. The `postinstall` hook of `dev.toml` cuts the `**<Tab>` section from this file. After a `skim` update, check that the section marker `# Completion` still exists.
+- `sk` writes its completions and its key bindings to one file, `~/.local/share/skim/bindings.bash`. The `.bashrc` sources it.
 
 ## Claude Code plugin coupling
 

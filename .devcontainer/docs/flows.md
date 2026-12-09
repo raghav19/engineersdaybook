@@ -63,13 +63,13 @@ sequenceDiagram
     Compose->>Compose: start the proxy, wait until healthy
     Compose->>Agent: start
     opt a new container
-        CLI->>Agent: lifecycle/on-create.sh: home files, clone,<br/>config links
+        CLI->>Agent: lifecycle/on-create.sh: home files, clone
     end
-    CLI->>Agent: lifecycle/post-start.sh: shell cache with the aliases,<br/>/tmp/agent/cc-socks, then /tmp/sandbox-ready
+    CLI->>Agent: postStartCommand: the folders that nono grants
     You->>CLI: devcontainer exec herdr
 ```
 
-The agent starts only after the proxy is healthy. The agent is healthy after `lifecycle/post-start.sh` writes `/tmp/sandbox-ready`. A running proxy keeps the CA, the tokens and the key that it read at its start.
+The agent starts only after the proxy is healthy. A running proxy keeps the CA, the tokens and the key that it read at its start.
 
 ### Agent start flow
 
@@ -181,7 +181,7 @@ sequenceDiagram
 
 - `../init.sh`: the CA and the tokens.
 - `../compose.yaml`: the containers, the networks and the mounts.
-- `../lifecycle/`: `on-create.sh` and `post-start.sh`.
+- `../lifecycle/`: `on-create.sh`.
 - `../policy/agent.yaml`: the rules of the proxy.
 - `../agent/Dockerfile`: the agent image.
 - `../agent/tools/agents.toml` and `../configs/nono-agent.json`: the aliases and the nono profile.
