@@ -303,40 +303,10 @@ Limits:
 
 Zed opens the same sandbox as VS Code. Use either editor. Zed must run on the machine that runs Docker. Zed `v1.32.0` cannot open a dev container over SSH: [#59500](https://github.com/zed-industries/zed/issues/59500). The facts are in [zed-dev-containers](../docs/research/zed-dev-containers.md).
 
-1. Merge the Zed settings into your Zed settings. Run this from your checkout. It needs `jq` and `perl`, and keeps a backup in `settings.json.bak`. Your own keys win, so your theme and font stay. It stops with no change when your file has `//` comments: then copy the keys by hand.
+1. Open the folder of your checkout in Zed. Choose "Open in Container". Zed runs `init.sh`, starts the Compose project `sandbox`, and attaches to the agent. You are done when the terminal of Zed shows `/home/agent/engineersdaybook`.
+2. Run Herdr in a terminal: `herdr`.
 
-   ```shell
-   f=~/.config/zed/settings.json
-   [ -e "$f" ] || { mkdir -p ~/.config/zed; echo '{}' > "$f"; }
-   cp "$f" "$f.bak"
-   perl -0777 -pe 's/,(\s*[}\]])/$1/g' "$f" | jq -s '.[1] * .[0]' - .devcontainer/configs/zed-settings.json > "$f.new" && mv "$f.new" "$f"
-   ```
-
-2. Open the folder of your checkout in Zed. Choose "Open in Container". Zed runs `init.sh`, starts the Compose project `sandbox`, and attaches to the agent. You are done when the terminal of Zed shows `/home/agent/engineersdaybook`.
-3. Run Herdr in a terminal: `herdr`.
-
-Zed settings. `customizations.zed` in `devcontainer.json` holds only the extension list. Zed reads no settings there, so [`configs/zed-settings.json`](configs/zed-settings.json) holds them. Put all its keys in the user settings on the host: the Zed window runs on the host and reads only that file. The Zed server in the container does not send its settings to the window, so the settings in the container cannot set these keys. The facts are in [zed-dev-containers](../docs/research/zed-dev-containers.md#where-each-zed-setting-takes-effect-added-on-2026-12-10). `configs/zed-settings.json` is plain JSON: [Omazed](https://github.com/aps6/omazed) parses `settings.json` with `jq`, which rejects comments. Omazed makes the theme `Omazed` from your Omarchy theme, and keeps `buffer_font_family` equal to your Omarchy font. The terminal uses the editor font. Zed has no activity bar: the panel buttons are in the status bar. To see the changes of an agent worktree, open the worktree picker in the title bar, then the git panel (`Ctrl+Shift+G`).
-
-| Zed setting | VS Code match |
-|---|---|
-| `theme: "Omazed"`, `buffer_font_family` | Your Omarchy theme and font. Omazed keeps them in sync. |
-| `base_keymap`, `title_bar.show_menus` | VS Code keys and menu bar |
-| `dock: "left"` of `project_panel`, `git_panel`, `outline_panel` | The side bar. Zed docks these panels on the right. |
-| `collaboration_panel.button: false` | No such panel |
-| `telemetry` | `telemetry.telemetryLevel: off` |
-| `disable_ai` | `chat.disableAIFeatures` |
-| `suggest_extensions: false` | `extensions.ignoreRecommendations` |
-| `show_whitespaces: "none"` | `editor.renderWhitespace: none` |
-| `toolbar.breadcrumbs: false` | `breadcrumbs.enabled: false` |
-
-Zed updates each extension when it starts.
-
-These VS Code settings need no Zed setting. Zed already acts this way, or has no such feature:
-
-- `editor.minimap.enabled`, `git.autofetch`, `security.workspace.trust.*`: the Zed defaults are the same.
-- `task.allowAutomaticTasks`: Zed starts no task when a folder opens. Its only hook, `create_worktree`, comes from `.zed/tasks.json`.
-- `scm.repositories.*`: Zed has the worktree picker in place of the Repositories view.
-- Not checked: `github.gitAuthentication`, `git.terminalAuthentication`, `remote.autoForwardPorts`, `remote.restoreForwardedPorts` and `git.autorefresh`. The Zed docs name no setting for them.
+Zed settings. This repo holds no Zed settings. Put them in the user settings on the host, `~/.config/zed/settings.json`: the Zed window runs on the host and reads only that file. The Zed server in the container does not send its settings to the window, so the settings in the container cannot set them. The facts are in [zed-dev-containers](../docs/research/zed-dev-containers.md#where-each-zed-setting-takes-effect-added-on-2026-12-10). `customizations.zed` in `devcontainer.json` holds only the extension list. Zed updates each extension when it starts. Zed has no activity bar: the panel buttons are in the status bar. To see the changes of an agent worktree, open the worktree picker in the title bar, then the git panel (`Ctrl+Shift+G`).
 
 Limits:
 
