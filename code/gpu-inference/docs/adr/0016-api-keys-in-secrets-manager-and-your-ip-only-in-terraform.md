@@ -31,3 +31,4 @@ The gateway checks an API key and your IP. Both must exist each day on a new clu
 - If your IP changes during a session, run `terraform apply` of `network` again, or `just up`.
 - The security group belongs to Terraform, so the AWS Load Balancer Controller does not delete it with the NLB.
 - The TLS certificate is still open (plan, open question 8).
+- An API key is a shared secret, not a user sign-in. A JWT from Amazon Cognito can replace it later (plan, open question 10).
