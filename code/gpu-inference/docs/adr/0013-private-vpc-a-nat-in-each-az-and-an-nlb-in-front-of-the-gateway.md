@@ -11,7 +11,7 @@ The nodes must not be reachable from the internet. Large downloads (weights, ima
 - One VPC in 3 AZs. Private /19 subnets for all nodes and pods. Public /24 subnets for the NAT gateways and the NLB.
 - One zonal NAT gateway in each public subnet. Each AZ has its own private route table. Its `0.0.0.0/0` route goes to the NAT gateway of the same AZ. Its S3 prefix list goes to the S3 gateway endpoint.
 - One public route table for the 3 public subnets: `0.0.0.0/0` goes to the internet gateway. The public subnets use no NAT.
-- The EKS public endpoint accepts only your IP (`public_access_cidrs`). The private endpoint is on, so the nodes reach the API inside the VPC.
+- The EKS API endpoint is private only. The public endpoint is off. The nodes reach the API inside the VPC. `kubectl` and Terraform on your laptop reach it through Session Manager port forwarding on a t4g.nano access node in a private subnet ([`eks-private-endpoint-laptop-access.md`](../../../../docs/research/eks-private-endpoint-laptop-access.md)).
 - One S3 gateway endpoint, on the 3 private route tables. S3 traffic (weights and ECR image layers) does not go through a NAT gateway.
 - No interface endpoints.
 - The gateway is Envoy AI Gateway ([ADR 0010](0010-envoy-ai-gateway-with-the-coraza-wasm-waf.md)).
@@ -27,7 +27,8 @@ The nodes must not be reachable from the internet. Large downloads (weights, ima
 - **Interface endpoints, no NAT.** Fully private, but costs more than a NAT gateway, and Hugging Face is not reachable.
 - **One zonal NAT gateway in AZ a for all 3 private subnets.** This was the first decision. It has one hourly charge. But if AZ a fails, all private subnets lose the internet. Also, the nodes in AZ b and AZ c send their NAT traffic to another AZ. The owner selected the production pattern: each AZ has its own way out.
 - **A regional NAT gateway.** It needs no public subnet and follows the workloads across AZs. Its price is not checked, and it can take up to 60 minutes to expand to a new AZ.
-- **EKS public endpoint open to all, or private only.** Open: IAM still checks each call, but the whole internet reaches the API. Private only: `kubectl` needs a VPN or a bastion each day.
+- **EKS public endpoint open to all.** IAM still checks each call, but the whole internet reaches the API.
+- **EKS public endpoint for your IP only, private endpoint on.** This was the first decision. `kubectl` works with no tunnel. But the API is on the internet, and an IP change opens a gap until you update the allowlist. The owner selected private only: no user request needs the API, because all requests go through the NLB.
 - **ALB with WAF in front of the gateway.** WAF cannot attach to an NLB. WAF reads at most 64 KB of a request body, so it cannot inspect a long prompt. It adds a second L7 hop.
 - **CloudFront with WAF and an internal NLB.** No ALB and no public load balancer, but a second L7 hop and an AWS-only edge. CloudFront waits 30 seconds for the first byte by default, and a long prefill takes longer.
 
@@ -35,6 +36,7 @@ The nodes must not be reachable from the internet. Large downloads (weights, ima
 
 - Three NAT gateways: three hourly charges and three Elastic IPs each day. If one AZ fails, the other two AZs keep their internet access.
 - Three private route tables, one for each AZ. Terraform must associate each private subnet with the route table of its AZ.
-- If your IP changes, update `public_access_cidrs` and the NLB source range. `just up` sets both.
+- If your IP changes, update the NLB source range. `just up` sets it.
+- Each `kubectl` and each Terraform step that calls the Kubernetes API needs the Session Manager tunnel. The access node runs each day, and the cluster security group allows TCP 443 from it.
 - The network detail is in [the network doc](../network.md).
 - Prefix-aware routing stays in the gateway, because only an L7 proxy can read the prompt.

@@ -28,6 +28,7 @@ In the VPC (`10.0.0.0/16`, us-east-1):
 - **Public subnets** (`/24`, one for each AZ): hold the NAT gateways and the NLB. Their route table sends `0.0.0.0/0` to the internet gateway. They do not use a NAT gateway.
 - **NAT gateways** (zonal, one in each public subnet): the way out for the private subnet of the same AZ. Nothing can start a connection back in.
 - **Private subnets** (`/19`, one for each AZ): hold all nodes. The VPC CNI gives each pod an IP from this range. EKS puts the network interfaces of the private API endpoint here.
+- **Access node**: a t4g.nano in a private subnet, with SSM and no inbound rule. It carries the Session Manager tunnel from your laptop to the EKS API.
 - **System node** (t4g.large, on-demand): runs Flux, ACK, Karpenter, KEDA, the gateway, Prometheus and Grafana.
 - **GPU nodes** (g6e, g6): Karpenter starts them on spot in any of the 3 private subnets.
 - **Route tables**: one for the 3 public subnets, and one for each private subnet.
@@ -36,7 +37,7 @@ In the VPC (`10.0.0.0/16`, us-east-1):
 
 In the region, outside the VPC:
 
-- **EKS control plane**: the public endpoint accepts only your IP. The private endpoint is on, so the nodes reach the API inside the VPC.
+- **EKS control plane**: the endpoint is private only. The nodes and the access node reach the API inside the VPC. The public endpoint is off.
 - **S3 bucket**: the model weights and the Terraform state of the daily stack.
 - **ECR**: the vLLM image, the model image and the WAF filter. ECR keeps the image layers in S3, so layer pulls also use the S3 endpoint.
 
@@ -44,7 +45,7 @@ In the region, outside the VPC:
 
 | Path | Rule |
 |---|---|
-| Laptop → EKS public endpoint, TCP 443 | `public_access_cidrs` is your IP `/32`. IAM and an EKS access entry check each call. |
+| Laptop → EKS API, TCP 443 | A Session Manager tunnel (`AWS-StartPortForwardingSessionToRemoteHost`) through the access node to the private endpoint. IAM checks the session. The cluster security group allows TCP 443 from the access node. IAM and an EKS access entry check each API call. |
 | Laptop → NLB, TCP 443 | The NLB security group allows your IP `/32` (`loadBalancerSourceRanges`). Envoy ends TLS, then checks the API key and your IP again. |
 | NLB → Envoy pod | Target type `ip`, client IP kept. The Load Balancer Controller adds the node group rule for the NLB group. |
 | Envoy → endpoint picker, Envoy → vLLM pod | Inside the VPC. vLLM listens on port 8000. The node security group allows TCP 8000 from itself. All nodes have this group: the system node group, and each Karpenter GPU node through `securityGroupSelectorTerms` in the `EC2NodeClass`. |
@@ -64,10 +65,10 @@ flowchart LR
   nat --> rt[a private route table in each AZ]
   priv --> rt
   rt --> ep[S3 gateway endpoint]
-  priv --> eks[EKS: public endpoint for your IP, private endpoint on]
+  priv --> eks[EKS: private endpoint only]
 ```
 
-Terraform creates the VPC, then the subnets, the internet gateway and the 3 NAT gateways. Each private route table gets two routes: `0.0.0.0/0` to the NAT gateway of its AZ, and the S3 prefix list to the endpoint. Then Terraform creates EKS with `endpoint_public_access`, `endpoint_private_access` and `public_access_cidrs` set to your IP. The subnet tags let Karpenter and the Load Balancer Controller find the subnets.
+Terraform creates the VPC, then the subnets, the internet gateway and the 3 NAT gateways. Each private route table gets two routes: `0.0.0.0/0` to the NAT gateway of its AZ, and the S3 prefix list to the endpoint. Then Terraform creates EKS with `endpoint_private_access` on and `endpoint_public_access` off. The subnet tags let Karpenter and the Load Balancer Controller find the subnets.
 
 ### Each load test request
 
@@ -158,7 +159,7 @@ The route table selects the most specific route. An S3 address matches the prefi
 - **VPC, subnets, NAT gateway, endpoint, EKS endpoints**: one day. `just down` deletes them.
 - **NAT gateway public IPs** (3): one day. They change each day.
 - **NLB and its DNS name**: from Day 3, one day. The load client reads the DNS name from the Service status each day.
-- **Your IP in `public_access_cidrs` and in the NLB group**: until your IP changes. `just up` reads your current IP and sets both.
+- **Your IP in the NLB group**: until your IP changes. `just up` reads your current IP and sets it.
 - **S3 bucket and ECR**: the whole project. They are in the persistent stack.
 
 ## Why the design looks like this
@@ -167,7 +168,7 @@ The route table selects the most specific route. An S3 address matches the prefi
 - **A NAT gateway in each AZ**: public subnets go to the internet gateway, so they need no NAT. With a NAT gateway in each AZ, the loss of one AZ does not cut the other AZs off from the internet, and no NAT traffic crosses AZs. It costs three hourly charges, not one. A regional NAT has no checked price, and it can take up to 60 minutes to expand to a new AZ ([`aws-vpc-eks-lab-facts.md`](../../../docs/research/aws-vpc-eks-lab-facts.md)).
 - **S3 gateway endpoint**: it is free, and it stops the NAT charge for the largest downloads. The weights alone are 30.9 GB: about $1.39 each time through the NAT.
 - **No interface endpoints**: each one costs about $0.01 for each AZ for each hour (not checked for us-east-1), plus $0.01 for each GB. Five endpoints in 3 AZs cost about $0.15 each hour, more than the 3 NAT gateways, and the nodes still need a NAT gateway for Hugging Face and GHCR.
-- **EKS public endpoint for your IP, private endpoint on**: `kubectl` works from the laptop with no VPN or bastion. The nodes talk to the API inside the VPC. The internet cannot reach the API.
+- **EKS private endpoint only**: the internet cannot reach the API. No user request needs it, because all requests go through the NLB. `kubectl` uses a Session Manager tunnel through the access node: no VPN, no SSH and no open port ([`eks-private-endpoint-laptop-access.md`](../../../docs/research/eks-private-endpoint-laptop-access.md)). In the kubeconfig, `server` is `https://127.0.0.1:<local port>` and `tls-server-name` is the endpoint hostname. TODO: check that the certificate of the endpoint has the hostname, and that `kubectl exec`, `logs` and `port-forward` work through the tunnel.
 - **The load test from your laptop**: it measures what a user feels. The internet round trip is in each number, so each run records the network floor ([ADR 0012](adr/0012-the-load-client-runs-on-your-laptop-through-the-nlb.md)).
 - **A TCP listener on the NLB, TLS in Envoy**: the WAF must read the request. Also, the idle timeout of a TLS listener is fixed at 350 s, which is too short for a scale from zero.
 - **`/19` private subnets**: the VPC CNI uses one VPC IP for each pod. A `/19` has 8,190 usable addresses, much more than this lab needs.

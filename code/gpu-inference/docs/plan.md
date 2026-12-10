@@ -294,7 +294,7 @@ Delete `test/500m.bin` after the test.
 - **AMIs** ([`eks-gpu-ami-family.md`](../../../docs/research/eks-gpu-ami-family.md)): the proposal is AL2023 on all nodes. Both AL2023 and Bottlerocket support the L40S, the L4 and SOCI parallel pull. AL2023 keeps the Flux device plugin and one user data format (`NodeConfig`), and it has a shell for the SOCI checks. Day 3 pins the GPU AMI in the `EC2NodeClass`: `al2023@v20261112`. TODO: decide AL2023 or Bottlerocket. As an option, compare a Bottlerocket `EC2NodeClass` on Day 4, on the same g6e.xlarge.
 - **CI**: a GitHub Actions job checks the manifests and pushes the OCI artifact to GHCR.
 - **Flux**: the ACK controllers for IAM, SQS, EventBridge and EKS. All other add-ons come from Flux, and ACK creates their AWS resources ([ADR 0005](adr/0005-thin-terraform-then-flux-and-ack.md)).
-- **Security**: EKS access entries for cluster access. Pod Identity for the pod roles.
+- **Security**: the EKS endpoint is private only. The Day 1 test instance stays as the access node. The cluster security group allows TCP 443 from it. Open the Session Manager tunnel before `kubectl` and before the Terraform step that installs Flux ([the network doc](network.md#why-the-design-looks-like-this)). EKS access entries for cluster access. Pod Identity for the pod roles.
 - **Check**: `flux get all -A` shows all objects ready. The ACK resources show `ACK.ResourceSynced` true. The core add-on pods in `kube-system` are ready.
 
 ## Day 3: the request path
@@ -349,7 +349,7 @@ Day 3 builds every hop of a request in depth. vLLM serves a small test model fro
 1. Closed: 5 days. Day 3 builds the whole request path with a small test model. Day 4 holds the 27B model and the rungs. Day 5 holds the load tests.
 2. Closed: a zonal NAT gateway and a private route table in each AZ ([ADR 0013](adr/0013-private-vpc-a-nat-in-each-az-and-an-nlb-in-front-of-the-gateway.md)).
 3. Self-installed ACK through Flux (ADR 0005), or managed ACK through EKS Capabilities, which bills by the hour?
-4. Closed: the public endpoint accepts only your IP, and the private endpoint is on ([ADR 0013](adr/0013-private-vpc-a-nat-in-each-az-and-an-nlb-in-front-of-the-gateway.md)).
+4. Closed: the EKS endpoint is private only. `kubectl` uses a Session Manager tunnel through the access node ([ADR 0013](adr/0013-private-vpc-a-nat-in-each-az-and-an-nlb-in-front-of-the-gateway.md)).
 5. The weights copy Job needs a write role. Add it to the ACK resources of ADR 0005?
 6. Are the flow logs optional or required?
 7. Closed: no AWS Global Accelerator. The NLB, its security group and Shield Standard are the edge ([the front door](front-door.md)).

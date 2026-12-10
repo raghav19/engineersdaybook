@@ -36,7 +36,7 @@ Outside AWS:
 
 In the AWS region, outside the VPC:
 
-- **EKS control plane**: the Kubernetes API. AWS runs it. The public endpoint accepts only your IP. The nodes use the private endpoint.
+- **EKS control plane**: the Kubernetes API. AWS runs it. The endpoint is private only. Your laptop reaches it through a Session Manager tunnel.
 - **S3 bucket**: the model weights and the Terraform state of the daily stack. It stays.
 - **ECR**: the vLLM image, the model image and the Coraza Wasm filter. It stays.
 - **Budget**: sends an email at $50 and $80. It stays.
@@ -208,7 +208,7 @@ Each pool has its own pods and its own GPU type. KEDA scales each pool on its ow
 - **Karpenter only**: the node type follows the pod ([ADR 0002](adr/0002-karpenter-is-the-only-node-autoscaler.md)).
 - **KEDA from zero, after the ladder**: no GPU node runs while a pool is idle, and the ladder keeps fixed pod counts ([ADR 0011](adr/0011-keda-scales-vllm-from-zero-on-the-epp-queue.md)).
 - **Delete each day**: an idle cluster costs money each hour ([ADR 0003](adr/0003-daily-destroy-with-a-persistent-s3-bucket-and-ecr.md)).
-- **Private nodes, a NAT gateway in each AZ, an S3 endpoint, the EKS API for your IP only**: safe and low cost ([ADR 0013](adr/0013-private-vpc-a-nat-in-each-az-and-an-nlb-in-front-of-the-gateway.md)).
+- **Private nodes, a NAT gateway in each AZ, an S3 endpoint, a private EKS API**: safe and low cost ([ADR 0013](adr/0013-private-vpc-a-nat-in-each-az-and-an-nlb-in-front-of-the-gateway.md)).
 - **The load test from your laptop**: it measures what a user feels, on the path of OpenCode ([ADR 0012](adr/0012-the-load-client-runs-on-your-laptop-through-the-nlb.md)).
 - **Thin Terraform, then Flux and ACK**: you learn GitOps for the AWS resources too ([ADR 0005](adr/0005-thin-terraform-then-flux-and-ack.md)).
 - **One commit for each rung**: each row of the ladder has its own Git state ([ADR 0006](adr/0006-one-commit-for-each-rung.md)).
