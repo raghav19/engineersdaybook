@@ -94,3 +94,20 @@ Source: `APS6/omazed` `v2.2.0` (released 2026-09-21): `README.md`, `omazed`, `om
 - With no font argument, Omazed takes the font from `fc-match monospace`. [src] `omazed-font.sh` lines 31-32.
 - Omazed is not in the Zed extension registry. Omarchy 3.8.0 and later installs it with Zed. [doc] `README.md`. [src] `zed-industries/extensions` `extensions.toml` has no `omazed` entry.
 - `terminal.font_family` defaults to the buffer font family. [src] `default.json` lines 2254-2256.
+
+## Where each Zed setting takes effect (added on 2026-12-10)
+
+Question: In a dev container session, which keys of `.devcontainer/configs/zed-settings.json` must be in the host user settings? The owner saw that `disable_ai` works only in the host user settings.
+Source: `crates/settings_content/src/{settings_content,project,editor,language}.rs`, `crates/project/src/project.rs`, `crates/title_bar/src/title_bar.rs`, `crates/edit_prediction_ui/src/edit_prediction_button.rs` and `crates/zed/src/zed.rs` at tag `v1.32.0`. `crates/settings/src/settings_store.rs`, `crates/project/src/project_settings.rs` and `crates/remote_server/src/server.rs` at tags `v1.32.0` and `v1.30.2`. A GitHub code search for `set_server_settings` on `main`.
+
+- A project `.zed/settings.json` can set only the fields of `ProjectSettingsContent`: the language settings, the worktree settings, `lsp`, the project `terminal`, `dap`, `context_servers`, `load_direnv`, `git_hosting_providers` and `disable_ai`. [src] `project.rs` lines 44-87.
+- All other keys are fields of `SettingsContent` outside `project`: `theme`, `base_keymap`, `title_bar`, `project_panel`, `git_panel`, `outline_panel`, `collaboration_panel`, `telemetry`, `suggest_extensions` and the editor `toolbar`. [src] `settings_content.rs` lines 174-330, `editor.rs` line 70. So they work only in user settings. [inference]
+- `show_whitespaces` is a language setting. A project file can set it. [src] `language.rs` line 722.
+- `disable_ai` is a `SaturatingBool`. A merge can set it to `true`, but never back to `false`. [src] `settings_content.rs` lines 1648-1671.
+- Per-file checks read `disable_ai` from the project settings of the file worktree. [src] `project.rs` lines 1234-1249. The title bar, the edit prediction button and the agent setup in `zed.rs` read `DisableAiSettings::get_global` or `get(None)`. [src] `title_bar.rs` lines 199 and 1305, `edit_prediction_button.rs` lines 75 and 1808, `zed.rs` lines 828-837, 2153-2159 and 2416.
+- The global value is a merge in this order: defaults, `global_settings.json`, user settings, server settings. Then `recompute_values` merges the `disable_ai` of each project settings file into the global value with OR. [src] `settings_store.rs` lines 1380-1411 at `v1.32.0`, line 1410 at `v1.30.2`. So a project `.zed/settings.json` with `disable_ai: true` also hides the global AI UI. [inference]
+- The client applies a project settings file only after the user trusts the worktree. Until then, the file waits in `pending_local_settings`. [src] `project_settings.rs` lines 1449-1470.
+- Only the remote server calls `set_server_settings`. [src] code search: `remote_server/src/server.rs`, its tests and `settings_store.rs`. The client sends its user settings to the server with `UpdateUserSettings`. [src] `project_settings.rs` lines 1067-1090. No message sends the server settings back to the client. [inference] So the container `~/.config/zed/settings.json` never reaches the window, and `disable_ai` there does not hide the AI UI. [inference]
+- The UI runs on the host. The server settings in the container override the forwarded user settings on the server only. [doc] `zed.dev/docs/remote-development`.
+- On 2026-12-10, the owner runs Zed `1.30.2` on the host. The container has `zed-remote-server-stable-1.30.2` and no `~/.config/zed/settings.json`. The host `settings.json` has `theme`, `buffer_font_family`, `telemetry` and `disable_ai`, but no other key of `configs/zed-settings.json`. [measured] `zed --version`, `docker exec`, `jq`.
+- Later on 2026-12-10, the owner merged the keys into the host settings and removed `configs/zed-settings.json` from the repo.

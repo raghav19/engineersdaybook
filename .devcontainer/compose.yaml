@@ -114,7 +114,7 @@ services:
   agent:
     # The tag is the sha1 of the git tree sha of agent/ and the blob sha of devcontainer.json. The digest pins the content.
     # Update: README.md#update-the-agent-image. yq -i writes this line, so keep the yq format.
-    image: &agent-image ghcr.io/raghav19/engineersdaybook/sandbox-dev:b6e53105db9a89c583ae5e284eba0c5e115e9677@sha256:04987144d40acdabded2b5f75eb9313e3c33ca421cffac586dc90cad40305122
+    image: &agent-image ghcr.io/raghav19/engineersdaybook/sandbox-dev:215365d84f240144a82113b0aa8c3eeba334faef@sha256:1c6ebf1bdb45a01cd576be6de3293ff939f5a72ec2f5954abccb64bd2a6e8ea9
     user: agent
     working_dir: /home/agent
     # devcontainer.json keeps this command (overrideCommand false).
@@ -138,7 +138,7 @@ services:
     depends_on:
       proxy: {condition: service_healthy}
     environment:
-      # Must include mise: /etc/profile resets PATH to a default without /opt/mise.
+      # Must include mise. A login shell gets it from configs/profile-mise.sh.
       PATH: /opt/mise/shims:/opt/mise/bin:/usr/local/bin:/usr/bin:/bin:/usr/local/games:/usr/games
       # wiring: placeholders, not secrets. Each must equal a proxy_value in policy/agent.yaml.
       GH_TOKEN: sandbox-placeholder-GH_TOKEN
@@ -242,6 +242,7 @@ services:
       - ./configs/managed-settings.json:/etc/claude-code/managed-settings.json:ro
       - ./configs/managed-mcp.json:/etc/claude-code/managed-mcp.json:ro
       - ./configs/qwen-settings.json:/etc/qwen-code/settings.json:ro
+      - ./configs/profile-mise.sh:/etc/profile.d/mise.sh:ro
       # The host BuildKit socket. buildx uses it through the remote driver. Builds only, no Docker API.
       # init.sh writes BUILDKIT_HOST_SOCKET to .env. create_host_path false: Docker must not make a folder if the socket is absent.
       - type: bind
