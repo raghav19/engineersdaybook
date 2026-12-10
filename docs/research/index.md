@@ -53,10 +53,12 @@ Search the notes with the commands in the Search section of that guide.
 
 - [karpenter-eks-design-rules](karpenter-eks-design-rules.md): Install Karpenter with Helm, not as an EKS add-on. A requirement narrows the catalog. A zone that a NodePool lists but nobody offers still counts for a spread.
 - [karpenter-kwok-k3s](karpenter-kwok-k3s.md): Karpenter v1.15.2 with its KWOK provider runs on k3s v1.37.2. You build the image with `ko`. Repair now obeys budgets, and the CapacityBuffer API is `v1beta1`.
+- [keda-llm-inference-autoscaling](keda-llm-inference-autoscaling.md): KEDA v2.21.1 scales vLLM pods with the Prometheus scaler. Only the EPP flow-control queue can start a pod from zero, because the EPP holds the requests. vLLM metrics cannot. The default request TTL of 60 s is shorter than a cold start.
 
 ## GPU inference
 
 - [gpu-inference-stack](gpu-inference-stack.md): Qwen3.8-27B-FP8 has 16 full-attention layers, 32 KiB of FP8 KV for each token and a 30.9 GB checkpoint. vLLM v0.35.0 caches prefixes of hybrid models by default. EKS 1.37 supports image volumes and SOCI parallel pull. An uncached 1M prompt takes minutes; only a cache hit is fast.
+- [vllm-prefix-cache-vs-anthropic-prompt-caching](vllm-prefix-cache-vs-anthropic-prompt-caching.md): Both reuse the KV cache of a byte-identical prefix. vLLM caches by default with no TTL and no price, shared by all users of a pod. Anthropic caches on `cache_control`, with a 5-minute or 1-hour TTL, a write premium and a cache for each workspace.
 - [aws-vpc-eks-lab-facts](aws-vpc-eks-lab-facts.md): AWS has a regional NAT gateway that needs no public subnet. Each subnet loses 5 IPs. The S3 gateway endpoint is free and works in one region. Terraform 1.11 locks S3 state with `use_lockfile`. EKS can run ACK as a managed capability.
 - [aws-edge-protection-nlb](aws-edge-protection-nlb.md): Shield Standard protects every AWS resource from L3 and L4 DDoS at no charge. WAF cannot attach to an NLB. CloudFront with WAF can use an internal NLB as a VPC origin. The CloudFront response timeout is 30 seconds by default.
 - [agentgateway-security-policies](agentgateway-security-policies.md): agentgateway v1.8.1 has API key and JWT authentication, rate limits by requests or tokens with a CEL key, prompt guards and TLS settings. A Gateway gets a generated Service that `AgentgatewayParameters` can patch.
