@@ -5,6 +5,7 @@ Question: Which network settings does a load test from a laptop need, when a vLL
 Related: [aws-vpc-eks-lab-facts](aws-vpc-eks-lab-facts.md): the VPC facts of Day 1. This note adds the EKS endpoint access.
 Related: [aws-edge-protection-nlb](aws-edge-protection-nlb.md): Shield Standard and the CloudFront timeouts. This note adds the NLB idle timeout.
 Related: [keda-llm-inference-autoscaling](keda-llm-inference-autoscaling.md): the EPP request TTL of 60 s, the other timeout on the scale-from-zero path.
+Related: [eks-private-endpoint-laptop-access](eks-private-endpoint-laptop-access.md): the access paths when the public endpoint is off, and Session Manager port forwarding.
 
 Research date: 2026-12-10.
 

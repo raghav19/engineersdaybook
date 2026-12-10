@@ -261,3 +261,15 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 - `index.md`: added one line.
 - `drawio-cli-export.md`: added the HKUDS skill `cli-anything-drawio` and the skill `shun/drawio-cli`.
 - `drawio-cli-export.md`: added the official draw.io plugin for Claude Code.
+
+## [2026-12-10] ingest | EKS private-only endpoint: access from a laptop
+
+- `eks-private-endpoint-laptop-access.md`: new note.
+- `nlb-idle-timeout-and-eks-endpoint-access.md`: added a `Related:` line.
+- `index.md`: added one line.
+
+## [2026-12-10] ingest | ECR VPC endpoints and the S3 gateway endpoint
+
+- `ecr-vpc-endpoints.md`: new note.
+- `aws-vpc-eks-lab-facts.md`: added a `Related:` line.
+- `index.md`: added one line.
