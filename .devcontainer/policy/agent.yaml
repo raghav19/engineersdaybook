@@ -112,6 +112,23 @@ transforms:
         - keda.sh
         - cloud.google.com
         - "*.substack.com"
+        # GPU inference lab research: hosts that the proxy blocked before.
+        - karpenter.sh
+        - bottlerocket.dev
+        - grafana.com
+        - prometheus.io
+        - docs.github.com
+        - docs.renovatebot.com
+        - aws.amazon.com
+        - b0.p.awsstatic.com
+        - docs.nvidia.com
+        - www.nvidia.com
+        - resources.nvidia.com
+        - recipes.vllm.ai
+        - docs.vllm.ai
+        - docs.lmcache.ai
+        - llm-d.ai
+        - huggingface.co
         # Other
         - crl.microsoft.com
         # VS Code Marketplace: extension discovery, download and updates.
@@ -134,6 +151,9 @@ transforms:
         # VS Code downloads the extension files from here.
         - {host: "*.gallerycdn.vsassets.io", methods: [CONNECT, GET, HEAD]}
         - {host: www.githubstatus.com, methods: [CONNECT, GET, HEAD]}
+        # AWS endpoints, for example the price list (pricing.us-east-1.amazonaws.com). Reads only,
+        # so an injected agent cannot upload data to an S3 bucket.
+        - {host: "*.amazonaws.com", methods: [CONNECT, GET, HEAD]}
         # Git over HTTPS. A clone or pull POSTs git-upload-pack (any repository).
         # A push POSTs git-receive-pack (this repository only).
         - {host: github.com, methods: [CONNECT]}
