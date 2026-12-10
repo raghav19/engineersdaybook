@@ -314,7 +314,7 @@ Limits:
 
 ## Update the agent image
 
-A merge that changes `agent/` starts the workflow `publish-sandbox-image`. It builds the image, pushes it, and opens a PR on the branch `pin-sandbox-image` that pins the new digest in `compose.yaml`. One PR stays open: a new run updates it. Merge that PR, then [restart the sandbox](#restart-the-sandbox). The steps below do the same by hand.
+A merge that changes `agent/` starts the workflow `publish-sandbox-image`. It also runs each Monday, so the fuzzy versions in `agent/tools/` (for example `claude = "2.1"`) get the new releases. It builds the image, pushes it, and opens a PR on the branch `pin-sandbox-image` that pins the new digest in `compose.yaml`. One PR stays open: a new run updates it. Merge that PR, then [restart the sandbox](#restart-the-sandbox). The steps below do the same by hand.
 
 1. Commit your change of `agent/` and `devcontainer.json`. The tag comes from the git tree sha of `agent/` and the blob sha of `devcontainer.json`. The command stops if either has changes that are not committed.
 
@@ -328,6 +328,7 @@ A merge that changes `agent/` starts the workflow `publish-sandbox-image`. It bu
      && docker buildx build \
           -f .devcontainer/agent/Dockerfile \
           -t "$img:$tag" \
+          --build-arg "TOOLS_WEEK=$(date -u +%G-W%V)" \
           --cache-from "type=registry,ref=$img:cache" \
           --cache-to "type=registry,ref=$img:cache,mode=max" \
           --output "type=image,push=true,compression=zstd,compression-level=9,force-compression=true,oci-mediatypes=true" \
@@ -348,7 +349,7 @@ img=ghcr.io/raghav19/engineersdaybook/sandbox-dev
 tag=$(git rev-parse HEAD:.devcontainer/agent HEAD:.devcontainer/devcontainer.json | sha1sum | cut -c1-40)
 docker buildx create --name ci-local --driver docker-container 2>/dev/null   # the driver of setup-buildx-action in CI
 docker buildx build --builder ci-local -f .devcontainer/agent/Dockerfile -t "$img:$tag" \
-  --cache-from "type=registry,ref=$img:cache" --load .devcontainer
+  --build-arg "TOOLS_WEEK=$(date -u +%G-W%V)" --cache-from "type=registry,ref=$img:cache" --load .devcontainer
 IMG="$img:$tag" yq -i '.services.agent.image = strenv(IMG)' .devcontainer/compose.yaml   # local only: do not commit
 ```
 

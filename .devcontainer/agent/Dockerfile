@@ -26,18 +26,27 @@ USER agent
 
 FROM stage1-base AS stage2-runtimes
 COPY agent/tools/runtimes.toml /etc/mise/conf.d/runtimes.toml
+# A new week runs mise install again, so "2.1" gets the newest 2.1.x.
+# Must equal the --build-arg in publish-sandbox-image.yaml.
+ARG TOOLS_WEEK
 RUN mise install --yes && rm -rf /opt/mise/installs/node/*/include
 
 FROM stage1-base AS stage4-infra
 COPY agent/tools/infra.toml /etc/mise/conf.d/infra.toml
+# The weekly refresh: see stage2-runtimes.
+ARG TOOLS_WEEK
 RUN mise install --yes
 
 FROM stage1-base AS stage5-dev
 COPY agent/tools/dev.toml /etc/mise/conf.d/dev.toml
+# The weekly refresh: see stage2-runtimes.
+ARG TOOLS_WEEK
 RUN mise install --yes
 
 FROM stage1-base AS stage6-agents
 COPY agent/tools/agents.toml /etc/mise/conf.d/agents.toml
+# The weekly refresh: see stage2-runtimes.
+ARG TOOLS_WEEK
 RUN mise install --yes
 
 FROM stage1-base AS stage9-token-economizer
