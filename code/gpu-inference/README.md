@@ -22,10 +22,11 @@ A coding agent sends long prompts, and the user waits for the first token. GPU t
 2. [Plan](docs/plan.md): the build, one day at a time, with a picture for each day.
 3. [Glossary](docs/glossary.md): TTFT, TTFO, prefill, FP8, KV cache, with the math of this lab.
 4. [Concepts](docs/concepts.md): the path of one request and what each rung changes.
-5. [Network](docs/network.md): the VPC, the NAT gateway, the EKS endpoint, the NLB and the timeouts of the load test path.
+5. [Network](docs/network.md): the VPC, the NAT gateways, the EKS endpoint, the NLB and the timeouts of the load test path.
 6. [Front door](docs/front-door.md): the NLB, the Envoy filters and the WAF rules.
-7. [ADRs](docs/adr/): the decisions and their reasons.
-8. [`CONTEXT.md`](CONTEXT.md): the project words.
+7. [Capacity model](docs/capacity-model.md): from the numbers of one pod to the GPUs for 1M users.
+8. [ADRs](docs/adr/): the decisions and their reasons.
+9. [`CONTEXT.md`](CONTEXT.md): the project words.
 
 The facts and their sources are in the research notes [`gpu-inference-stack.md`](../../docs/research/gpu-inference-stack.md) and [`aws-vpc-eks-lab-facts.md`](../../docs/research/aws-vpc-eks-lab-facts.md).
 

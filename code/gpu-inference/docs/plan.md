@@ -313,6 +313,7 @@ Delete `test/500m.bin` after the test.
 - **Front door** ([ADR 0012](adr/0012-the-load-client-runs-on-your-laptop-through-the-nlb.md)): Envoy Gateway v1.10.0 with the InferencePool values, then Envoy AI Gateway v1.3.0 ([ADR 0010](adr/0010-envoy-ai-gateway-with-the-coraza-wasm-waf.md)). An `AIGatewayRoute` sends the model to an InferencePool of one pod. The AWS Load Balancer Controller and the NLB: the `EnvoyProxy` object sets the annotations, `loadBalancerSourceRanges` and the TCP idle timeout. A `SecurityPolicy` checks the API key and your IP. The settings are in [the network doc](network.md) and [the front door](front-door.md).
 - **Load client**: runs on your laptop. It reports TTFT, TTFO and the network floor, and pushes them to Prometheus by remote write.
 - **Rungs 1 to 3**: baseline, chunked prefill, FP8 KV cache.
+- **Capacity tests on one pod**: the concurrent test and the gradual test of [the capacity model](capacity-model.md). They give `C` and `R`.
 - **Check**: a GPU test pod runs `nvidia-smi`. A request without the API key gets `401`, and a request from another IP cannot connect. The load client writes the TTFT, the TTFO and the floor of rungs 1 to 3, and Grafana shows them.
 
 ## Day 4: caching and routing
@@ -321,6 +322,7 @@ Delete `test/500m.bin` after the test.
 
 - **Rungs 4 to 6**: prefix caching, pre-warm, LMCache CPU offload.
 - **Flux**: the second vLLM pod and the prefix scorer of the endpoint picker. Before you write the EPP config, check that its image has the `flowControl` gate ([ADR 0011](adr/0011-keda-scales-vllm-from-zero-on-the-epp-queue.md)).
+- **Capacity tests on 2 pods**: the gradual test again, with prefix-aware routing ([the capacity model](capacity-model.md)). It gives `k` and `h`.
 - **Rungs 7 and 8**: prefix-aware routing over 2 pods, and the gateway overhead: a plain `HTTPRoute` against the `AIGatewayRoute`, both through the NLB. The time-slicing lab.
 - **Check**: the TTFT of rungs 4 to 8, on the dashboard and in the load client results. `kubectl top node` shows that the system node has memory left.
 
@@ -338,7 +340,8 @@ Delete `test/500m.bin` after the test.
 ![Day 6: 1M context and a second model](diagrams/day-6.svg)
 
 - **1M context**: one session on g6e.12xlarge. It needs 48 vCPU of quota.
-- **Write-up**: the ladder chart with the measured numbers next to the estimates.
+- **Burst test**: the burst test of [the capacity model](capacity-model.md), with KEDA on. It gives `T_up`.
+- **Write-up**: the ladder chart with the measured numbers next to the estimates, and the math of the capacity model for 1M users.
 - **Second model**: Qwen3.5-9B on a g6.xlarge (L4), in its own pool. An `AIGatewayRoute` rule selects the pool by the `model` field ([ADR 0008](adr/0008-a-second-model-after-the-ladder.md)).
 - **KEDA**: a `ScaledObject` for each pool, on the queue of the endpoint picker, from zero ([ADR 0011](adr/0011-keda-scales-vllm-from-zero-on-the-epp-queue.md)). Set the timeout of each hop longer than the bring-up that Day 5 measured ([the network doc](network.md#a-request-while-the-pool-is-at-zero)).
 - **Check**: the same URL answers for `model=Qwen3.8-27B-FP8` and for `model=Qwen3.5-9B`. A request to an idle pool waits, gets its first token without an error, and the load client records the cold TTFT. Under load, Karpenter adds a node of the right GPU type.
