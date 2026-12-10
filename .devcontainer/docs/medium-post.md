@@ -89,7 +89,7 @@ The abstraction is the point. The wall, the network gate and the key holder are 
 
 ### How a request leaves
 
-![The agent sandbox, the builder and both proxies](diagrams/architecture.png)
+![The agent sandbox and its proxy](diagrams/architecture.png)
 
 The agent container is on an internal Docker network. The network has no route to the Internet or to the host. A tool reaches the outside only through `HTTPS_PROXY`, which names the agent proxy at a fixed IP. A tool that ignores the variable gets `network unreachable`.
 
