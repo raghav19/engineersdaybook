@@ -161,3 +161,25 @@ Traps:
 - The container name is `<project>-agent-1`, so `sandbox-agent-1` with `name: sandbox`.
 - `systemctl --user list-units` hides inactive units. Add `--all` to see that no unit stays.
 - In a plain `sh -c`, `python3` is not on the `PATH` of the image. `/opt/mise/shims/python3` works.
+
+## VS Code attach checks
+
+Moved from `.devcontainer/README.md` on 2026-12-10.
+
+Checked without VS Code, on 2026-12-05:
+
+- The container reaches no address. A connection to the internet, to the agent proxy and to the host gateway fails, and so does DNS.
+- The container has no token, key or proxy variable.
+- The root file system is read-only. The clone is writable.
+- The agent container stays running across VS Code attach and detach cycles.
+- Without VS Code attached, the agent has no extensions installed. VS Code installs them at first attach through the proxy.
+
+Checked on 2026-12-10: `git credential fill` returns only the placeholder. The helpers that an editor writes into `~/.config/git/config` do not run.
+
+Not checked yet, because each needs the VS Code window. Run `ssh-add -l` in the VS Code terminal:
+
+- `ssh-add -l` finds no agent. A log of an attach showed `SSH_AUTH_SOCK` set to a socket that VS Code forwarded.
+- The window shows the extensions as loaded from the Marketplace at first attach.
+- A server in the agent opens in the browser of the host after a manual forward.
+- Herdr opens from a terminal in the VS Code window.
+- VS Code attaches to the same agent container, so it starts no second container.
