@@ -225,3 +225,8 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 - `iron-proxy-secret-sources.md`: new note.
 - `agent-sandbox-single-container.md`: added a `Related:` line.
 - `index.md`: added one line.
+
+## [2026-12-10] ingest | jactionlint or actionlint for the workflow hook
+
+- `jactionlint-vs-actionlint.md`: new note.
+- `index.md`: added one line.
