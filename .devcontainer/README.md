@@ -85,6 +85,7 @@ More detail:
 - [Networking](docs/networking.md): the networks, the addresses and the blocked routes.
 - [Flows](docs/flows.md): the start, the image update and each request.
 - [Security controls](docs/security-controls.md): the controls of each container.
+- [nono](docs/nono.md): what nono is and how it limits each agent.
 - [ADR 0003](docs/adr/0003-nono-on-runc.md): why nono on `runc` replaces gVisor.
 - [ADR 0005](docs/adr/0005-host-buildkit-for-your-shell.md): host BuildKit for your shell, and why the agents cannot use it.
 
@@ -165,7 +166,7 @@ A close of the VS Code window stops the sandbox. Run `devcontainer up` again, th
 
 ## The agent in nono
 
-Your shell, VS Code and Herdr run in the container as user `agent`. Each AI agent runs inside [nono](https://nono.sh/docs), a process sandbox. The agent can use only what the profile `configs/nono-agent.json` lists. Everything else gets `Permission denied`.
+Your shell, VS Code and Herdr run in the container as user `agent`. Each AI agent runs inside [nono](https://nono.sh/docs), a process sandbox. The agent can use only what the profile `configs/nono-agent.json` lists. Everything else gets `Permission denied`. A primer with a diagram is in [nono](docs/nono.md).
 
 | Part | What it does |
 |---|---|
@@ -174,18 +175,16 @@ Your shell, VS Code and Herdr run in the container as user `agent`. Each AI agen
 | `af_unix_mediation` in the profile | The agent cannot connect to a Unix socket outside the profile: the SSH agent, `git.sock`, the VS Code sockets and the BuildKit socket. This check is not a kernel wall: [ADR 0005](docs/adr/0005-host-buildkit-for-your-shell.md). |
 | `filesystem.deny` in the profile | The agent cannot read `/run/buildkit` (the BuildKit socket), `~/.docker` or `DOCKER_CONFIG` (`~/.config/docker`). |
 | `signal_mode` in the profile | The agent can signal only its own processes. |
-| `network.connect_port` in the profile | The agent can open a TCP connection only to port 18080, the port of the agent proxy. It cannot listen on a TCP port. [`policy/agent.yaml`](policy/agent.yaml) sets the hosts that it reaches. |
 | `environment.set_vars` in the profile | The agent gets its own `TMPDIR`, mise cache, mise state and prek folder. It cannot change the mise trust or the git hook programs of your shell. Its `EDITOR` is `nano`, because it cannot reach VS Code. |
 
 The agent holds the same placeholder tokens as your shell. Its requests go through the same proxy.
 
-The port rule has these effects and limits:
+The profile has no `network` key, so nono does not limit TCP or UDP:
 
-- A server or a test of the agent that uses `localhost` gets `Permission denied`.
-- The agent cannot serve a page that you could forward to your browser. It cannot connect to a server that you start.
-- The rule names a port, not an address. The internal network limits the addresses.
-- The rule does not limit UDP, or the processes outside nono, for example your shell and the VS Code extensions.
-- The port must equal the port of `proxy.tunnel_listen` in `policy/agent.yaml`. The facts are in [nono-tcp-port-rules](../docs/research/nono-tcp-port-rules.md).
+- The agent can listen on a port. A server or a test of the agent can use `localhost`.
+- The agent can connect to each port in the container, for example a server that you start or the VS Code Server.
+- The internal network limits the addresses. The agent reaches the Internet only through the proxy: [Networking](docs/networking.md).
+- To limit TCP to the proxy port again, add `"network": { "connect_port": [18080] }`. The facts are in [nono-tcp-port-rules](../docs/research/nono-tcp-port-rules.md).
 
 When the agent gets `Permission denied` for a path that it needs:
 
