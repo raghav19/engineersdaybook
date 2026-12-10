@@ -6,6 +6,7 @@ Related: [agentgateway-security-policies](agentgateway-security-policies.md): th
 Related: [gpu-inference-stack](gpu-inference-stack.md): GIE v1.6.2, InferencePool and the endpoint picker.
 Related: [llm-mcp-guardrails-upstream](llm-mcp-guardrails-upstream.md): the upstream guardrail work, the open `GuardrailPolicy` PR and guardrail servers. It adds `dynamicModule`, a fourth list of `EnvoyExtensionPolicy`.
 Related: [epp-pod-selection-and-prefix-affinity](epp-pod-selection-and-prefix-affinity.md): the InferencePool `ext_proc` filter and the `ORIGINAL_DST` cluster of v1.3.0, the 300 s message timeout, and the example EPP config with no weights.
+Related: [envoy-ratelimit-redis-token-limit](envoy-ratelimit-redis-token-limit.md): agrees with the token limit facts. It adds the Redis key, the `INCRBY` and `EXPIRE` commands, the `apply_on_stream_done` call and the fail-open default.
 
 Research date: 2026-12-09.
 
