@@ -9,6 +9,7 @@ on:
     paths:
       - "**/*.drawio"
       - .github/workflows/drawio-export.yaml
+      - justfile # the recipe diagram-export
 
 concurrency:
   group: drawio-export-${{ github.ref }}

@@ -30,6 +30,9 @@ diagram-export file:
     grep -o '<diagram [^>]*name="[^"]*"' '{{ file }}' | sed 's/.*name="\([^"]*\)"/\1/' | while IFS= read -r name; do
       page=$((page + 1))
       {{ drawio }} -x -f svg -p "$page" -o "$dir/$name.svg" '{{ file }}' --no-sandbox --disable-gpu < /dev/null
+      # draw.io puts a random ID in each SVG. A fixed ID gives the same file for the same page.
+      sed -i.bak -E "s/ge-svg-[A-Za-z0-9_-]+/ge-svg-$name/g" "$dir/$name.svg"
+      rm "$dir/$name.svg.bak"
       {{ drawio }} -x -f png -p "$page" -s 2 -b 10 -o "$dir/$name.png" '{{ file }}' --no-sandbox --disable-gpu < /dev/null
     done
 
