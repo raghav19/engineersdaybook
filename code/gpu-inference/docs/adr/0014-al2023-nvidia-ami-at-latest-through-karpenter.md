@@ -25,5 +25,6 @@ A GPU node needs a kernel driver for the GPU and a container runtime that gives 
 
 - The lab is new each day (ADR 0003), so each day starts on the latest AMI. Drift replacement matters only when AWS releases an AMI during a lab day.
 - A new AMI can change the driver, and the driver can change TTFT. Record the AMI ID and the driver version with each test result. If two days have different drivers, say so next to the numbers.
+- AWS does not change a released AMI. A security fix comes only in a new release with a new AMI ID. So a pinned node gets no fixes until the pin changes.
 - Karpenter calls `@latest` "not recommended for production environments". In production, pin the release in Git, and let a bot open a pull request for each new AMI. The update stays automatic, and each new AMI goes through a test environment first. TODO: check that Renovate can track the release tags of `awslabs/amazon-eks-ami`.
 - TODO: check the disruption budget fields (`reasons: [Drifted]`, `nodes`, `schedule`, `duration`) at karpenter.sh. The sandbox blocked the host.
