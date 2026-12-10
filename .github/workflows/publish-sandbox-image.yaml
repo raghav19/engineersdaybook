@@ -1,4 +1,4 @@
-# Builds the agent image and pushes it with its layer cache to ghcr.io when a merge changes agent/ or the extension list of devcontainer.json. Then it opens a PR that pins the new image in compose.yaml.
+# Builds the agent image and pushes it with its layer cache to ghcr.io when a merge changes agent/ or the extension list of devcontainer.json, and each week. Then it opens a PR that pins the new image in compose.yaml.
 # Same commands as .devcontainer/README.md#update-the-agent-image.
 name: publish-sandbox-image
 
@@ -8,6 +8,9 @@ on:
     paths:
       - .devcontainer/agent/**
       - .devcontainer/devcontainer.json
+  # Each Monday: the mise stages get the new releases of the fuzzy versions in agent/tools/.
+  schedule:
+    - cron: "0 5 * * 1"
   workflow_dispatch:
 
 # Two pushes of one tag must not run at the same time.
@@ -67,6 +70,7 @@ jobs:
           docker buildx build \
             -f .devcontainer/agent/Dockerfile \
             -t "$IMG:$tag" \
+            --build-arg "TOOLS_WEEK=$(date -u +%G-W%V)" \
             --cache-from "type=registry,ref=$IMG:cache" \
             --cache-to "type=registry,ref=$IMG:cache,mode=max" \
             --output "type=image,push=true,compression=zstd,compression-level=9,force-compression=true,oci-mediatypes=true" \
