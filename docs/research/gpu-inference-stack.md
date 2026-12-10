@@ -10,7 +10,13 @@ Related: [llm-mcp-guardrails-upstream](llm-mcp-guardrails-upstream.md): the GIE 
 
 Related: [keda-llm-inference-autoscaling](keda-llm-inference-autoscaling.md): the EPP metrics, the EPP flow control and how KEDA scales the vLLM pods.
 
+Related: [k6-llm-load-test](k6-llm-load-test.md): `vllm bench serve` gives TTFT only. k6 with the xk6-sse extension can time TTFT and TTFO on the stream. The note also has the vLLM v0.35.0 stream fields (`delta.reasoning`, `delta.content`).
+
 Related: [vllm-prefix-cache-vs-anthropic-prompt-caching](vllm-prefix-cache-vs-anthropic-prompt-caching.md): compares the vLLM prefix cache with Anthropic prompt caching.
+
+Related: [eks-gpu-ami-family](eks-gpu-ami-family.md): agrees with the AL2023 SOCI facts and the v20261112 pin. v20261204 still has toolkit 1.20.2-1, so the pin stands. Adds the Bottlerocket SOCI settings and the AMI family choice.
+Related: [eks-ami-pin-bot](eks-ami-pin-bot.md): the toolkit 1.20.2 issue is one reason not to auto-merge an AMI pin PR. That note gives the bot options for the pin.
+Related: [epp-pod-selection-and-prefix-affinity](epp-pod-selection-and-prefix-affinity.md): how the llm-d-router v1.1.0 EPP scores and picks a pod, the prefix scorer settings and the session-affinity plugins.
 
 Research date: 2026-12-08.
 

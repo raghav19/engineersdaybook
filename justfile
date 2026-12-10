@@ -17,6 +17,32 @@ skills_cli := 'DISABLE_TELEMETRY=1 DO_NOT_TRACK=1 npx -y skills@1.7.4'
 diagram-png svg:
     resvg --zoom 2 --background white --sans-serif-family 'Liberation Sans' {{ svg }} {{ without_extension(svg) }}.png
 
+# The draw.io desktop CLI. On macOS: DRAWIO=/Applications/draw.io.app/Contents/MacOS/draw.io. CI sets 'xvfb-run -a drawio'.
+drawio := env('DRAWIO', 'drawio')
+
+# export each page of a .drawio file to <page name>.svg and .png next to the file, with the draw.io CLI: `just diagram-export code/gpu-inference/docs/diagrams/vpc.drawio`. See docs/agents/diagrams.md
+[script('bash')]
+diagram-export file:
+    set -euo pipefail
+    dir=$(dirname '{{ file }}')
+    names=$(grep -o '<diagram [^>]*name="[^"]*"' '{{ file }}' | sed 's/.*name="\([^"]*\)"/\1/' || true)
+    if [ -z "$names" ]; then echo "{{ file }}: no page with a name" >&2; exit 1; fi
+    page=0
+    # draw.io numbers the pages from 1. The CLI exports one page in each call.
+    while IFS= read -r name; do
+      page=$((page + 1))
+      rm -f "$dir/$name.svg" "$dir/$name.png"
+      {{ drawio }} -x -f svg -p "$page" -o "$dir/$name.svg" '{{ file }}' --no-sandbox --disable-gpu < /dev/null
+      # draw.io puts a random ID in each SVG. A fixed ID gives the same file for the same page.
+      sed -i.bak -E "s/ge-svg-[A-Za-z0-9_-]+/ge-svg-$name/g" "$dir/$name.svg"
+      rm "$dir/$name.svg.bak"
+      {{ drawio }} -x -f png -p "$page" -s 2 -b 10 -o "$dir/$name.png" '{{ file }}' --no-sandbox --disable-gpu < /dev/null
+      for out in "$dir/$name.svg" "$dir/$name.png"; do
+        if [ ! -s "$out" ]; then echo "{{ file }}: page $page ($name) gave no $out" >&2; exit 1; fi
+      done
+      echo "{{ file }}: page $page ($name) exported"
+    done <<< "$names"
+
 # The port of the reload API of the agent proxy. It must equal the port of management.listen in .devcontainer/policy/agent.yaml.
 management_port := '18085'
 

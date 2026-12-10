@@ -1,0 +1,74 @@
+# Runs `just diagram-export` on each .drawio file that the branch changes against main, then commits the images to the branch.
+# The sandbox cannot run draw.io (no GTK or X11 libraries), so the export runs here. Flow: docs/agents/diagrams.md
+name: drawio-export
+
+on:
+  push:
+    branches-ignore:
+      - main
+    paths:
+      - "**/*.drawio"
+      - .github/workflows/drawio-export.yaml
+      - justfile # the recipe diagram-export
+
+concurrency:
+  group: drawio-export-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write # push the images to the branch of the push
+
+env:
+  # v32.7.4, 2026-11-17. The digest comes from the release assets.
+  DRAWIO_VERSION: 32.7.4
+  DRAWIO_SHA256: ffd8c110f1df8cde26a7fbd801212bd8381d257879f424a2191ec4cc491aa50b
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # v7.0.1. The full history finds the merge base with main.
+      - name: "Set up: checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+
+      # v5.2.1
+      - name: "Set up: just"
+        uses: jdx/mise-action@fc42bcc7ddbf51124c30f95a877a0c5168a3bfde
+        with:
+          install_args: just
+
+      - name: "Set up: draw.io desktop and a virtual display"
+        run: |
+          curl -fsSL -o /tmp/drawio.deb "https://github.com/jgraph/drawio-desktop/releases/download/v${DRAWIO_VERSION}/drawio-amd64-${DRAWIO_VERSION}.deb"
+          echo "${DRAWIO_SHA256}  /tmp/drawio.deb" | sha256sum -c
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq /tmp/drawio.deb xvfb
+
+      # The proxy of the agent sandbox blocks the log host, so an error goes to an annotation, which the API gives.
+      - name: Export the changed diagrams
+        env:
+          DRAWIO: xvfb-run -a drawio
+        run: |
+          git diff --name-only --diff-filter=AMR origin/main...HEAD -- '*.drawio' | while read -r file; do
+            just diagram-export "$file" > /tmp/export.log 2>&1 < /dev/null || {
+              echo "::error file=${file}::$(tail -c 1500 /tmp/export.log | tr '\n' ' ')"
+              exit 1
+            }
+          done
+
+      # A GITHUB_TOKEN push starts no workflow, so this commit does not start this workflow again.
+      - name: Commit the images
+        run: |
+          git add -A -- '*.svg' '*.png'
+          if git diff --cached --quiet; then
+            echo "No image changed." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git diff --cached --stat >> "$GITHUB_STEP_SUMMARY"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "docs(diagrams): export the changed draw.io pages" -m "The workflow drawio-export made these images with draw.io ${DRAWIO_VERSION}."
+          git push origin "HEAD:${GITHUB_REF_NAME}"

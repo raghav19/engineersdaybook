@@ -14,7 +14,7 @@ The owner learns GPU orchestration and inference optimization by building. The l
 - Worktree: `.herdr/worktrees/gpu-inference-p1` in the clone.
 - Phase 1 is complete. Nothing ran on AWS. The AWS cost is $0.
 - Research note: [`docs/research/gpu-inference-stack.md`](../../../../docs/research/gpu-inference-stack.md). It has the sources and the section "Open items".
-- Docs: [glossary](../glossary.md), [concepts](../concepts.md), [VPC](../vpc.md), [diagrams](../diagrams/README.md).
+- Docs: [glossary](../glossary.md), [concepts](../concepts.md), [VPC](../network.md), [diagrams](../diagrams/README.md).
 - Decisions with their reasons: [ADRs 0001 to 0006](../adr/).
 
 ## Decisions of the owner
@@ -42,7 +42,7 @@ Do not offer the other options again without a new reason. The ADRs have the rea
 The plan of each phase is not in the repo. These are the steps for Phase 2. Make a new worktree from `main` after PR #587 merges: `git worktree add -b gpu-inference/p2-vpc .herdr/worktrees/gpu-inference-p2`.
 
 1. `infra/persistent`: the S3 bucket, the ECR repositories (vLLM image, model image) and AWS Budgets. → check: the `terraform apply` output, and the owner accepts the alert email subscription.
-2. `infra/cluster`, the VPC part only: the subnets, the IGW, 1 NAT in AZ a, the S3 gateway endpoint and the subnet tags. [`vpc.md`](../vpc.md) has the CIDRs and the tags. → check: `aws ec2 describe-route-tables` shows `0.0.0.0/0` to the NAT and the S3 prefix list to the endpoint. A temporary EC2 instance in a private subnet gets to huggingface.co.
+2. `infra/cluster`, the VPC part only: the subnets, the IGW, 1 NAT in AZ a, the S3 gateway endpoint and the subnet tags. [`network.md`](../network.md) has the CIDRs and the tags. → check: `aws ec2 describe-route-tables` shows `0.0.0.0/0` to the NAT and the S3 prefix list to the endpoint. A temporary EC2 instance in a private subnet gets to huggingface.co.
 3. `just down`. → check: only the S3 bucket and the ECR repositories stay.
 4. Write `learning-records/p2-vpc.md`. Add the new terms to the glossary.
 

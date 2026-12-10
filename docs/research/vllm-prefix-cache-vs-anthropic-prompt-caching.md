@@ -4,6 +4,7 @@ Question: Is the prefix cache of vLLM in the GPU inference lab (`code/gpu-infere
 
 Related: [gpu-inference-stack](gpu-inference-stack.md): vLLM caches prefixes of hybrid models by default, and the KV size of each token.
 Related: [keda-llm-inference-autoscaling](keda-llm-inference-autoscaling.md): the EPP prefix index and what a scale-down does to the cache.
+Related: [epp-pod-selection-and-prefix-affinity](epp-pod-selection-and-prefix-affinity.md): how the EPP predicts the prefix cache of each pod, and the counter names `vllm:prefix_cache_hits_total` and `vllm:prefix_cache_queries_total`.
 
 Research date: 2026-12-10.
 

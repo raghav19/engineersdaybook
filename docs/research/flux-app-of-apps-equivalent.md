@@ -4,6 +4,8 @@ Question: What is the Flux CD equivalent of the Argo CD "app of apps" pattern, w
 
 Source: the Argo CD "Cluster Bootstrapping" page, the Flux `Kustomization` API page, the Flux "Ways of structuring your repositories" guide, the Flux Operator `ResourceSet`, `ResourceSetInputProvider` and `FluxInstance` pages, and the repos `fluxcd/flux2-kustomize-helm-example`, `fluxcd/flux2-multi-tenancy` and `controlplaneio-fluxcd/d1-fleet`. All fetched on 2026-10-21. Repo claims are at branch commit `aafad5d`. The generic example in section 1 uses the names `addons` and `policies` and is not the part 3 layout.
 
+Related: [config-layering-terraform-flux](config-layering-terraform-flux.md): it adds the `d2-fleet` `flux-runtime-info` values and the `ArtifactGenerator` split of `flux2-kustomize-helm-example`, and it proposes Flux group names for the GPU lab.
+
 Status: done. The example YAML passed `yq` and `flux-schema validate`. I did not run it on a cluster.
 
 Evidence tags: **[docs]** project documentation. **[repo-example]** a file in an upstream example repo. **[repo]** a file in this repo. **[inference]** my own conclusion.
