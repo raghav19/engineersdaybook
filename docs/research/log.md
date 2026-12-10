@@ -213,3 +213,9 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 - `zed-dev-containers.md`: the SSH limit does not block the owner. VS Code and Docker run on one machine.
 - `zed-dev-containers.md`: added the settings for the VS Code experience.
 - `zed-dev-containers.md`: added the Omazed facts.
+
+## [2026-12-10] ingest | iron-proxy secret sources and caching
+
+- `iron-proxy-secret-sources.md`: new note.
+- `agent-sandbox-single-container.md`: added a `Related:` line.
+- `index.md`: added one line.

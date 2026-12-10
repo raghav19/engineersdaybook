@@ -15,6 +15,7 @@ Search the notes with the commands in the Search section of that guide.
 - [nono-docker-socket-block](nono-docker-socket-block.md): nono 0.83 blocks a host Unix socket (Docker, BuildKit) with a seccomp notifier, not Landlock; a live race won ~25%; the kernel fix (ABI 9) waits for nono #2080 and PR #2391.
 - [nono-tcp-port-rules](nono-tcp-port-rules.md): `connect_port` limits the agents to the proxy port, and `listen_port` alone limits nothing.
 - [agent-sandbox-single-container](agent-sandbox-single-container.md): keep two containers; nono cannot replace iron-proxy and the internal network.
+- [iron-proxy-secret-sources](iron-proxy-secret-sources.md): no Bitwarden source; each source caches the value in memory, with an optional `ttl` refresh; no fetch per request.
 - [agent-sandbox-startup-time](agent-sandbox-startup-time.md): measured start times of Claude Code in nono; a 1 s start is not reliable.
 - [agent-sandbox-shell-completion-cost](agent-sandbox-shell-completion-cost.md): the skim `**` completion slowed each new shell; load bash-completion at the first Tab.
 - [agent-sandbox-build-capability](agent-sandbox-build-capability.md): Sources rarely cover builds. Code builds and package installs are normal behind a host allowlist.
