@@ -1,0 +1,77 @@
+# Exports each page of each .drawio file that a push changes to <page name>.svg and <page name>.png next to the file. Then commits the images to the same branch.
+# The sandbox cannot run draw.io (no GTK or X11 libraries), so the export runs here. Flow: docs/agents/diagrams.md
+name: drawio-export
+
+on:
+  push:
+    branches-ignore:
+      - main
+    paths:
+      - "**/*.drawio"
+      - .github/workflows/drawio-export.yaml
+
+concurrency:
+  group: drawio-export-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write # push the images to the branch of the push
+
+env:
+  # v32.7.4, 2026-11-17. The digest comes from the release assets.
+  DRAWIO_VERSION: 32.7.4
+  DRAWIO_SHA256: ffd8c110f1df8cde26a7fbd801212bd8381d257879f424a2191ec4cc491aa50b
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # v7.0.1. The full history finds the files that the push changed.
+      - name: "Set up: checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+
+      - name: "Set up: draw.io desktop and a virtual display"
+        run: |
+          curl -fsSL -o /tmp/drawio.deb "https://github.com/jgraph/drawio-desktop/releases/download/v${DRAWIO_VERSION}/drawio-amd64-${DRAWIO_VERSION}.deb"
+          echo "${DRAWIO_SHA256}  /tmp/drawio.deb" | sha256sum -c
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq /tmp/drawio.deb xvfb
+
+      # A new branch or a force push has no usable "before" commit. Then the base is the merge base with main.
+      - name: Export the changed diagrams
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+            base="$BEFORE"
+          else
+            base=$(git merge-base origin/main HEAD)
+          fi
+          mapfile -t files < <(git diff --name-only --diff-filter=AMR "$base" HEAD -- '*.drawio')
+          for file in "${files[@]}"; do
+            dir=$(dirname "$file")
+            mapfile -t pages < <(grep -o '<diagram [^>]*name="[^"]*"' "$file" | sed 's/.*name="\([^"]*\)"/\1/')
+            for index in "${!pages[@]}"; do
+              page=${pages[$index]}
+              echo "Export page $index ($page) of $file"
+              xvfb-run -a drawio -x -f svg -p "$index" -o "$dir/$page.svg" "$file" --no-sandbox --disable-gpu
+              xvfb-run -a drawio -x -f png -p "$index" -s 2 -b 10 -o "$dir/$page.png" "$file" --no-sandbox --disable-gpu
+            done
+          done
+
+      # A GITHUB_TOKEN push starts no workflow, so this commit does not start this workflow again.
+      - name: Commit the images
+        run: |
+          git add -A -- '*.svg' '*.png'
+          if git diff --cached --quiet; then
+            echo "No image changed." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git diff --cached --stat >> "$GITHUB_STEP_SUMMARY"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "docs(diagrams): export the changed draw.io pages" -m "The workflow drawio-export made these images with draw.io ${DRAWIO_VERSION}."
+          git push origin "HEAD:${GITHUB_REF_NAME}"
