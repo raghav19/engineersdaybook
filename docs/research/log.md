@@ -230,3 +230,7 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 
 - `jactionlint-vs-actionlint.md`: new note.
 - `index.md`: added one line.
+
+## [2026-12-10] ingest | VS Code attach checks
+
+- `agent-sandbox-devcontainer-spike.md`: added the section "VS Code attach checks", moved from `.devcontainer/README.md`.
