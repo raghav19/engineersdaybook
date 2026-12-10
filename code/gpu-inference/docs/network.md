@@ -7,7 +7,7 @@ Status: final for review. The decisions are in [ADR 0013](adr/0013-private-vpc-a
 - The nodes and pods must not be reachable from the internet. So they are in private subnets and have no public IP.
 - The nodes still need the internet: Hugging Face for the weights, GHCR for the Flux artifact, the AWS APIs. A NAT gateway in each AZ is their way out, not a way in. Each private subnet uses the NAT gateway of its own AZ.
 - Most bytes go to S3 (the weights and the ECR image layers). A free S3 gateway endpoint carries this traffic, so it does not pay the NAT charge for each GB.
-- Your laptop has two ways in, and each accepts only your IP: the EKS API for `kubectl`, and the NLB for the model API.
+- Your laptop has two ways in. The NLB accepts only your IP, for the model API. The EKS API is private, and `kubectl` reaches it through a Session Manager tunnel.
 - The load test runs on your laptop and goes through the NLB, the same path as a user. So each TTFT includes the internet round trip. When a pool scales from zero, each hop must keep the connection open for the full bring-up.
 
 ## The picture
@@ -20,7 +20,7 @@ On your laptop:
 
 - **Load client**: sends the test prompts through the NLB and measures TTFT and TTFO ([ADR 0012](adr/0012-the-load-client-runs-on-your-laptop-through-the-nlb.md)).
 - **OpenCode**: the coding agent. It uses the same path as the load client.
-- **`kubectl`**: talks to the public EKS endpoint. It also carries the port-forwards to Grafana and Prometheus.
+- **`kubectl`**: talks to the private EKS endpoint through the Session Manager tunnel on the access node. It also carries the port-forwards to Grafana and Prometheus.
 
 In the VPC (`10.0.0.0/16`, us-east-1):
 
