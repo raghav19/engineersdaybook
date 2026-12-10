@@ -47,20 +47,22 @@ jobs:
           mapfile -t files < <(git diff --name-only --diff-filter=AMR origin/main...HEAD -- '*.drawio')
           export_page() {
             local out="${*: -1}" log
+            rm -f "$out"
             if ! log=$(xvfb-run -a drawio "$@" "$file" --no-sandbox --disable-gpu 2>&1) || [ ! -s "$out" ]; then
               log=$(tail -c 1500 <<< "$log")
               echo "::error file=${file}::draw.io did not write ${out}: ${log//$'\n'/%0A}"
               return 1
             fi
           }
+          # draw.io numbers the pages from 1.
           for file in "${files[@]}"; do
             dir=$(dirname "$file")
             mapfile -t pages < <(grep -o '<diagram [^>]*name="[^"]*"' "$file" | sed 's/.*name="\([^"]*\)"/\1/')
             for index in "${!pages[@]}"; do
               page=${pages[$index]}
-              echo "Export page $index ($page) of $file"
-              export_page -x -f svg -p "$index" -o "$dir/$page.svg"
-              export_page -x -f png -p "$index" -s 2 -b 10 -o "$dir/$page.png"
+              echo "Export page $((index + 1)) ($page) of $file"
+              export_page -x -f svg -p "$((index + 1))" -o "$dir/$page.svg"
+              export_page -x -f png -p "$((index + 1))" -s 2 -b 10 -o "$dir/$page.png"
             done
           done
 
