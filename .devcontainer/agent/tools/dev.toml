@@ -13,6 +13,7 @@ skim = "5.9"
 ty = "0.0"
 ripgrep = "16.0"
 shellcheck = "0.12"
+jactionlint = "2.7"
 
 [hooks]
 postinstall = """

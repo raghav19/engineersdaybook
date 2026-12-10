@@ -1,5 +1,5 @@
 # Pre-commit and commit-msg checks, run by prek on every commit. The sandbox installs both hooks at creation (.devcontainer/lifecycle/on-create.sh).
-# The builtin hooks need no network. gitleaks, yamlfmt and ruff come from mise, from the sandbox image (.devcontainer/agent/tools/dev.toml).
+# The builtin hooks need no network. gitleaks, yamlfmt, ruff and jactionlint come from mise, from the sandbox image (.devcontainer/agent/tools/dev.toml).
 
 default_install_hook_types = ["pre-commit", "commit-msg"]  # A plain `prek install` installs both git hooks.
 default_stages = ["pre-commit"]  # Without it, the commit-msg stage runs every hook a second time.
@@ -31,6 +31,14 @@ name = "yamlfmt"
 language = "system"
 entry = "yamlfmt"
 types = ["yaml"]
+
+# Lints the GitHub workflows. .github/jactionlint.yaml sets the profile. Docs: https://jactionlint.jdx.dev
+[[repos.hooks]]
+id = "jactionlint"
+name = "jactionlint"
+language = "system"
+entry = "jactionlint"
+files = '^\.github/workflows/.*\.ya?ml$'
 
 # ruff reads ruff.toml in the repo root (line length 140, ANN).
 [[repos.hooks]]
