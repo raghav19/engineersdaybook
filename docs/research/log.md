@@ -273,3 +273,9 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 - `ecr-vpc-endpoints.md`: new note.
 - `aws-vpc-eks-lab-facts.md`: added a `Related:` line.
 - `index.md`: added one line.
+
+## [2026-12-10] ingest | Grafana k6 as the load client for LLM streaming
+
+- `k6-llm-load-test.md`: new note.
+- `gpu-inference-stack.md`: added a `Related:` line.
+- `index.md`: added one line.

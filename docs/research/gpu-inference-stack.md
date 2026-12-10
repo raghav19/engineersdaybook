@@ -10,6 +10,8 @@ Related: [llm-mcp-guardrails-upstream](llm-mcp-guardrails-upstream.md): the GIE 
 
 Related: [keda-llm-inference-autoscaling](keda-llm-inference-autoscaling.md): the EPP metrics, the EPP flow control and how KEDA scales the vLLM pods.
 
+Related: [k6-llm-load-test](k6-llm-load-test.md): `vllm bench serve` gives TTFT only. k6 with the xk6-sse extension can time TTFT and TTFO on the stream. The note also has the vLLM v0.35.0 stream fields (`delta.reasoning`, `delta.content`).
+
 Related: [vllm-prefix-cache-vs-anthropic-prompt-caching](vllm-prefix-cache-vs-anthropic-prompt-caching.md): compares the vLLM prefix cache with Anthropic prompt caching.
 
 Research date: 2026-12-08.
