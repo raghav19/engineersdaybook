@@ -63,7 +63,7 @@
         "nefrob.vscode-just-syntax"
       ]
     },
-    // The Zed list. Zed reads only `extensions` here. Settings: configs/zed-settings.json
+    // The Zed list. Zed reads only `extensions` here. Settings: README.md#edit-in-zed
     // Python (ruff, ty) and YAML are built in.
     // basher runs bash-language-server. It uses the shellcheck of the image.
     "zed": {

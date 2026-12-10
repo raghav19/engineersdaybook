@@ -213,3 +213,9 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 - `zed-dev-containers.md`: the SSH limit does not block the owner. VS Code and Docker run on one machine.
 - `zed-dev-containers.md`: added the settings for the VS Code experience.
 - `zed-dev-containers.md`: added the Omazed facts.
+
+## [2026-12-10] ingest | Where each Zed setting takes effect
+
+- `zed-dev-containers.md`: added the section "Where each Zed setting takes effect".
+- `zed-dev-containers.md`: corrected the `disable_ai` facts. A trusted project file also sets the global value. Added the facts for `v1.30.2` and the host and container state.
+- `zed-dev-containers.md`: recorded that `configs/zed-settings.json` moved to the host settings.
