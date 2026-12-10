@@ -234,3 +234,9 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 ## [2026-12-10] ingest | VS Code attach checks
 
 - `agent-sandbox-devcontainer-spike.md`: added the section "VS Code attach checks", moved from `.devcontainer/README.md`.
+
+## [2026-12-10] ingest | KEDA for vLLM pods behind an InferencePool
+
+- `keda-llm-inference-autoscaling.md`: new note.
+- `gpu-inference-stack.md`: added a `Related:` line.
+- `index.md`: added one line.
