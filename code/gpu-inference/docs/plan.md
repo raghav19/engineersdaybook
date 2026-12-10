@@ -342,6 +342,11 @@ Delete `test/500m.bin` after the test.
 - **1M context**: one session on g6e.12xlarge. It needs 48 vCPU of quota.
 - **Burst test**: the burst test of [the capacity model](capacity-model.md), with KEDA on. It gives `T_up`.
 - **Write-up**: the ladder chart with the measured numbers next to the estimates, and the math of the capacity model for 1M users.
+- **Network share and TTFT by region**: split each TTFT into the network part and the server part.
+  - Floor probes: a 1-token request each second during each run. The p50 of the probes is the network floor. p99 − p50 of the probes is the jitter.
+  - Client TTFT: add random samples of the server TTFT (the vLLM histogram) and of the floor probes. Read p50, p95 and p99 of the sums. Percentiles do not add, so add the samples.
+  - Round trips: a kept connection needs about 1 RTT before the first token, plus the prompt upload. A new connection needs about 3 RTT (TCP, TLS 1.3, the request).
+  - TTFT by region: replace your RTT with the RTT of the region in the sums. Then add delay and jitter on your laptop and run the load again, to check the model. TODO: check the `tc netem` (Linux) or Network Link Conditioner (macOS) settings at their docs, and get the RTT of each region from a published source.
 - **Second model**: Qwen3.5-9B on a g6.xlarge (L4), in its own pool. An `AIGatewayRoute` rule selects the pool by the `model` field ([ADR 0008](adr/0008-a-second-model-after-the-ladder.md)).
 - **KEDA**: a `ScaledObject` for each pool, on the queue of the endpoint picker, from zero ([ADR 0011](adr/0011-keda-scales-vllm-from-zero-on-the-epp-queue.md)). Set the timeout of each hop longer than the bring-up that Day 5 measured ([the network doc](network.md#a-request-while-the-pool-is-at-zero)).
 - **Check**: the same URL answers for `model=Qwen3.8-27B-FP8` and for `model=Qwen3.5-9B`. A request to an idle pool waits, gets its first token without an error, and the load client records the cold TTFT. Under load, Karpenter adds a node of the right GPU type.
