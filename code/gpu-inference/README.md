@@ -37,7 +37,7 @@ Each phase is one branch and one PR. A phase starts when the phase before it pas
 | Phase | Result |
 |---|---|
 | 1. Research and docs | The research note, glossary, concepts, network doc, diagrams, ADRs. No AWS cost. |
-| 2. Persistent stack and VPC | S3, ECR, the budget, then the VPC alone. |
+| 2. Kept components and VPC | `account` (state bucket, budget, CI roles), `storage` (weights bucket, ECR), then the VPC alone. |
 | 3. EKS, Flux and CI | The cluster, Flux, and the CI job that publishes the OCI artifact. |
 | 4. GPU platform | ACK, Karpenter, NodePools, the NVIDIA device plugin, Prometheus and Grafana, a GPU test pod. |
 | 5. Baseline serving | Rungs 1 to 3: baseline, chunked prefill, FP8 KV cache. |

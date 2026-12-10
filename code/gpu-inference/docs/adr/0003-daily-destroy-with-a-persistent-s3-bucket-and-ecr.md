@@ -2,15 +2,14 @@
 status: accepted
 ---
 
-# Daily destroy with a persistent S3 bucket and ECR
+# Daily destroy, with kept S3 buckets and ECR
 
 The cost must stay low. An idle EKS cluster, NAT gateway and GPU node cost money every hour.
 
 ## Decision
 
-- `just up` creates the daily stack (foundation and platform). `just down` destroys it at the end of each session.
-- The persistent stack stays. It holds one S3 bucket (model weights, Terraform state of the daily stack) and the AWS budget. It also holds the ECR repositories (vLLM image, model image, SOCI indexes).
-- The persistent stack is a separate Terraform root with a local state file on the host.
+- `up` creates the daily components (`network`, `cluster` and all that Flux applies). `down` deletes them at the end of each session.
+- The kept components stay. `account` holds the state bucket, the budget and the CI roles. `storage` holds the weights bucket and the ECR repositories (vLLM image, model image, SOCI indexes) of each region ([ADR 0015](0015-config-as-flat-data-and-one-folder-for-each-component.md)).
 
 ## Considered options
 
@@ -19,5 +18,5 @@ The cost must stay low. An idle EKS cluster, NAT gateway and GPU node cost money
 
 ## Consequences
 
-- Each session starts with a create time of the daily stack. Phase 9 measures the bring-up part.
+- Each session starts with a create time of the daily components. Phase 9 measures the bring-up part.
 - `just down` must run in a fixed order (ADR 0005), or the VPC delete fails.

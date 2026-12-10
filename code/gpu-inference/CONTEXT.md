@@ -13,7 +13,7 @@ The time from the request to the first token of the answer, after the thinking t
 _Avoid_: time to answer
 
 **Rung**:
-One row of the ladder: a vLLM or gateway setting that adds to all the rows before it. Each rung is one Kustomize overlay `platform/vllm/overlays/rung-N`.
+One row of the ladder: a vLLM or gateway setting that adds to all the rows before it. Each rung is one Kustomize overlay `apps/vllm/overlays/rung-N`.
 _Avoid_: step, level, experiment
 
 **Ladder**:
@@ -48,19 +48,17 @@ _Avoid_: warm-up (vLLM uses that word for CUDA graph capture)
 The time from a pending pod to a ready vLLM pod: node start, image pull and weight load. It is not part of TTFT.
 _Avoid_: cold start (people use it for both bring-up and an uncached TTFT)
 
-**Foundation**:
-What Terraform builds. It holds the VPC, the EKS cluster, the system node group and the core EKS add-ons. It also holds the IAM roles of the ACK controllers, and Flux.
-_Avoid_: infra (too wide)
+**Component**:
+One folder with its own Terraform state or its own OCI artifact. A Terraform component is in `components/` (`account`, `storage`, `network`, `cluster`). A Kustomize component is in `addons/` or `apps/`, and Flux applies it.
+_Avoid_: stack, module, foundation, platform
 
-**Platform**:
-What Flux applies from the OCI artifact on top of the foundation: ACK resources, Karpenter, NodePools, add-ons, vLLM and the jobs.
-_Avoid_: cluster config
+**Kept components**:
+`account` and `storage`: the state bucket, the budget, the CI roles, the weights bucket, ECR and the API key secret. They stay when `down` runs.
+_Avoid_: persistent stack
 
-**Persistent stack**:
-The S3 bucket, the ECR repositories and the budget. They stay when `just down` destroys the daily stack.
-
-**Daily stack**:
-The foundation and the platform. `just up` creates it and `just down` destroys it each day.
+**Daily components**:
+`network`, `cluster` and all that Flux applies. `up` creates them and `down` deletes them each day.
+_Avoid_: daily stack
 
 **Phase**:
 One unit of work in the build plan, with its own branch, PR and exit check. A phase can take more than one day.

@@ -262,7 +262,7 @@ spec:
 
 Planned paths. Phase 7 and Phase 8 create them.
 
-- The gateways and the policies: `platform/addons/envoy-ai-gateway`.
+- The gateways and the policies: `addons/envoy-ai-gateway`.
 - The Coraza rules: a file in the same folder that Flux puts in the `EnvoyExtensionPolicy`.
 - The CI job that pushes the filter image: `.github/workflows/`.
 - The diagram source: [`diagrams/gpu-inference.drawio`](diagrams/gpu-inference.drawio), page `request-flow`.

@@ -28,8 +28,9 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-  p["Terraform, infra/persistent: S3, ECR, budget"] --> v["Terraform, infra/cluster: VPC"]
-  v --> e["Terraform: EKS, system node, core add-ons, ACK controller roles, Flux"]
+  ac["Terraform, components/account: state bucket, budget, CI roles"] --> p["Terraform, components/storage: weights bucket, ECR"]
+  p --> v["Terraform, components/network: VPC"]
+  v --> e["Terraform, components/cluster: EKS, system node, core add-ons, ACK controller roles, Flux"]
   e --> f["Flux: OCI artifact from GHCR"]
   f --> a["ACK: IAM roles, SQS, EventBridge, Pod Identity"]
   a --> k["Karpenter and NodePools: GPU nodes"]
@@ -39,6 +40,7 @@ flowchart TD
 - **Terraform** builds only what must exist before Flux can run.
 - **Flux** applies all the rest from Git.
 - **ACK** creates the AWS resources of the add-ons. It does not own the S3 bucket, because the bucket must live longer than the cluster ([ADR 0005](adr/0005-thin-terraform-then-flux-and-ack.md)).
+- **The `up` and `down` workflows** chain the Terraform components in GitHub Actions. You apply `components/account` one time from the host ([ADR 0015](adr/0015-config-as-flat-data-and-one-folder-for-each-component.md)).
 - **You** write the Terraform and the manifests. The agent gives a brief and a check for each step. The agent sandbox has no AWS credentials, so you run all AWS commands on the host.
 
 ## Cost
@@ -202,35 +204,45 @@ flowchart LR
 
 Do each step, then its check.
 
-1. **`infra/persistent`, local state.**
-   - S3 bucket: versioning, encryption, all 4 Block Public Access settings, "bucket owner enforced". A bucket policy that denies requests without TLS.
-   - ECR repositories for the vLLM image, the model image and the Coraza Wasm filter.
+0. **The repo shape** ([ADR 0015](adr/0015-config-as-flat-data-and-one-folder-for-each-component.md)).
+   - Copy `tools/` and `lib/workflow/` from part 3. Add `lib/workflow/terraform.just`, the root `justfile` (`config`, `up`, `down`) and `config/`, `config/regions/us-east-1/`, `clusters/us-east-1/cluster.yaml`.
+   - Check: `just config us-east-1` writes `build/us-east-1/config.json`, and `config-builder` prints the file of each value.
+1. **`components/account`, from the host.**
+   - The state bucket: versioning, SSE-S3, all 4 Block Public Access settings, "bucket owner enforced". A bucket policy that denies requests without TLS.
    - Budget: $100, email alerts at $50 and $80. It must exist before the NAT gateways, which cost money each hour.
-   - Check: `aws s3api get-public-access-block --bucket <bucket>` shows 4 × `true`. `aws budgets describe-budgets --account-id <id>` shows the budget.
-2. **`infra/cluster`: the backend and the VPC.**
-   - `backend "s3"` with `use_lockfile = true`.
+   - The GitHub OIDC provider, the CI role (environments `lab-up` and `lab-down`) and the AMI bot role.
+   - Start with a local state. After the first apply, run `terraform init -migrate-state` to move the state into the new bucket.
+   - Check: `aws s3api get-public-access-block --bucket <state bucket>` shows 4 × `true`. `aws budgets describe-budgets --account-id <id>` shows the budget.
+2. **`components/storage`.**
+   - The weights bucket: the same rules as the state bucket, with no versioning.
+   - ECR repositories for the vLLM image, the model image and the Coraza Wasm filter. The Secrets Manager secret for the API keys, with no value ([ADR 0016](adr/0016-api-keys-in-secrets-manager-and-your-ip-only-in-terraform.md)).
+   - Check: `aws s3api get-public-access-block --bucket <weights bucket>` shows 4 × `true`.
+3. **`components/network`: the backend and the VPC.**
+   - `backend "s3"` with `use_lockfile = true` and the key `us-east-1/network.tfstate`.
    - `aws_vpc` `10.0.0.0/16` with DNS support and DNS hostnames on.
    - `aws_default_security_group` with no rules, so nothing gets open access by accident.
    - Check: `aws ec2 describe-vpc-attribute --vpc-id <id> --attribute enableDnsHostnames` shows `true`.
-3. **The 6 subnets.**
+4. **The 6 subnets.**
    - Use the CIDRs above and the AZ IDs of Day 0 (`availability_zone_id`).
    - `map_public_ip_on_launch = false` on all 6.
    - Add the tags.
    - Check: `aws ec2 describe-subnets --filters Name=vpc-id,Values=<id> --query 'Subnets[].[CidrBlock,AvailabilityZoneId,MapPublicIpOnLaunch]'` shows 6 rows with `false`.
-4. **The internet gateway and the public route table** (`0.0.0.0/0` to the internet gateway, 3 associations).
+5. **The internet gateway and the public route table** (`0.0.0.0/0` to the internet gateway, 3 associations).
    - Check: `aws ec2 describe-route-tables` shows the route to `igw-…`.
-5. **The NAT gateways and the private route tables.**
+6. **The NAT gateways and the private route tables.**
    - 3 × `aws_eip` and 3 × `aws_nat_gateway`, one in each public subnet. 3 private route tables: each one sends `0.0.0.0/0` to the NAT gateway of its AZ, and has one association, the private subnet of that AZ.
    - Check: the 3 NAT gateways are `available`. Each private route table shows the route to the `nat-…` of its AZ.
-6. **The S3 gateway endpoint** on the 3 private route tables. No endpoint policy for now.
+7. **The S3 gateway endpoint** on the 3 private route tables. No endpoint policy for now.
    - Check: each private route table has a route from `pl-…` to `vpce-…`.
-7. **Flow logs (optional)** to the bucket, prefix `flow-logs/`. Put the log delivery statement in the bucket policy of `infra/persistent`.
+8. **Flow logs (optional)** to the weights bucket, prefix `flow-logs/`. Put the log delivery statement in the bucket policy of `components/storage`.
    - Check: after about 10 minutes, objects are under `flow-logs/`.
-8. **The proof** (next section).
-9. **Destroy.**
-   - Delete `infra/cluster/test-instance.tf`. Run `terraform -chdir=infra/cluster apply`.
-   - Run `terraform -chdir=infra/cluster destroy`.
-   - Check: `aws ec2 describe-nat-gateways --filter Name=state,Values=available` is empty. S3, ECR and the budget are still there.
+9. **The proof** (next section).
+10. **The `up` and `down` workflows**, with `storage` and `network` for now. Day 2 adds `cluster`, and Day 3 adds the `flux` and `drain` jobs.
+    - Check: a run of `up` makes the VPC. A run of `down` deletes it.
+11. **Destroy.**
+    - Delete `components/network/test-instance.tf`. Run `just components/network/apply`.
+    - Run `just components/network/destroy`, or the `down` workflow.
+    - Check: `aws ec2 describe-nat-gateways --filter Name=state,Values=available` is empty. S3, ECR and the budget are still there.
 
 ### The proof
 
@@ -244,7 +256,7 @@ flowchart LR
   ep --> s3["S3 bucket"]
 ```
 
-The test instance, in `infra/cluster/test-instance.tf`:
+The test instance, in `components/network/test-instance.tf`:
 
 - t4g.nano, Amazon Linux 2023 arm64 (SSM parameter `/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-arm64`), in private-a.
 - No key pair. An SG with no inbound rule and outbound 443 only. IMDSv2 required.
@@ -275,7 +287,7 @@ Delete `test/500m.bin` after the test.
 - The S3 endpoint works only for buckets in the same region.
 - ECR API calls go through the NAT gateway. Only the image layers use the S3 endpoint.
 - An endpoint policy must also allow the S3 bucket that holds the ECR layers. Read the ECR docs for its name first.
-- If AWS adds the flow log statement to the bucket policy, the next apply of `infra/persistent` deletes it. Put the statement in Terraform.
+- If AWS adds the flow log statement to the bucket policy, the next apply of `components/storage` deletes it. Put the statement in Terraform.
 - Do not change the DNS settings of the VPC after nodes join.
 
 ### Read
@@ -291,7 +303,7 @@ Delete `test/500m.bin` after the test.
 ![Day 2: EKS, Flux and ACK](diagrams/day-2.svg)
 
 - **Terraform**: EKS and one t4g.large system node (on-demand, private subnets). The core EKS add-ons: VPC CNI, CoreDNS, kube-proxy and the Pod Identity Agent. They must run before any controller pod can start. The ACK controller roles and their Pod Identity associations. The Flux Operator and the FluxInstance.
-- **AMIs** ([ADR 0014](adr/0014-al2023-nvidia-ami-pinned-and-updated-by-a-bot.md)): AL2023 on all nodes. The system node uses the arm64 AMI. The GPU nodes use the AL2023 NVIDIA AMI, pinned to `al2023@v20261204`. A scheduled CI workflow reads the SSM parameter of the latest release and opens a PR when it is newer. Its IAM role (GitHub OIDC, only `ssm:GetParameter`) is in the persistent stack.
+- **AMIs** ([ADR 0014](adr/0014-al2023-nvidia-ami-pinned-and-updated-by-a-bot.md)): AL2023 on all nodes. The system node uses the arm64 AMI. The GPU nodes use the AL2023 NVIDIA AMI, pinned to `al2023@v20261204`. A scheduled CI workflow reads the SSM parameter of the latest release and opens a PR when it is newer. Its IAM role (GitHub OIDC, only `ssm:GetParameter`) is in `components/account`.
 - **CI**: a GitHub Actions job checks the manifests and pushes the OCI artifact to GHCR.
 - **Flux**: the ACK controllers for IAM, SQS, EventBridge and EKS. All other add-ons come from Flux, and ACK creates their AWS resources ([ADR 0005](adr/0005-thin-terraform-then-flux-and-ack.md)).
 - **Security**: the EKS endpoint is private only. The Day 1 test instance stays as the access node. The cluster security group allows TCP 443 from it. Open the Session Manager tunnel before `kubectl` and before the Terraform step that installs Flux ([the network doc](network.md#why-the-design-looks-like-this)). EKS access entries for cluster access. Pod Identity for the pod roles.
@@ -357,3 +369,4 @@ Day 3 builds every hop of a request in depth. vLLM serves a small test model fro
 8. Where does the TLS certificate come from? It is not in Git, and the cluster is new each day. Options: create it with `kubectl` each day, SOPS in Flux, or AWS Secrets Manager. The API keys are closed: Secrets Manager and External Secrets Operator ([ADR 0016](adr/0016-api-keys-in-secrets-manager-and-your-ip-only-in-terraform.md)).
 9. Closed: KEDA comes on Day 3 with the test pool, and the 1M session is on Day 4.
 10. Later, after Day 5: user sign-in with a JWT in place of the API key. Amazon Cognito is the identity provider, and GitHub can be a sign-in option of it. Envoy checks the JWT with `SecurityPolicy.jwt`, and the token limit counts per user ID from a JWT claim. Check first: GitHub sign-in gives no OIDC ID token, so Cognito cannot use it as an OIDC provider with no extra part.
+11. Rendered charts or a HelmRelease on the cluster? Part 3 renders each chart with `flate` in CI, so Flux applies plain manifests. Decide before Day 3.

@@ -38,7 +38,7 @@ In the VPC (`10.0.0.0/16`, us-east-1):
 In the region, outside the VPC:
 
 - **EKS control plane**: the endpoint is private only. The nodes and the access node reach the API inside the VPC. The public endpoint is off.
-- **S3 bucket**: the model weights and the Terraform state of the daily stack.
+- **S3 buckets**: the weights bucket of the region (`storage`) and the state bucket (`account`).
 - **ECR**: the vLLM image, the model image and the WAF filter. ECR keeps the image layers in S3, so layer pulls also use the S3 endpoint.
 
 ## The paths and the rules
@@ -160,7 +160,7 @@ The route table selects the most specific route. An S3 address matches the prefi
 - **NAT gateway public IPs** (3): one day. They change each day.
 - **NLB and its DNS name**: from Day 3, one day. The load client reads the DNS name from the Service status each day.
 - **Your IP in the NLB group**: until your IP changes. `just up` reads your current IP and passes it to Terraform. It is never in Git.
-- **S3 bucket and ECR**: the whole project. They are in the persistent stack.
+- **S3 buckets and ECR**: the whole project. They are in the kept components `account` and `storage`.
 
 ## Why the design looks like this
 
@@ -188,8 +188,8 @@ The facts and their sources are in [`aws-vpc-eks-lab-facts.md`](../../../docs/re
 
 ## Where each part is in the repo
 
-- The VPC and EKS Terraform: `infra/cluster/` (Phase 2 and 3).
-- The NLB annotations and the route timeouts: `platform/addons/envoy-ai-gateway` ([the front door](front-door.md)).
+- The VPC and EKS Terraform: `components/network/` and `components/cluster/` (Phase 2 and 3).
+- The NLB annotations and the route timeouts: `addons/envoy-ai-gateway` ([the front door](front-door.md)).
 - The decisions: [ADR 0013](adr/0013-private-vpc-a-nat-in-each-az-and-an-nlb-in-front-of-the-gateway.md) and [ADR 0012](adr/0012-the-load-client-runs-on-your-laptop-through-the-nlb.md).
 - The diagram source: [`diagrams/gpu-inference.drawio`](diagrams/gpu-inference.drawio), page `vpc`.
 

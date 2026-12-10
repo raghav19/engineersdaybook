@@ -37,7 +37,7 @@ Outside AWS:
 In the AWS region, outside the VPC:
 
 - **EKS control plane**: the Kubernetes API. AWS runs it. The endpoint is private only. Your laptop reaches it through a Session Manager tunnel.
-- **S3 bucket**: the model weights and the Terraform state of the daily stack. It stays.
+- **S3 buckets**: the model weights (`storage`, one in each region) and the Terraform state (`account`). They stay.
 - **ECR**: the vLLM image, the model image and the Coraza Wasm filter. It stays.
 - **Budget**: sends an email at $50 and $80. It stays.
 - **IAM roles, SQS queue, EventBridge rules**: ACK creates them each day for Karpenter and vLLM.

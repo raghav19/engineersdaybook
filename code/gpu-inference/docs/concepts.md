@@ -221,9 +221,9 @@ See [the glossary](glossary.md) for each term, and [`CONTEXT.md`](../CONTEXT.md)
 
 ## Where each part is in the repo
 
-- vLLM rungs: `platform/vllm/overlays/rung-N` (Phase 5 to 7).
-- Envoy Gateway, Envoy AI Gateway and the endpoint picker: `platform/addons/envoy-ai-gateway` (Phase 7).
-- Pre-warm Job: `platform/jobs` (Phase 6). The load client runs on your laptop.
+- vLLM rungs: `apps/vllm/overlays/rung-N` (Phase 5 to 7).
+- Envoy Gateway, Envoy AI Gateway and the endpoint picker: `addons/envoy-ai-gateway` (Phase 7).
+- Pre-warm Job: `apps/jobs` (Phase 6). The load client runs on your laptop.
 - The diagram source: [`diagrams/gpu-inference.drawio`](diagrams/gpu-inference.drawio), page `request-flow`.
 
 ## What comes next

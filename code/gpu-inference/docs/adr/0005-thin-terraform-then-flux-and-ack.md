@@ -8,7 +8,7 @@ The lab must teach the GitOps model: AWS resources and add-ons are Kubernetes ob
 
 ## Decision
 
-- Terraform (foundation): VPC, EKS, the system node group and the core EKS add-ons (vpc-cni, coredns, kube-proxy, eks-pod-identity-agent).
+- Terraform (the `network` and `cluster` components, [ADR 0015](0015-config-as-flat-data-and-one-folder-for-each-component.md)): VPC, EKS, the system node group and the core EKS add-ons (vpc-cni, coredns, kube-proxy, eks-pod-identity-agent).
 - Terraform also creates the IAM roles of the ACK controllers, their Pod Identity associations, the Flux Operator and the FluxInstance.
 - Flux applies everything else from an OCI artifact. `dependsOn` sets this order:
   1. ACK controllers.
@@ -23,7 +23,7 @@ The lab must teach the GitOps model: AWS resources and add-ons are Kubernetes ob
 ## Considered options
 
 - **Terraform for all IAM.** Fewer moving parts, but less to learn about ACK.
-- **ACK for everything, also the persistent stack.** ACK would delete or orphan the S3 bucket when the cluster goes away each day.
+- **ACK for everything, also the kept components.** ACK would delete or orphan the S3 bucket when the cluster goes away each day.
 - **Flux GitRepository on the public repo.** No publish step, but no validation gate before the cluster changes.
 
 ## Consequences
