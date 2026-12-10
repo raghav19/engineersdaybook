@@ -10,6 +10,8 @@ Related: [llm-mcp-guardrails-upstream](llm-mcp-guardrails-upstream.md): the GIE 
 
 Related: [keda-llm-inference-autoscaling](keda-llm-inference-autoscaling.md): the EPP metrics, the EPP flow control and how KEDA scales the vLLM pods.
 
+Related: [vllm-prefix-cache-vs-anthropic-prompt-caching](vllm-prefix-cache-vs-anthropic-prompt-caching.md): compares the vLLM prefix cache with Anthropic prompt caching.
+
 Research date: 2026-12-08.
 
 Evidence tags: [doc] a page that was opened. [src] code or a repo file that was read. [paper] a paper abstract or text, read on `huggingface.co/papers/<arxiv-id>` because arxiv.org was blocked. [computed] arithmetic from the facts above it. [unverified] no primary source was opened.

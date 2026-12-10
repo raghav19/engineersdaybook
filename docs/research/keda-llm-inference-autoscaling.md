@@ -67,8 +67,27 @@ From search results only [search]:
 - Status: "**Project status: beta**", with a v1.0 release planned ([README](https://github.com/kedacore/http-add-on)) [src].
 - The README says that HTTP scaling can need integration "into the HTTP routing system in the cluster". The README does not describe the interceptor. That the interceptor is a proxy in the request path is [unverified].
 
+## How the InferencePool joins the gateway, the EPP and vLLM
+
+From the InferencePool v1 schema of GIE v1.6.2 in the Flux schema catalog [src]:
+
+- `spec.selector.matchLabels` (required) selects the model server pods by label, in the same namespace only. A new KEDA replica with the label becomes a pool member. No config change is necessary.
+- `spec.targetPorts` (required, 1 to 8) gives the pod ports. The EPP treats each `podIP:port` as one endpoint.
+- `spec.endpointPickerRef` names the EPP: `name` (required), `kind` (default `Service`), `port.number` (required for a Service).
+- `spec.endpointPickerRef.failureMode` is `FailOpen` or `FailClose`. The default is `FailClose`: when the EPP does not answer, the gateway does not send the request.
+- `spec.appProtocol` is `http` (default) or `kubernetes.io/h2c`.
+
+These statements come from the discussion of 2026-12-10. No source was opened for them [unverified]:
+
+- The gateway asks the EPP over gRPC `ext_proc` which pod gets the request. The gateway then sends the request directly to the pod IP. The EPP carries no request traffic.
+- The EPP scrapes `/metrics` of each pool member and keeps its prefix index in process memory. After an EPP restart, the prefix scores are 0 until new requests fill the index again. The load scorers still work.
+- The default prefix scorer predicts the cache contents from the routing history of the EPP. A precise mode reads the KV cache events of vLLM.
+- The usual EPP port is 9002.
+
 ## Not checked
 
 - Which EPP image the Envoy AI Gateway v1.3.0 InferencePool example deploys, and whether it has the `flowControl` gate.
 - The bring-up time of one Qwen3.8-27B-FP8 pod on a new g6e node. The lab measures it on Day 5.
 - The memory of the KEDA operator and its metrics server on the t4g.large system node.
+- The names of the prefix plugin settings (block size, LRU capacity for each server).
+- Whether llm-d has a session-affinity scorer that reads a session header.

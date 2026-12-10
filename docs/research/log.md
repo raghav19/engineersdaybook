@@ -240,3 +240,10 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 - `keda-llm-inference-autoscaling.md`: new note.
 - `gpu-inference-stack.md`: added a `Related:` line.
 - `index.md`: added one line.
+
+## [2026-12-10] ingest | vLLM prefix caching compared with Anthropic prompt caching
+
+- `vllm-prefix-cache-vs-anthropic-prompt-caching.md`: new note.
+- `keda-llm-inference-autoscaling.md`: added the InferencePool v1 fields, the EPP statements of the discussion and a `Related:` target.
+- `gpu-inference-stack.md`: added a `Related:` line.
+- `index.md`: added one line.
