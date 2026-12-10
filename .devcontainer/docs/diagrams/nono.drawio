@@ -1,0 +1,82 @@
+<mxfile host="app.diagrams.net">
+<diagram id="nono" name="nono">
+<mxGraphModel dx="1000" dy="600" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="800" background="#ffffff" math="0" shadow="0">
+<root>
+<mxCell id="0" />
+<mxCell id="1" parent="0" />
+<mxCell id="title" value="How nono limits each agent" style="text;html=0;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+<mxGeometry x="20" y="10" width="700" height="40" as="geometry" />
+</mxCell>
+<mxCell id="ctr" value="Agent container&#10;Docker on runc" style="rounded=1;arcSize=4;container=1;collapsible=0;whiteSpace=wrap;html=0;fontSize=16;fillColor=#ffffff;strokeColor=#6c8ebf;strokeWidth=2;align=left;verticalAlign=top;fontStyle=3;spacingLeft=10;spacingTop=8;" vertex="1" parent="1">
+<mxGeometry x="20" y="70" width="1360" height="560" as="geometry" />
+</mxCell>
+<mxCell id="shell" value="&lt;b&gt;Your shell, VS Code, Herdr&lt;/b&gt;&lt;br&gt;Run outside nono" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#666666;strokeWidth=1;align=center;verticalAlign=middle;fontStyle=0;" vertex="1" parent="1">
+<mxGeometry x="40" y="150" width="240" height="80" as="geometry" />
+</mxCell>
+<mxCell id="nono" value="nono run&#10;Profile: nono-agent.json" style="rounded=1;container=1;collapsible=0;whiteSpace=wrap;html=0;fontSize=16;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=3;align=left;verticalAlign=top;fontStyle=1;spacingLeft=10;spacingTop=8;" vertex="1" parent="1">
+<mxGeometry x="400" y="130" width="380" height="310" as="geometry" />
+</mxCell>
+<mxCell id="agent" value="&lt;b&gt;Claude Code, Qwen Code&lt;/b&gt;&lt;br&gt;The AI agents" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#ffffff;strokeColor=#6c8ebf;strokeWidth=1;align=center;verticalAlign=middle;fontStyle=0;" vertex="1" parent="1">
+<mxGeometry x="430" y="200" width="320" height="70" as="geometry" />
+</mxCell>
+<mxCell id="kids" value="&lt;b&gt;Bash, git, hooks, MCP servers&lt;/b&gt;&lt;br&gt;Get the same limits" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#ffffff;strokeColor=#6c8ebf;strokeWidth=1;align=center;verticalAlign=middle;fontStyle=0;" vertex="1" parent="1">
+<mxGeometry x="430" y="330" width="320" height="80" as="geometry" />
+</mxCell>
+<mxCell id="hA" value="Allowed by the profile" style="text;html=0;fontSize=16;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+<mxGeometry x="840" y="135" width="250" height="26" as="geometry" />
+</mxCell>
+<mxCell id="hD" value="Denied: Permission denied" style="text;html=0;fontSize=16;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+<mxGeometry x="1110" y="135" width="250" height="26" as="geometry" />
+</mxCell>
+<mxCell id="a0" value="&lt;b&gt;Write&lt;/b&gt;&lt;br&gt;Clone, worktrees,&lt;br&gt;~/.claude, /tmp/agent" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#d5e8d4;strokeColor=#82b366;strokeWidth=1;align=center;verticalAlign=middle;fontStyle=0;" vertex="1" parent="1">
+<mxGeometry x="840" y="170" width="250" height="72" as="geometry" />
+</mxCell>
+<mxCell id="d0" value="&lt;b&gt;Secrets&lt;/b&gt;&lt;br&gt;~/.ssh, credentials,&lt;br&gt;~/.docker" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f8cecc;strokeColor=#b85450;strokeWidth=1;align=center;verticalAlign=middle;fontStyle=0;" vertex="1" parent="1">
+<mxGeometry x="1110" y="170" width="250" height="72" as="geometry" />
+</mxCell>
+<mxCell id="a1" value="&lt;b&gt;Read&lt;/b&gt;&lt;br&gt;/opt, /run/sandbox,&lt;br&gt;/etc/claude-code" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#d5e8d4;strokeColor=#82b366;strokeWidth=1;align=center;verticalAlign=middle;fontStyle=0;" vertex="1" parent="1">
+<mxGeometry x="840" y="258" width="250" height="72" as="geometry" />
+</mxCell>
+<mxCell id="d1" value="&lt;b&gt;Files your shell runs&lt;/b&gt;&lt;br&gt;~/.bashrc, shell history,&lt;br&gt;your mise state" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f8cecc;strokeColor=#b85450;strokeWidth=1;align=center;verticalAlign=middle;fontStyle=0;" vertex="1" parent="1">
+<mxGeometry x="1110" y="258" width="250" height="72" as="geometry" />
+</mxCell>
+<mxCell id="a2" value="&lt;b&gt;TCP connect&lt;/b&gt;&lt;br&gt;Port 18080 only:&lt;br&gt;the agent proxy" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#d5e8d4;strokeColor=#82b366;strokeWidth=1;align=center;verticalAlign=middle;fontStyle=0;" vertex="1" parent="1">
+<mxGeometry x="840" y="346" width="250" height="72" as="geometry" />
+</mxCell>
+<mxCell id="d2" value="&lt;b&gt;Other TCP&lt;/b&gt;&lt;br&gt;Listen on a port, or&lt;br&gt;connect to another port" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f8cecc;strokeColor=#b85450;strokeWidth=1;align=center;verticalAlign=middle;fontStyle=0;" vertex="1" parent="1">
+<mxGeometry x="1110" y="346" width="250" height="72" as="geometry" />
+</mxCell>
+<mxCell id="a3" value="&lt;b&gt;Unix sockets&lt;/b&gt;&lt;br&gt;Its own, in&lt;br&gt;/tmp/agent/cc-socks" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#d5e8d4;strokeColor=#82b366;strokeWidth=1;align=center;verticalAlign=middle;fontStyle=0;" vertex="1" parent="1">
+<mxGeometry x="840" y="434" width="250" height="72" as="geometry" />
+</mxCell>
+<mxCell id="d3" value="&lt;b&gt;Other Unix sockets&lt;/b&gt;&lt;br&gt;SSH agent, VS Code,&lt;br&gt;Herdr, BuildKit" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f8cecc;strokeColor=#b85450;strokeWidth=1;align=center;verticalAlign=middle;fontStyle=0;" vertex="1" parent="1">
+<mxGeometry x="1110" y="434" width="250" height="72" as="geometry" />
+</mxCell>
+<mxCell id="a4" value="&lt;b&gt;Signals&lt;/b&gt;&lt;br&gt;To its own processes" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#d5e8d4;strokeColor=#82b366;strokeWidth=1;align=center;verticalAlign=middle;fontStyle=0;" vertex="1" parent="1">
+<mxGeometry x="840" y="522" width="250" height="72" as="geometry" />
+</mxCell>
+<mxCell id="d4" value="&lt;b&gt;Your processes&lt;/b&gt;&lt;br&gt;Signals and&lt;br&gt;/proc environ" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f8cecc;strokeColor=#b85450;strokeWidth=1;align=center;verticalAlign=middle;fontStyle=0;" vertex="1" parent="1">
+<mxGeometry x="1110" y="522" width="250" height="72" as="geometry" />
+</mxCell>
+<mxCell id="kern" value="&lt;b&gt;Host kernel, shared with the host&lt;/b&gt;&lt;br&gt;Landlock: paths, TCP ports, signals.   seccomp: connect to a Unix socket by path.&lt;br&gt;A process cannot remove the limits." style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#fff2cc;strokeColor=#d6b656;strokeWidth=1;align=center;verticalAlign=middle;fontStyle=0;" vertex="1" parent="1">
+<mxGeometry x="20" y="690" width="1360" height="90" as="geometry" />
+</mxCell>
+<mxCell id="e1" value="claude, qwen" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;html=0;labelBackgroundColor=none;fontSize=14;strokeWidth=2;strokeColor=#333333;exitX=1.0000;exitY=0.5000;exitDx=0;exitDy=0;entryX=0.0000;entryY=0.1935;entryDx=0;entryDy=0;" edge="1" parent="1" source="shell" target="nono">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="0.0" y="-18.0" as="offset" />
+</mxGeometry>
+</mxCell>
+<mxCell id="e2" value="starts" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;html=0;labelBackgroundColor=none;fontSize=14;strokeWidth=2;strokeColor=#333333;exitX=0.5000;exitY=1.0000;exitDx=0;exitDy=0;entryX=0.5000;entryY=0.0000;entryDx=0;entryDy=0;align=left;" edge="1" parent="1" source="agent" target="kids">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="10.0" y="0.0" as="offset" />
+</mxGeometry>
+</mxCell>
+<mxCell id="e3" value="applies the profile at start" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;html=0;labelBackgroundColor=none;fontSize=14;strokeWidth=2;strokeColor=#333333;exitX=0.5000;exitY=1.0000;exitDx=0;exitDy=0;entryX=0.4191;entryY=0.0000;entryDx=0;entryDy=0;align=left;" edge="1" parent="1" source="nono" target="kern">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="10.0" y="35.0" as="offset" />
+</mxGeometry>
+</mxCell>
+</root>
+</mxGraphModel>
+</diagram>
+</mxfile>

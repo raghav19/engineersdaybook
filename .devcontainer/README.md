@@ -85,6 +85,7 @@ More detail:
 - [Networking](docs/networking.md): the networks, the addresses and the blocked routes.
 - [Flows](docs/flows.md): the start, the image update and each request.
 - [Security controls](docs/security-controls.md): the controls of each container.
+- [nono](docs/nono.md): what nono is and how it limits each agent.
 - [ADR 0003](docs/adr/0003-nono-on-runc.md): why nono on `runc` replaces gVisor.
 - [ADR 0005](docs/adr/0005-host-buildkit-for-your-shell.md): host BuildKit for your shell, and why the agents cannot use it.
 
@@ -165,7 +166,7 @@ A close of the VS Code window stops the sandbox. Run `devcontainer up` again, th
 
 ## The agent in nono
 
-Your shell, VS Code and Herdr run in the container as user `agent`. Each AI agent runs inside [nono](https://nono.sh/docs), a process sandbox. The agent can use only what the profile `configs/nono-agent.json` lists. Everything else gets `Permission denied`.
+Your shell, VS Code and Herdr run in the container as user `agent`. Each AI agent runs inside [nono](https://nono.sh/docs), a process sandbox. The agent can use only what the profile `configs/nono-agent.json` lists. Everything else gets `Permission denied`. A primer with a diagram is in [nono](docs/nono.md).
 
 | Part | What it does |
 |---|---|
