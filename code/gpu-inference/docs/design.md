@@ -150,6 +150,8 @@ TTFT ends at the first token. TTFO ends at the first token of the answer, after 
 
 ![Warm start and cold start of a request](diagrams/start-paths.svg)
 
+![KEDA scales the pods and Karpenter scales the nodes: from zero, out and in](diagrams/keda-scaling.svg)
+
 ```mermaid
 sequenceDiagram
   participant C as Client
@@ -230,7 +232,7 @@ Planned paths. Phase 2 creates the first two.
 - `infra/cluster/`: the VPC, EKS, the system node and Flux.
 - `platform/`: the manifests that Flux applies (ACK, Karpenter, KEDA, monitoring, Envoy AI Gateway, vLLM). Each rung is an overlay `platform/vllm/overlays/rung-N`.
 - `.github/workflows/`: the CI job that pushes the OCI artifact.
-- The diagram source: [`diagrams/gpu-inference.drawio`](diagrams/gpu-inference.drawio), pages `architecture`, `gitops-flow` and `start-paths`.
+- The diagram source: [`diagrams/gpu-inference.drawio`](diagrams/gpu-inference.drawio), pages `architecture`, `gitops-flow`, `start-paths` and `keda-scaling`.
 
 ## What comes next
 
