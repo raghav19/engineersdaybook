@@ -254,3 +254,8 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 - `aws-vpc-eks-lab-facts.md`: added a `Related:` line.
 - `aws-edge-protection-nlb.md`: added a `Related:` line.
 - `index.md`: added one line.
+
+## [2026-12-10] ingest | draw.io export from the command line
+
+- `drawio-cli-export.md`: new note.
+- `index.md`: added one line.
