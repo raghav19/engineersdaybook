@@ -1,6 +1,6 @@
 <mxfile host="app.diagrams.net">
 <diagram id="network" name="network">
-<mxGraphModel dx="1000" dy="600" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1700" pageHeight="470" background="#ffffff" math="0" shadow="0">
+<mxGraphModel dx="1000" dy="600" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1700" pageHeight="550" background="#ffffff" math="0" shadow="0">
 <root>
 <mxCell id="0" />
 <mxCell id="1" parent="0" />
@@ -8,7 +8,7 @@
 <mxGeometry x="20" y="10" width="600" height="40" as="geometry" />
 </mxCell>
 <mxCell id="host" value="Host: rootful Docker" style="rounded=1;arcSize=2;container=1;collapsible=0;whiteSpace=wrap;html=0;fontSize=16;fillColor=none;strokeColor=#666666;strokeWidth=2;align=left;spacingLeft=10;fontStyle=3;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
-<mxGeometry x="10" y="60" width="1370" height="390" as="geometry" />
+<mxGeometry x="10" y="60" width="1370" height="470" as="geometry" />
 </mxCell>
 <mxCell id="netS" value="Network sandbox: internal, 10.200.0.0/29" style="rounded=1;arcSize=2;container=1;collapsible=0;whiteSpace=wrap;html=0;fontSize=16;fillColor=none;strokeColor=#6c8ebf;strokeWidth=2;align=left;spacingLeft=10;fontStyle=3;verticalAlign=top;spacingTop=8;dashed=1;" vertex="1" parent="1">
 <mxGeometry x="30" y="110" width="870" height="310" as="geometry" />
@@ -34,6 +34,9 @@
 <mxCell id="net" value="&lt;b&gt;Internet&lt;/b&gt;&lt;br&gt;allowed hosts only" style="rounded=1;whiteSpace=wrap;html=1;fontSize=16;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
 <mxGeometry x="1450" y="220" width="220" height="80" as="geometry" />
 </mxCell>
+<mxCell id="k3s" value="&lt;b&gt;k3s API&lt;/b&gt;&lt;br&gt;on the host" style="rounded=1;whiteSpace=wrap;html=1;fontSize=16;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
+<mxGeometry x="1010" y="450" width="220" height="60" as="geometry" />
+</mxCell>
 <mxCell id="e_ap" value="HTTPS_PROXY" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;html=0;labelBackgroundColor=none;fontSize=14;strokeWidth=3;strokeColor=#333333;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="agent" target="p_in">
 <mxGeometry relative="1" as="geometry">
 <mxPoint x="0" y="-16.5" as="offset" />
@@ -42,6 +45,11 @@
 <mxCell id="e_pn" value="network default" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;html=0;labelBackgroundColor=none;fontSize=14;strokeWidth=2;strokeColor=#333333;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0000;entryY=0.5000;entryDx=0;entryDy=0;" edge="1" parent="1" source="p_out" target="net">
 <mxGeometry relative="1" as="geometry">
 <mxPoint x="0" y="-16.5" as="offset" />
+</mxGeometry>
+</mxCell>
+<mxCell id="e_k3s" value="kubernetes:host-gateway" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;html=0;labelBackgroundColor=none;fontSize=14;strokeWidth=2;strokeColor=#333333;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="p_out" target="k3s">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="95" y="0" as="offset" />
 </mxGeometry>
 </mxCell>
 </root>
