@@ -32,9 +32,9 @@ if [ -n "$(docker compose -p sandbox -f compose.yaml ps -q --status running prox
     exit 0
 fi
 
-# age asks for your password. README.md#prerequisites
-token=$(systemd-creds --user decrypt --name=bws-token "$credential" - | age -d) ||
-    fail "cannot open the Bitwarden token. Run devcontainer up in a terminal (step: password)"
+# systemd-creds binds the file to this host and your user. README.md#prerequisites
+token=$(systemd-creds --user decrypt --name=bws-token "$credential" -) ||
+    fail "cannot open the Bitwarden token (step: decrypt)"
 
 # The folder is in RAM, so a reboot empties it.
 install -d -m 0700 "$secrets"

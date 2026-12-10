@@ -140,23 +140,21 @@ Do these steps once, in your main checkout.
 1. **Docker Engine** with Compose and buildx: [install](https://docs.docker.com/engine/install/), then [the post-install steps for Linux](https://docs.docker.com/engine/install/linux-postinstall/).
 2. **mise**: [getting started](https://mise.jdx.dev/getting-started.html). Then run `mise install` in the repo.
 3. **acl and openssl**: the Arch packages `acl` and `openssl`.
-4. **Bitwarden token**, encrypted with a password ([age passphrases](https://github.com/FiloSottile/age#passphrases)), then with systemd-creds. `mise install` gives you `age`. Run this in a host terminal, in the repo:
+4. **Bitwarden token**, encrypted with systemd-creds. `systemd-creds --user` binds the file to this host and your user. Each process of your host user can decrypt it. Run this in a host terminal, in the repo:
 
    ```shell
    f=~/.config/credstore.encrypted/bws-token && mkdir -p "${f%/*}"
    read -rsp 'Bitwarden access token> ' t && echo
-   enc=$(printf %s "$t" | age -p -a) && printf '%s\n' "$enc" | systemd-creds --user encrypt --name=bws-token - "$f" && chmod 0400 "$f"
-   unset t enc
+   printf %s "$t" | systemd-creds --user encrypt --name=bws-token - "$f" && chmod 0400 "$f"
+   unset t
    ```
 
-   If `age` fails, the file does not change. To change the password, run these commands again.
-
-   Each new start of the proxy asks for this password. Type it only at that prompt, never into an agent chat.
+   To change the token, remove the file, then run these commands again.
 
    To start the sandbox, also after a close of VS Code:
 
-   1. Run `devcontainer up --workspace-folder .` in a host terminal. Type the password.
-   2. In VS Code, run **Dev Containers: Reopen in Container**. The proxy runs, so there is no second prompt.
+   1. Run `devcontainer up --workspace-folder .` in a host terminal.
+   2. In VS Code, run **Dev Containers: Reopen in Container**.
 
 5. **ghcr.io login**, with a GitHub token that has `read:packages` and `write:packages`:
 
@@ -242,7 +240,7 @@ Git credentials use a placeholder token in the agent container. The proxy swaps 
 
 The VM that runs Docker is headless, so VS Code runs on your desktop and connects with Remote - SSH. The Dev Containers extension then runs on the VM, next to Docker. Install the Microsoft build of VS Code, with the extensions Remote - SSH and Dev Containers. Dev Containers refuses a Code - OSS build.
 
-Start the sandbox first, because the clone must exist. It also asks for your [password](#prerequisites). Then:
+Start the sandbox first ([prerequisites](#prerequisites)), because the clone must exist. Then:
 
 1. Set the VS Code settings below.
 2. In VS Code, connect to the VM with Remote - SSH. Open the folder of your checkout. Run `Dev Containers: Reopen in Container`. VS Code auto-detects `devcontainer.json` and attaches to the agent.
@@ -532,8 +530,8 @@ The proxy reads the file again and swaps in the new policy. The agent can retry 
 | Compose cannot find `proxy.env` | `init.sh` skips a running proxy, so it wrote no key. [Restart the sandbox](#restart-the-sandbox). |
 | `Failed to read encrypted credential data: No such file or directory` | The file `~/.config/credstore.encrypted/bws-token` is missing or unreadable. Do [step 4](#prerequisites) again. |
 | `Failed to read encrypted credential data: Invalid argument` | `bws-token` is not a systemd-creds file. Remove it, then do [step 4](#prerequisites) again. |
-| `init.sh` says `cannot open the Bitwarden token` | The password is wrong, the command has no terminal, or `age` is missing (`mise install`). Run `devcontainer up --workspace-folder .` in a terminal. A token file without the password layer also gives this error: do [step 4](#prerequisites) again. |
-| `init.sh` says `bws cannot read the secrets` | The access token is wrong or expired. Remove `~/.config/credstore.encrypted/bws-token`, then do [step 4](#prerequisites) again with the new token. |
+| `init.sh` says `cannot open the Bitwarden token` | systemd-creds cannot decrypt the file, for example a file from another host or user. Read the systemd-creds error above it. Remove `~/.config/credstore.encrypted/bws-token`, then do [step 4](#prerequisites) again. |
+| `init.sh` says `bws cannot read the secrets` | The access token is wrong or expired, or the file still holds the age-encrypted token of the old step 4. Remove `~/.config/credstore.encrypted/bws-token`, then do [step 4](#prerequisites) again with the new token. |
 | `init.sh` says `Bitwarden has no secret <name>` | The Bitwarden project has no secret of that name. Add it, or change the names in `init.sh` and `policy/agent.yaml`. |
 | `docker compose -p sandbox ps` shows the proxy as `unhealthy` | Run `docker logs sandbox-proxy-1`. The agent starts only after the proxy is healthy. |
 | A tool, download or API call in the agent gets `403` | The host is not in `policy/agent.yaml`. Add it, then call the reload API: [Allow a host](#allow-a-host). |
