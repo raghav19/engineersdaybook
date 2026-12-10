@@ -10,6 +10,18 @@
 
 ## The picture
 
+### How nono works
+
+![How nono works](diagrams/nono-how.svg)
+
+1. nono reads the profile and the groups of nono that the profile includes.
+2. nono applies the profile to the agent process before the agent starts: Landlock rules and a seccomp filter. The children of the agent inherit both.
+3. nono starts the agent and stays as its parent, the supervisor.
+4. The agent makes system calls. Landlock checks each file path and each signal in the kernel.
+5. For a connect to a Unix socket, seccomp stops the call and asks the supervisor. The supervisor checks the path and answers: allow, or `Permission denied`.
+
+### What the profile allows
+
 ![How nono limits each agent](diagrams/nono.svg)
 
 ## The cast
@@ -18,12 +30,12 @@ In the agent container:
 
 - **The alias:** `claude` and `qwen` are shell aliases. Each one runs `nono run --profile ... -- claude`.
 - **nono:** the supervisor. It reads the profile, applies the limits and starts the agent. It stays as the parent of the agent.
-- **The profile:** `configs/nono-agent.json`. It lists the paths, the sockets, the TCP port and the signals of the agent.
+- **The profile:** `configs/nono-agent.json`. It lists the paths, the sockets and the signals of the agent.
 - **The agent:** Claude Code or Qwen Code, with all the processes that it starts.
 
 In the host kernel:
 
-- **Landlock:** denies a file path, a TCP port or a signal that the profile does not list.
+- **Landlock:** denies a file path or a signal that the profile does not list.
 - **seccomp:** sends each `connect` to a Unix socket to the nono supervisor. The supervisor checks the path against the profile.
 
 ## The flow
@@ -46,7 +58,7 @@ sequenceDiagram
     Nono-->>Agent: Permission denied
 ```
 
-Landlock checks a file, a port or a signal in the kernel, with no help from nono. For a Unix socket, the kernel asks the nono supervisor. The start of the session is in [Flows](flows.md).
+Landlock checks a file or a signal in the kernel, with no help from nono. For a Unix socket, the kernel asks the nono supervisor. The start of the session is in [Flows](flows.md).
 
 ## Lifetimes
 
@@ -57,11 +69,12 @@ Landlock checks a file, a port or a signal in the kernel, with no help from nono
 
 - **nono, not gVisor:** each process start on gVisor took about 10 times longer. See [ADR 0003](adr/0003-nono-on-runc.md).
 - **nono, not `bubblewrap`:** `bubblewrap` needs user namespaces, so the container would need weaker Docker profiles.
-- **The proxy, not the nono proxy:** the internal Docker network already sends all traffic to the agent proxy. Landlock filters TCP by port, not by address, and does not filter UDP. So the profile allows only port 18080, and the network does the rest. See [Networking](networking.md).
+- **No network rule in nono:** the internal Docker network already sends all traffic to the agent proxy. Landlock filters TCP by port, not by address, and does not filter UDP. So the profile leaves the network to Docker, and local tests can use `localhost`. See [Networking](networking.md).
 - **Your tools outside nono:** VS Code and Herdr need the sockets that the agent must not reach.
 
 ## What nono does not stop
 
+- **Local TCP.** The agent can listen on a port and connect to each port in the container, for example the VS Code Server. The internal network limits the addresses outside the container.
 - **A kernel bug.** The container and nono share the host kernel. nono calls itself "a capability model, not a VM model".
 - **A file that you run later.** The agent can edit the prek config and `.git/config` of the clone. Read them in each diff.
 - **A race on the Unix socket check.** The seccomp check is not a Landlock wall. A deliberate program can reach the BuildKit socket. See [ADR 0005](adr/0005-host-buildkit-for-your-shell.md).

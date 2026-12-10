@@ -277,7 +277,7 @@
         <mxCell id="s_ac7" value="&lt;b&gt;nono: paths of the profile&lt;/b&gt;&lt;br&gt;The rest gets Permission denied" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#e1d5e7;strokeColor=#9673a6;align=center;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
           <mxGeometry x="460" y="1840" width="260" height="60" as="geometry" />
         </mxCell>
-        <mxCell id="s_ac8" value="&lt;b&gt;nono: sockets, signals, TCP&lt;/b&gt;&lt;br&gt;Its own. TCP: only to port 18080" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#e1d5e7;strokeColor=#9673a6;align=center;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
+        <mxCell id="s_ac8" value="&lt;b&gt;nono: sockets, signals&lt;/b&gt;&lt;br&gt;Its own only" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#e1d5e7;strokeColor=#9673a6;align=center;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
           <mxGeometry x="180" y="1910" width="260" height="60" as="geometry" />
         </mxCell>
         <mxCell id="s_ac9" value="&lt;b&gt;Files that you run&lt;/b&gt;&lt;br&gt;Read-only hooks, mise trust" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#e1d5e7;strokeColor=#9673a6;align=center;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">

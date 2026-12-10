@@ -1,0 +1,99 @@
+<mxfile host="app.diagrams.net">
+<diagram id="nono-how" name="nono-how">
+<mxGraphModel dx="1000" dy="600" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="720" background="#ffffff" math="0" shadow="0">
+<root>
+<mxCell id="0" />
+<mxCell id="1" parent="0" />
+<mxCell id="title" value="How nono works" style="text;html=0;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+<mxGeometry x="20" y="10" width="700" height="40" as="geometry" />
+</mxCell>
+<mxCell id="ctr" value="Agent container, user space" style="rounded=1;arcSize=4;container=1;collapsible=0;whiteSpace=wrap;html=0;fontSize=16;fillColor=#ffffff;strokeColor=#6c8ebf;strokeWidth=2;align=left;spacingLeft=10;fontStyle=3;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
+<mxGeometry x="20" y="70" width="1360" height="270" as="geometry" />
+</mxCell>
+<mxCell id="prof" value="&lt;b&gt;Profile&lt;/b&gt;&lt;br&gt;configs/nono-agent.json&lt;br&gt;plus the groups of nono" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#666666;strokeWidth=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+<mxGeometry x="40" y="150" width="260" height="120" as="geometry" />
+</mxCell>
+<mxCell id="sup" value="&lt;b&gt;nono run: the supervisor&lt;/b&gt;&lt;br&gt;No root, no capability&lt;br&gt;Stays the parent of the agent" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=3;align=center;verticalAlign=middle;" vertex="1" parent="1">
+<mxGeometry x="440" y="150" width="320" height="120" as="geometry" />
+</mxCell>
+<mxCell id="agent" value="&lt;b&gt;Claude Code and its children&lt;/b&gt;&lt;br&gt;Bash, git, hooks, MCP servers&lt;br&gt;Inherit the limits" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#ffffff;strokeColor=#6c8ebf;strokeWidth=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+<mxGeometry x="1000" y="150" width="340" height="120" as="geometry" />
+</mxCell>
+<mxCell id="kern" value="Host kernel" style="rounded=1;arcSize=4;container=1;collapsible=0;whiteSpace=wrap;html=0;fontSize=16;fillColor=#fff2cc;strokeColor=#d6b656;strokeWidth=2;align=left;spacingLeft=10;fontStyle=3;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
+<mxGeometry x="20" y="470" width="1360" height="220" as="geometry" />
+</mxCell>
+<mxCell id="rules" value="&lt;b&gt;Rules of the agent process&lt;/b&gt;&lt;br&gt;Set once, before it starts&lt;br&gt;Children inherit them" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#fff2cc;strokeColor=#d6b656;strokeWidth=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+<mxGeometry x="40" y="540" width="300" height="120" as="geometry" />
+</mxCell>
+<mxCell id="seccomp" value="&lt;b&gt;seccomp filter&lt;/b&gt;&lt;br&gt;Stops each connect to a Unix socket&lt;br&gt;The supervisor answers:&lt;br&gt;allow, or Permission denied" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#fff2cc;strokeColor=#d6b656;strokeWidth=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+<mxGeometry x="380" y="540" width="420" height="120" as="geometry" />
+</mxCell>
+<mxCell id="landlock" value="&lt;b&gt;Landlock&lt;/b&gt;&lt;br&gt;Checks each file path and signal&lt;br&gt;Not in the profile: Permission denied&lt;br&gt;The agent cannot remove the rules" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#fff2cc;strokeColor=#d6b656;strokeWidth=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+<mxGeometry x="900" y="540" width="440" height="120" as="geometry" />
+</mxCell>
+<mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;html=0;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#333333;" edge="1" parent="1">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="300" y="210" as="sourcePoint" />
+<mxPoint x="440" y="210" as="targetPoint" />
+</mxGeometry>
+</mxCell>
+<mxCell id="e1_l" value="1 reads" style="text;html=0;fontSize=14;align=center;verticalAlign=middle;" vertex="1" parent="1">
+<mxGeometry x="240.0" y="182" width="260" height="24" as="geometry" />
+</mxCell>
+<mxCell id="e2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;html=0;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#333333;" edge="1" parent="1">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="470" y="270" as="sourcePoint" />
+<mxPoint x="200" y="540" as="targetPoint" />
+<Array as="points">
+<mxPoint x="470" y="400" />
+<mxPoint x="200" y="400" />
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="e2_l" value="2 applies the profile" style="text;html=0;fontSize=14;align=center;verticalAlign=middle;" vertex="1" parent="1">
+<mxGeometry x="205.0" y="372" width="260" height="24" as="geometry" />
+</mxCell>
+<mxCell id="e3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;html=0;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#333333;" edge="1" parent="1">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="760" y="210" as="sourcePoint" />
+<mxPoint x="1000" y="210" as="targetPoint" />
+</mxGeometry>
+</mxCell>
+<mxCell id="e3_l" value="3 starts the agent" style="text;html=0;fontSize=14;align=center;verticalAlign=middle;" vertex="1" parent="1">
+<mxGeometry x="750.0" y="182" width="260" height="24" as="geometry" />
+</mxCell>
+<mxCell id="e4a" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;html=0;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#333333;" edge="1" parent="1">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="1200" y="270" as="sourcePoint" />
+<mxPoint x="1200" y="540" as="targetPoint" />
+</mxGeometry>
+</mxCell>
+<mxCell id="e4a_l" value="4 open a file, send a signal" style="text;html=0;fontSize=14;align=left;verticalAlign=middle;" vertex="1" parent="1">
+<mxGeometry x="1210" y="428" width="260" height="24" as="geometry" />
+</mxCell>
+<mxCell id="e4b" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;html=0;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#333333;" edge="1" parent="1">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="1040" y="270" as="sourcePoint" />
+<mxPoint x="700" y="540" as="targetPoint" />
+<Array as="points">
+<mxPoint x="1040" y="420" />
+<mxPoint x="700" y="420" />
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="e4b_l" value="4 connect to a Unix socket" style="text;html=0;fontSize=14;align=center;verticalAlign=middle;" vertex="1" parent="1">
+<mxGeometry x="740.0" y="392" width="260" height="24" as="geometry" />
+</mxCell>
+<mxCell id="e5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;html=0;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#333333;" edge="1" parent="1">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="560" y="540" as="sourcePoint" />
+<mxPoint x="560" y="270" as="targetPoint" />
+</mxGeometry>
+</mxCell>
+<mxCell id="e5_l" value="5 asks the supervisor" style="text;html=0;fontSize=14;align=right;verticalAlign=middle;" vertex="1" parent="1">
+<mxGeometry x="290" y="428" width="260" height="24" as="geometry" />
+</mxCell>
+</root>
+</mxGraphModel>
+</diagram>
+</mxfile>

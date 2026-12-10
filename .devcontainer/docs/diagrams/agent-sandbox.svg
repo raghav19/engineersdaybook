@@ -170,7 +170,7 @@
 <rect x="460" y="360" width="260" height="60" rx="10" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
 <text x="590" y="376.5" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="590" dy="0" font-weight="bold">nono: paths of the profile</tspan><tspan x="590" dy="17">The rest gets Permission denied</tspan></text>
 <rect x="180" y="430" width="260" height="60" rx="10" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
-<text x="310" y="446.5" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="310" dy="0" font-weight="bold">nono: sockets, signals, TCP</tspan><tspan x="310" dy="17">Its own. TCP: only to port 18080</tspan></text>
+<text x="310" y="446.5" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="310" dy="0" font-weight="bold">nono: sockets, signals</tspan><tspan x="310" dy="17">Its own only</tspan></text>
 <rect x="460" y="430" width="260" height="60" rx="10" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
 <text x="590" y="446.5" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="590" dy="0" font-weight="bold">Files that you run</tspan><tspan x="590" dy="17">Read-only hooks, mise trust</tspan></text>
 <rect x="180" y="500" width="260" height="60" rx="10" fill="#e1d5e7" stroke="#9673a6" stroke-width="1"/>
