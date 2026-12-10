@@ -294,3 +294,8 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 - `karpenter-kwok-k3s.md`: added a `Related:` line.
 - `gpu-inference-stack.md`: added a `Related:` line.
 - `index.md`: added one line.
+
+## [2026-12-10] lint | Link the two EKS AMI notes
+
+- `eks-ami-pin-bot.md`: added a `Related:` line.
+- `eks-gpu-ami-family.md`: added a `Related:` line.

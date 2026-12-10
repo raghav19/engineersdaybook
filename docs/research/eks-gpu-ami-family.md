@@ -6,6 +6,8 @@ Related: [gpu-inference-stack](gpu-inference-stack.md): the AL2023 SOCI facts, t
 
 Related: [karpenter-eks-design-rules](karpenter-eks-design-rules.md): the alias form `family@version` and the `@latest` warning. This note uses them and does not get them again.
 
+Related: [eks-ami-pin-bot](eks-ami-pin-bot.md): how a bot opens a pull request for each new AMI release, and how Karpenter rolls the nodes after the merge.
+
 Research date: 2026-12-10.
 
 Evidence tags: [doc] a docs page that I opened. [src] a repo file, a changelog or a release page on GitHub that I opened. [issue] a GitHub issue that I opened or found with an issue search. [search] a search result summary. I did not open the page itself. [inference] a conclusion from the facts above it. [unverified] I opened no primary source for it.

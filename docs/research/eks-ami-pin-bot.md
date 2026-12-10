@@ -6,6 +6,8 @@ Related: [karpenter-eks-design-rules](karpenter-eks-design-rules.md): the alias 
 
 Related: [karpenter-kwok-k3s](karpenter-kwok-k3s.md): the measured drift roll and the budget window event. This note adds the budget fields from the source and the AMI drift check.
 
+Related: [eks-gpu-ami-family](eks-gpu-ami-family.md): the AMI family choice and the toolkit 1.20.2 issue behind the v20261112 pin. This note adds how a bot moves that pin.
+
 Research date: 2026-12-10.
 
 Evidence tags: [doc] a docs page that I opened. [src] a source file, a release page or a tag list on GitHub that I opened. [repo] a file or a commit in this repo. [search] a search result summary. I did not open the page. [inference] my conclusion from the facts above it. [unverified] I opened no primary source for it.
