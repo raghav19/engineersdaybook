@@ -102,6 +102,8 @@ sequenceDiagram
 
 A broken manifest stops at the CI check. It never reaches the cluster.
 
+![GitOps flow: from a commit to the cluster](diagrams/gitops-flow.svg)
+
 ### Each request: the front door
 
 ```mermaid
@@ -145,6 +147,8 @@ sequenceDiagram
 TTFT ends at the first token. TTFO ends at the first token of the answer, after the thinking tokens. With thinking off, the two are equal. [The concepts doc](concepts.md) shows what each rung changes in this path.
 
 ### When the load grows: scale from zero (Phase 12)
+
+![Warm start and cold start of a request](diagrams/start-paths.svg)
 
 ```mermaid
 sequenceDiagram
@@ -226,7 +230,7 @@ Planned paths. Phase 2 creates the first two.
 - `infra/cluster/`: the VPC, EKS, the system node and Flux.
 - `platform/`: the manifests that Flux applies (ACK, Karpenter, KEDA, monitoring, Envoy AI Gateway, vLLM). Each rung is an overlay `platform/vllm/overlays/rung-N`.
 - `.github/workflows/`: the CI job that pushes the OCI artifact.
-- The diagram source: [`diagrams/architecture.drawio`](diagrams/architecture.drawio).
+- The diagram source: [`diagrams/gpu-inference.drawio`](diagrams/gpu-inference.drawio), pages `architecture`, `gitops-flow` and `start-paths`.
 
 ## What comes next
 

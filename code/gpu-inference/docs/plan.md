@@ -318,7 +318,7 @@ Delete `test/500m.bin` after the test.
 
 ## Day 4: caching and routing
 
-![Day 4: a second vLLM pod and Envoy AI Gateway](diagrams/day-4.svg)
+![Day 4: a second vLLM pod and prefix-aware routing](diagrams/day-4.svg)
 
 - **Rungs 4 to 6**: prefix caching, pre-warm, LMCache CPU offload.
 - **Flux**: the second vLLM pod and the prefix scorer of the endpoint picker. Before you write the EPP config, check that its image has the `flowControl` gate ([ADR 0011](adr/0011-keda-scales-vllm-from-zero-on-the-epp-queue.md)).
@@ -328,7 +328,7 @@ Delete `test/500m.bin` after the test.
 
 ## Day 5: the edge and the bring-up
 
-![Day 5: the NLB, the WAF filter and the token limits](diagrams/day-5.svg)
+![Day 5: the WAF filter and the token limits](diagrams/day-5.svg)
 
 - **Security**: a global rate limit (the rate limit service and Redis) limits the tokens.
 - **WAF** ([the front door](front-door.md)): an `EnvoyExtensionPolicy` loads the Coraza Wasm filter 0.6.0 with the OWASP Core Rule Set. Start in detection mode, fix the false positives on prompts, then block. Measure rung 8 again with the filter.
