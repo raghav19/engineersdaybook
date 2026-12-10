@@ -196,6 +196,10 @@ spec:
 
 ### Token limits
 
+The picture shows how Envoy, the rate limit service and Redis keep the token count of each client.
+
+![Token limit: the request checks the counter, the response adds its tokens](diagrams/token-limit.svg)
+
 ```yaml
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: BackendTrafficPolicy

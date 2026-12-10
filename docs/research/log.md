@@ -308,3 +308,9 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 - `envoy-ai-gateway-inference-and-waf.md`: added a `Related:` line.
 - `vllm-prefix-cache-vs-anthropic-prompt-caching.md`: added a `Related:` line.
 - `index.md`: added one line.
+
+## [2026-12-10] ingest | How Envoy Gateway v1.10.0 and the rate limit service keep a token limit in Redis
+
+- `envoy-ratelimit-redis-token-limit.md`: new note.
+- `envoy-ai-gateway-inference-and-waf.md`: added a `Related:` line.
+- `index.md`: added one line.
