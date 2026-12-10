@@ -15,6 +15,7 @@ Related: [k6-llm-load-test](k6-llm-load-test.md): `vllm bench serve` gives TTFT 
 Related: [vllm-prefix-cache-vs-anthropic-prompt-caching](vllm-prefix-cache-vs-anthropic-prompt-caching.md): compares the vLLM prefix cache with Anthropic prompt caching.
 
 Related: [eks-gpu-ami-family](eks-gpu-ami-family.md): agrees with the AL2023 SOCI facts and the v20261112 pin. v20261204 still has toolkit 1.20.2-1, so the pin stands. Adds the Bottlerocket SOCI settings and the AMI family choice.
+Related: [eks-ami-pin-bot](eks-ami-pin-bot.md): the toolkit 1.20.2 issue is one reason not to auto-merge an AMI pin PR. That note gives the bot options for the pin.
 
 Research date: 2026-12-08.
 

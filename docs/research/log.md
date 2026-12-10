@@ -286,3 +286,11 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 - `gpu-inference-stack.md`: added a `Related:` line.
 - `karpenter-eks-design-rules.md`: added a `Related:` line.
 - `index.md`: added one line.
+
+## [2026-12-10] ingest | A bot that updates the EKS AMI pin of a Karpenter EC2NodeClass
+
+- `eks-ami-pin-bot.md`: new note.
+- `karpenter-eks-design-rules.md`: added a `Related:` line.
+- `karpenter-kwok-k3s.md`: added a `Related:` line.
+- `gpu-inference-stack.md`: added a `Related:` line.
+- `index.md`: added one line.
