@@ -1,6 +1,6 @@
 <mxfile host="app.diagrams.net">
   <diagram id="agent-sandbox" name="agent-sandbox">
-    <mxGraphModel dx="1000" dy="600" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2030" pageHeight="2372" background="#ffffff" math="0" shadow="0">
+    <mxGraphModel dx="1000" dy="600" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2030" pageHeight="2442" background="#ffffff" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -93,7 +93,7 @@
         <mxCell id="a_init" value="&lt;b&gt;init.sh on the host&lt;/b&gt;&lt;br&gt;before each devcontainer up" style="rounded=1;whiteSpace=wrap;html=1;fontSize=16;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
           <mxGeometry x="330" y="930" width="250" height="76" as="geometry" />
         </mxCell>
-        <mxCell id="a_ram" value="&lt;b&gt;$XDG_RUNTIME_DIR/sandbox-secrets&lt;/b&gt;&lt;br&gt;/run/user/1000, a tmpfs&lt;br&gt;ca.key, ca.crt, proxy.env, 4 token files" style="rounded=1;whiteSpace=wrap;html=1;fontSize=16;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
+        <mxCell id="a_ram" value="&lt;b&gt;$XDG_RUNTIME_DIR/sandbox-secrets&lt;/b&gt;&lt;br&gt;/run/user/1000, a tmpfs&lt;br&gt;ca.key, ca.crt, proxy.env, 5 token files" style="rounded=1;whiteSpace=wrap;html=1;fontSize=16;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
           <mxGeometry x="640" y="930" width="540" height="76" as="geometry" />
         </mxCell>
         <mxCell id="a_term" value="&lt;b&gt;Your terminal&lt;/b&gt;&lt;br&gt;devcontainer exec" style="rounded=1;whiteSpace=wrap;html=1;fontSize=16;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
@@ -122,6 +122,12 @@
         </mxCell>
         <mxCell id="a_net" value="&lt;b&gt;Internet&lt;/b&gt;&lt;br&gt;allowed hosts" style="rounded=1;whiteSpace=wrap;html=1;fontSize=16;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
           <mxGeometry x="1530" y="1155" width="200" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="a_bk" value="&lt;b&gt;Host BuildKit&lt;/b&gt;&lt;br&gt;outside nono only" style="rounded=1;whiteSpace=wrap;html=1;fontSize=16;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="20" y="1092" width="190" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="a_k3s" value="&lt;b&gt;k3s API&lt;/b&gt;&lt;br&gt;on the host" style="rounded=1;whiteSpace=wrap;html=1;fontSize=16;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="1530" y="1290" width="200" height="76" as="geometry" />
         </mxCell>
         <mxCell id="a_e_bw" value="fetches tokens" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;html=0;labelBackgroundColor=none;fontSize=14;strokeWidth=2;strokeColor=#d79b00;exitX=0.0000;exitY=0.5000;exitDx=0;exitDy=0;entryX=1.0000;entryY=0.5000;entryDx=0;entryDy=0;" edge="1" parent="1" source="a_init" target="a_bw">
           <mxGeometry relative="1" as="geometry">
@@ -168,6 +174,16 @@
             <mxPoint x="0" y="-16.5" as="offset" />
           </mxGeometry>
         </mxCell>
+        <mxCell id="a_e_bk" value="socket" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;html=0;labelBackgroundColor=none;fontSize=14;strokeWidth=2;strokeColor=#333333;exitX=0.0000;exitY=0.0833;exitDx=0;exitDy=0;entryX=1.0000;entryY=0.5000;entryDx=0;entryDy=0;" edge="1" parent="1" source="a_acont" target="a_bk">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-16.5" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="a_e_k3s" value="kubernetes:host-gateway" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;html=0;labelBackgroundColor=none;fontSize=14;strokeWidth=2;strokeColor=#333333;exitX=0.8000;exitY=1.0000;exitDx=0;exitDy=0;entryX=0.0000;entryY=0.5000;entryDx=0;entryDy=0;" edge="1" parent="1" source="a_proxy" target="a_k3s">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="80" y="-16.5" as="offset" />
+          </mxGeometry>
+        </mxCell>
         <mxCell id="a_n1_270" value="1" style="ellipse;html=0;fontSize=14;fontStyle=1;fontColor=#ffffff;fillColor=#6c8ebf;strokeColor=#6c8ebf;" vertex="1" parent="1">
           <mxGeometry x="257" y="975" width="26" height="26" as="geometry" />
         </mxCell>
@@ -196,7 +212,7 @@
           <mxGeometry x="20" y="1490" width="700" height="40" as="geometry" />
         </mxCell>
         <mxCell id="s_pbox" value="Proxy&#10;Docker container on runc" style="rounded=1;arcSize=4;container=1;collapsible=0;whiteSpace=wrap;html=0;fontSize=16;fillColor=#ffffff;strokeColor=#6c8ebf;strokeWidth=2;align=left;spacingLeft=10;fontStyle=3;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
-          <mxGeometry x="1150" y="1560" width="580" height="568" as="geometry" />
+          <mxGeometry x="1150" y="1560" width="580" height="638" as="geometry" />
         </mxCell>
         <mxCell id="s_pc0" value="&lt;b&gt;Allowlist of hosts&lt;/b&gt;&lt;br&gt;Other hosts get 403" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#e1d5e7;strokeColor=#9673a6;align=center;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
           <mxGeometry x="1170" y="1630" width="260" height="60" as="geometry" />
@@ -229,13 +245,13 @@
           <mxGeometry x="1450" y="1910" width="260" height="60" as="geometry" />
         </mxCell>
         <mxCell id="s_piron" value="iron-proxy&#10;the egress proxy" style="rounded=1;whiteSpace=wrap;html=0;fontSize=16;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
-          <mxGeometry x="1500" y="2031" width="210" height="66" as="geometry" />
+          <mxGeometry x="1500" y="2101" width="210" height="66" as="geometry" />
         </mxCell>
         <mxCell id="s_abox" value="Agent sandbox&#10;Docker container on runc" style="rounded=1;arcSize=4;container=1;collapsible=0;whiteSpace=wrap;html=0;fontSize=16;fillColor=#ffffff;strokeColor=#82b366;strokeWidth=2;align=left;spacingLeft=10;fontStyle=3;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
-          <mxGeometry x="160" y="1560" width="580" height="568" as="geometry" />
+          <mxGeometry x="160" y="1560" width="580" height="638" as="geometry" />
         </mxCell>
         <mxCell id="s_g_a" value="nono kernel sandbox (Landlock, seccomp): Claude and Qwen" style="rounded=1;arcSize=4;container=1;collapsible=0;whiteSpace=wrap;html=0;fontSize=14;fillColor=#ffffff;strokeColor=#9673a6;strokeWidth=2;align=left;spacingLeft=10;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
-          <mxGeometry x="180" y="1990" width="540" height="118" as="geometry" />
+          <mxGeometry x="180" y="2060" width="540" height="118" as="geometry" />
         </mxCell>
         <mxCell id="s_ac0" value="&lt;b&gt;Internal network only&lt;/b&gt;&lt;br&gt;No route to internet or host" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#e1d5e7;strokeColor=#9673a6;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="180" y="1630" width="260" height="60" as="geometry" />
@@ -261,20 +277,26 @@
         <mxCell id="s_ac7" value="&lt;b&gt;nono: paths of the profile&lt;/b&gt;&lt;br&gt;The rest gets Permission denied" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#e1d5e7;strokeColor=#9673a6;align=center;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
           <mxGeometry x="460" y="1840" width="260" height="60" as="geometry" />
         </mxCell>
-        <mxCell id="s_ac8" value="&lt;b&gt;nono: sockets, signals, TCP&lt;/b&gt;&lt;br&gt;Its own. TCP: only to port 18080" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#e1d5e7;strokeColor=#9673a6;align=center;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
+        <mxCell id="s_ac8" value="&lt;b&gt;nono: sockets, signals&lt;/b&gt;&lt;br&gt;Its own only" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#e1d5e7;strokeColor=#9673a6;align=center;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
           <mxGeometry x="180" y="1910" width="260" height="60" as="geometry" />
         </mxCell>
         <mxCell id="s_ac9" value="&lt;b&gt;Files that you run&lt;/b&gt;&lt;br&gt;Read-only hooks, mise trust" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#e1d5e7;strokeColor=#9673a6;align=center;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
           <mxGeometry x="460" y="1910" width="260" height="60" as="geometry" />
         </mxCell>
+        <mxCell id="s_ac10" value="&lt;b&gt;Git credentials&lt;/b&gt;&lt;br&gt;Only the GH_TOKEN placeholder" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#e1d5e7;strokeColor=#9673a6;align=center;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
+          <mxGeometry x="180" y="1980" width="260" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="s_ac11" value="&lt;b&gt;Host BuildKit socket&lt;/b&gt;&lt;br&gt;nono blocks it for the agents" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#e1d5e7;strokeColor=#9673a6;align=center;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
+          <mxGeometry x="460" y="1980" width="260" height="60" as="geometry" />
+        </mxCell>
         <mxCell id="s_agent" value="Agents&#10;placeholders only" style="rounded=1;whiteSpace=wrap;html=0;fontSize=16;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
-          <mxGeometry x="200" y="2031" width="200" height="66" as="geometry" />
+          <mxGeometry x="200" y="2101" width="200" height="66" as="geometry" />
         </mxCell>
         <mxCell id="s_sock" value="Network sandbox&#10;internal&#10;the only way out" style="rounded=1;whiteSpace=wrap;html=0;fontSize=16;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
-          <mxGeometry x="860" y="2031" width="170" height="66" as="geometry" />
+          <mxGeometry x="860" y="2101" width="170" height="66" as="geometry" />
         </mxCell>
         <mxCell id="s_hk" value="Host kernel" style="rounded=1;whiteSpace=wrap;html=0;fontSize=16;fillColor=#f5f5f5;strokeColor=#666666;fontStyle=1;align=left;spacingLeft=10;" vertex="1" parent="1">
-          <mxGeometry x="160" y="2208" width="1570" height="50" as="geometry" />
+          <mxGeometry x="160" y="2278" width="1570" height="50" as="geometry" />
         </mxCell>
         <mxCell id="s_bw" value="$XDG_RUNTIME_DIR/&#10;sandbox-secrets&#10;a tmpfs" style="rounded=1;whiteSpace=wrap;html=0;fontSize=16;fillColor=#ffe6cc;strokeColor=#d79b00;fontStyle=1;" vertex="1" parent="1">
           <mxGeometry x="1830" y="1580" width="180" height="70" as="geometry" />
@@ -286,28 +308,28 @@
           <mxGeometry x="1830" y="1710" width="180" height="60" as="geometry" />
         </mxCell>
         <mxCell id="s_net" value="Internet" style="rounded=1;whiteSpace=wrap;html=0;fontSize=16;fillColor=#f5f5f5;strokeColor=#666666;align=left;spacingLeft=10;" vertex="1" parent="1">
-          <mxGeometry x="1850" y="2208" width="140" height="50" as="geometry" />
+          <mxGeometry x="1850" y="2278" width="140" height="50" as="geometry" />
         </mxCell>
         <mxCell id="s_legend" value="Legend" style="rounded=1;whiteSpace=wrap;html=0;fontSize=14;fillColor=#ffffff;strokeColor=#999999;fontStyle=1;align=left;spacingLeft=10;" vertex="1" parent="1">
-          <mxGeometry x="455" y="2290" width="1140" height="58" as="geometry" />
+          <mxGeometry x="455" y="2360" width="1140" height="58" as="geometry" />
         </mxCell>
         <mxCell id="s_lg0" value="Part of a sandbox" style="rounded=1;whiteSpace=wrap;html=0;fontSize=14;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
-          <mxGeometry x="545" y="2300" width="160" height="38" as="geometry" />
+          <mxGeometry x="545" y="2370" width="160" height="38" as="geometry" />
         </mxCell>
         <mxCell id="s_lg1" value="Part of a proxy" style="rounded=1;whiteSpace=wrap;html=0;fontSize=14;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
-          <mxGeometry x="717" y="2300" width="140" height="38" as="geometry" />
+          <mxGeometry x="717" y="2370" width="140" height="38" as="geometry" />
         </mxCell>
         <mxCell id="s_lg2" value="Security control" style="rounded=1;whiteSpace=wrap;html=0;fontSize=14;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1">
-          <mxGeometry x="869" y="2300" width="150" height="38" as="geometry" />
+          <mxGeometry x="869" y="2370" width="150" height="38" as="geometry" />
         </mxCell>
         <mxCell id="s_lg3" value="Internal network" style="rounded=1;whiteSpace=wrap;html=0;fontSize=14;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
-          <mxGeometry x="1031" y="2300" width="190" height="38" as="geometry" />
+          <mxGeometry x="1031" y="2370" width="190" height="38" as="geometry" />
         </mxCell>
         <mxCell id="s_lg4" value="Secrets" style="rounded=1;whiteSpace=wrap;html=0;fontSize=14;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
-          <mxGeometry x="1233" y="2300" width="140" height="38" as="geometry" />
+          <mxGeometry x="1233" y="2370" width="140" height="38" as="geometry" />
         </mxCell>
         <mxCell id="s_lg5" value="Host parts, Internet" style="rounded=1;whiteSpace=wrap;html=0;fontSize=14;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
-          <mxGeometry x="1385" y="2300" width="190" height="38" as="geometry" />
+          <mxGeometry x="1385" y="2370" width="190" height="38" as="geometry" />
         </mxCell>
         <mxCell id="s_e1" value="HTTPS_PROXY&#10;10.200.0.2:18080" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;html=0;labelBackgroundColor=none;defaultLabelBackgroundColor=gap;fontSize=14;strokeWidth=2;strokeColor=#333333;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="s_agent" target="s_sock">
           <mxGeometry relative="1" as="geometry">

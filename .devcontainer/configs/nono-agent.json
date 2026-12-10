@@ -30,7 +30,6 @@
     "deny": ["$HOME/.docker", "$HOME/.config/docker", "/run/buildkit"],
     "unix_socket_dir_bind": ["/tmp/agent/cc-socks"]
   },
-  "network": { "connect_port": [18080] },
   "environment": {
     "set_vars": {
       "TMPDIR": "/tmp/agent",
