@@ -82,14 +82,14 @@ Only a request that passes every filter reaches vLLM.
 
 ```mermaid
 flowchart LR
-  d["DetectionOnly: log, do not block"] --> t["Bench and OpenCode traffic"]
+  d["DetectionOnly: log, do not block"] --> t["Load client and OpenCode traffic"]
   t --> l["Read the matched rules in the Envoy log"]
   l --> x["Add an exclusion for each false positive"]
   x --> t
   x --> b["SecRuleEngine On: block"]
 ```
 
-The WAF starts in detection mode. You run the bench and OpenCode through it and read which rules match. You add an exclusion for each false positive, then you switch to blocking.
+The WAF starts in detection mode. You run the load client and OpenCode through it and read which rules match. You add an exclusion for each false positive, then you switch to blocking.
 
 ## The settings
 
@@ -114,11 +114,13 @@ spec:
           service.beta.kubernetes.io/aws-load-balancer-scheme: internet-facing
           service.beta.kubernetes.io/aws-load-balancer-nlb-target-type: ip
           service.beta.kubernetes.io/aws-load-balancer-target-group-attributes: preserve_client_ip.enabled=true
+          service.beta.kubernetes.io/aws-load-balancer-listener-attributes.TCP-443: tcp.idle_timeout.seconds=900
 ```
 
 - `preserve_client_ip.enabled=true` is required. Without it, the controller ignores `loadBalancerSourceRanges`, and the NLB accepts every IP.
 - The scheme default is `internal`. An NLB that your laptop can reach needs `internet-facing`.
-- The NLB has no TLS listener. Envoy ends TLS, because the WAF must read the request.
+- The NLB has no TLS listener. Envoy ends TLS, because the WAF must read the request. The idle timeout of a TLS listener is also fixed at 350 s.
+- The TCP idle timeout must be longer than the bring-up of a pod, for scale from zero. 900 s is the start value ([the network doc](network.md#a-request-while-the-pool-is-at-zero)).
 
 ### Envoy limits for long prompts
 
@@ -219,7 +221,7 @@ spec:
 ### Route timeouts
 
 - An `AIGatewayRoute` rule without a request timeout stops after 60 s.
-- A long prefill or a long answer takes more. Set `timeouts.request` and `streamIdleTimeout` on each rule.
+- A long prefill, a long answer or a scale from zero takes more. Set `timeouts.request` and `streamIdleTimeout` on each rule, the same as the NLB idle timeout.
 
 ## Lifetimes
 

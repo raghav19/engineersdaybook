@@ -18,11 +18,19 @@ _Avoid_: step, level, experiment
 
 **Ladder**:
 The table of TTFT results for all rungs, one column for each context length.
-_Avoid_: benchmark (the ladder is the result, the bench Job makes it)
+_Avoid_: benchmark (the ladder is the result, the load client makes it)
 
-**Bench Job**:
-The Kubernetes Job that runs `vllm bench serve` against one rung and writes its TTFT results.
-_Avoid_: load test
+**Load client**:
+The program on your laptop that sends the test prompts of one rung through the NLB, and records TTFT, TTFO and the network floor.
+_Avoid_: bench Job (the lab has no load Job in the cluster)
+
+**Network floor**:
+The TTFT of a 1-token prompt with `max_tokens: 1`. It is the part of TTFT that the internet and the gateway add. Each run records it.
+_Avoid_: baseline (rung 1 is the baseline)
+
+**Cold TTFT**:
+The TTFT of a request to a pool with zero pods. It holds the full bring-up.
+_Avoid_: cold start
 
 **Shared prefix**:
 The start of a prompt that many requests repeat: the system prompt, the tool definitions and the files. Prefix caching stores its KV cache once.

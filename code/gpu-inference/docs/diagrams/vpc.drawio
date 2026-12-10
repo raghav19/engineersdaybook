@@ -4,7 +4,7 @@
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="title" value="VPC for the GPU inference lab" style="text;html=0;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+        <mxCell id="title" value="Network of the GPU inference lab" style="text;html=0;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="20" y="10" width="1660" height="40" as="geometry" />
         </mxCell>
         <mxCell id="internet" value="&lt;b&gt;Internet&lt;/b&gt;&lt;br&gt;Hugging Face, GHCR, your laptop" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#fafafa;strokeColor=#666666;align=center;verticalAlign=middle;" vertex="1" parent="1">
@@ -40,13 +40,13 @@
         <mxCell id="nat" value="&lt;b&gt;NAT gateway&lt;/b&gt;&lt;br&gt;the only one" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#ffe6cc;strokeColor=#d79b00;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="190" y="480" width="140" height="60" as="geometry" />
         </mxCell>
-        <mxCell id="nlba" value="&lt;b&gt;NLB&lt;/b&gt;&lt;br&gt;(Phase 8)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#ffffff;strokeColor=#666666;align=center;verticalAlign=middle;dashed=1;" vertex="1" parent="1">
+        <mxCell id="nlba" value="&lt;b&gt;NLB&lt;/b&gt;&lt;br&gt;(Day 3)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#ffffff;strokeColor=#666666;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="70" y="480" width="110" height="60" as="geometry" />
         </mxCell>
-        <mxCell id="nlbb" value="&lt;b&gt;NLB&lt;/b&gt;&lt;br&gt;(Phase 8)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#ffffff;strokeColor=#666666;align=center;verticalAlign=middle;dashed=1;" vertex="1" parent="1">
+        <mxCell id="nlbb" value="&lt;b&gt;NLB&lt;/b&gt;&lt;br&gt;(Day 3)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#ffffff;strokeColor=#666666;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="470" y="480" width="100" height="60" as="geometry" />
         </mxCell>
-        <mxCell id="nlbc" value="&lt;b&gt;NLB&lt;/b&gt;&lt;br&gt;(Phase 8)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#ffffff;strokeColor=#666666;align=center;verticalAlign=middle;dashed=1;" vertex="1" parent="1">
+        <mxCell id="nlbc" value="&lt;b&gt;NLB&lt;/b&gt;&lt;br&gt;(Day 3)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#ffffff;strokeColor=#666666;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="790" y="480" width="100" height="60" as="geometry" />
         </mxCell>
         <mxCell id="priva" value="&lt;b&gt;Private 10.0.32.0/19&lt;/b&gt;" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;fontSize=16;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;align=left;spacingLeft=10;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
@@ -58,7 +58,7 @@
         <mxCell id="privc" value="&lt;b&gt;Private 10.0.96.0/19&lt;/b&gt;" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;fontSize=16;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;align=left;spacingLeft=10;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
           <mxGeometry x="700" y="690" width="280" height="250" as="geometry" />
         </mxCell>
-        <mxCell id="sys" value="&lt;b&gt;System node t4g.medium&lt;/b&gt;&lt;br&gt;Flux, ACK, Karpenter" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#ffffff;strokeColor=#666666;align=center;verticalAlign=middle;" vertex="1" parent="1">
+        <mxCell id="sys" value="&lt;b&gt;System node t4g.large&lt;/b&gt;&lt;br&gt;Flux, Karpenter, KEDA, Envoy" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#ffffff;strokeColor=#666666;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="75" y="740" width="250" height="60" as="geometry" />
         </mxCell>
         <mxCell id="gpua" value="&lt;b&gt;GPU node g6e (spot)&lt;/b&gt;&lt;br&gt;Karpenter starts it" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#ffffff;strokeColor=#666666;align=center;verticalAlign=middle;" vertex="1" parent="1">
@@ -76,7 +76,7 @@
         <mxCell id="s3ep" value="&lt;b&gt;S3 gateway&lt;/b&gt;&lt;br&gt;endpoint&lt;br&gt;(free)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#e1d5e7;strokeColor=#9673a6;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="1060" y="760" width="180" height="90" as="geometry" />
         </mxCell>
-        <mxCell id="eks" value="&lt;b&gt;EKS control plane&lt;/b&gt;&lt;br&gt;AWS runs it.&lt;br&gt;kubectl and port-forward&lt;br&gt;use its public endpoint." style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#ffffff;strokeColor=#666666;align=center;verticalAlign=middle;" vertex="1" parent="1">
+        <mxCell id="eks" value="&lt;b&gt;EKS control plane&lt;/b&gt;&lt;br&gt;Public endpoint: your IP only.&lt;br&gt;Private endpoint: the nodes,&lt;br&gt;inside the VPC." style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#ffffff;strokeColor=#666666;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="1340" y="400" width="320" height="110" as="geometry" />
         </mxCell>
         <mxCell id="s3" value="&lt;b&gt;S3&lt;/b&gt;&lt;br&gt;Model weights, Terraform state,&lt;br&gt;and ECR image layers" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#ffe6cc;strokeColor=#d79b00;align=center;verticalAlign=middle;" vertex="1" parent="1">
@@ -115,13 +115,27 @@
             <mxPoint x="1340" y="805" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e_laptop_eks" value="kubectl, port-forward" style="edgeStyle=none;rounded=1;curved=1;html=0;labelBackgroundColor=#ffffff;fontSize=14;strokeWidth=2;strokeColor=#333333;endArrow=block;endFill=1;" edge="1" parent="1">
+        <mxCell id="e_laptop_eks" value="kubectl, port-forward (your IP)" style="edgeStyle=none;rounded=1;curved=1;html=0;labelBackgroundColor=#ffffff;fontSize=14;strokeWidth=2;strokeColor=#333333;endArrow=block;endFill=1;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="340" y="100" as="sourcePoint" />
             <mxPoint x="1500" y="400" as="targetPoint" />
             <Array as="points">
               <mxPoint x="1500" y="100" />
             </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_laptop_nlb" value="HTTPS 443, your IP only" style="edgeStyle=none;rounded=1;curved=1;html=0;labelBackgroundColor=#ffffff;fontSize=14;strokeWidth=2;strokeColor=#333333;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="340" y="120" as="sourcePoint" />
+            <mxPoint x="565" y="480" as="targetPoint" />
+            <Array as="points"><mxPoint x="565" y="120" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_nlb_envoy" value="TCP to Envoy" style="edgeStyle=none;rounded=1;curved=1;html=0;labelBackgroundColor=#ffffff;fontSize=14;strokeWidth=2;strokeColor=#333333;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="500" y="540" as="sourcePoint" />
+            <mxPoint x="325" y="770" as="targetPoint" />
+            <Array as="points"><mxPoint x="500" y="650" /><mxPoint x="345" y="650" /><mxPoint x="345" y="770" /></Array>
           </mxGeometry>
         </mxCell>
       </root>

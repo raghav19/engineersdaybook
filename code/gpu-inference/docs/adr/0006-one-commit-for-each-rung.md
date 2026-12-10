@@ -10,7 +10,7 @@ Each ladder result must be reproducible. The cluster must show which rung ran, a
 
 - `platform/sync.yaml` names the active vLLM overlay `platform/vllm/overlays/rung-N`.
 - To change the rung: edit that path, commit, push. CI publishes the artifact, and Flux applies it.
-- The bench Job is in the artifact too. Its name holds the rung and the commit.
+- The result file of the load client holds the rung and the commit.
 
 ## Considered options
 

@@ -7,10 +7,10 @@
         <mxCell id="title" value="Path of one request" style="text;html=0;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="20" y="10" width="1440" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="laptop" value="&lt;b&gt;Your laptop&lt;/b&gt;&lt;br&gt;OpenCode, bench" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f8cecc;strokeColor=#b85450;align=center;verticalAlign=middle;" vertex="1" parent="1">
+        <mxCell id="laptop" value="&lt;b&gt;Your laptop&lt;/b&gt;&lt;br&gt;OpenCode, load client" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f8cecc;strokeColor=#b85450;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="20" y="200" width="220" height="90" as="geometry" />
         </mxCell>
-        <mxCell id="nlb" value="&lt;b&gt;NLB (L4)&lt;/b&gt;&lt;br&gt;your IP only&lt;br&gt;(Phase 8)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#ffffff;strokeColor=#666666;align=center;verticalAlign=middle;dashed=1;" vertex="1" parent="1">
+        <mxCell id="nlb" value="&lt;b&gt;NLB (L4)&lt;/b&gt;&lt;br&gt;your IP only&lt;br&gt;(from Day 3)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#ffffff;strokeColor=#666666;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="320" y="200" width="200" height="90" as="geometry" />
         </mxCell>
         <mxCell id="agw" value="&lt;b&gt;Envoy AI Gateway (L7)&lt;/b&gt;&lt;br&gt;API key, WAF, token limits&lt;br&gt;OpenAI-compatible URL" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#e1d5e7;strokeColor=#9673a6;align=center;verticalAlign=middle;" vertex="1" parent="1">
@@ -44,16 +44,6 @@
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="520" y="245" as="sourcePoint" />
             <mxPoint x="600" y="245" as="targetPoint" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="t_pf" value="Phase 7: kubectl port-forward" style="edgeStyle=none;rounded=1;curved=1;html=0;labelBackgroundColor=#ffffff;fontSize=14;strokeWidth=2;strokeColor=#333333;endArrow=block;endFill=1;dashed=1;" edge="1" parent="1">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint x="130" y="200" as="sourcePoint" />
-            <mxPoint x="730" y="200" as="targetPoint" />
-            <Array as="points">
-              <mxPoint x="130" y="120" />
-              <mxPoint x="730" y="120" />
-            </Array>
           </mxGeometry>
         </mxCell>
         <mxCell id="t_agw_epp" value="asks" style="edgeStyle=none;rounded=1;curved=1;html=0;labelBackgroundColor=#ffffff;fontSize=14;strokeWidth=2;strokeColor=#333333;endArrow=block;endFill=1;" edge="1" parent="1">

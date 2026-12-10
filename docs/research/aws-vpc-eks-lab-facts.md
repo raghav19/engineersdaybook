@@ -2,6 +2,8 @@
 
 Question: Which VPC facts does Day 1 of the GPU inference lab (`code/gpu-inference/docs/plan.md`) need? What changed in AWS networking and in the Terraform S3 backend after 2026-12-08?
 
+Related: [nlb-idle-timeout-and-eks-endpoint-access](nlb-idle-timeout-and-eks-endpoint-access.md): the EKS public and private endpoint access, the NLB idle timeout.
+
 Research date: 2026-12-09.
 
 Evidence tags: [doc] a page that was opened. [src] a repo file or a changelog that was read. [unverified] no primary source was opened.

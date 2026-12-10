@@ -4,8 +4,8 @@
 <text x="20" y="38" font-size="22" font-weight="bold" fill="#000000">Day 6: 1M context, a second model and the write-up. Grey: earlier days.</text>
 <rect x="20" y="110" width="220" height="90" rx="8" fill="#f8cecc" stroke="#b85450" stroke-width="1"/>
 <text x="130.0" y="142.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">Your laptop</text>
-<text x="130.0" y="160.0" font-size="14" text-anchor="middle" fill="#000000">OpenCode, kubectl,</text>
-<text x="130.0" y="178.0" font-size="14" text-anchor="middle" fill="#000000">Grafana</text>
+<text x="130.0" y="160.0" font-size="14" text-anchor="middle" fill="#000000">OpenCode, load client,</text>
+<text x="130.0" y="178.0" font-size="14" text-anchor="middle" fill="#000000">kubectl, Grafana</text>
 <rect x="20" y="305" width="220" height="70" rx="8" fill="#f8cecc" stroke="#b85450" stroke-width="1"/>
 <text x="130.0" y="345.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">Internet</text>
 <rect x="20" y="560" width="220" height="80" rx="8" fill="#f5f5f5" stroke="#b3b3b3" stroke-width="1"/>
@@ -21,7 +21,7 @@
 <text x="290" y="92" font-size="16" font-weight="bold" fill="#000000">AWS region (us-east-1)</text>
 <rect x="300" y="110" width="230" height="90" rx="8" fill="#f5f5f5" stroke="#b3b3b3" stroke-width="1"/>
 <text x="415.0" y="151.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#808080">EKS control plane</text>
-<text x="415.0" y="169.0" font-size="14" text-anchor="middle" fill="#808080">kubectl, IAM sign-in</text>
+<text x="415.0" y="169.0" font-size="14" text-anchor="middle" fill="#808080">kubectl from your IP only</text>
 <rect x="560" y="110" width="250" height="90" rx="8" fill="#f5f5f5" stroke="#b3b3b3" stroke-width="1"/>
 <text x="685.0" y="151.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#808080">IAM, SQS, EventBridge</text>
 <text x="685.0" y="169.0" font-size="14" text-anchor="middle" fill="#808080">made by ACK</text>
@@ -73,7 +73,7 @@
 <text x="560.0" y="849.0" font-size="14" text-anchor="middle" fill="#808080">TTFT and TTFO panels</text>
 <rect x="360" y="872" width="400" height="50" rx="8" fill="#f5f5f5" stroke="#b3b3b3" stroke-width="1"/>
 <text x="560.0" y="893.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#808080">Jobs</text>
-<text x="560.0" y="911.0" font-size="14" text-anchor="middle" fill="#808080">weights copy, load test</text>
+<text x="560.0" y="911.0" font-size="14" text-anchor="middle" fill="#808080">weights copy, pre-warm</text>
 <rect x="880" y="470" width="420" height="460" rx="6" fill="#fafafa" stroke="#666666" stroke-width="2"/>
 <text x="890" y="492" font-size="16" font-weight="bold" fill="#000000">GPU nodes: g6e (L40S), spot</text>
 <rect x="900" y="500" width="380" height="80" rx="8" fill="#f5f5f5" stroke="#b3b3b3" stroke-width="1"/>

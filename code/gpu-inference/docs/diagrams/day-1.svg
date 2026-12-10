@@ -4,8 +4,8 @@
 <text x="20" y="38" font-size="22" font-weight="bold" fill="#000000">Day 1: the budget, S3, ECR and the VPC</text>
 <rect x="20" y="110" width="220" height="90" rx="8" fill="#f8cecc" stroke="#b85450" stroke-width="1"/>
 <text x="130.0" y="142.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">Your laptop</text>
-<text x="130.0" y="160.0" font-size="14" text-anchor="middle" fill="#000000">OpenCode, kubectl,</text>
-<text x="130.0" y="178.0" font-size="14" text-anchor="middle" fill="#000000">Grafana</text>
+<text x="130.0" y="160.0" font-size="14" text-anchor="middle" fill="#000000">OpenCode, load client,</text>
+<text x="130.0" y="178.0" font-size="14" text-anchor="middle" fill="#000000">kubectl, Grafana</text>
 <rect x="20" y="305" width="220" height="70" rx="8" fill="#f8cecc" stroke="#b85450" stroke-width="1"/>
 <text x="130.0" y="345.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#000000">Internet</text>
 <rect x="280" y="70" width="1340" height="930" rx="6" fill="#fafafa" stroke="#666666" stroke-width="2"/>

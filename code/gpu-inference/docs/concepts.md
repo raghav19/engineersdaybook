@@ -19,11 +19,11 @@ All numbers here are estimates from [the glossary math](glossary.md#the-basic-ma
 On your laptop:
 
 - **OpenCode**: the coding agent that sends the requests.
-- **Bench Job** (in the cluster, Phase 5): sends the test prompts and records TTFT. It runs in the cluster so that internet latency is not in the numbers.
+- **Load client** (from Day 3): sends the test prompts through the NLB and records TTFT, TTFO and the network floor. It uses the path of a user, so the internet round trip is in the numbers ([ADR 0012](adr/0012-the-load-client-runs-on-your-laptop-through-the-nlb.md)).
 
 At the edge of AWS:
 
-- **NLB** (Phase 8): passes TCP from your IP to the gateway. It does not read the request.
+- **NLB** (from Day 3): passes TCP from your IP to the gateway. It does not read the request.
 
 In the cluster:
 
@@ -191,8 +191,8 @@ The glossary gives two base costs. The weights cost **0.15 ms for each new token
 
 ### Gateway overhead (rung 8)
 
-- Use case: the same cached request, direct to the pod and through the gateway. Measure it with the WAF filter and without it.
-- Formula: overhead = TTFT through the gateway − TTFT direct.
+- Use case: the same cached request through a plain `HTTPRoute` to the vLLM Service, and through the `AIGatewayRoute` with its filters. Both go through the NLB. Measure it with the WAF filter and without it.
+- Formula: overhead = TTFT through the `AIGatewayRoute` − TTFT through the plain route.
 - Numbers: expect a few milliseconds. It is visible only because the cached prefill is small.
 
 ### 1M context (Phase 10)
@@ -223,9 +223,9 @@ See [the glossary](glossary.md) for each term, and [`CONTEXT.md`](../CONTEXT.md)
 
 - vLLM rungs: `platform/vllm/overlays/rung-N` (Phase 5 to 7).
 - Envoy Gateway, Envoy AI Gateway and the endpoint picker: `platform/addons/envoy-ai-gateway` (Phase 7).
-- Bench and pre-warm Jobs: `platform/jobs` (Phase 5 and 6).
+- Pre-warm Job: `platform/jobs` (Phase 6). The load client runs on your laptop.
 - The diagram source: [`diagrams/traffic-path.drawio`](diagrams/traffic-path.drawio).
 
 ## What comes next
 
-Read [the VPC doc](vpc.md) for the network that these parts run in.
+Read [the network doc](network.md) for the network that these parts run in.

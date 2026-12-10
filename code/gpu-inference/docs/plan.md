@@ -11,20 +11,20 @@ A **day** is one study day. A **phase** is one unit of work with its own branch 
 ```mermaid
 flowchart LR
   d1["Day 1: VPC"] --> d2["Day 2: EKS, Flux, ACK"]
-  d2 --> d3["Day 3: GPU nodes, Grafana, rungs 1-3"]
+  d2 --> d3["Day 3: GPU nodes, Grafana, front door, rungs 1-3"]
   d3 --> d4["Day 4: rungs 4-8"]
-  d4 --> d5["Day 5: NLB, WAF, bring-up"]
-  d5 --> d6["Day 6: 1M, second model, write-up"]
+  d4 --> d5["Day 5: WAF, token limits, bring-up"]
+  d5 --> d6["Day 6: 1M, second model, KEDA, write-up"]
 ```
 
 | Day | Build, then check |
 |---|---|
 | 1 | Phase 2. The budget, S3, ECR and the VPC. Check: a private test instance reaches the internet through the NAT gateway and S3 through the endpoint. |
 | 2 | Phase 3 and the ACK part of Phase 4. EKS, Flux, CI, ACK and the weights in S3. Check: Flux is ready, and about 30.9 GB of weights are in S3. |
-| 3 | The rest of Phase 4, then Phase 5. Karpenter, GPU nodes, Prometheus and Grafana, rungs 1 to 3. Check: Grafana shows TTFT during the load test. |
-| 4 | Phases 6 and 7. Rungs 4 to 8. Check: the TTFT of rungs 4 to 8. |
-| 5 | Phases 8 and 9. The NLB, the API key, the WAF, OpenCode, the bring-up tests. Check: OpenCode works through the gateway. |
-| 6 | Phases 10, 11 and 12. The 1M session, the write-up, the second model. Check: one URL answers for both models. |
+| 3 | The rest of Phase 4, the front door of Phase 7 and 8, then Phase 5. Karpenter, GPU nodes, Prometheus and Grafana, the gateway, the NLB and the API key, rungs 1 to 3. Check: the load client on your laptop gets TTFT through the NLB, and Grafana shows it. |
+| 4 | Phase 6 and the rest of Phase 7. Rungs 4 to 8. Check: the TTFT of rungs 4 to 8. |
+| 5 | The rest of Phase 8, and Phase 9. The WAF, the token limits, OpenCode, the bring-up tests. Check: OpenCode works through the gateway. |
+| 6 | Phases 10, 11 and 12. The 1M session, the write-up, the second model, KEDA. Check: one URL answers for both models, and an idle pool scales from zero. |
 
 You asked for 5 days. The work needs 6, because the second model (Phase 12) is new and Day 5 was already full.
 
@@ -289,7 +289,7 @@ Delete `test/500m.bin` after the test.
 - [NAT gateways](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html), [S3 gateway endpoints](https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html)
 - [Security groups](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html), [network ACLs](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-acls.html), [flow logs](https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs.html)
 - [EKS networking requirements](https://docs.aws.amazon.com/eks/latest/userguide/network-reqs.html)
-- This lab: [`vpc.md`](vpc.md), [ADR 0004](adr/0004-private-vpc-one-nat-and-an-nlb-in-front-of-the-gateway.md)
+- This lab: [`network.md`](network.md), [ADR 0004](adr/0004-private-vpc-one-nat-and-an-nlb-in-front-of-the-gateway.md)
 
 ## Day 2: EKS, Flux, ACK and the weights
 
@@ -310,24 +310,25 @@ Delete `test/500m.bin` after the test.
 - **ACK**: the Karpenter IAM role, the SQS interruption queue, the EventBridge rules.
 - **Flux**: Karpenter, the EC2NodeClass and the NodePools (g6e, spot first), the NVIDIA device plugin, `kube-prometheus-stack`. Pin the GPU AMI to v20261112.
 - **Grafana dashboard**: server TTFT from vLLM, client TTFT and TTFO from the load client, the queue, the KV cache use ([ADR 0007](adr/0007-prometheus-and-grafana-in-the-cluster.md)).
+- **Front door** ([ADR 0012](adr/0012-the-load-client-runs-on-your-laptop-through-the-nlb.md)): Envoy Gateway v1.10.0 with the InferencePool values, then Envoy AI Gateway v1.3.0 ([ADR 0010](adr/0010-envoy-ai-gateway-with-the-coraza-wasm-waf.md)). An `AIGatewayRoute` sends the model to an InferencePool of one pod. The AWS Load Balancer Controller and the NLB: the `EnvoyProxy` object sets the annotations, `loadBalancerSourceRanges` and the TCP idle timeout. A `SecurityPolicy` checks the API key and your IP. The settings are in [the network doc](network.md) and [the front door](front-door.md).
+- **Load client**: runs on your laptop. It reports TTFT, TTFO and the network floor, and pushes them to Prometheus by remote write.
 - **Rungs 1 to 3**: baseline, chunked prefill, FP8 KV cache.
-- **Check**: a GPU test pod runs `nvidia-smi`. Grafana shows TTFT during the load test. The bench Job writes the TTFT of rungs 1 to 3.
+- **Check**: a GPU test pod runs `nvidia-smi`. A request without the API key gets `401`, and a request from another IP cannot connect. The load client writes the TTFT, the TTFO and the floor of rungs 1 to 3, and Grafana shows them.
 
 ## Day 4: caching and routing
 
 ![Day 4: a second vLLM pod and Envoy AI Gateway](diagrams/day-4.svg)
 
 - **Rungs 4 to 6**: prefix caching, pre-warm, LMCache CPU offload.
-- **Flux**: Envoy Gateway v1.10.0 with the InferencePool values, then Envoy AI Gateway v1.3.0 ([ADR 0010](adr/0010-envoy-ai-gateway-with-the-coraza-wasm-waf.md)). An `AIGatewayRoute` sends the model to the InferencePool.
-- **Rungs 7 and 8**: prefix-aware routing over 2 pods, and the gateway overhead. The time-slicing lab.
-- **Check**: the TTFT of rungs 4 to 8, on the dashboard and in the bench results. `kubectl top node` shows that the system node has memory left.
+- **Flux**: the second vLLM pod and the prefix scorer of the endpoint picker. Before you write the EPP config, check that its image has the `flowControl` gate ([ADR 0011](adr/0011-keda-scales-vllm-from-zero-on-the-epp-queue.md)).
+- **Rungs 7 and 8**: prefix-aware routing over 2 pods, and the gateway overhead: a plain `HTTPRoute` against the `AIGatewayRoute`, both through the NLB. The time-slicing lab.
+- **Check**: the TTFT of rungs 4 to 8, on the dashboard and in the load client results. `kubectl top node` shows that the system node has memory left.
 
 ## Day 5: the edge and the bring-up
 
 ![Day 5: the NLB, the WAF filter and the token limits](diagrams/day-5.svg)
 
-- **Flux**: the AWS Load Balancer Controller and the NLB. The `EnvoyProxy` object sets the NLB annotations and `loadBalancerSourceRanges`. The NLB SG allows only your IP, and the NLB keeps the client IP (`preserve_client_ip.enabled=true`).
-- **Security**: a `SecurityPolicy` checks the API key and your IP. A global rate limit (the rate limit service and Redis) limits the tokens.
+- **Security**: a global rate limit (the rate limit service and Redis) limits the tokens.
 - **WAF** ([the front door](front-door.md)): an `EnvoyExtensionPolicy` loads the Coraza Wasm filter 0.6.0 with the OWASP Core Rule Set. Start in detection mode, fix the false positives on prompts, then block. Measure rung 8 again with the filter.
 - **Bring-up**: SOCI parallel pull, and weights from S3 compared with weights from a model image.
 - **Check**: OpenCode on your laptop works through the gateway. In blocking mode, an SQL injection pattern in the query string gets a `403`, and a normal long prompt passes. The traps in [the front door](front-door.md#traps-to-check-on-day-5) pass. Requests over the token limit get a `429`. The bring-up times are recorded.
@@ -338,16 +339,18 @@ Delete `test/500m.bin` after the test.
 
 - **1M context**: one session on g6e.12xlarge. It needs 48 vCPU of quota.
 - **Write-up**: the ladder chart with the measured numbers next to the estimates.
-- **Second model**: Qwen3.5-9B on a g6.xlarge (L4), in its own pool. An `AIGatewayRoute` rule selects the pool by the `model` field. An autoscaler adds pods when requests wait ([ADR 0008](adr/0008-a-second-model-after-the-ladder.md)).
-- **Check**: the same URL answers for `model=Qwen3.8-27B-FP8` and for `model=Qwen3.5-9B`. Under load, Karpenter adds a node of the right GPU type.
+- **Second model**: Qwen3.5-9B on a g6.xlarge (L4), in its own pool. An `AIGatewayRoute` rule selects the pool by the `model` field ([ADR 0008](adr/0008-a-second-model-after-the-ladder.md)).
+- **KEDA**: a `ScaledObject` for each pool, on the queue of the endpoint picker, from zero ([ADR 0011](adr/0011-keda-scales-vllm-from-zero-on-the-epp-queue.md)). Set the timeout of each hop longer than the bring-up that Day 5 measured ([the network doc](network.md#a-request-while-the-pool-is-at-zero)).
+- **Check**: the same URL answers for `model=Qwen3.8-27B-FP8` and for `model=Qwen3.5-9B`. A request to an idle pool waits, gets its first token without an error, and the load client records the cold TTFT. Under load, Karpenter adds a node of the right GPU type.
 
 ## Open questions
 
 1. Six days, or must it fit in five? To fit five, Phase 12 must go.
-2. Regional or zonal NAT gateway? Compare the price for 3 AZs with one zonal NAT gateway first.
+2. Closed: one zonal NAT gateway in AZ a for all private subnets ([the network doc](network.md)).
 3. Self-installed ACK through Flux (ADR 0005), or managed ACK through EKS Capabilities, which bills by the hour?
-4. Limit the public endpoint of the EKS API to your IP (`public_access_cidrs`)? No ADR has this yet.
+4. Closed: the public endpoint accepts only your IP, and the private endpoint is on ([ADR 0004](adr/0004-private-vpc-one-nat-and-an-nlb-in-front-of-the-gateway.md)).
 5. The weights copy Job needs a write role. Add it to the ACK resources of ADR 0005?
 6. Are the flow logs optional or required?
 7. Closed: no AWS Global Accelerator. The NLB, its security group and Shield Standard are the edge ([the front door](front-door.md)).
 8. Where do the TLS certificate and the API keys come from? They are not in Git, and the cluster is new each day. Options: create them with `kubectl` each day, SOPS in Flux, or AWS Secrets Manager.
+9. Day 6 is full, and KEDA adds to it. Does KEDA get a Day 7, or does the 1M session move?

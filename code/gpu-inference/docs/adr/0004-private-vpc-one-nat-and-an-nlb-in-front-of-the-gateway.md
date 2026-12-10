@@ -9,12 +9,13 @@ The nodes must not be reachable from the internet. Large downloads (weights, ima
 ## Decision
 
 - One VPC in 3 AZs. Private /19 subnets for all nodes and pods. Public /24 subnets for the NAT gateway and the NLB.
-- One NAT gateway, in AZ a only.
+- One zonal NAT gateway, in AZ a only. All three private subnets use it. The public subnets go to the internet gateway and use no NAT.
+- The EKS public endpoint accepts only your IP (`public_access_cidrs`). The private endpoint is on, so the nodes reach the API inside the VPC.
 - One S3 gateway endpoint. S3 traffic (weights and ECR image layers) does not go through the NAT.
 - No interface endpoints.
 - The gateway is Envoy AI Gateway ([ADR 0010](0010-envoy-ai-gateway-with-the-coraza-wasm-waf.md)).
-- Until Phase 8, the client reaches the gateway through `kubectl port-forward`.
-- From Phase 8: NLB (L4) with a security group that allows only your IP, then the gateway (L7) with an API key.
+- From Day 3, before rung 1: NLB (L4) with a security group that allows only your IP, then the gateway (L7) with an API key. The load client on your laptop uses this path ([ADR 0012](0012-the-load-client-runs-on-your-laptop-through-the-nlb.md)).
+- The NLB listener is TCP, and its idle timeout is longer than the bring-up of a pod ([ADR 0011](0011-keda-scales-vllm-from-zero-on-the-epp-queue.md)).
 - No WAF in front of the gateway. The WAF is a filter in the gateway (ADR 0010).
 - The gateway does all L7 security with policies in Git: TLS, the API key, the IP allowlist, token limits and the WAF.
 - The Service of the gateway makes the NLB. `loadBalancerSourceRanges` on that Service allows only your IP. Shield Standard protects the NLB from L3 and L4 DDoS.
@@ -23,10 +24,14 @@ The nodes must not be reachable from the internet. Large downloads (weights, ima
 
 - **Public subnets, no NAT.** No network cost, but each node has a public IP.
 - **Interface endpoints, no NAT.** Fully private, but costs more than one NAT gateway, and Hugging Face is not reachable.
+- **A NAT gateway in each AZ, or a regional NAT gateway.** They survive the loss of AZ a, but cost more each hour. The price of a regional NAT is not checked.
+- **EKS public endpoint open to all, or private only.** Open: IAM still checks each call, but the whole internet reaches the API. Private only: `kubectl` needs a VPN or a bastion each day.
 - **ALB with WAF in front of the gateway.** WAF cannot attach to an NLB. WAF reads at most 64 KB of a request body, so it cannot inspect a long prompt. It adds a second L7 hop.
 - **CloudFront with WAF and an internal NLB.** No ALB and no public load balancer, but a second L7 hop and an AWS-only edge. CloudFront waits 30 seconds for the first byte by default, and a long prefill takes longer.
 
 ## Consequences
 
 - If AZ a fails, the private subnets lose internet access. That is acceptable for a lab.
+- If your IP changes, update `public_access_cidrs` and the NLB source range. `just up` sets both.
+- The network detail is in [the network doc](../network.md).
 - Prefix-aware routing stays in the gateway, because only an L7 proxy can read the prompt.
