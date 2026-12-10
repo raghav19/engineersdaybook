@@ -72,12 +72,13 @@ On the GPU nodes (spot):
 
 ```mermaid
 flowchart TD
-  t1["Terraform: VPC, EKS, system node, Flux"] --> f["Flux reads the OCI artifact"]
+  t1["Terraform: VPC, EKS, system node, EKS add-ons, Flux"] --> f["Flux reads the OCI artifact"]
   f --> a["ACK controllers"]
   a --> r["ACK: IAM roles, SQS, EventBridge"]
-  r --> k["Karpenter and NodePools"]
-  k --> m["Prometheus, Grafana, device plugin"]
-  m --> v["Envoy AI Gateway, vLLM, Jobs"]
+  r --> k["Karpenter, EC2NodeClass, NodePools"]
+  k --> m["Device plugin, Load Balancer Controller, KEDA, Prometheus, Grafana"]
+  m --> g["Envoy Gateway, Envoy AI Gateway, rate limit service, Redis"]
+  g --> v["InferencePools, routes, vLLM, ScaledObjects, Jobs"]
 ```
 
 Each box needs the box above it. Flux keeps this order with `dependsOn`. `just down` deletes in the reverse order ([ADR 0005](adr/0005-thin-terraform-then-flux-and-ack.md)).
