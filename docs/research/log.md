@@ -299,3 +299,12 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 
 - `eks-ami-pin-bot.md`: added a `Related:` line.
 - `eks-gpu-ami-family.md`: added a `Related:` line.
+
+## [2026-12-10] ingest | How the endpoint picker selects a vLLM pod, and prefix affinity for a chat session
+
+- `epp-pod-selection-and-prefix-affinity.md`: new note.
+- `keda-llm-inference-autoscaling.md`: added a `Related:` line.
+- `gpu-inference-stack.md`: added a `Related:` line.
+- `envoy-ai-gateway-inference-and-waf.md`: added a `Related:` line.
+- `vllm-prefix-cache-vs-anthropic-prompt-caching.md`: added a `Related:` line.
+- `index.md`: added one line.

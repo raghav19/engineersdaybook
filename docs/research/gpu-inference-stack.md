@@ -16,6 +16,7 @@ Related: [vllm-prefix-cache-vs-anthropic-prompt-caching](vllm-prefix-cache-vs-an
 
 Related: [eks-gpu-ami-family](eks-gpu-ami-family.md): agrees with the AL2023 SOCI facts and the v20261112 pin. v20261204 still has toolkit 1.20.2-1, so the pin stands. Adds the Bottlerocket SOCI settings and the AMI family choice.
 Related: [eks-ami-pin-bot](eks-ami-pin-bot.md): the toolkit 1.20.2 issue is one reason not to auto-merge an AMI pin PR. That note gives the bot options for the pin.
+Related: [epp-pod-selection-and-prefix-affinity](epp-pod-selection-and-prefix-affinity.md): how the llm-d-router v1.1.0 EPP scores and picks a pod, the prefix scorer settings and the session-affinity plugins.
 
 Research date: 2026-12-08.
 
