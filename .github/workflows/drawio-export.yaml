@@ -1,4 +1,4 @@
-# Exports each page of each .drawio file that a push changes to <page name>.svg and <page name>.png next to the file. Then commits the images to the same branch.
+# Exports each page of each .drawio file that the branch changes against main to <page name>.svg and <page name>.png next to the file. Then commits the images to the same branch.
 # The sandbox cannot run draw.io (no GTK or X11 libraries), so the export runs here. Flow: docs/agents/diagrams.md
 name: drawio-export
 
@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      # v7.0.1. The full history finds the files that the push changed.
+      # v7.0.1. The full history finds the merge base with main.
       - name: "Set up: checkout"
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -40,25 +40,27 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq /tmp/drawio.deb xvfb
 
-      # A new branch or a force push has no usable "before" commit. Then the base is the merge base with main.
+      # Each run exports all .drawio files that the branch changes against main. A merge of main adds no file.
+      # The proxy of the agent sandbox blocks the log host, so each error goes to an annotation, which the API gives.
       - name: Export the changed diagrams
-        env:
-          BEFORE: ${{ github.event.before }}
         run: |
-          if git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
-            base="$BEFORE"
-          else
-            base=$(git merge-base origin/main HEAD)
-          fi
-          mapfile -t files < <(git diff --name-only --diff-filter=AMR "$base" HEAD -- '*.drawio')
+          mapfile -t files < <(git diff --name-only --diff-filter=AMR origin/main...HEAD -- '*.drawio')
+          export_page() {
+            local out="${*: -1}" log
+            if ! log=$(xvfb-run -a drawio "$@" "$file" --no-sandbox --disable-gpu 2>&1) || [ ! -s "$out" ]; then
+              log=$(tail -c 1500 <<< "$log")
+              echo "::error file=${file}::draw.io did not write ${out}: ${log//$'\n'/%0A}"
+              return 1
+            fi
+          }
           for file in "${files[@]}"; do
             dir=$(dirname "$file")
             mapfile -t pages < <(grep -o '<diagram [^>]*name="[^"]*"' "$file" | sed 's/.*name="\([^"]*\)"/\1/')
             for index in "${!pages[@]}"; do
               page=${pages[$index]}
               echo "Export page $index ($page) of $file"
-              xvfb-run -a drawio -x -f svg -p "$index" -o "$dir/$page.svg" "$file" --no-sandbox --disable-gpu
-              xvfb-run -a drawio -x -f png -p "$index" -s 2 -b 10 -o "$dir/$page.png" "$file" --no-sandbox --disable-gpu
+              export_page -x -f svg -p "$index" -o "$dir/$page.svg"
+              export_page -x -f png -p "$index" -s 2 -b 10 -o "$dir/$page.png"
             done
           done
 
