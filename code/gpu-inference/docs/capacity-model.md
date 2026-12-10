@@ -16,11 +16,12 @@ Your inputs (assumptions, not measured):
 
 | Name | Meaning |
 |---|---|
-| `U` | Users. The goal is 1,000,000. |
+| `U` | Users. The goals are 1,000,000 and 10,000,000. |
 | `a` | Share of users with an open session at the peak hour. |
 | `t_turn` | Time from one turn to the next turn of one session: the answer, then the user reads and types. |
-| `T_slo` | Your TTFT p95 target. |
-| Session shape | The shared prefix (system prompt and tools), the private tokens of each session, the new tokens of each turn. |
+| `T_slo` | Your TTFT p95 target for the user, after the network share and the buffer. |
+| `b` | Buffer: more time on top of the measured TTFT. It covers what the lab does not see, for example a busy region. |
+| Session shape | The shared prefix (system prompt and tools), the private tokens of each session, the new tokens of each turn, the thinking tokens of each answer. |
 
 Measured in the lab, for one pod:
 
@@ -58,6 +59,8 @@ The three shapes:
 | Gradual: the arrival rate goes up in steps, a few minutes each | `R`, then `k` with 2 pods |
 | Burst: a low rate, then 10 × the rate in a few seconds | `T_up`, the queue, the p99 during the burst |
 
+All tests run with thinking on, as users do. Thinking tokens are decode work on the GPU, so they lower `R`. They also add to TTFO, and their count changes from turn to turn. So use the same prompt set in each run, and record the thinking tokens of each turn.
+
 A p99 needs about 1,000 requests in each step, so that about 10 requests are above it. A p99.9 needs about 10,000.
 
 ### Which day fills which blank
@@ -91,24 +94,31 @@ Day 5 runs all the tests, after the rungs of Day 4:
 
 - Cost each hour: `N` × the price of one node for each hour.
 
+### 5. TTFT for the user
+
+- Add random samples of the server TTFT (the vLLM histogram) and of the network share (the floor probes). Percentiles do not add, so add the samples, then read p50, p90, p95 and p99 of the sums.
+- Add `b` to each percentile. The result must be under `T_slo`. If it is not, lower the load for each pod: `C` and `R` get smaller, and `N` gets larger.
+
 ## Worked example with estimates
 
 This example uses estimates from [the concepts doc](concepts.md) and [the plan](plan.md), not lab numbers. It shows how the math works. The lab replaces each estimate.
 
-Your inputs, for the example only: `U` = 1,000,000. `a` = 10 %. `t_turn` = 30 s. Session shape: an 8k shared prefix and 12k private tokens.
+Your inputs, for the example only: `U` = 1,000,000 and 10,000,000. `a` = 10 %. `t_turn` = 30 s. Session shape: an 8k shared prefix and 12k private tokens.
 
-| Step | Example |
-|---|---|
-| Active sessions | `A` = 1,000,000 × 0.1 = 100,000 |
-| Turns each second | `λ` = 100,000 ÷ 30 s ≈ 3,300 |
-| `C` from KV room | One L40S holds about 390k tokens. (8k + `C` × 12k) ≤ 390k gives `C` ≈ 31 |
-| `R` from prefill | A cached turn needs about 0.17 s. At 80 % use: 0.8 ÷ 0.17 s ≈ 4.7 turns each second |
-| Pods for the sessions | 100,000 ÷ 31 ≈ 3,200 |
-| Pods for the turns | 3,300 ÷ 4.7 ≈ 700 |
-| Pods, with `k` = 1 | ≈ 3,200 g6e.xlarge, so 3,200 L40S |
-| Cost each hour | 3,200 × $1.861 ≈ $6,000 on-demand (rate not checked) |
+| Step | 1M users | 10M users |
+|---|---|---|
+| Active sessions `A` = `U` × 0.1 | 100,000 | 1,000,000 |
+| Turns each second `λ` = `A` ÷ 30 s | ≈ 3,300 | ≈ 33,000 |
+| `C` from KV room: (8k + `C` × 12k) ≤ 390k | ≈ 31 | ≈ 31 |
+| `R` from prefill: 0.8 ÷ 0.17 s | ≈ 4.7 | ≈ 4.7 |
+| Pods for the sessions `A` ÷ `C` | ≈ 3,200 | ≈ 32,000 |
+| Pods for the turns `λ` ÷ `R` | ≈ 700 | ≈ 7,000 |
+| Pods, with `k` = 1 | ≈ 3,200 L40S | ≈ 32,000 L40S |
+| Cost each hour, $1.861 for each node (rate not checked) | ≈ $6,000 | ≈ $60,000 |
 
-In this example the KV room decides, not the compute. The estimate of `R` ignores the decode of the answers, which also uses the GPU. So the real `R` is lower. Only the lab gives the real `C` and `R`.
+One L40S holds about 390k tokens of KV cache. A cached turn needs about 0.17 s of prefill, and the example uses the GPU at 80 %.
+
+In this example the KV room decides, not the compute. The math is linear, so 10 × the users needs 10 × the pods, if `k` stays 1. At 10M users, one region can have too few GPUs. Then the pods go in more regions, and each region adds its own network share. The estimate of `R` ignores the decode of the answers and of the thinking tokens, which also uses the GPU. So the real `R` is lower. Only the lab gives the real `C` and `R`.
 
 ## Why the model looks like this
 
