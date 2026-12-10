@@ -260,3 +260,4 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 - `drawio-cli-export.md`: new note.
 - `index.md`: added one line.
 - `drawio-cli-export.md`: added the HKUDS skill `cli-anything-drawio` and the skill `shun/drawio-cli`.
+- `drawio-cli-export.md`: added the official draw.io plugin for Claude Code.

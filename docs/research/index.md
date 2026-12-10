@@ -85,7 +85,7 @@ Search the notes with the commands in the Search section of that guide.
 - [vm-editor-options](vm-editor-options.md): Use Fresh as the editor in the sandbox VM.
 - [vm-editor-ttt](vm-editor-ttt.md): Use TTT in place of Fresh.
 - [jactionlint-vs-actionlint](jactionlint-vs-actionlint.md): use jactionlint with the profile `correctness` for the workflow hook; mise marks actionlint as deprecated.
-- [drawio-cli-export](drawio-cli-export.md): `drawio -x` exports one page in each call, numbered from 1, and puts a random ID in each SVG. drawio-exporter, the rlespinasse Docker image and the HKUDS skill `cli-anything-drawio` wrap draw.io desktop. Each tool found needs a browser engine.
+- [drawio-cli-export](drawio-cli-export.md): `drawio -x` exports one page in each call, numbered from 1, and puts a random ID in each SVG. drawio-exporter, the rlespinasse Docker image, the HKUDS skill `cli-anything-drawio` and the official draw.io plugin wrap draw.io desktop. Each tool found needs a browser engine.
 
 ## Repo docs
 
