@@ -322,3 +322,9 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 - Added `gateway-api-keys-and-client-ip-sources.md`.
 - Added `Related:` lines to `envoy-ai-gateway-inference-and-waf.md`, `aws-edge-protection-nlb.md` and `config-layering-terraform-flux.md`.
 - `index.md`: added one line.
+
+## [2026-12-10] ingest | How Envoy Gateway v1.10.0 and the rate limit service keep a token limit in Redis
+
+- `envoy-ratelimit-redis-token-limit.md`: new note.
+- `envoy-ai-gateway-inference-and-waf.md`: added a `Related:` line.
+- `index.md`: added one line.
