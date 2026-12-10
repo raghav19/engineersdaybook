@@ -94,3 +94,16 @@ Source: `APS6/omazed` `v2.2.0` (released 2026-09-21): `README.md`, `omazed`, `om
 - With no font argument, Omazed takes the font from `fc-match monospace`. [src] `omazed-font.sh` lines 31-32.
 - Omazed is not in the Zed extension registry. Omarchy 3.8.0 and later installs it with Zed. [doc] `README.md`. [src] `zed-industries/extensions` `extensions.toml` has no `omazed` entry.
 - `terminal.font_family` defaults to the buffer font family. [src] `default.json` lines 2254-2256.
+
+## Where each Zed setting takes effect (added on 2026-12-10)
+
+Question: In a dev container session, which keys of `.devcontainer/configs/zed-settings.json` must be in the host user settings? The owner saw that `disable_ai` works only in the host user settings.
+Source: `crates/settings_content/src/{settings_content,project,editor,language}.rs`, `crates/project/src/project.rs`, `crates/title_bar/src/title_bar.rs`, `crates/edit_prediction_ui/src/edit_prediction_button.rs` and `crates/zed/src/zed.rs` at tag `v1.32.0`.
+
+- A project `.zed/settings.json` can set only the fields of `ProjectSettingsContent`: the language settings, the worktree settings, `lsp`, the project `terminal`, `dap`, `context_servers`, `load_direnv`, `git_hosting_providers` and `disable_ai`. [src] `project.rs` lines 44-87.
+- All other keys are fields of `SettingsContent` outside `project`: `theme`, `base_keymap`, `title_bar`, `project_panel`, `git_panel`, `outline_panel`, `collaboration_panel`, `telemetry`, `suggest_extensions` and the editor `toolbar`. [src] `settings_content.rs` lines 174-330, `editor.rs` line 70. So they work only in user settings. [inference]
+- `show_whitespaces` is a language setting. A project file can set it. [src] `language.rs` line 722.
+- `disable_ai` is a `SaturatingBool`. A merge can set it to `true`, but never back to `false`. [src] `settings_content.rs` lines 1648-1671.
+- Per-file checks read `disable_ai` from the project settings of the file worktree. [src] `project.rs` lines 1234-1249. The title bar, the edit prediction button and the agent setup in `zed.rs` read `DisableAiSettings::get_global` or `get(None)`. That value comes from user settings only. [src] `title_bar.rs` lines 199 and 1305, `edit_prediction_button.rs` lines 75 and 1808, `zed.rs` lines 828-837, 2153-2159 and 2416.
+- So `disable_ai` in `.zed/settings.json` or in the server settings does not hide the global AI UI. The value must be in the host user settings. [inference] This agrees with what the owner saw.
+- The UI runs on the host. The server settings in the container override the forwarded user settings on the server only. [doc] `zed.dev/docs/remote-development`. So a UI key in the container `~/.config/zed/settings.json` has no effect. [inference] UNVERIFIED by a test.
