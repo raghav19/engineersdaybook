@@ -108,6 +108,8 @@ transforms:
         - fluxcd.control-plane.io
         - doc.traefik.io
         - herdr.dev
+        - nono.sh
+        - keda.sh
         - cloud.google.com
         - "*.substack.com"
         # Other
