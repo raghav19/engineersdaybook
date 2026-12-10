@@ -2,7 +2,7 @@
 
 ## The idea
 
-- You build the agent image once for each change of `agent/`.
+- A workflow builds the agent image after each change of `agent/` and each Monday.
 - Each session starts with `devcontainer up`. `init.sh` runs first, on the host.
 - Each request of a tool goes through the proxy. Only the proxy holds tokens.
 - A new host needs one edit of `policy/agent.yaml` and one reload call. No container restarts.
@@ -12,26 +12,31 @@
 
 [![The agent sandbox and its proxy](diagrams/architecture.png)](diagrams/architecture.svg)
 
-## Once: build the agent image
+## Each change of the image: build the agent image
 
 ### Agent image flow
 
-The host builds the agent image and pushes it. The commands are in [Update the agent image](../README.md#update-the-agent-image).
+The workflow `publish-sandbox-image` builds the agent image and pushes it. A merge that changes `agent/` or `devcontainer.json` starts it, and so does the schedule each Monday. The commands by hand are in [Update the agent image](../README.md#update-the-agent-image).
 
 ```mermaid
 sequenceDiagram
     participant You
-    participant CLI as devcontainer CLI
-    participant Docker as Docker on the host
+    participant GH as GitHub
+    participant CI as publish-sandbox-image
     participant GHCR as ghcr.io
-    You->>CLI: docker buildx build --output push, tag = git tree sha of agent/
-    CLI->>Docker: build agent/Dockerfile
-    Docker->>GHCR: read the layer cache (tag cache)
-    Docker->>GHCR: push the image and the layer cache
-    You->>GHCR: docker buildx imagetools inspect
-    GHCR-->>You: the digest
-    You->>You: pin tag and digest in compose.yaml, then commit
+    You->>GH: merge a change of agent/ or devcontainer.json
+    Note over CI: The schedule also starts it, each Monday 05:00 UTC.
+    GH->>CI: start the workflow
+    CI->>CI: tag = sha1 of the tree of agent/ and the blob of devcontainer.json
+    CI->>GHCR: read the layer cache (tag cache)
+    CI->>CI: docker buildx build, TOOLS_WEEK = the ISO week
+    CI->>GHCR: push the image and the layer cache
+    CI->>GH: open or update the pin PR on the branch pin-sandbox-image
+    You->>GH: merge the pin PR
+    You->>You: restart the sandbox
 ```
+
+A new `TOOLS_WEEK` runs `mise install` again, so a fuzzy version such as `claude = "2.1"` gets the newest release.
 
 ## Each start
 
@@ -49,16 +54,18 @@ sequenceDiagram
     participant Agent as agent sandbox
     You->>CLI: devcontainer up
     CLI->>Init: initializeCommand, on the host
+    Init->>Init: find the BuildKit socket, write .env. No socket: stop.
     alt the agent proxy runs
         Init-->>CLI: exit, the proxy has its CA, tokens and key
     else no agent proxy runs
-        Init->>Init: make the secrets folder and a new CA
-        Init->>BW: bws secret list, with the decrypted access token
+        Init->>Init: decrypt the access token with systemd-creds
+        Init->>Init: make the secrets folder, a new CA and the k3s CA folder
+        Init->>BW: bws secret list, with the access token
         BW-->>Init: the API tokens
         Init->>Init: write one file for each token, then a key for the reload API
     end
     CLI->>Compose: up
-    Compose->>Compose: start the proxy, wait until healthy
+    Compose->>Compose: start secrets-cleanup and the proxy, wait until the proxy is healthy
     Compose->>Agent: start
     opt a new container
         CLI->>Agent: lifecycle/on-create.sh: home files, clone
@@ -80,8 +87,8 @@ sequenceDiagram
     participant Nono as nono
     participant Agent as claude
     You->>Shell: claude
-    Shell->>Nono: alias: nono run --profile configs/nono-agent.json -- claude
-    Nono->>Nono: apply Landlock and seccomp from the profile
+    Shell->>Nono: alias: nono run --profile configs/nono-agent.json --allow-cwd -- claude
+    Nono->>Nono: apply Landlock and seccomp from the profile, plus the current folder
     Nono->>Agent: start, with TMPDIR and the mise folders of the agent
     Agent->>Agent: tools, hooks and MCP servers inherit the limits
 ```
@@ -92,7 +99,7 @@ nono stays as the parent of the agent. A path, socket or signal outside the prof
 
 ### Egress request flow
 
-Your shell and each agent follow this path. The proxy swaps a placeholder for a token.
+Your shell and each agent follow this path. The proxy swaps a placeholder for a token. A `docker build` from your shell does not use this path: the host `buildkitd` runs the build, and the proxy does not see it ([ADR 0005](adr/0005-host-buildkit-for-your-shell.md)).
 
 ```mermaid
 sequenceDiagram
@@ -128,9 +135,9 @@ sequenceDiagram
         opt a placeholder is in a header and the host is in its rule
             Proxy->>Proxy: replace the placeholder with the real token
         end
-        alt the address of the host is private
+        alt the address is private, outside the Docker networks
             Proxy-->>Tool: an error, and no connection to the host
-        else the address is public
+        else the address is public, or in the Docker networks
             Proxy->>Host: send the request over a new TLS connection
             Host-->>Proxy: the response
             Proxy-->>Tool: the response
