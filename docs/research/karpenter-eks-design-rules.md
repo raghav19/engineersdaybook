@@ -2,6 +2,7 @@
 
 Question: How do you install Karpenter on EKS in place of the Cluster Autoscaler? Where do the label values for NodePool requirements come from? How do subnets, the catalog, the NodePool and a topology spread decide the zones of the nodes?
 Related: [gpu-inference-stack](gpu-inference-stack.md): lists the resources of the Karpenter v1.15 CloudFormation stack and how ACK can create them.
+Related: [eks-ami-pin-bot](eks-ami-pin-bot.md): agrees with the `@latest` warning. It adds how the alias version becomes an SSM path, and how a bot updates the pin.
 
 Research date: 2026-12-07.
 

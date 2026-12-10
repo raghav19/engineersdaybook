@@ -12,6 +12,8 @@ Related: [keda-llm-inference-autoscaling](keda-llm-inference-autoscaling.md): th
 
 Related: [vllm-prefix-cache-vs-anthropic-prompt-caching](vllm-prefix-cache-vs-anthropic-prompt-caching.md): compares the vLLM prefix cache with Anthropic prompt caching.
 
+Related: [eks-ami-pin-bot](eks-ami-pin-bot.md): the toolkit 1.20.2 issue is one reason not to auto-merge an AMI pin PR. That note gives the bot options for the pin.
+
 Research date: 2026-12-08.
 
 Evidence tags: [doc] a page that was opened. [src] code or a repo file that was read. [paper] a paper abstract or text, read on `huggingface.co/papers/<arxiv-id>` because arxiv.org was blocked. [computed] arithmetic from the facts above it. [unverified] no primary source was opened.
