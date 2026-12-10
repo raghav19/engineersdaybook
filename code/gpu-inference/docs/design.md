@@ -70,16 +70,7 @@ On the GPU nodes (spot):
 
 ### Each day: the build order
 
-```mermaid
-flowchart TD
-  t1["Terraform: VPC, EKS, system node, EKS add-ons, Flux"] --> f["Flux reads the OCI artifact"]
-  f --> a["ACK controllers"]
-  a --> r["ACK: IAM roles, SQS, EventBridge"]
-  r --> k["Karpenter, EC2NodeClass, NodePools"]
-  k --> m["Device plugin, Load Balancer Controller, KEDA, Prometheus, Grafana"]
-  m --> g["Envoy Gateway, Envoy AI Gateway, rate limit service, Redis"]
-  g --> v["InferencePools, routes, vLLM, ScaledObjects, Jobs"]
-```
+![The build order: Terraform, then Flux in six steps](diagrams/build-order.svg)
 
 Each box needs the box above it. Flux keeps this order with `dependsOn`. `just down` deletes in the reverse order ([ADR 0005](adr/0005-thin-terraform-then-flux-and-ack.md)).
 
@@ -233,7 +224,7 @@ Planned paths. Phase 2 creates the first two.
 - `infra/cluster/`: the VPC, EKS, the system node and Flux.
 - `platform/`: the manifests that Flux applies (ACK, Karpenter, KEDA, monitoring, Envoy AI Gateway, vLLM). Each rung is an overlay `platform/vllm/overlays/rung-N`.
 - `.github/workflows/`: the CI job that pushes the OCI artifact.
-- The diagram source: [`diagrams/gpu-inference.drawio`](diagrams/gpu-inference.drawio), pages `architecture`, `gitops-flow`, `start-paths` and `keda-scaling`.
+- The diagram source: [`diagrams/gpu-inference.drawio`](diagrams/gpu-inference.drawio), pages `architecture`, `gitops-flow`, `build-order`, `start-paths` and `keda-scaling`.
 
 ## What comes next
 
