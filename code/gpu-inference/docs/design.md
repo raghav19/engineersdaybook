@@ -70,9 +70,9 @@ On the GPU nodes (spot):
 
 ### Each day: the build order
 
-![The build order: Terraform, then Flux in six steps](diagrams/build-order.svg)
+![GitOps flow: from a commit to the cluster, and the build order](diagrams/gitops-flow.svg)
 
-Each box needs the box above it. Flux keeps this order with `dependsOn`. `just down` deletes in the reverse order ([ADR 0005](adr/0005-thin-terraform-then-flux-and-ack.md)).
+In the cluster, each step needs the step above it. Flux keeps this order with `dependsOn`. `just down` deletes in the reverse order ([ADR 0005](adr/0005-thin-terraform-then-flux-and-ack.md)).
 
 ### Each change: from Git to the cluster
 
@@ -93,8 +93,6 @@ sequenceDiagram
 ```
 
 A broken manifest stops at the CI check. It never reaches the cluster.
-
-![GitOps flow: from a commit to the cluster](diagrams/gitops-flow.svg)
 
 ### Each request: the front door
 
@@ -224,7 +222,7 @@ Planned paths. Phase 2 creates the first two.
 - `infra/cluster/`: the VPC, EKS, the system node and Flux.
 - `platform/`: the manifests that Flux applies (ACK, Karpenter, KEDA, monitoring, Envoy AI Gateway, vLLM). Each rung is an overlay `platform/vllm/overlays/rung-N`.
 - `.github/workflows/`: the CI job that pushes the OCI artifact.
-- The diagram source: [`diagrams/gpu-inference.drawio`](diagrams/gpu-inference.drawio), pages `architecture`, `gitops-flow`, `build-order`, `start-paths` and `keda-scaling`.
+- The diagram source: [`diagrams/gpu-inference.drawio`](diagrams/gpu-inference.drawio), pages `architecture`, `gitops-flow`, `start-paths` and `keda-scaling`.
 
 ## What comes next
 
