@@ -48,7 +48,7 @@ This sandbox applies each concept as follows:
 | 1 The wall | A Docker container on `runc`. The root file system is read-only. The container has no capabilities. Inside it, nono limits each agent to the paths, sockets and processes of its profile. |
 | 2 Workspace | A private clone of the repo. The `.git` folder of your checkout is a read-only mount. |
 | 3 Network gate | An internal Docker network leads only to the agent proxy. The proxy allows listed hosts, methods and paths, and it refuses private addresses, except the Docker networks for the k3s API ([Read the cluster](#read-the-cluster)). An unlisted host gets 403. |
-| 4 Key holder | Bitwarden Secrets Manager, outside the host, holds the real tokens. `init.sh` fetches them into `$XDG_RUNTIME_DIR/sandbox-secrets`, a tmpfs, and the agent proxy swaps a placeholder for the real token. |
+| 4 Key holder | Bitwarden Secrets Manager, outside the host, holds the real tokens. `init.sh` gets them into `$XDG_RUNTIME_DIR/sandbox-secrets`, a tmpfs, and the agent proxy swaps a placeholder for the real token. |
 | 5 Saved state | The volume `sandbox-home` keeps the clone, the logins and the histories. Herdr restores the panes. |
 | 6 You | You approve tool calls in Claude Code and follow the panes in Herdr and the audit log. `docker compose -p sandbox stop` stops the sandbox. Each task has its own worktree and branch. |
 
@@ -65,7 +65,7 @@ The sandbox limits what a fooled agent can do. Other layers handle the rest. The
 | A pushed branch holds bad code | You. Read the diff before you merge or check it out. Read the agent config files too: `.claude/`, `.vscode/tasks.json` and `.zed/`. |
 | Data leaves through a listed host | The allowlists. Keep them short, and add a host only when the agent needs it. |
 
-The sandbox has two limits of its own:
+The sandbox has three limits of its own:
 
 - The proxy reads every request of the agent. A bug in the proxy can expose the real tokens.
 - The container shares the host kernel. A kernel bug can give an attacker your host user and the real tokens.
@@ -77,7 +77,7 @@ The sandbox has two limits of its own:
 
 The numbers follow one session:
 
-1. `init.sh` fetches the API tokens from Bitwarden.
+1. `init.sh` gets the API tokens from Bitwarden.
 2. `init.sh` writes a new CA, the tokens and a key for the reload API into `$XDG_RUNTIME_DIR/sandbox-secrets`.
 3. The proxy reads the CA and the tokens at `/run/secrets`. The agent reads only `ca.crt`.
 4. `lifecycle/on-create.sh` clones the repo into the volume `sandbox-home`.
@@ -149,7 +149,7 @@ Do these steps once, in your main checkout.
    unset t
    ```
 
-   To change the token, remove the file, then run these commands again.
+   To change the token, delete the file, then run these commands again.
 
    To start the sandbox, also after a close of VS Code:
 
@@ -171,7 +171,7 @@ devcontainer up --workspace-folder .              # pull the agent image if need
 devcontainer exec --workspace-folder . herdr      # open Herdr, a terminal workspace manager
 ```
 
-`docker compose -p sandbox ps` then shows two services: `proxy` and `agent`.
+`docker compose -p sandbox ps` then shows three services: `secrets-cleanup`, `proxy` and `agent`.
 
 ## The agent in nono
 
@@ -179,7 +179,7 @@ Your shell, VS Code and Herdr run in the container as user `agent`. Each AI agen
 
 | Part | What it does |
 |---|---|
-| `[shell_alias]` in `agent/tools/agents.toml` | `claude` and `qwen` run `nono run --profile /run/sandbox/configs/nono-agent.json --allow-cwd -- <agent>`. Each interactive shell loads the aliases, also in a Herdr pane and in `herdr agent start`. |
+| `[shell_alias]` in `agent/tools/agents.toml` | `claude` and `qwen` run the agent with `nono run --profile /run/sandbox/configs/nono-agent.json --allow-cwd`, in a parent `sh` ([Herdr](#herdr)). Each interactive shell loads the aliases, also in a Herdr pane and in `herdr agent start`. |
 | `filesystem` in the profile | The agent writes the clone, the worktrees, its own state and `/tmp/agent`. It reads `/opt` and `/run/sandbox`. nono always denies SSH keys, credentials, shell configs and shell history. |
 | `af_unix_mediation` in the profile | The agent cannot connect to a Unix socket outside the profile: the SSH agent, `git.sock`, the VS Code sockets and the BuildKit socket. This check is not a kernel wall: [ADR 0005](docs/adr/0005-host-buildkit-for-your-shell.md). |
 | `filesystem.deny` in the profile | The agent cannot read `/run/buildkit` (the BuildKit socket), `~/.docker` or `DOCKER_CONFIG` (`~/.config/docker`). |
@@ -234,25 +234,23 @@ VS Code attaches to the agent container directly. All tools, extensions and the 
 
 In a VS Code terminal, `EDITOR` is `code --wait`. Other shells use `nano`.
 
-Dev Containers forwards your git login and your SSH agent into the container. It also copies `~/.gitconfig`. nono keeps the AI agents away from these sockets. An extension runs outside nono and can reach the IDE on your host.
+Dev Containers forwards your SSH agent into the container. It also copies `~/.gitconfig` with a git credential helper. `compose.yaml` clears all git credential helpers, so git uses only the placeholder token. The proxy swaps it for the real token on the way out. nono keeps the AI agents away from the forwarded sockets. An extension runs outside nono and can reach the IDE on your host.
 
-Git credentials use a placeholder token in the agent container. The proxy swaps it for the real token on the way out.
-
-The VM that runs Docker is headless, so VS Code runs on your desktop and connects with Remote - SSH. The Dev Containers extension then runs on the VM, next to Docker. Install the Microsoft build of VS Code, with the extensions Remote - SSH and Dev Containers. Dev Containers refuses a Code - OSS build.
+VS Code runs on the machine that runs Docker. Install the Microsoft build of VS Code with the extension Dev Containers. Dev Containers refuses a Code - OSS build.
 
 Start the sandbox first ([prerequisites](#prerequisites)), because the clone must exist. Then:
 
 1. Set the VS Code settings below.
-2. In VS Code, connect to the VM with Remote - SSH. Open the folder of your checkout. Run `Dev Containers: Reopen in Container`. VS Code auto-detects `devcontainer.json` and attaches to the agent.
+2. Open the folder of your checkout in VS Code. Run `Dev Containers: Reopen in Container`. VS Code auto-detects `devcontainer.json` and attaches to the agent.
 3. Run Herdr in a terminal: `herdr`.
 
 VS Code attaches to the agent container. A close of the VS Code window stops the sandbox and ends the agent sessions.
 
 After you change the agent image, restart the sandbox to pick up the new image.
 
-Image source. "Reopen in Container" and "Rebuild and Reopen in Container" both use the pinned image from `compose.yaml`. Neither command builds the Dockerfile. To test a local change of the Dockerfile: push the change, let the `publish-sandbox-image` workflow build and pin the new image, then reopen. The workflow runs on each merge that changes `agent/`.
+Image source. "Reopen in Container" and "Rebuild and Reopen in Container" both use the pinned image from `compose.yaml`. Neither command builds the Dockerfile. To test a local change of the Dockerfile: push the change, let the `publish-sandbox-image` workflow build and pin the new image, then reopen. [Update the agent image](#update-the-agent-image) says when the workflow runs.
 
-VS Code settings. The repo cannot set them, because `devcontainer.json` reaches only the container. Set them in the User settings of your desktop. If a setting has no effect, set it in the remote settings of the VM (the tab `Remote [SSH: <host>]`):
+VS Code settings. The repo cannot set them, because `devcontainer.json` reaches only the container. Set them in the User settings of VS Code:
 
 | Setting | Value | Why |
 |---|---|---|
@@ -271,25 +269,19 @@ Checked without VS Code, on 2026-12-05:
 
 - The container reaches no address. A connection to the internet, to the agent proxy and to the host gateway fails, and so does DNS.
 - The container has no token, key or proxy variable.
-- `git credential fill` gets nothing, also with a helper planted in the git config of a repo.
 - The root file system is read-only. The clone is writable.
 - The agent container stays running across VS Code attach and detach cycles.
-- In the log of an attach, VS Code could not write its credential helper: `could not lock config file /etc/gitconfig: Read-only file system`.
-- The VM has no git credential helper and no stored GitHub credential, so the extension on the VM has nothing to return.
 - Without VS Code attached, the agent has no extensions installed. VS Code installs them at first attach through the proxy.
 
-Not checked yet, because each needs the VS Code window. Run this in the VS Code terminal. It shows only whether a password came back, never the value:
+Checked on 2026-12-10: `git credential fill` returns only the placeholder. The helpers that an editor writes into `~/.config/git/config` do not run.
 
-```shell
-printf 'protocol=https\nhost=github.com\n\n' | node /tmp/vscode-remote-containers-*.js git-credential-helper get | awk '/^password=/{print "PASSWORD RETURNED, " length($0)-9 " chars"; next} {print}'
-ssh-add -l
-```
+Not checked yet, because each needs the VS Code window. Run `ssh-add -l` in the VS Code terminal:
 
-- The first command prints no `PASSWORD RETURNED`, and `ssh-add -l` finds no agent. A log of an attach showed `SSH_AUTH_SOCK` set to a socket that VS Code forwarded.
+- `ssh-add -l` finds no agent. A log of an attach showed `SSH_AUTH_SOCK` set to a socket that VS Code forwarded.
 - The window shows the extensions as loaded from the Marketplace at first attach.
 - A server in the agent opens in the browser of the host after a manual forward.
 - Herdr opens from a terminal in the VS Code window.
-- VS Code attaches to the same agent container, so no resources are duplicated.
+- VS Code attaches to the same agent container, so it starts no second container.
 
 Limits:
 
@@ -301,7 +293,7 @@ Limits:
 
 Zed opens the same sandbox as VS Code. Use either editor. Zed must run on the machine that runs Docker. Zed `v1.32.0` cannot open a dev container over SSH: [#59500](https://github.com/zed-industries/zed/issues/59500). The facts are in [zed-dev-containers](../docs/research/zed-dev-containers.md).
 
-1. Open the folder of your checkout in Zed. Choose "Open in Container". Zed runs `init.sh`, starts the Compose project `sandbox`, and attaches to the agent. You are done when the terminal of Zed shows `/home/agent/engineersdaybook`.
+1. Open the folder of your checkout in Zed. Choose "Open in Container". Zed runs `init.sh`, starts the Compose project `sandbox`, and attaches to the agent. The step is complete when the terminal of Zed shows `/home/agent/engineersdaybook`.
 2. Run Herdr in a terminal: `herdr`.
 
 Zed settings. This repo holds no Zed settings. Put them in the user settings on the host, `~/.config/zed/settings.json`: the Zed window runs on the host and reads only that file. The Zed server in the container does not send its settings to the window, so the settings in the container cannot set them. The facts are in [zed-dev-containers](../docs/research/zed-dev-containers.md#where-each-zed-setting-takes-effect-added-on-2026-12-10). `customizations.zed` in `devcontainer.json` holds only the extension list. Zed updates each extension when it starts. Zed has no activity bar: the panel buttons are in the status bar. To see the changes of an agent worktree, open the worktree picker in the title bar, then the git panel (`Ctrl+Shift+G`).
@@ -342,6 +334,8 @@ A merge that changes `agent/` starts the workflow `publish-sandbox-image`. It al
 
    Review the diff and commit it.
 
+3. Apply it: [Restart the sandbox](#restart-the-sandbox).
+
 To test an image before the push, build it as CI does and load it into the local Docker:
 
 ```shell
@@ -354,8 +348,6 @@ IMG="$img:$tag" yq -i '.services.agent.image = strenv(IMG)' .devcontainer/compos
 ```
 
 Then [restart the sandbox](#restart-the-sandbox). After the test, run `git restore .devcontainer/compose.yaml`.
-
-3. Apply it: [Restart the sandbox](#restart-the-sandbox).
 
 ## Build images in the sandbox
 
@@ -382,7 +374,7 @@ crane push ~/.cache/img.tar ghcr.io/raghav19/<NAME>:<TAG>
 
 The `RUN` steps and the base-image pull go from the host `buildkitd`, not through the proxy.
 
-**Check it.** In a VS Code terminal, confirm the builder is up and run a sample build:
+**Check it.** In a VS Code terminal, check that the builder runs, then run a sample build:
 
 ```shell
 docker buildx inspect sandbox            # shows the remote driver, status running
@@ -530,9 +522,9 @@ The proxy reads the file again and swaps in the new policy. The agent can retry 
 | `bind source path does not exist: .../sandbox-secrets` | `init.sh` did not run. Start the sandbox with `devcontainer up`, not with `docker compose up`. |
 | Compose cannot find `proxy.env` | `init.sh` skips a running proxy, so it wrote no key. [Restart the sandbox](#restart-the-sandbox). |
 | `Failed to read encrypted credential data: No such file or directory` | The file `~/.config/credstore.encrypted/bws-token` is missing or unreadable. Do [step 4](#prerequisites) again. |
-| `Failed to read encrypted credential data: Invalid argument` | `bws-token` is not a systemd-creds file. Remove it, then do [step 4](#prerequisites) again. |
-| `init.sh` says `cannot open the Bitwarden token` | systemd-creds cannot decrypt the file, for example a file from another host or user. Read the systemd-creds error above it. Remove `~/.config/credstore.encrypted/bws-token`, then do [step 4](#prerequisites) again. |
-| `init.sh` says `bws cannot read the secrets` | The access token is wrong or expired, or the file still holds the age-encrypted token of the old step 4. Remove `~/.config/credstore.encrypted/bws-token`, then do [step 4](#prerequisites) again with the new token. |
+| `Failed to read encrypted credential data: Invalid argument` | `bws-token` is not a systemd-creds file. Delete it, then do [step 4](#prerequisites) again. |
+| `init.sh` says `cannot open the Bitwarden token` | systemd-creds cannot decrypt the file, for example a file from another host or user. Read the systemd-creds error above it. Delete `~/.config/credstore.encrypted/bws-token`, then do [step 4](#prerequisites) again. |
+| `init.sh` says `bws cannot read the secrets` | The access token is wrong or expired, or the file still holds the age-encrypted token of the old step 4. Delete `~/.config/credstore.encrypted/bws-token`, then do [step 4](#prerequisites) again with the new token. |
 | `init.sh` says `Bitwarden has no secret <name>` | The Bitwarden project has no secret of that name. Add it, or change the names in `init.sh` and `policy/agent.yaml`. |
 | `docker compose -p sandbox ps` shows the proxy as `unhealthy` | Run `docker logs sandbox-proxy-1`. The agent starts only after the proxy is healthy. |
 | A tool, download or API call in the agent gets `403` | The host is not in `policy/agent.yaml`. Add it, then call the reload API: [Allow a host](#allow-a-host). |
@@ -553,7 +545,7 @@ The proxy reads the file again and swaps in the new policy. The agent can retry 
 | `devcontainer up --workspace-folder .` | Starts the sandbox. On stopped containers, it starts them as they were. |
 | `devcontainer exec --workspace-folder . <command>` | Runs your command in the agent sandbox. |
 | `docker compose -p sandbox stop` | Stops the containers and deletes the token files. A close of the VS Code window does the same, and ends the agent sessions. `devcontainer up` starts them again, and `init.sh` gives the proxy a new CA and its tokens. |
-| `docker compose -p sandbox down` | Deletes the token files. Removes the containers and the networks. The volumes stay. Never add `-v`: it removes the clone and the logins. |
+| `docker compose -p sandbox down` | Deletes the token files, the containers and the networks. The volumes stay. Never add `-v`: it deletes the clone and the logins. |
 | `docker volume rm sandbox-cache` | Clears the tool caches, after a `down`. The clone and the logins stay. |
 | `docker compose -p sandbox down && devcontainer up --workspace-folder .` | Applies an edit of `compose.yaml`, `devcontainer.json` or a policy. See [Restart the sandbox](#restart-the-sandbox). |
 | The reload call of [Allow a host](#allow-a-host) | Applies an edit under `transforms` in `policy/agent.yaml` at once, with no restart. |
