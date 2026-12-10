@@ -120,7 +120,6 @@ transforms:
         - docs.github.com
         - docs.renovatebot.com
         - aws.amazon.com
-        - b0.p.awsstatic.com
         - docs.nvidia.com
         - www.nvidia.com
         - resources.nvidia.com
