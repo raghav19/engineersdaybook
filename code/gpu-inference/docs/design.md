@@ -94,6 +94,19 @@ sequenceDiagram
 
 A broken manifest stops at the CI check. It never reaches the cluster.
 
+### Each value: from config to the cluster
+
+```mermaid
+flowchart LR
+  c["config/ and config/regions/us-east-1/<br>flat YAML"] -->|"config-builder, yq"| j["build/us-east-1/config.json"]
+  j -->|"-var-file"| tf["components/: Terraform"]
+  j -->|"value-injector, setters.yaml"| k["addons/, apps/: Kustomize"]
+  k -->|"publish-artifact"| oci["GHCR: one artifact for each component"]
+  oci -->|"stack-composer pins the digest"| f["Flux"]
+```
+
+All values are flat YAML in `config/`: the global files first, then the files of the region. One merge makes one JSON file for each region, and Terraform and Kustomize both read it. Code has no region folders and no templates ([ADR 0015](adr/0015-config-as-flat-data-and-one-folder-for-each-component.md), proposed).
+
 ### Each request: the front door
 
 ```mermaid
@@ -203,6 +216,7 @@ Each pool has its own pods and its own GPU type. KEDA scales each pool on its ow
 - **Private nodes, a NAT gateway in each AZ, an S3 endpoint, a private EKS API**: safe and low cost ([ADR 0013](adr/0013-private-vpc-a-nat-in-each-az-and-an-nlb-in-front-of-the-gateway.md)).
 - **The load test from your laptop**: it measures what a user feels, on the path of OpenCode ([ADR 0012](adr/0012-the-load-client-runs-on-your-laptop-through-the-nlb.md)).
 - **Thin Terraform, then Flux and ACK**: you learn GitOps for the AWS resources too ([ADR 0005](adr/0005-thin-terraform-then-flux-and-ack.md)).
+- **Config as flat data, one folder for each component**: a new region is data, not a copy of code ([ADR 0015](adr/0015-config-as-flat-data-and-one-folder-for-each-component.md), proposed).
 - **One commit for each rung**: each row of the ladder has its own Git state ([ADR 0006](adr/0006-one-commit-for-each-rung.md)).
 - **Prometheus and Grafana in the cluster**: no extra service charge ([ADR 0007](adr/0007-prometheus-and-grafana-in-the-cluster.md)).
 - **A second model after the ladder**: proves one URL for many models, without a change to the ladder ([ADR 0008](adr/0008-a-second-model-after-the-ladder.md)).
@@ -216,12 +230,22 @@ The project words are in [`CONTEXT.md`](../CONTEXT.md). The inference terms and 
 
 ## Where each part is in the repo
 
-Planned paths. Phase 2 creates the first two.
+Planned paths, from [ADR 0015](adr/0015-config-as-flat-data-and-one-folder-for-each-component.md) (proposed). The folder name is the component name.
 
-- `infra/persistent/`: the S3 bucket, ECR and the budget.
-- `infra/cluster/`: the VPC, EKS, the system node and Flux.
-- `platform/`: the manifests that Flux applies (ACK, Karpenter, KEDA, monitoring, Envoy AI Gateway, vLLM). Each rung is an overlay `platform/vllm/overlays/rung-N`.
-- `.github/workflows/`: the CI job that pushes the OCI artifact.
+```text
+code/gpu-inference/
+├── justfile               config, up, down
+├── config/                values only: global files, then regions/<region>/
+├── clusters/<region>/     cluster.yaml (placement), the FluxInstance
+├── components/            Terraform: account, storage, network, cluster
+├── addons/                Kustomize: ack, karpenter-aws, karpenter, keda, envoy-gateway, …
+├── apps/                  Kustomize: vllm (each rung is an overlay)
+├── sync/<region>/         the stacks that stack-composer writes: tag and digest of each artifact
+├── lib/workflow/          the shared recipes that each component justfile imports
+└── tools/                 config-builder, value-injector, stack-composer, platform-pipeline (from part 3)
+```
+
+- `.github/workflows/`: build the tools, build and publish the changed components, `up` and `down`.
 - The diagram source: [`diagrams/gpu-inference.drawio`](diagrams/gpu-inference.drawio), pages `architecture`, `gitops-flow`, `start-paths` and `keda-scaling`.
 
 ## What comes next
