@@ -291,7 +291,7 @@ Delete `test/500m.bin` after the test.
 ![Day 2: EKS, Flux and ACK](diagrams/day-2.svg)
 
 - **Terraform**: EKS and one t4g.large system node (on-demand, private subnets). The core EKS add-ons: VPC CNI, CoreDNS, kube-proxy and the Pod Identity Agent. They must run before any controller pod can start. The ACK controller roles and their Pod Identity associations. The Flux Operator and the FluxInstance.
-- **AMIs**: select the AMI family of the system node and of the GPU nodes. TODO: a research note compares Bottlerocket and AL2023 (NVIDIA variants, SOCI support, start time). Day 3 pins the GPU AMI in the `EC2NodeClass`.
+- **AMIs** ([`eks-gpu-ami-family.md`](../../../docs/research/eks-gpu-ami-family.md)): the proposal is AL2023 on all nodes. Both AL2023 and Bottlerocket support the L40S, the L4 and SOCI parallel pull. AL2023 keeps the Flux device plugin and one user data format (`NodeConfig`), and it has a shell for the SOCI checks. Day 3 pins the GPU AMI in the `EC2NodeClass`: `al2023@v20261112`. TODO: decide AL2023 or Bottlerocket. As an option, compare a Bottlerocket `EC2NodeClass` on Day 4, on the same g6e.xlarge.
 - **CI**: a GitHub Actions job checks the manifests and pushes the OCI artifact to GHCR.
 - **Flux**: the ACK controllers for IAM, SQS, EventBridge and EKS. All other add-ons come from Flux, and ACK creates their AWS resources ([ADR 0005](adr/0005-thin-terraform-then-flux-and-ack.md)).
 - **Security**: EKS access entries for cluster access. Pod Identity for the pod roles.
@@ -304,7 +304,7 @@ Delete `test/500m.bin` after the test.
 Day 3 builds every hop of a request in depth. vLLM serves a small test model from Hugging Face (Qwen3.5-0.8B), so the path works before the 27B weights are in S3.
 
 - **ACK**: the Karpenter IAM role, the SQS interruption queue, the EventBridge rules.
-- **Karpenter**: the EC2NodeClass (the GPU AMI from Day 2, pinned) and the NodePools (g6e, spot first). The NVIDIA device plugin.
+- **Karpenter**: the EC2NodeClass and the NodePools (g6e, spot first). The EC2NodeClass pins the GPU AMI of Day 2, sets `FastImagePull: true` in the `NodeConfig` for SOCI, and sets `instanceStorePolicy: RAID0`, so that the images go on the NVMe disk. The NVIDIA device plugin.
 - **Front door** ([ADR 0012](adr/0012-the-load-client-runs-on-your-laptop-through-the-nlb.md)): Envoy Gateway v1.10.0 with the InferencePool values, then Envoy AI Gateway v1.3.0 ([ADR 0010](adr/0010-envoy-ai-gateway-with-the-coraza-wasm-waf.md)). An `AIGatewayRoute` sends the model to an InferencePool. The endpoint picker: check that its image has the `flowControl` gate ([ADR 0011](adr/0011-keda-scales-vllm-from-zero-on-the-epp-queue.md)). The AWS Load Balancer Controller and the NLB: the `EnvoyProxy` object sets the annotations, `loadBalancerSourceRanges` and the TCP idle timeout. The settings are in [the network doc](network.md) and [the front door](front-door.md).
 - **Security**: a `SecurityPolicy` checks the API key and your IP. A global rate limit (the rate limit service and Redis) limits the tokens.
 - **WAF** ([the front door](front-door.md)): an `EnvoyExtensionPolicy` loads the Coraza Wasm filter 0.6.0 with the OWASP Core Rule Set. Start in detection mode, fix the false positives on prompts, then block.
