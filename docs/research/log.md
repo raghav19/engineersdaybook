@@ -308,3 +308,11 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 - `envoy-ai-gateway-inference-and-waf.md`: added a `Related:` line.
 - `vllm-prefix-cache-vs-anthropic-prompt-caching.md`: added a `Related:` line.
 - `index.md`: added one line.
+
+## [2026-12-10] ingest | Layers and names for a multi-region configuration of Terraform and Flux
+
+- `config-layering-terraform-flux.md`: new note.
+- `flux-app-of-apps-equivalent.md`: added a `Related:` line.
+- `rendered-manifest-pattern.md`: added a `Related:` line.
+- `ephemeral-env-platform-gaps.md`: added a `Related:` line.
+- `index.md`: added one line.
