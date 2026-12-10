@@ -6,7 +6,7 @@ Related: [envoy-ai-gateway-inference-and-waf](envoy-ai-gateway-inference-and-waf
 
 Research date: 2026-12-10.
 
-Evidence tags: [src] a source file at a tag or a commit on GitHub that was opened. [inference] a conclusion from the [src] facts, not tested on a cluster.
+Evidence tags: [src] the agent opened a source file at a tag or a commit on GitHub. [inference] a conclusion from the [src] facts, not tested on a cluster.
 
 ## Versions
 
@@ -25,7 +25,7 @@ Evidence tags: [src] a source file at a tag or a commit on GitHub that was opene
 
 - For each descriptor, one pipeline sends `INCRBY <key> <hits_addend>` and `EXPIRE <key> <seconds>` (`pipelineAppend` in [`fixed_cache_impl.go`](https://github.com/envoyproxy/ratelimit/blob/5ae0682ef1472776f3b7f979d39575572ff85eeb/src/redis/fixed_cache_impl.go)) [src].
 - The expiry is the length of the unit (3600 s for `Hour`), plus a random jitter of up to `EXPIRATION_JITTER_MAX_SECONDS`. The default is 300 s ([`utilities.go`](https://github.com/envoyproxy/ratelimit/blob/5ae0682ef1472776f3b7f979d39575572ff85eeb/src/utils/utilities.go), `settings.go`, `fixed_cache_impl.go`) [src]. Envoy Gateway does not set the jitter [src, `resource.go`].
-- The window is fixed and follows the clock. A new hour gives a new key, so the count starts at 0 [src, `cache_key.go`].
+- It is a fixed window. Each window starts at a full clock hour. A new hour gives a new key, so the count starts at 0 [src, `cache_key.go`].
 - The status is `OVER_LIMIT` only when the counter after the increment is more than the limit (`GetResponseDescriptorStatus` in [`base_limiter.go`](https://github.com/envoyproxy/ratelimit/blob/5ae0682ef1472776f3b7f979d39575572ff85eeb/src/limiter/base_limiter.go)) [src].
 - The local cache of over-limit keys is off by default (`LOCAL_CACHE_SIZE_IN_BYTES` 0). `STOP_CACHE_KEY_INCREMENT_WHEN_OVERLIMIT` is `false` by default [src, `settings.go`].
 
@@ -33,7 +33,7 @@ Evidence tags: [src] a source file at a tag or a commit on GitHub that was opene
 
 - If a descriptor sets `hits_addend`, the service uses it, also when it is 0. The source comment says that 0 means "check only" and no increment. Only a request with no `hits_addend` gets the old default of 1 (`GetHitsAddends` in `utilities.go`) [src].
 - With 0, the pipeline still sends `INCRBY <key> 0` and `EXPIRE` [src, `fixed_cache_impl.go`]. The counter does not change. The answer is `OVER_LIMIT` if the counter is already above the limit [inference].
-- Envoy Gateway sets `hits_addend.number` from `cost.request.number` (`rateLimitCostToHitsAddend` in `ratelimit.go`) [src]. So "the request costs 0" in `front-door.md` is correct [inference].
+- Envoy Gateway sets `hits_addend.number` from `cost.request.number` (`rateLimitCostToHitsAddend` in `ratelimit.go`) [src]. So "the request costs 0" in `front-door.md` is true [inference].
 
 ## 4. The response cost
 
@@ -44,12 +44,12 @@ Evidence tags: [src] a source file at a tag or a commit on GitHub that was opene
 
 ## 5. The rate limit service or Redis is down
 
-- `failure_mode_deny` defaults to `false`: when Envoy cannot talk to the service, it lets the traffic go ([`rate_limit.proto`](https://github.com/envoyproxy/envoy/blob/v1.40.2/api/envoy/extensions/filters/http/ratelimit/v3/rate_limit.proto)) [src].
+- `failure_mode_deny` defaults to `false`: when Envoy cannot talk to the service, it allows the traffic ([`rate_limit.proto`](https://github.com/envoyproxy/envoy/blob/v1.40.2/api/envoy/extensions/filters/http/ratelimit/v3/rate_limit.proto)) [src].
 - Envoy Gateway sets `failure_mode_deny` only when `rateLimit.failClosed` is `true`. `failClosed` defaults to `false`. With `true`, Envoy returns `500` (`createRateLimitFilter` in `ratelimit.go`, `RateLimit` in [`envoygateway_types.go`](https://github.com/envoyproxy/gateway/blob/v1.10.0/api/v1alpha1/envoygateway_types.go)) [src].
 - The default timeout of the call is 20 ms. `rateLimit.timeout` changes it [src, `envoygateway_types.go`, `rate_limit.proto`].
-- When Redis is down, the pipeline raises a Redis error (`checkError` in `fixed_cache_impl.go`). `ShouldRateLimit` catches it and returns a gRPC error, not a status (the `recover` block in [`ratelimit.go`](https://github.com/envoyproxy/ratelimit/blob/5ae0682ef1472776f3b7f979d39575572ff85eeb/src/service/ratelimit.go)) [src]. So with the default, Envoy lets the request go [inference].
+- When Redis is down, the pipeline raises a Redis error (`checkError` in `fixed_cache_impl.go`). `ShouldRateLimit` catches it and returns a gRPC error, not a status (the `recover` block in [`ratelimit.go`](https://github.com/envoyproxy/ratelimit/blob/5ae0682ef1472776f3b7f979d39575572ff85eeb/src/service/ratelimit.go)) [src]. So with the default, Envoy allows the request [inference].
 
 ## Gaps
 
-- No fact here was tested on a cluster.
+- Nobody tested these facts on a cluster.
 - The name of the listener and the route in a real key was not checked with `redis-cli KEYS`.
