@@ -51,15 +51,15 @@ Estimate for sessions of about 6 hours. It uses on-demand prices, so spot makes 
 
 | Day | Estimate |
 |---|---|
-| 1 | Under $1: the NAT gateway and a small test instance. |
-| 2 | About $3: EKS, the NAT gateway, the system node, and the weights download through the NAT gateway ($1.39). |
-| 3 | About $9: the base, and 1 × g6e.xlarge for 4 hours. |
-| 4 | About $16: the base, and 2 × g6e.xlarge for 4 hours. |
-| 5 | About $9: the base, the NLB, and 1 × g6e.xlarge for 4 hours. |
-| 6 | About $28: the base, g6e.12xlarge for 2 hours, g6e.xlarge and g6.xlarge for 2 hours each. |
-| Total | About $66, plus a few dollars each month for S3 and ECR storage. |
+| 1 | Under $2: the 3 NAT gateways and a small test instance. |
+| 2 | About $4: EKS, the 3 NAT gateways, the system node, and the weights download through the NAT gateway ($1.39). |
+| 3 | About $10: the base, and 1 × g6e.xlarge for 4 hours. |
+| 4 | About $17: the base, and 2 × g6e.xlarge for 4 hours. |
+| 5 | About $10: the base, the NLB, and 1 × g6e.xlarge for 4 hours. |
+| 6 | About $29: the base, g6e.12xlarge for 2 hours, g6e.xlarge and g6.xlarge for 2 hours each. |
+| Total | About $70, plus a few dollars each month for S3 and ECR storage. |
 
-Rates used: EKS $0.10/h (ADR 0003) and the NAT gateway $0.045/h (the Ohio rate). g6e.xlarge ~$1.861/h and g6e.12xlarge ~$10.493/h (research note, not checked). t4g.large ~$0.07/h and g6.xlarge ~$0.80/h (not checked).
+Rates used: EKS $0.10/h (ADR 0003) and each of the 3 NAT gateways $0.045/h (the Ohio rate). g6e.xlarge ~$1.861/h and g6e.12xlarge ~$10.493/h (research note, not checked). t4g.large ~$0.07/h and g6.xlarge ~$0.80/h (not checked).
 
 To check the prices, run these on the host:
 
@@ -175,7 +175,7 @@ Each pod takes one IP from its subnet (VPC CNI), so the private subnets are larg
 
 ### What changed since your last VPC
 
-- **Regional NAT gateway**: a new mode with no public subnet that follows the workloads across AZs. Its price is not checked. ADR 0004 keeps one zonal NAT gateway.
+- **Regional NAT gateway**: a new mode with no public subnet that follows the workloads across AZs. Its price is not checked. ADR 0013 uses a zonal NAT gateway in each AZ.
 - **S3 state locking**: from Terraform 1.11, `use_lockfile = true` locks the state in S3. No DynamoDB table.
 
 Sources: [`aws-vpc-eks-lab-facts.md`](../../../docs/research/aws-vpc-eks-lab-facts.md).
@@ -210,7 +210,7 @@ Do each step, then its check.
 1. **`infra/persistent`, local state.**
    - S3 bucket: versioning, encryption, all 4 Block Public Access settings, "bucket owner enforced". A bucket policy that denies requests without TLS.
    - ECR repositories for the vLLM image, the model image and the Coraza Wasm filter.
-   - Budget: $100, email alerts at $50 and $80. It must exist before the NAT gateway, which costs money each hour.
+   - Budget: $100, email alerts at $50 and $80. It must exist before the NAT gateways, which cost money each hour.
    - Check: `aws s3api get-public-access-block --bucket <bucket>` shows 4 × `true`. `aws budgets describe-budgets --account-id <id>` shows the budget.
 2. **`infra/cluster`: the backend and the VPC.**
    - `backend "s3"` with `use_lockfile = true`.
@@ -224,11 +224,11 @@ Do each step, then its check.
    - Check: `aws ec2 describe-subnets --filters Name=vpc-id,Values=<id> --query 'Subnets[].[CidrBlock,AvailabilityZoneId,MapPublicIpOnLaunch]'` shows 6 rows with `false`.
 4. **The internet gateway and the public route table** (`0.0.0.0/0` to the internet gateway, 3 associations).
    - Check: `aws ec2 describe-route-tables` shows the route to `igw-…`.
-5. **The NAT gateway and the private route table.**
-   - `aws_eip`, and `aws_nat_gateway` in public-a. The private route table sends `0.0.0.0/0` to the NAT gateway. 3 associations.
-   - Check: the NAT gateway is `available`. The private route table shows the route to `nat-…`.
-6. **The S3 gateway endpoint** on the private route table. No endpoint policy for now.
-   - Check: the private route table has a route from `pl-…` to `vpce-…`.
+5. **The NAT gateways and the private route tables.**
+   - 3 × `aws_eip` and 3 × `aws_nat_gateway`, one in each public subnet. 3 private route tables: each one sends `0.0.0.0/0` to the NAT gateway of its AZ, and has one association, the private subnet of that AZ.
+   - Check: the 3 NAT gateways are `available`. Each private route table shows the route to the `nat-…` of its AZ.
+6. **The S3 gateway endpoint** on the 3 private route tables. No endpoint policy for now.
+   - Check: each private route table has a route from `pl-…` to `vpce-…`.
 7. **Flow logs (optional)** to the bucket, prefix `flow-logs/`. Put the log delivery statement in the bucket policy of `infra/persistent`.
    - Check: after about 10 minutes, objects are under `flow-logs/`.
 8. **The proof** (next section).
@@ -258,7 +258,7 @@ The test instance, in `infra/cluster/test-instance.tf`:
 Connect with `aws ssm start-session --target <instance-id>`. Then:
 
 1. `curl -sI https://huggingface.co` returns a status line: the NAT path works.
-2. `curl -s https://checkip.amazonaws.com` returns the Elastic IP of the NAT gateway.
+2. `curl -s https://checkip.amazonaws.com` returns the Elastic IP of the NAT gateway in the AZ of the test instance.
 3. `head -c 500M /dev/urandom | aws s3 cp - s3://<bucket>/test/500m.bin`, then `aws s3 cp s3://<bucket>/test/500m.bin - > /dev/null`.
 4. On the host, the NAT metric `BytesInFromDestination` (`AWS/NATGateway`) does not show the 500 MB: S3 used the endpoint.
 5. The instance has no public IP: nothing on the internet can reach it.
@@ -289,7 +289,7 @@ Delete `test/500m.bin` after the test.
 - [NAT gateways](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html), [S3 gateway endpoints](https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html)
 - [Security groups](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html), [network ACLs](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-acls.html), [flow logs](https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs.html)
 - [EKS networking requirements](https://docs.aws.amazon.com/eks/latest/userguide/network-reqs.html)
-- This lab: [`network.md`](network.md), [ADR 0004](adr/0004-private-vpc-one-nat-and-an-nlb-in-front-of-the-gateway.md)
+- This lab: [`network.md`](network.md), [ADR 0013](adr/0013-private-vpc-a-nat-in-each-az-and-an-nlb-in-front-of-the-gateway.md)
 
 ## Day 2: EKS, Flux, ACK and the weights
 
@@ -346,9 +346,9 @@ Delete `test/500m.bin` after the test.
 ## Open questions
 
 1. Six days, or must it fit in five? To fit five, Phase 12 must go.
-2. Closed: one zonal NAT gateway in AZ a for all private subnets ([the network doc](network.md)).
+2. Closed: a zonal NAT gateway and a private route table in each AZ ([ADR 0013](adr/0013-private-vpc-a-nat-in-each-az-and-an-nlb-in-front-of-the-gateway.md)).
 3. Self-installed ACK through Flux (ADR 0005), or managed ACK through EKS Capabilities, which bills by the hour?
-4. Closed: the public endpoint accepts only your IP, and the private endpoint is on ([ADR 0004](adr/0004-private-vpc-one-nat-and-an-nlb-in-front-of-the-gateway.md)).
+4. Closed: the public endpoint accepts only your IP, and the private endpoint is on ([ADR 0013](adr/0013-private-vpc-a-nat-in-each-az-and-an-nlb-in-front-of-the-gateway.md)).
 5. The weights copy Job needs a write role. Add it to the ACK resources of ADR 0005?
 6. Are the flow logs optional or required?
 7. Closed: no AWS Global Accelerator. The NLB, its security group and Shield Standard are the edge ([the front door](front-door.md)).

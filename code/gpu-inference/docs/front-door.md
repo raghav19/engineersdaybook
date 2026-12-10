@@ -239,7 +239,7 @@ spec:
 
 ## Why the design looks like this
 
-- **NLB, not ALB or CloudFront**: one L7 hop, and the same manifests work on another cloud ([ADR 0004](adr/0004-private-vpc-one-nat-and-an-nlb-in-front-of-the-gateway.md)).
+- **NLB, not ALB or CloudFront**: one L7 hop, and the same manifests work on another cloud ([ADR 0013](adr/0013-private-vpc-a-nat-in-each-az-and-an-nlb-in-front-of-the-gateway.md)).
 - **No Global Accelerator**: the security group allows only your IP, and Shield Standard covers L3 and L4. A front-door WAF helps when more than one cluster or many users share the gateway ([`waf-and-dos-placement-in-kubernetes.md`](../../../docs/research/waf-and-dos-placement-in-kubernetes.md)).
 - **The WAF in the gateway**: the CNCF guidance calls a WAF at the Ingress controller "fine-grained" protection for one cluster ([ADR 0010](adr/0010-envoy-ai-gateway-with-the-coraza-wasm-waf.md)).
 - **TLS ends in Envoy**: the WAF and the AI Gateway filter must read the request.

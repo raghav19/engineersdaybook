@@ -111,7 +111,7 @@ GPU memory holds about 390k tokens of FP8 KV. When it is full, LMCache keeps old
 - Envoy AI Gateway works at layer 7. It must, because prefix-aware routing reads the prompt.
 - AWS WAF attaches to an ALB, CloudFront or API Gateway, not to an NLB. So the lab does not use AWS WAF.
 - The WAF is the official Coraza Wasm filter with the OWASP Core Rule Set. It runs inside Envoy, so it is not a second hop. See [ADR 0010](adr/0010-envoy-ai-gateway-with-the-coraza-wasm-waf.md).
-- A security group that allows only your IP blocks the internet at the NLB. An API key in the gateway checks each request. See [ADR 0004](adr/0004-private-vpc-one-nat-and-an-nlb-in-front-of-the-gateway.md).
+- A security group that allows only your IP blocks the internet at the NLB. An API key in the gateway checks each request. See [ADR 0013](adr/0013-private-vpc-a-nat-in-each-az-and-an-nlb-in-front-of-the-gateway.md).
 
 ### Two weight paths
 

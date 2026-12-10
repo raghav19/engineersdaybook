@@ -44,8 +44,8 @@ In the AWS region, outside the VPC:
 
 In the VPC (detail in [the network doc](network.md)):
 
-- **Public subnets**: the NAT gateway, the internet gateway and, from Day 3, the NLB.
-- **Private subnets**: all nodes. No node has a public IP. All three use the one NAT gateway in AZ a.
+- **Public subnets**: a NAT gateway in each AZ, the internet gateway and, from Day 3, the NLB.
+- **Private subnets**: all nodes. No node has a public IP. Each one uses the NAT gateway of its own AZ.
 - **S3 gateway endpoint**: S3 traffic stays inside AWS and costs no NAT charge.
 
 On the system node (t4g.large, on-demand):
@@ -124,7 +124,7 @@ There is one L7 hop: Envoy, run by Envoy AI Gateway. The NLB only forwards packe
 - **No prompt guards** in this lab. Envoy AI Gateway has none built in.
 
 The settings of each filter and the traps are in [the front door](front-door.md).
-- **No ALB and no CloudFront** ([ADR 0004](adr/0004-private-vpc-one-nat-and-an-nlb-in-front-of-the-gateway.md)). They add a second L7 hop and an AWS-only edge.
+- **No ALB and no CloudFront** ([ADR 0013](adr/0013-private-vpc-a-nat-in-each-az-and-an-nlb-in-front-of-the-gateway.md)). They add a second L7 hop and an AWS-only edge.
 
 ### Each request: TTFT and TTFO
 
@@ -204,13 +204,13 @@ Each pool has its own pods and its own GPU type. KEDA scales each pool on its ow
 - **Karpenter only**: the node type follows the pod ([ADR 0002](adr/0002-karpenter-is-the-only-node-autoscaler.md)).
 - **KEDA from zero, after the ladder**: no GPU node runs while a pool is idle, and the ladder keeps fixed pod counts ([ADR 0011](adr/0011-keda-scales-vllm-from-zero-on-the-epp-queue.md)).
 - **Delete each day**: an idle cluster costs money each hour ([ADR 0003](adr/0003-daily-destroy-with-a-persistent-s3-bucket-and-ecr.md)).
-- **Private nodes, one NAT gateway, an S3 endpoint, the EKS API for your IP only**: safe and low cost ([ADR 0004](adr/0004-private-vpc-one-nat-and-an-nlb-in-front-of-the-gateway.md)).
+- **Private nodes, a NAT gateway in each AZ, an S3 endpoint, the EKS API for your IP only**: safe and low cost ([ADR 0013](adr/0013-private-vpc-a-nat-in-each-az-and-an-nlb-in-front-of-the-gateway.md)).
 - **The load test from your laptop**: it measures what a user feels, on the path of OpenCode ([ADR 0012](adr/0012-the-load-client-runs-on-your-laptop-through-the-nlb.md)).
 - **Thin Terraform, then Flux and ACK**: you learn GitOps for the AWS resources too ([ADR 0005](adr/0005-thin-terraform-then-flux-and-ack.md)).
 - **One commit for each rung**: each row of the ladder has its own Git state ([ADR 0006](adr/0006-one-commit-for-each-rung.md)).
 - **Prometheus and Grafana in the cluster**: no extra service charge ([ADR 0007](adr/0007-prometheus-and-grafana-in-the-cluster.md)).
 - **A second model after the ladder**: proves one URL for many models, without a change to the ladder ([ADR 0008](adr/0008-a-second-model-after-the-ladder.md)).
-- **NLB, then the gateway**: one L7 hop, and the security policy is in Git. The same manifests work on another cloud ([ADR 0004](adr/0004-private-vpc-one-nat-and-an-nlb-in-front-of-the-gateway.md)).
+- **NLB, then the gateway**: one L7 hop, and the security policy is in Git. The same manifests work on another cloud ([ADR 0013](adr/0013-private-vpc-a-nat-in-each-az-and-an-nlb-in-front-of-the-gateway.md)).
 - **Envoy AI Gateway with the Coraza Wasm filter**: LLM routing, token limits and a WAF from upstream projects. No license and no custom code ([ADR 0010](adr/0010-envoy-ai-gateway-with-the-coraza-wasm-waf.md)).
 - **No EFA and no ENA Express**: each model runs inside one node, so no traffic between GPU nodes needs a fast link.
 
