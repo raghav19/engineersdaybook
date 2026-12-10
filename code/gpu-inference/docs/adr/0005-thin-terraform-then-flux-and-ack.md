@@ -12,10 +12,10 @@ The lab must teach the GitOps model: AWS resources and add-ons are Kubernetes ob
 - Terraform also creates the IAM roles of the ACK controllers, their Pod Identity associations, the Flux Operator and the FluxInstance.
 - Flux applies everything else from an OCI artifact. `dependsOn` sets this order:
   1. ACK controllers.
-  2. ACK resources: Karpenter IAM, SQS queue, EventBridge rules, Pod Identity associations, the vLLM S3 role.
+  2. ACK resources: Karpenter IAM, SQS queue, EventBridge rules, Pod Identity associations, the vLLM S3 role, the External Secrets Operator role.
   3. Karpenter, then the EC2NodeClass and the NodePools.
-  4. The cluster add-ons: the NVIDIA device plugin, the AWS Load Balancer Controller, KEDA, Prometheus and Grafana.
-  5. The front door: Envoy Gateway, then Envoy AI Gateway, the rate limit service and Redis.
+  4. The cluster add-ons: the NVIDIA device plugin, the AWS Load Balancer Controller, External Secrets Operator, KEDA, Prometheus and Grafana.
+  5. The front door: Envoy Gateway, then Envoy AI Gateway, the rate limit service, Redis and the API keys (`ExternalSecret`).
   6. The workloads: the InferencePools and the endpoint pickers, the routes and policies, vLLM, the KEDA ScaledObjects and the jobs.
 - Charts install through Flux HelmRelease objects. All configuration is Kustomize bases and overlays.
 - A GitHub Actions job builds, validates and pushes the OCI artifact to GHCR on each push.

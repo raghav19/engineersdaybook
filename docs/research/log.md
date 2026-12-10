@@ -316,3 +316,9 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 - `rendered-manifest-pattern.md`: added a `Related:` line.
 - `ephemeral-env-platform-gaps.md`: added a `Related:` line.
 - `index.md`: added one line.
+
+## [2026-12-10] ingest | Where the API keys and the client IP of the GPU lab gateway come from
+
+- Added `gateway-api-keys-and-client-ip-sources.md`.
+- Added `Related:` lines to `envoy-ai-gateway-inference-and-waf.md`, `aws-edge-protection-nlb.md` and `config-layering-terraform-flux.md`.
+- `index.md`: added one line.

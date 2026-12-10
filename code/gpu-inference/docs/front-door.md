@@ -18,7 +18,7 @@ At the edge of AWS:
 
 - **Shield Standard**: stops L3 and L4 DDoS on the NLB. It needs no setup and costs nothing.
 - **NLB**: an internet-facing L4 load balancer in the public subnets. It sends TCP 443 to the Envoy pod IP.
-- **NLB security group**: allows only your IP.
+- **NLB security group**: Terraform makes it at `just up`. It allows only your IP ([ADR 0016](adr/0016-api-keys-in-secrets-manager-and-your-ip-only-in-terraform.md)).
 
 On the system node:
 
@@ -27,6 +27,7 @@ On the system node:
 - **Envoy AI Gateway**: adds the LLM routing and the token counts to Envoy.
 - **Envoy pod**: the only L7 proxy. Its filters run in a fixed order (the picture shows them).
 - **Rate limit service and Redis**: keep the token counts for each user.
+- **External Secrets Operator**: copies the API keys from AWS Secrets Manager into the Secret `api-keys`.
 - **Endpoint picker**: selects the vLLM pod that has the prompt prefix in its cache.
 
 On the GPU nodes:
@@ -108,16 +109,19 @@ spec:
     kubernetes:
       envoyService:
         type: LoadBalancer
-        loadBalancerSourceRanges: ["<your IP>/32"]
         annotations:
           service.beta.kubernetes.io/aws-load-balancer-type: external
           service.beta.kubernetes.io/aws-load-balancer-scheme: internet-facing
           service.beta.kubernetes.io/aws-load-balancer-nlb-target-type: ip
+          service.beta.kubernetes.io/aws-load-balancer-security-groups: <cluster_name>-nlb
+          service.beta.kubernetes.io/aws-load-balancer-manage-backend-security-group-rules: "true"
           service.beta.kubernetes.io/aws-load-balancer-target-group-attributes: preserve_client_ip.enabled=true
           service.beta.kubernetes.io/aws-load-balancer-listener-attributes.TCP-443: tcp.idle_timeout.seconds=900
 ```
 
-- `preserve_client_ip.enabled=true` is required. Without it, the controller ignores `loadBalancerSourceRanges`, and the NLB accepts every IP.
+- `aws-load-balancer-security-groups` attaches the group that Terraform makes, by its `Name` tag. Only that group holds your IP. The manifests hold only the group name ([ADR 0016](adr/0016-api-keys-in-secrets-manager-and-your-ip-only-in-terraform.md)).
+- With that annotation, the controller adds the node group rule only when `manage-backend-security-group-rules` is `"true"`.
+- `preserve_client_ip.enabled=true` keeps your IP as the source, so Envoy logs your IP, not an NLB IP.
 - The scheme default is `internal`. An NLB that your laptop can reach needs `internet-facing`.
 - The NLB has no TLS listener. Envoy ends TLS, because the WAF must read the request. The idle timeout of a TLS listener is also fixed at 350 s.
 - The TCP idle timeout must be longer than the bring-up of a pod, for scale from zero. 900 s is the start value ([the network doc](network.md#a-request-while-the-pool-is-at-zero)).
@@ -138,7 +142,7 @@ spec:
 - The default buffer limit is 32 KiB. A long prompt is larger, and the AI Gateway filter must read the whole body. Without a larger limit, a long prompt gets `413`.
 - Small HTTP/2 windows can also cause `413`.
 
-### API key and IP check
+### API key
 
 ```yaml
 apiVersion: gateway.envoyproxy.io/v1alpha1
@@ -149,17 +153,13 @@ spec:
     extractFrom: [{headers: ["x-api-key"]}]
     forwardClientIDHeader: x-client-id
     sanitize: true
-  authorization:
-    defaultAction: Deny
-    rules:
-      - action: Allow
-        principal:
-          clientCIDRs: ["<your IP>/32"]
 ```
 
-- The Secret `api-keys` holds one key for each client. It is not in Git (open question 8 in [the plan](plan.md#open-questions)).
+- An API key is a random string: `just api-key <client>` makes 32 random bytes in hex. Envoy only compares it with the Secret.
+- The Secret `api-keys` has one entry for each client. The entry name is the client ID (`opencode`, `k6`), and the value is the key.
+- The keys live in the Secrets Manager secret `<cluster_name>/api-keys`. An `ExternalSecret` copies them into the Secret each day. They are never in Git ([ADR 0016](adr/0016-api-keys-in-secrets-manager-and-your-ip-only-in-terraform.md)).
 - `forwardClientIDHeader` puts the client name (the key name in the Secret) in `x-client-id`. The token limit uses this name. `sanitize` removes the key before the request goes on.
-- The IP check is a second layer behind the NLB security group.
+- Envoy does no IP check. The NLB security group stops every other IP.
 
 ### The WAF
 
@@ -227,7 +227,8 @@ spec:
 
 - **NLB, its security group and its DNS name**: one session. The DNS name changes each day.
 - **Envoy pod, rate limit service, Redis**: one session. The token counts start at 0 each day.
-- **TLS certificate and API keys**: open question 8 in [the plan](plan.md#open-questions).
+- **API keys**: the whole project, in Secrets Manager. The Secret in the cluster: one session.
+- **TLS certificate**: open question 8 in [the plan](plan.md#open-questions).
 - **The WAF filter image**: the whole project, in ECR.
 
 ## Traps to check on Day 3
@@ -243,6 +244,7 @@ spec:
 - **No Global Accelerator**: the security group allows only your IP, and Shield Standard covers L3 and L4. A front-door WAF helps when more than one cluster or many users share the gateway ([`waf-and-dos-placement-in-kubernetes.md`](../../../docs/research/waf-and-dos-placement-in-kubernetes.md)).
 - **The WAF in the gateway**: the CNCF guidance calls a WAF at the Ingress controller "fine-grained" protection for one cluster ([ADR 0010](adr/0010-envoy-ai-gateway-with-the-coraza-wasm-waf.md)).
 - **TLS ends in Envoy**: the WAF and the AI Gateway filter must read the request.
+- **Keys in Secrets Manager, your IP only in Terraform**: the repo is public, and both must exist on a new cluster each day ([ADR 0016](adr/0016-api-keys-in-secrets-manager-and-your-ip-only-in-terraform.md)).
 - **Detection mode first**: code in prompts matches the CRS rules, and a false block stops OpenCode.
 
 ## The names

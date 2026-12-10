@@ -9,6 +9,7 @@ Related: [flux-app-of-apps-equivalent](flux-app-of-apps-equivalent.md): it has t
 Related: [rendered-manifest-pattern](rendered-manifest-pattern.md): it describes `config-builder` and `value-injector` of part 3. This note proposes them for the GPU lab, with the placement as a list.
 
 Related: [ephemeral-env-platform-gaps](ephemeral-env-platform-gaps.md): its "Central config" item asks the same question for `code/ephemeral-env`.
+Related: [gateway-api-keys-and-client-ip-sources](gateway-api-keys-and-client-ip-sources.md): the API keys and the client IP stay out of `config/`.
 
 Research date: 2026-12-10.
 

@@ -27,6 +27,7 @@ Terraform and Kustomize need the same values (region, cluster name, versions), a
   - Kustomize: `package-artifact`, `diff`, `publish-artifact` and `compose-stack`, as in part 3. Each component has its own OCI artifact. Its `flux/stack.yaml` holds its `dependsOn`. `stack-composer` writes the tag and digest of each artifact into `sync/<region>/`.
 - **The tools are a copy of part 3.** `tools/config-builder`, `value-injector`, `stack-composer` and `platform-pipeline` come from [`part-3-mcp-guardrails/tools/`](../../../mcp-sandbox/part-3-mcp-guardrails/tools/) with no code change. Each is one binary, pushed as its own OCI artifact.
 - **GitHub Actions runs the same recipes.** A push to `tools/` builds the tools. A PR builds, checks and diffs the changed components, and a merge publishes them. `up` and `down` run the root recipes.
+- **Two inputs never go into `config/`**: the API keys and your IP ([ADR 0016](0016-api-keys-in-secrets-manager-and-your-ip-only-in-terraform.md)).
 - **Names say what a folder holds, or where a value applies. Never how long it lives.** `just up` and `just down` set the lifetime.
 
 ## Considered options

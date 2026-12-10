@@ -53,6 +53,7 @@ On the system node (t4g.large, on-demand):
 - **Flux**: applies the OCI artifact to the cluster.
 - **ACK controllers**: turn Kubernetes objects into AWS resources.
 - **Karpenter**: starts and stops the GPU nodes.
+- **External Secrets Operator**: copies the API keys from AWS Secrets Manager into the cluster each day.
 - **KEDA**: sets the pod count of each model pool from the queue of the endpoint picker. Day 3 adds it for the test pool, and Day 5 for each model pool.
 - **Envoy AI Gateway** (on Envoy Gateway): the OpenAI-compatible URL. It selects the model pool. In each pool, the endpoint picker selects the pod that has the prompt prefix in its cache. It holds the requests while the pool has no pod. The Coraza WAF filter runs inside its Envoy.
 - **Prometheus and Grafana**: collect and show the metrics.
@@ -122,9 +123,9 @@ The lab has no web UI. The client is the load client or OpenCode, and it calls t
 There is one L7 hop: Envoy, run by Envoy AI Gateway. The NLB only forwards packets.
 
 - **NLB (L4)**: you do not design it. The `EnvoyProxy` object gives Envoy a Service of type `LoadBalancer`, and AWS makes it an NLB. Another cloud makes its own L4 load balancer from the same manifest.
-- **Who can connect**: `loadBalancerSourceRanges` on that Service allows only your IP. It is a Kubernetes field, not an AWS one.
+- **Who can connect**: a security group that Terraform makes at `just up` allows only your IP. The Service names the group. Your IP is never in Git ([ADR 0016](adr/0016-api-keys-in-secrets-manager-and-your-ip-only-in-terraform.md)).
 - **L3 and L4 DDoS**: AWS Shield Standard protects the NLB with no setup and no charge.
-- **All L7 protection is in the gateway**, as policy objects in Git ([ADR 0010](adr/0010-envoy-ai-gateway-with-the-coraza-wasm-waf.md)). A `SecurityPolicy` checks the API key and your IP. A `BackendTrafficPolicy` limits the tokens of each user.
+- **All L7 protection is in the gateway**, as policy objects in Git ([ADR 0010](adr/0010-envoy-ai-gateway-with-the-coraza-wasm-waf.md)). A `SecurityPolicy` checks the API key. External Secrets Operator copies the keys from Secrets Manager. A `BackendTrafficPolicy` limits the tokens of each user.
 - **The WAF is a filter, not a hop**. An `EnvoyExtensionPolicy` loads the official Coraza Wasm filter with the OWASP Core Rule Set into Envoy. No separate WAF pod exists.
 - **No prompt guards** in this lab. Envoy AI Gateway has none built in.
 
@@ -216,6 +217,7 @@ Each pool has its own pods and its own GPU type. KEDA scales each pool on its ow
 - **Private nodes, a NAT gateway in each AZ, an S3 endpoint, a private EKS API**: safe and low cost ([ADR 0013](adr/0013-private-vpc-a-nat-in-each-az-and-an-nlb-in-front-of-the-gateway.md)).
 - **The load test from your laptop**: it measures what a user feels, on the path of OpenCode ([ADR 0012](adr/0012-the-load-client-runs-on-your-laptop-through-the-nlb.md)).
 - **Thin Terraform, then Flux and ACK**: you learn GitOps for the AWS resources too ([ADR 0005](adr/0005-thin-terraform-then-flux-and-ack.md)).
+- **API keys in Secrets Manager, your IP only in Terraform**: the repo is public ([ADR 0016](adr/0016-api-keys-in-secrets-manager-and-your-ip-only-in-terraform.md)).
 - **Config as flat data, one folder for each component**: a new region is data, not a copy of code ([ADR 0015](adr/0015-config-as-flat-data-and-one-folder-for-each-component.md), proposed).
 - **One commit for each rung**: each row of the ladder has its own Git state ([ADR 0006](adr/0006-one-commit-for-each-rung.md)).
 - **Prometheus and Grafana in the cluster**: no extra service charge ([ADR 0007](adr/0007-prometheus-and-grafana-in-the-cluster.md)).

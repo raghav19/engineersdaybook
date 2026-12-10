@@ -5,6 +5,7 @@ Question: How is an NLB protected from DDoS and L7 attacks on AWS? Can the GPU i
 Related: [waf-and-dos-placement-in-kubernetes](waf-and-dos-placement-in-kubernetes.md): the CNCF guidance on where to put a WAF and DoS protection.
 Related: [agentgateway-security-policies](agentgateway-security-policies.md): the L7 protection that agentgateway gives behind a plain NLB.
 Related: [nlb-idle-timeout-and-eks-endpoint-access](nlb-idle-timeout-and-eks-endpoint-access.md): the NLB TCP idle timeout (350 s default, up to 6000 s, fixed for TLS listeners).
+Related: [gateway-api-keys-and-client-ip-sources](gateway-api-keys-and-client-ip-sources.md): a Terraform security group on the NLB by its `Name` tag, so the client IP stays out of Git.
 
 Research date: 2026-12-09.
 

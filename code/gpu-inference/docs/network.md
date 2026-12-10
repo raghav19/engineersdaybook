@@ -46,7 +46,7 @@ In the region, outside the VPC:
 | Path | Rule |
 |---|---|
 | Laptop → EKS API, TCP 443 | A Session Manager tunnel (`AWS-StartPortForwardingSessionToRemoteHost`) through the access node to the private endpoint. IAM checks the session. The cluster security group allows TCP 443 from the access node. IAM and an EKS access entry check each API call. |
-| Laptop → NLB, TCP 443 | The NLB security group allows your IP `/32` (`loadBalancerSourceRanges`). Envoy ends TLS, then checks the API key and your IP again. |
+| Laptop → NLB, TCP 443 | The NLB security group allows your IP `/32`. Terraform makes the group at `just up` ([ADR 0016](adr/0016-api-keys-in-secrets-manager-and-your-ip-only-in-terraform.md)). Envoy ends TLS, then checks the API key. |
 | NLB → Envoy pod | Target type `ip`, client IP kept. The Load Balancer Controller adds the node group rule for the NLB group. |
 | Envoy → endpoint picker, Envoy → vLLM pod | Inside the VPC. vLLM listens on port 8000. The node security group allows TCP 8000 from itself. All nodes have this group: the system node group, and each Karpenter GPU node through `securityGroupSelectorTerms` in the `EC2NodeClass`. |
 | Nodes → EKS API | The private endpoint. The cluster security group allows the nodes. |
@@ -159,7 +159,7 @@ The route table selects the most specific route. An S3 address matches the prefi
 - **VPC, subnets, NAT gateway, endpoint, EKS endpoints**: one day. `just down` deletes them.
 - **NAT gateway public IPs** (3): one day. They change each day.
 - **NLB and its DNS name**: from Day 3, one day. The load client reads the DNS name from the Service status each day.
-- **Your IP in the NLB group**: until your IP changes. `just up` reads your current IP and sets it.
+- **Your IP in the NLB group**: until your IP changes. `just up` reads your current IP and passes it to Terraform. It is never in Git.
 - **S3 bucket and ECR**: the whole project. They are in the persistent stack.
 
 ## Why the design looks like this

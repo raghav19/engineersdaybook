@@ -12,10 +12,10 @@ The gateway must send LLM requests to the InferencePool, and count and limit tok
 - Flux installs Envoy Gateway with the Helm values for InferencePool support (`extensionManager.backendResources`) and for token limits. Then Flux installs the AI Gateway chart.
 - An `AIGatewayRoute` matches the header `x-ai-eg-model`. The gateway sets this header from the `model` field of the request. Each rule sends to one InferencePool, and the endpoint picker of the pool selects the pod (GIE v1.6.2).
 - `llmRequestCosts` count the input and output tokens. A `BackendTrafficPolicy` uses these counts in a global rate limit. The global rate limit needs the rate limit service and Redis on the system node.
-- A `SecurityPolicy` checks the API key. Its `authorization.clientCIDRs` allows only your IP.
+- A `SecurityPolicy` checks the API key. The keys and your IP come from outside Git ([ADR 0016](0016-api-keys-in-secrets-manager-and-your-ip-only-in-terraform.md)).
 - An `EnvoyExtensionPolicy` loads the official `coraza-proxy-wasm` filter 0.6.0 into Envoy. Its `config` holds the Coraza directives and the OWASP Core Rule Set. The release is a zip file. CI checks its SHA-256 and pushes the `.wasm` file to ECR as an OCI image.
 - The WAF starts in detection mode (`SecRuleEngine DetectionOnly`). It changes to blocking after the false positives on prompts are fixed.
-- The `EnvoyProxy` resource sets the Service of Envoy: type LoadBalancer, the NLB annotations and `loadBalancerSourceRanges`. The NLB keeps the client IP (`preserve_client_ip.enabled=true`).
+- The `EnvoyProxy` resource sets the Service of Envoy: type LoadBalancer, the NLB annotations and the security group that Terraform makes. The NLB keeps the client IP (`preserve_client_ip.enabled=true`).
 - The lab has no prompt guards in the gateway.
 
 ## Considered options

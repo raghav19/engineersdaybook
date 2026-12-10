@@ -18,8 +18,8 @@ The nodes must not be reachable from the internet. Large downloads (weights, ima
 - From Day 3, before rung 1: NLB (L4) with a security group that allows only your IP, then the gateway (L7) with an API key. The load client on your laptop uses this path ([ADR 0012](0012-the-load-client-runs-on-your-laptop-through-the-nlb.md)).
 - The NLB listener is TCP, and its idle timeout is longer than the bring-up of a pod ([ADR 0011](0011-keda-scales-vllm-from-zero-on-the-epp-queue.md)).
 - No WAF in front of the gateway. The WAF is a filter in the gateway (ADR 0010).
-- The gateway does all L7 security with policies in Git: TLS, the API key, the IP allowlist, token limits and the WAF.
-- The Service of the gateway makes the NLB. `loadBalancerSourceRanges` on that Service allows only your IP. Shield Standard protects the NLB from L3 and L4 DDoS.
+- The gateway does all L7 security with policies in Git: TLS, the API key, token limits and the WAF.
+- The Service of the gateway makes the NLB. A security group that Terraform makes allows only your IP ([ADR 0016](0016-api-keys-in-secrets-manager-and-your-ip-only-in-terraform.md)). Shield Standard protects the NLB from L3 and L4 DDoS.
 
 ## Considered options
 
@@ -36,7 +36,7 @@ The nodes must not be reachable from the internet. Large downloads (weights, ima
 
 - Three NAT gateways: three hourly charges and three Elastic IPs each day. If one AZ fails, the other two AZs keep their internet access.
 - Three private route tables, one for each AZ. Terraform must associate each private subnet with the route table of its AZ.
-- If your IP changes, update the NLB source range. `just up` sets it.
+- If your IP changes, run `just up` again. It sets your IP in the NLB group.
 - Each `kubectl` and each Terraform step that calls the Kubernetes API needs the Session Manager tunnel. The access node runs each day, and the cluster security group allows TCP 443 from it.
 - The network detail is in [the network doc](../network.md).
 - Prefix-aware routing stays in the gateway, because only an L7 proxy can read the prompt.
