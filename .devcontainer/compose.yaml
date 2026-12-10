@@ -138,7 +138,7 @@ services:
     depends_on:
       proxy: {condition: service_healthy}
     environment:
-      # Must include mise: /etc/profile resets PATH to a default without /opt/mise.
+      # Must include mise. A login shell gets it from configs/profile-mise.sh.
       PATH: /opt/mise/shims:/opt/mise/bin:/usr/local/bin:/usr/bin:/bin:/usr/local/games:/usr/games
       # wiring: placeholders, not secrets. Each must equal a proxy_value in policy/agent.yaml.
       GH_TOKEN: sandbox-placeholder-GH_TOKEN
@@ -242,6 +242,7 @@ services:
       - ./configs/managed-settings.json:/etc/claude-code/managed-settings.json:ro
       - ./configs/managed-mcp.json:/etc/claude-code/managed-mcp.json:ro
       - ./configs/qwen-settings.json:/etc/qwen-code/settings.json:ro
+      - ./configs/profile-mise.sh:/etc/profile.d/mise.sh:ro
       # The host BuildKit socket. buildx uses it through the remote driver. Builds only, no Docker API.
       # init.sh writes BUILDKIT_HOST_SOCKET to .env. create_host_path false: Docker must not make a folder if the socket is absent.
       - type: bind
