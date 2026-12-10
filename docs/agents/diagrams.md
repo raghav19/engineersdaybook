@@ -1,8 +1,9 @@
 # Diagrams
 
-Draw a flow or a system as a diagram, and keep the text short. Use a Mermaid `sequenceDiagram` for a flow over time. Use draw.io for the picture of a system.
+Draw a flow or a system as a diagram, and keep the text short. Use a Mermaid `sequenceDiagram` for a flow over time. Draw all other diagrams with the draw.io MCP tool `mcp__drawio__create_diagram` and its `xml` input. Do this also when the diagram is only for the chat.
 
-- Save `<name>.drawio` and `.svg` in `docs/diagrams/`. Add each file to its README table.
+- Give the user the edit link that the tool returns. The user does the review at that link. For each change, call the tool again and give the new link. Continue until the user approves the diagram.
+- If the diagram goes in the repo, save it after the user approves it. Save the approved XML as `<name>.drawio`, and save the `.svg` in `docs/diagrams/`. Add each file to its README table.
 - Make the `.png` from the SVG: `just diagram-png docs/diagrams/<name>.svg`. The recipe writes the PNG next to the SVG, 2x on white. The sandbox image has `resvg` and the font. If `just` or `resvg` is missing, ask the user to run the command on the host.
 - Show only what the user named. Add no legend, caption or before-and-after pair unless asked.
 - Match the style of the newest `.drawio`. Make boxes `rounded=1` and arrows `curved=1`.
