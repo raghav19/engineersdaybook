@@ -17,6 +17,22 @@ skills_cli := 'DISABLE_TELEMETRY=1 DO_NOT_TRACK=1 npx -y skills@1.7.4'
 diagram-png svg:
     resvg --zoom 2 --background white --sans-serif-family 'Liberation Sans' {{ svg }} {{ without_extension(svg) }}.png
 
+# The draw.io desktop CLI. On macOS: DRAWIO=/Applications/draw.io.app/Contents/MacOS/draw.io. CI sets 'xvfb-run -a drawio'.
+drawio := env('DRAWIO', 'drawio')
+
+# export each page of a .drawio file to <page name>.svg and .png next to the file, with the draw.io CLI: `just diagram-export code/gpu-inference/docs/diagrams/vpc.drawio`. See docs/agents/diagrams.md
+[script('bash')]
+diagram-export file:
+    set -euo pipefail
+    dir=$(dirname '{{ file }}')
+    page=0
+    # draw.io numbers the pages from 1. The CLI exports one page in each call.
+    grep -o '<diagram [^>]*name="[^"]*"' '{{ file }}' | sed 's/.*name="\([^"]*\)"/\1/' | while IFS= read -r name; do
+      page=$((page + 1))
+      {{ drawio }} -x -f svg -p "$page" -o "$dir/$name.svg" '{{ file }}' --no-sandbox --disable-gpu < /dev/null
+      {{ drawio }} -x -f png -p "$page" -s 2 -b 10 -o "$dir/$name.png" '{{ file }}' --no-sandbox --disable-gpu < /dev/null
+    done
+
 # The port of the reload API of the agent proxy. It must equal the port of management.listen in .devcontainer/policy/agent.yaml.
 management_port := '18085'
 
