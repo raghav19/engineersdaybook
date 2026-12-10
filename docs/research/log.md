@@ -247,3 +247,10 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 - `keda-llm-inference-autoscaling.md`: added the InferencePool v1 fields, the EPP statements of the discussion and a `Related:` target.
 - `gpu-inference-stack.md`: added a `Related:` line.
 - `index.md`: added one line.
+
+## [2026-12-10] ingest | EKS node AMI family for the GPU inference lab
+
+- `eks-gpu-ami-family.md`: new note.
+- `gpu-inference-stack.md`: added a `Related:` line.
+- `karpenter-eks-design-rules.md`: added a `Related:` line.
+- `index.md`: added one line.

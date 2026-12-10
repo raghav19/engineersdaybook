@@ -12,6 +12,8 @@ Related: [keda-llm-inference-autoscaling](keda-llm-inference-autoscaling.md): th
 
 Related: [vllm-prefix-cache-vs-anthropic-prompt-caching](vllm-prefix-cache-vs-anthropic-prompt-caching.md): compares the vLLM prefix cache with Anthropic prompt caching.
 
+Related: [eks-gpu-ami-family](eks-gpu-ami-family.md): agrees with the AL2023 SOCI facts and the v20261112 pin. v20261204 still has toolkit 1.20.2-1, so the pin stands. Adds the Bottlerocket SOCI settings and the AMI family choice.
+
 Research date: 2026-12-08.
 
 Evidence tags: [doc] a page that was opened. [src] code or a repo file that was read. [paper] a paper abstract or text, read on `huggingface.co/papers/<arxiv-id>` because arxiv.org was blocked. [computed] arithmetic from the facts above it. [unverified] no primary source was opened.
