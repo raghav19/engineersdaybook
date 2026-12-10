@@ -46,6 +46,7 @@ Search the notes with the commands in the Search section of that guide.
 - [flux-app-of-apps-equivalent](flux-app-of-apps-equivalent.md): The Flux equivalent is a root `Kustomization`. `ResourceSet` is the closest match to `ApplicationSet`.
 - [manifest-diff-ci](manifest-diff-ci.md): Remove `changed`. Run every component with one short `diff-report` loop.
 - [rendered-manifest-pattern](rendered-manifest-pattern.md): Render the manifests in CI so the GitOps tool applies plain YAML that people can review.
+- [config-layering-terraform-flux](config-layering-terraform-flux.md): All sources keep the scope of a value apart from the unit of deploy. `persistent` and `foundation` are not clear names. The proposal for the GPU lab: Terraform roots `account`, `artifacts`, `network` and `cluster`, Flux groups `infrastructure` and `apps`, and value levels `defaults`, `envs` and `regions` in an ordered placement list.
 - [ephemeral-env-platform-gaps](ephemeral-env-platform-gaps.md): The manifests pass `flux-schema validate`. `publish` and `up` refuse to run in the sandbox VM.
 - [agent-ops-trigger-contracts](agent-ops-trigger-contracts.md): An Alertmanager webhook has a `groupKey`, and a Flux Kustomization event names the revision. The key of a HelmRelease event is not checked. The note also has the facts of the Bookinfo and Boutique manifests.
 
