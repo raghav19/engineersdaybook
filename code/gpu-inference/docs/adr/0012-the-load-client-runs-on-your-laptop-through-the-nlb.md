@@ -9,7 +9,7 @@ The lab measures TTFT and TTFO for each rung. The owner wants the numbers that a
 ## Decision
 
 - The load client runs on your laptop. It calls the public URL: NLB, then Envoy AI Gateway, then vLLM. No bench Job runs in the cluster.
-- All rungs use this path. So the NLB, Envoy Gateway, Envoy AI Gateway, the InferencePool and the API key come on Day 3, before rung 1. The WAF filter and the token limits stay on Day 5.
+- All rungs use this path. So the NLB, Envoy Gateway, Envoy AI Gateway, the InferencePool and the API key come on Day 3, before rung 1. The WAF filter and the token limits also come on Day 3.
 - The client keeps its connections open, so the TLS handshake is only in the first request.
 - Each run first measures the **network floor**: the TTFT of a 1-token prompt with `max_tokens: 1`. The ladder shows the floor next to each row.
 - The client pushes its TTFT and TTFO histograms to the Prometheus remote-write receiver through `kubectl port-forward`. The push is not on the measured path.

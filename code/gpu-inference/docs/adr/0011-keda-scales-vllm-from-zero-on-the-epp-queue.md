@@ -11,7 +11,7 @@ Each model pool must scale on its own ([ADR 0008](0008-a-second-model-after-the-
 - KEDA v2.21.1 changes `replicas` of the vLLM Deployment of each InferencePool. Karpenter adds and removes the GPU nodes ([ADR 0002](0002-karpenter-is-the-only-node-autoscaler.md) stays). The two never call each other.
 - The signal is the queue of the endpoint picker (EPP), `llm_d_epp_flow_control_queue_size`, through Prometheus. It exists at 0 pods. The EPP needs the `flowControl` feature gate.
 - `minReplicaCount: 0`. KEDA does 0 → 1 itself. For 1 → N, KEDA makes an HPA, and the HPA decides.
-- KEDA starts after the ladder, with the second model (Phase 12). During rungs 1 to 8, the pod count is fixed in Git and no `ScaledObject` exists. Rung 7 needs exactly 2 pods.
+- KEDA starts on Day 3, on the pool of the small test model. During rungs 1 to 8 (Day 4), the 27B pool has a fixed pod count in Git and no `ScaledObject`. Rung 7 needs exactly 2 pods. On Day 5, each model pool gets a `ScaledObject`.
 - A vLLM Deployment that a `ScaledObject` owns has no `spec.replicas` in Git. Otherwise Flux sets it back.
 - Each hop waits longer than the bring-up: the client, the NLB idle timeout, the Envoy route timeouts and the EPP request TTL ([the network doc](../network.md#a-request-while-the-pool-is-at-zero)).
 - `maxReplicaCount` fits the 52 vCPU quota and the $100 budget.

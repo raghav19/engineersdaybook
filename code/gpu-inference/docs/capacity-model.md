@@ -48,7 +48,7 @@ sequenceDiagram
   K-->>P: end-to-end times
 ```
 
-k6 makes the load. vLLM measures the TTFT at the server (`vllm:time_to_first_token_seconds`, [`gpu-inference-stack.md`](../../../docs/research/gpu-inference-stack.md)). Each run also records the network floor (ADR 0012). Read p50, p95 and p99 for each step.
+k6 makes the load. vLLM measures the TTFT at the server (`vllm:time_to_first_token_seconds`, [`gpu-inference-stack.md`](../../../docs/research/gpu-inference-stack.md)). Each run also records the network floor (ADR 0012). Read p50, p90, p95 and p99 for each step.
 
 The three shapes:
 
@@ -62,9 +62,11 @@ A p99 needs about 1,000 requests in each step, so that about 10 requests are abo
 
 ### Which day fills which blank
 
-- Day 3, one pod: `C` and `R`.
-- Day 4, 2 pods with prefix-aware routing: `k` and `h`.
-- Day 6, KEDA scales from zero: `T_up`.
+Day 5 runs all the tests, after the rungs of Day 4:
+
+- One pod: `C` and `R`.
+- 2 pods with prefix-aware routing: `k` and `h`.
+- KEDA scales from zero: `T_up`.
 
 ## The math
 

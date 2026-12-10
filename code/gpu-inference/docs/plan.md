@@ -2,7 +2,7 @@
 
 Status: draft for review.
 
-This plan builds the lab in 6 study days. Each day adds one layer and ends with a check. The picture of each day shows the new parts in colour and the parts of earlier days in grey.
+This plan builds the lab in 5 study days. Each day adds one layer and ends with a check. The picture of each day shows the new parts in colour and the parts of earlier days in grey.
 
 A **day** is one study day. A **phase** is one unit of work with its own branch and PR ([`CONTEXT.md`](../CONTEXT.md)). One day can cover parts of more than one phase.
 
@@ -10,23 +10,19 @@ A **day** is one study day. A **phase** is one unit of work with its own branch 
 
 ```mermaid
 flowchart LR
-  d1["Day 1: VPC"] --> d2["Day 2: EKS, Flux, ACK"]
-  d2 --> d3["Day 3: GPU nodes, Grafana, front door, rungs 1-3"]
-  d3 --> d4["Day 4: rungs 4-8"]
-  d4 --> d5["Day 5: WAF, token limits, bring-up"]
-  d5 --> d6["Day 6: 1M, second model, KEDA, write-up"]
+  d1["Day 1: VPC and storage"] --> d2["Day 2: EKS, add-ons, AMIs"]
+  d2 --> d3["Day 3: the request path"]
+  d3 --> d4["Day 4: model, cold start, rungs"]
+  d4 --> d5["Day 5: load tests, 1M users"]
 ```
 
 | Day | Build, then check |
 |---|---|
-| 1 | Phase 2. The budget, S3, ECR and the VPC. Check: a private test instance reaches the internet through the NAT gateway and S3 through the endpoint. |
-| 2 | Phase 3 and the ACK part of Phase 4. EKS, Flux, CI, ACK and the weights in S3. Check: Flux is ready, and about 30.9 GB of weights are in S3. |
-| 3 | The rest of Phase 4, the front door of Phase 7 and 8, then Phase 5. Karpenter, GPU nodes, Prometheus and Grafana, the gateway, the NLB and the API key, rungs 1 to 3. Check: the load client on your laptop gets TTFT through the NLB, and Grafana shows it. |
-| 4 | Phase 6 and the rest of Phase 7. Rungs 4 to 8. Check: the TTFT of rungs 4 to 8. |
-| 5 | The rest of Phase 8, and Phase 9. The WAF, the token limits, OpenCode, the bring-up tests. Check: OpenCode works through the gateway. |
-| 6 | Phases 10, 11 and 12. The 1M session, the write-up, the second model, KEDA. Check: one URL answers for both models, and an idle pool scales from zero. |
-
-You asked for 5 days. The work needs 6, because the second model (Phase 12) is new and Day 5 was already full.
+| 1 | The budget, the S3 bucket, ECR and the VPC: subnets, internet gateway, NAT gateways, route tables, S3 gateway endpoint. Check: a private test instance reaches the internet through the NAT gateway of its AZ, and S3 through the endpoint. |
+| 2 | EKS, the system node, the core add-ons, the node AMIs, Flux, CI and the ACK controllers. Check: Flux is ready, and ACK shows each resource as synced. |
+| 3 | The request path in depth, with a small test model. The parts: Karpenter, the GPU nodes, KEDA, Envoy Gateway and its routes, the endpoint picker, the NLB, the API key, the WAF rules, the token limits, Prometheus and Grafana. Check: a request from your laptop goes through each hop and gets tokens. Each security check blocks what it must block. |
+| 4 | The 27B model and the inference optimizations. The parts: the weights in S3, the two weight paths and the cold start, rungs 1 to 8, the 1M-context session. Check: the bring-up time of each weight path, and the TTFT of each rung for one user. |
+| 5 | The load tests and the result. The parts: concurrent, gradual and burst tests, the second model. Then p50, p90, p95 and p99 of TTFT and TTFO, the network share, the capacity math to 1M users. Check: [the capacity model](capacity-model.md) has all its numbers. The write-up is complete. |
 
 ## Who builds what
 
@@ -52,12 +48,11 @@ Estimate for sessions of about 6 hours. It uses on-demand prices, so spot makes 
 | Day | Estimate |
 |---|---|
 | 1 | Under $2: the 3 NAT gateways and a small test instance. |
-| 2 | About $4: EKS, the 3 NAT gateways, the system node, and the weights download through the NAT gateway ($1.39). |
-| 3 | About $10: the base, and 1 × g6e.xlarge for 4 hours. |
-| 4 | About $17: the base, and 2 × g6e.xlarge for 4 hours. |
-| 5 | About $10: the base, the NLB, and 1 × g6e.xlarge for 4 hours. |
-| 6 | About $29: the base, g6e.12xlarge for 2 hours, g6e.xlarge and g6.xlarge for 2 hours each. |
-| Total | About $70, plus a few dollars each month for S3 and ECR storage. |
+| 2 | About $3: EKS, the 3 NAT gateways and the system node. |
+| 3 | About $10: the base, the NLB, and 1 × g6e.xlarge for 4 hours. |
+| 4 | About $40: the base, the weights download through the NAT gateway ($1.39), 2 × g6e.xlarge for 4 hours, and g6e.12xlarge for 2 hours. |
+| 5 | About $19: the base, 2 × g6e.xlarge for 4 hours, and g6.xlarge for 2 hours. |
+| Total | About $74, plus a few dollars each month for S3 and ECR storage. |
 
 Rates used: EKS $0.10/h (ADR 0003) and each of the 3 NAT gateways $0.045/h (the Ohio rate). g6e.xlarge ~$1.861/h and g6e.12xlarge ~$10.493/h (research note, not checked). t4g.large ~$0.07/h and g6.xlarge ~$0.80/h (not checked).
 
@@ -291,69 +286,67 @@ Delete `test/500m.bin` after the test.
 - [EKS networking requirements](https://docs.aws.amazon.com/eks/latest/userguide/network-reqs.html)
 - This lab: [`network.md`](network.md), [ADR 0013](adr/0013-private-vpc-a-nat-in-each-az-and-an-nlb-in-front-of-the-gateway.md)
 
-## Day 2: EKS, Flux, ACK and the weights
+## Day 2: EKS, the add-ons and the AMIs
 
-![Day 2: EKS, Flux, ACK and the weights](diagrams/day-2.svg)
+![Day 2: EKS, Flux and ACK](diagrams/day-2.svg)
 
-- **Terraform**: EKS and one t4g.large system node (on-demand, private subnets). The core add-ons. The ACK controller roles and their Pod Identity associations. The Flux Operator and the FluxInstance.
+- **Terraform**: EKS and one t4g.large system node (on-demand, private subnets). The core EKS add-ons: VPC CNI, CoreDNS, kube-proxy and the Pod Identity Agent. They must run before any controller pod can start. The ACK controller roles and their Pod Identity associations. The Flux Operator and the FluxInstance.
+- **AMIs**: select the AMI family of the system node and of the GPU nodes. TODO: a research note compares Bottlerocket and AL2023 (NVIDIA variants, SOCI support, start time). Day 3 pins the GPU AMI in the `EC2NodeClass`.
 - **CI**: a GitHub Actions job checks the manifests and pushes the OCI artifact to GHCR.
-- **Flux**: the ACK controllers for IAM, SQS, EventBridge and EKS.
-- **ACK**: the vLLM S3 role, and a role for the Job that copies the weights.
-- **Job**: copies the weights from Hugging Face to S3, one time.
+- **Flux**: the ACK controllers for IAM, SQS, EventBridge and EKS. All other add-ons come from Flux, and ACK creates their AWS resources ([ADR 0005](adr/0005-thin-terraform-then-flux-and-ack.md)).
 - **Security**: EKS access entries for cluster access. Pod Identity for the pod roles.
-- **Check**: `flux get all -A` shows all objects ready. The ACK resources show `ACK.ResourceSynced` true. `aws s3 ls s3://<bucket>/ --recursive --summarize` shows about 30.9 GB.
+- **Check**: `flux get all -A` shows all objects ready. The ACK resources show `ACK.ResourceSynced` true. The core add-on pods in `kube-system` are ready.
 
-## Day 3: GPU nodes, Grafana and rungs 1 to 3
+## Day 3: the request path
 
-![Day 3: Karpenter, GPU nodes, Prometheus and Grafana](diagrams/day-3.svg)
+![Day 3: Karpenter, GPU nodes, the front door and KEDA](diagrams/day-3.svg)
+
+Day 3 builds every hop of a request in depth. vLLM serves a small test model from Hugging Face (Qwen3.5-0.8B), so the path works before the 27B weights are in S3.
 
 - **ACK**: the Karpenter IAM role, the SQS interruption queue, the EventBridge rules.
-- **Flux**: Karpenter, the EC2NodeClass and the NodePools (g6e, spot first), the NVIDIA device plugin, `kube-prometheus-stack`. Pin the GPU AMI to v20261112.
-- **Grafana dashboard**: server TTFT from vLLM, client TTFT and TTFO from the load client, the queue, the KV cache use ([ADR 0007](adr/0007-prometheus-and-grafana-in-the-cluster.md)).
-- **Front door** ([ADR 0012](adr/0012-the-load-client-runs-on-your-laptop-through-the-nlb.md)): Envoy Gateway v1.10.0 with the InferencePool values, then Envoy AI Gateway v1.3.0 ([ADR 0010](adr/0010-envoy-ai-gateway-with-the-coraza-wasm-waf.md)). An `AIGatewayRoute` sends the model to an InferencePool of one pod. The AWS Load Balancer Controller and the NLB: the `EnvoyProxy` object sets the annotations, `loadBalancerSourceRanges` and the TCP idle timeout. A `SecurityPolicy` checks the API key and your IP. The settings are in [the network doc](network.md) and [the front door](front-door.md).
-- **Load client**: runs on your laptop. It reports TTFT, TTFO and the network floor, and pushes them to Prometheus by remote write.
+- **Karpenter**: the EC2NodeClass (the GPU AMI from Day 2, pinned) and the NodePools (g6e, spot first). The NVIDIA device plugin.
+- **Front door** ([ADR 0012](adr/0012-the-load-client-runs-on-your-laptop-through-the-nlb.md)): Envoy Gateway v1.10.0 with the InferencePool values, then Envoy AI Gateway v1.3.0 ([ADR 0010](adr/0010-envoy-ai-gateway-with-the-coraza-wasm-waf.md)). An `AIGatewayRoute` sends the model to an InferencePool. The endpoint picker: check that its image has the `flowControl` gate ([ADR 0011](adr/0011-keda-scales-vllm-from-zero-on-the-epp-queue.md)). The AWS Load Balancer Controller and the NLB: the `EnvoyProxy` object sets the annotations, `loadBalancerSourceRanges` and the TCP idle timeout. The settings are in [the network doc](network.md) and [the front door](front-door.md).
+- **Security**: a `SecurityPolicy` checks the API key and your IP. A global rate limit (the rate limit service and Redis) limits the tokens.
+- **WAF** ([the front door](front-door.md)): an `EnvoyExtensionPolicy` loads the Coraza Wasm filter 0.6.0 with the OWASP Core Rule Set. Start in detection mode, fix the false positives on prompts, then block.
+- **KEDA**: a `ScaledObject` for the test pool, on the queue of the endpoint picker, from zero ([ADR 0011](adr/0011-keda-scales-vllm-from-zero-on-the-epp-queue.md)). Set the timeout of each hop longer than the bring-up ([the network doc](network.md#a-request-while-the-pool-is-at-zero)).
+- **Metrics**: `kube-prometheus-stack`. The Grafana dashboard: server TTFT from vLLM, the queue, the KV cache use ([ADR 0007](adr/0007-prometheus-and-grafana-in-the-cluster.md)).
+- **Check**: a GPU test pod runs `nvidia-smi`. A request from your laptop gets tokens through the NLB, Envoy, the endpoint picker and vLLM. A request without the API key gets `401`, and a request from another IP cannot connect. In blocking mode, an SQL injection pattern in the query string gets a `403`, and a normal long prompt passes. The traps in [the front door](front-door.md#traps-to-check-on-day-3) pass. Requests over the token limit get a `429`. A request to the idle test pool waits and gets its first token without an error. Grafana shows the server TTFT.
+
+## Day 4: the model, the cold start and the rungs
+
+![Day 4: the 27B model, a second vLLM pod and the 1M context](diagrams/day-4.svg)
+
+- **Weights**: an ACK role for the copy Job and the vLLM S3 role. The Job copies the 27B weights from Hugging Face to S3, one time.
+- **Cold start**: the two weight paths ([the concepts doc](concepts.md#two-weight-paths)). (A) S3 and the Run:ai streamer. (B) a model image in ECR, SOCI parallel pull and an image volume. Record the bring-up time of each path.
 - **Rungs 1 to 3**: baseline, chunked prefill, FP8 KV cache.
-- **Capacity tests on one pod**: the concurrent test and the gradual test of [the capacity model](capacity-model.md). They give `C` and `R`.
-- **Check**: a GPU test pod runs `nvidia-smi`. A request without the API key gets `401`, and a request from another IP cannot connect. The load client writes the TTFT, the TTFO and the floor of rungs 1 to 3, and Grafana shows them.
-
-## Day 4: caching and routing
-
-![Day 4: a second vLLM pod and prefix-aware routing](diagrams/day-4.svg)
-
 - **Rungs 4 to 6**: prefix caching, pre-warm, LMCache CPU offload.
-- **Flux**: the second vLLM pod and the prefix scorer of the endpoint picker. Before you write the EPP config, check that its image has the `flowControl` gate ([ADR 0011](adr/0011-keda-scales-vllm-from-zero-on-the-epp-queue.md)).
-- **Capacity tests on 2 pods**: the gradual test again, with prefix-aware routing ([the capacity model](capacity-model.md)). It gives `k` and `h`.
-- **Rungs 7 and 8**: prefix-aware routing over 2 pods, and the gateway overhead: a plain `HTTPRoute` against the `AIGatewayRoute`, both through the NLB. The time-slicing lab.
-- **Check**: the TTFT of rungs 4 to 8, on the dashboard and in the load client results. `kubectl top node` shows that the system node has memory left.
-
-## Day 5: the edge and the bring-up
-
-![Day 5: the WAF filter and the token limits](diagrams/day-5.svg)
-
-- **Security**: a global rate limit (the rate limit service and Redis) limits the tokens.
-- **WAF** ([the front door](front-door.md)): an `EnvoyExtensionPolicy` loads the Coraza Wasm filter 0.6.0 with the OWASP Core Rule Set. Start in detection mode, fix the false positives on prompts, then block. Measure rung 8 again with the filter.
-- **Bring-up**: SOCI parallel pull, and weights from S3 compared with weights from a model image.
-- **Check**: OpenCode on your laptop works through the gateway. In blocking mode, an SQL injection pattern in the query string gets a `403`, and a normal long prompt passes. The traps in [the front door](front-door.md#traps-to-check-on-day-5) pass. Requests over the token limit get a `429`. The bring-up times are recorded.
-
-## Day 6: 1M context, a second model, the write-up
-
-![Day 6: 1M context and a second model](diagrams/day-6.svg)
-
+- **Rungs 7 and 8**: prefix-aware routing over 2 pods, and the gateway overhead: a plain `HTTPRoute` against the `AIGatewayRoute`, both through the NLB, with the WAF filter. The time-slicing lab.
+- **Pod count**: during the rungs, the 27B pool has a fixed pod count in Git and no `ScaledObject` ([ADR 0011](adr/0011-keda-scales-vllm-from-zero-on-the-epp-queue.md)).
 - **1M context**: one session on g6e.12xlarge. It needs 48 vCPU of quota.
-- **Burst test**: the burst test of [the capacity model](capacity-model.md), with KEDA on. It gives `T_up`.
-- **Write-up**: the ladder chart with the measured numbers next to the estimates, and the math of the capacity model for 1M users.
+- **Check**: `aws s3 ls s3://<bucket>/ --recursive --summarize` shows about 30.9 GB. The bring-up time of each weight path. The TTFT and the TTFO of each rung for one user, on the dashboard and in the load client results. The 1M session answers. `kubectl top node` shows that the system node has memory left.
+
+## Day 5: the load tests and the result
+
+![Day 5: the second model and the load tests](diagrams/day-5.svg)
+
+- **Second model**: Qwen3.5-9B on a g6.xlarge (L4), in its own pool. An `AIGatewayRoute` rule selects the pool by the `model` field ([ADR 0008](adr/0008-a-second-model-after-the-ladder.md)).
+- **KEDA**: a `ScaledObject` for each model pool, from zero.
+- **Load tests** ([the capacity model](capacity-model.md)), with k6 on your laptop:
+  - Concurrent and gradual tests on one pod. They give `C` and `R`.
+  - The gradual test again on 2 pods, with prefix-aware routing. It gives `k` and `h`.
+  - The burst test, with KEDA on. It gives `T_up`.
+  - Read p50, p90, p95 and p99 of TTFT and TTFO for each step.
 - **Network share and TTFT by region**: split each TTFT into the network part and the server part.
   - Floor probes: a 1-token request each second during each run. The p50 of the probes is the network floor. p99 − p50 of the probes is the jitter.
-  - Client TTFT: add random samples of the server TTFT (the vLLM histogram) and of the floor probes. Read p50, p95 and p99 of the sums. Percentiles do not add, so add the samples.
+  - Client TTFT: add random samples of the server TTFT (the vLLM histogram) and of the floor probes. Read the percentiles of the sums. Percentiles do not add, so add the samples.
   - Round trips: a kept connection needs about 1 RTT before the first token, plus the prompt upload. A new connection needs about 3 RTT (TCP, TLS 1.3, the request).
   - TTFT by region: replace your RTT with the RTT of the region in the sums. Then add delay and jitter on your laptop and run the load again, to check the model. TODO: check the `tc netem` (Linux) or Network Link Conditioner (macOS) settings at their docs, and get the RTT of each region from a published source.
-- **Second model**: Qwen3.5-9B on a g6.xlarge (L4), in its own pool. An `AIGatewayRoute` rule selects the pool by the `model` field ([ADR 0008](adr/0008-a-second-model-after-the-ladder.md)).
-- **KEDA**: a `ScaledObject` for each pool, on the queue of the endpoint picker, from zero ([ADR 0011](adr/0011-keda-scales-vllm-from-zero-on-the-epp-queue.md)). Set the timeout of each hop longer than the bring-up that Day 5 measured ([the network doc](network.md#a-request-while-the-pool-is-at-zero)).
-- **Check**: the same URL answers for `model=Qwen3.8-27B-FP8` and for `model=Qwen3.5-9B`. A request to an idle pool waits, gets its first token without an error, and the load client records the cold TTFT. Under load, Karpenter adds a node of the right GPU type.
+- **Write-up**: the ladder chart with the measured numbers next to the estimates. Then the math of the capacity model for 1M users: the pods, the GPUs, the warm headroom for a burst, and the cost.
+- **Check**: the same URL answers for `model=Qwen3.8-27B-FP8` and for `model=Qwen3.5-9B`. Under load, Karpenter adds a node of the right GPU type. The capacity model has all its numbers.
 
 ## Open questions
 
-1. Six days, or must it fit in five? To fit five, Phase 12 must go.
+1. Closed: 5 days. Day 3 builds the whole request path with a small test model. Day 4 holds the 27B model and the rungs. Day 5 holds the load tests.
 2. Closed: a zonal NAT gateway and a private route table in each AZ ([ADR 0013](adr/0013-private-vpc-a-nat-in-each-az-and-an-nlb-in-front-of-the-gateway.md)).
 3. Self-installed ACK through Flux (ADR 0005), or managed ACK through EKS Capabilities, which bills by the hour?
 4. Closed: the public endpoint accepts only your IP, and the private endpoint is on ([ADR 0013](adr/0013-private-vpc-a-nat-in-each-az-and-an-nlb-in-front-of-the-gateway.md)).
@@ -361,4 +354,4 @@ Delete `test/500m.bin` after the test.
 6. Are the flow logs optional or required?
 7. Closed: no AWS Global Accelerator. The NLB, its security group and Shield Standard are the edge ([the front door](front-door.md)).
 8. Where do the TLS certificate and the API keys come from? They are not in Git, and the cluster is new each day. Options: create them with `kubectl` each day, SOPS in Flux, or AWS Secrets Manager.
-9. Day 6 is full, and KEDA adds to it. Does KEDA get a Day 7, or does the 1M session move?
+9. Closed: KEDA comes on Day 3 with the test pool, and the 1M session is on Day 4.

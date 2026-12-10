@@ -53,10 +53,10 @@ On the system node (t4g.large, on-demand):
 - **Flux**: applies the OCI artifact to the cluster.
 - **ACK controllers**: turn Kubernetes objects into AWS resources.
 - **Karpenter**: starts and stops the GPU nodes.
-- **KEDA**: sets the pod count of each model pool from the queue of the endpoint picker. Phase 12 adds it.
+- **KEDA**: sets the pod count of each model pool from the queue of the endpoint picker. Day 3 adds it for the test pool, and Day 5 for each model pool.
 - **Envoy AI Gateway** (on Envoy Gateway): the OpenAI-compatible URL. It selects the model pool. In each pool, the endpoint picker selects the pod that has the prompt prefix in its cache. It holds the requests while the pool has no pod. The Coraza WAF filter runs inside its Envoy.
 - **Prometheus and Grafana**: collect and show the metrics.
-- **Rate limit service and Redis**: keep the token counts for the token limits. Day 5 adds them.
+- **Rate limit service and Redis**: keep the token counts for the token limits. Day 3 adds them.
 - **Jobs**: the weights copy and the pre-warm.
 
 On the GPU nodes (spot):
@@ -114,7 +114,7 @@ flowchart LR
   g --> v["vLLM pod"]
 ```
 
-The lab has no web UI. The client is the load client or OpenCode, and it calls the OpenAI-compatible API. This path exists from Day 3, before rung 1, so every rung is measured on it ([ADR 0012](adr/0012-the-load-client-runs-on-your-laptop-through-the-nlb.md)). The WAF filter and the token limits come on Day 5.
+The lab has no web UI. The client is the load client or OpenCode, and it calls the OpenAI-compatible API. This path exists from Day 3, before rung 1, so every rung is measured on it ([ADR 0012](adr/0012-the-load-client-runs-on-your-laptop-through-the-nlb.md)). The WAF filter and the token limits also come on Day 3.
 
 There is one L7 hop: Envoy, run by Envoy AI Gateway. The NLB only forwards packets.
 

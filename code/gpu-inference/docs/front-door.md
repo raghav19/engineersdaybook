@@ -35,7 +35,7 @@ On the GPU nodes:
 
 ## The flow in phases
 
-### Once: Flux sets up the front door (Day 4 and Day 5)
+### Once: Flux sets up the front door (Day 3)
 
 ```mermaid
 flowchart LR
@@ -230,7 +230,7 @@ spec:
 - **TLS certificate and API keys**: open question 8 in [the plan](plan.md#open-questions).
 - **The WAF filter image**: the whole project, in ECR.
 
-## Traps to check on Day 5
+## Traps to check on Day 3
 
 - **Long JSON body.** Coraza reads only the first 1 MiB of a long prompt. A cut JSON body can fail to parse, and the recommended rule 200002 then returns `400`. Send a 2 MiB prompt and check the result.
 - **Client IP in Envoy.** The IP check reads the client IP from `X-Forwarded-For`. Check in the Envoy access log that Envoy sees your IP, not an NLB IP.
@@ -263,4 +263,4 @@ Planned paths. Phase 7 and Phase 8 create them.
 
 ## What comes next
 
-Read [the plan](plan.md#day-5-the-edge-and-the-bring-up) for the Day 5 steps and checks.
+Read [the plan](plan.md#day-3-the-request-path) for the Day 3 steps and checks.

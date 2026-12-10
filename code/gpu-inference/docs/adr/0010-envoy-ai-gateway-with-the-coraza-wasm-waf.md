@@ -33,5 +33,5 @@ The gateway must send LLM requests to the InferencePool, and count and limit tok
 - `coraza-proxy-wasm` has had no release since July 2025. Its memory use and its latency on long prompts are not measured. Rung 8 (gateway overhead) measures the gateway with the filter and without it.
 - Code in prompts can trigger the rule set. Detection mode shows the false positives before the WAF blocks.
 - A later phase can add prompt guards through an ExtProc service.
-- The settings of each policy and the traps to check on Day 5 are in [the front door](../front-door.md).
+- The settings of each policy and the traps to check on Day 3 are in [the front door](../front-door.md).
 - The facts and sources are in [`envoy-ai-gateway-inference-and-waf.md`](../../../../docs/research/envoy-ai-gateway-inference-and-waf.md).
