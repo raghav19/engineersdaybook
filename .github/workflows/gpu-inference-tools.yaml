@@ -43,7 +43,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      # One name for each tool folder with a changed file. A deleted folder is skipped.
+      # One name for each tool folder with a changed file. The loop skips a deleted folder.
       - name: List the changed tools
         id: list
         env:
