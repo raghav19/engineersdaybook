@@ -2,6 +2,8 @@
 
 Question: How can a bot keep the pin `alias: al2023@vYYYYMMDD` of a Karpenter `EC2NodeClass` up to date? It must open a pull request for each new EKS AMI release, with no human edit. The options are Renovate (a custom regex manager or the `aws-machine-image` datasource) and a scheduled GitHub Actions workflow that reads an SSM public parameter. The question comes from the GPU inference lab (`code/gpu-inference/`) and the TODO in its ADR 0014.
 
+Related: [github-oidc-aws-trust-claims](github-oidc-aws-trust-claims.md): the claims that the trust policy of an OIDC role can check, for example `ref` and `environment`.
+
 Related: [karpenter-eks-design-rules](karpenter-eks-design-rules.md): the alias form `family@version` and the `@latest` warning. This note adds how the alias version becomes an SSM path, and how a bot changes it.
 
 Related: [karpenter-kwok-k3s](karpenter-kwok-k3s.md): the measured drift roll and the budget window event. This note adds the budget fields from the source and the AMI drift check.

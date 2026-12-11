@@ -340,3 +340,21 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 - `aws-mcp-server-through-iron-proxy.md`: new note.
 - `iron-proxy-aws-auth.md`: added a `Related:` line.
 - `index.md`: added one line.
+
+## [2026-12-11] ingest | GitHub Actions OIDC and the AWS role trust: the claims that IAM can check
+
+- `github-oidc-aws-trust-claims.md`: new note.
+- `eks-ami-pin-bot.md` and `config-layering-terraform-flux.md`: added a `Related:` line.
+- `index.md`: added one line.
+
+## [2026-12-11] ingest | Model weights from S3: the Run:ai streamer against the Mountpoint for S3 CSI driver
+
+- `s3-model-loading-runai-vs-mountpoint.md`: new note.
+- `gpu-inference-stack.md`: added a `Related:` line.
+- `index.md`: added one line.
+
+## [2026-12-11] ingest | AWS cost facts for the GPU lab: us-east-1 prices, cost allocation tags, ECR lifecycle and scanning, `*.api.aws` hosts
+
+- `aws-lab-cost-and-ecr-facts.md`: new note.
+- `ecr-vpc-endpoints.md`, `aws-vpc-eks-lab-facts.md`, `gpu-inference-stack.md` and `aws-mcp-server-through-iron-proxy.md`: added a `Related:` line.
+- `index.md`: added one line.

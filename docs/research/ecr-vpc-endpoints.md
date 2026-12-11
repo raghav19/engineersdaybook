@@ -2,6 +2,8 @@
 
 Question: Which VPC endpoints does an image pull from ECR use? Which one saves the NAT charge? For the GPU inference lab (`code/gpu-inference/docs/network.md`).
 
+Related: [aws-lab-cost-and-ecr-facts](aws-lab-cost-and-ecr-facts.md): the interface endpoint price is now checked: $0.01 per hour for each AZ and $0.01 per GB.
+
 Related: [aws-vpc-eks-lab-facts](aws-vpc-eks-lab-facts.md): the S3 gateway endpoint is free and works in one region. This note adds why ECR layer pulls use it.
 
 Research date: 2026-12-10.

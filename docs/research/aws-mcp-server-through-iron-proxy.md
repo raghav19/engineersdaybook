@@ -2,6 +2,7 @@
 
 Question: can the agent use the AWS MCP Server that `aws configure agent-toolkit` sets up, with the real credentials only in iron-proxy? What does the role need?
 Source: read on 2026-12-11. The wheel `mcp-proxy-for-aws` 2.0.1 from PyPI (the dependency of `mcp-proxy-for-aws-cli` 2.0.1): `mcp_proxy_for_aws/utils.py`, `cli.py`, `sigv4_helper.py`, and `httpcore2/_ssl.py`. Repo: https://github.com/aws/mcp-proxy-for-aws . Agent Toolkit README: https://github.com/aws/agent-toolkit-for-aws/blob/main/README.md . User guide: https://docs.aws.amazon.com/agent-toolkit/latest/userguide/understanding-mcp-server-tools.html , https://docs.aws.amazon.com/agent-toolkit/latest/userguide/security_iam_service-with-iam.html . `aws configure agent-toolkit help` of AWS CLI 2.43.6.
+Related: [aws-lab-cost-and-ecr-facts](aws-lab-cost-and-ecr-facts.md): two more AWS hosts outside `*.amazonaws.com`: `freetier.us-east-1.api.aws` and `bcm-dashboards.us-east-1.api.aws`.
 Related: [iron-proxy-aws-auth](iron-proxy-aws-auth.md): the transform `aws_auth` that signs again. This note adds a second host to it.
 
 ## Answer

@@ -2,6 +2,8 @@
 
 Question: Which VPC facts does Day 1 of the GPU inference lab (`code/gpu-inference/docs/plan.md`) need? What changed in AWS networking and in the Terraform S3 backend after 2026-12-08?
 
+Related: [aws-lab-cost-and-ecr-facts](aws-lab-cost-and-ecr-facts.md): the us-east-1 prices of the NAT gateway (zonal and regional), public IPv4 and t4g.nano.
+
 Related: [nlb-idle-timeout-and-eks-endpoint-access](nlb-idle-timeout-and-eks-endpoint-access.md): the EKS public and private endpoint access, the NLB idle timeout.
 Related: [ecr-vpc-endpoints](ecr-vpc-endpoints.md): ECR has only interface endpoints. Its layers are in S3, so layer pulls use the S3 gateway endpoint.
 
