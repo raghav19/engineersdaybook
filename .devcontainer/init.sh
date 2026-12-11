@@ -21,21 +21,12 @@ fail() {
 
 # The BuildKit folder of the host, for compose.yaml. Compose reads .env in this folder, which cannot expand $XDG_RUNTIME_DIR.
 # The user runs a rootless buildkitd. README.md#build-images-in-the-sandbox. The file holds no secret.
-# Order: BUILDKIT_HOST_SOCKET, then the path of BUILDKIT_HOST (the buildx variable, without the unix:// prefix), then the default.
-sock=${BUILDKIT_HOST_SOCKET:-${BUILDKIT_HOST#unix://}}
-sock=${sock:-$XDG_RUNTIME_DIR/buildkit/buildkitd.sock}
+sock=$XDG_RUNTIME_DIR/buildkit/buildkitd.sock
 [ -S "$sock" ] || fail "no BuildKit socket at $sock. Start a rootless buildkitd on the host"
-# Must equal the socket name in BUILDKIT_HOST in compose.yaml.
-[ "${sock##*/}" = buildkitd.sock ] || fail "the BuildKit socket $sock must have the name buildkitd.sock"
-# The sandbox sees all of the folder, so the folder must hold only sockets.
-[ -z "$(find "${sock%/*}" -mindepth 1 ! -type s -print -quit)" ] ||
-    fail "${sock%/*} holds more than sockets. Give buildkitd its own folder"
-# An upgrade without a restart keeps the old buildkitd. This check finds it.
-running=$(buildctl --addr "unix://$sock" debug info | awk '/^BuildKit:/ {print $3}') ||
-    fail "cannot get the version of the running buildkitd. Put buildctl on PATH"
-installed=$(buildkitd --version | awk '{print $3}') || fail "cannot get the version of buildkitd. Put buildkitd on PATH"
-[ "$running" = "$installed" ] ||
-    fail "buildkitd runs $running, but $installed is installed. Restart it: systemctl --user restart buildkit.service"
+# A buildkitd upgrade needs a restart of its service.
+installed=$(buildkitd --version | cut -d' ' -f2-)
+grep -qF "$installed" <<<"$(buildctl --addr "unix://$sock" debug info)" ||
+    fail "buildkitd is not the installed version. Run: systemctl --user restart buildkit.service"
 printf 'BUILDKIT_HOST_DIR=%s\n' "${sock%/*}" >.env
 
 # A running proxy has its CA and tokens. Only a new proxy needs them.

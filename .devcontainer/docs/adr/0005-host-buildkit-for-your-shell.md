@@ -8,13 +8,10 @@ You want to run `docker buildx build` in the sandbox. ADR 0003 removed the build
 
 ## Decision
 
-- The host runs a standalone rootless `buildkitd`. Its socket is `$XDG_RUNTIME_DIR/buildkit/buildkitd.sock` by default. This is a host prerequisite that you set up: [README.md#build-images-in-the-sandbox](../../README.md#build-images-in-the-sandbox). The sandbox does not start it.
-- `compose.yaml` bind-mounts the folder of that socket read-only at `/run/buildkit`. `init.sh` resolves the host path and writes `BUILDKIT_HOST_DIR` into `.devcontainer/.env`, because Compose cannot expand `$XDG_RUNTIME_DIR` in a variable.
+- The host runs a standalone rootless `buildkitd`. Its socket must be at `$XDG_RUNTIME_DIR/buildkit/buildkitd.sock`, the default path. This is a host prerequisite that you set up: [README.md#build-images-in-the-sandbox](../../README.md#build-images-in-the-sandbox). The sandbox does not start it.
+- `compose.yaml` bind-mounts the folder of that socket read-only at `/run/buildkit`. `init.sh` writes `BUILDKIT_HOST_DIR` into `.devcontainer/.env`, because Compose cannot expand `$XDG_RUNTIME_DIR` in a variable.
 - The mount is the folder, not the socket file. A file mount keeps the old socket after `buildkitd` makes a new one, so each restart of `buildkitd` needed a restart of the sandbox. With the folder mount, the sandbox sees the new socket.
-- `init.sh` stops the start in these cases:
-  - The socket name is not `buildkitd.sock`.
-  - The folder holds a file that is not a socket. The sandbox sees all of the folder.
-  - The running `buildkitd` (`buildctl debug info`) is not the installed version (`buildkitd --version`). This catches an upgrade without a restart.
+- `init.sh` stops the start if the running `buildkitd` (`buildctl debug info`) is not the installed version (`buildkitd --version`). This catches an upgrade without a restart.
 - The agent image has the Docker CLI and buildx from mise (`agent/tools/infra.toml`), with no `dockerd` and no daemon. `agent/Dockerfile` links buildx into the docker cli-plugins folder, so `docker build` (a wrapper around buildx) finds it. `lifecycle/on-create.sh` creates the builder `sandbox` with the remote driver. `BUILDKIT_HOST` gives the socket. `BUILDX_BUILDER` selects the builder. Both are env in `compose.yaml`.
 - `DOCKER_CONFIG` is `~/.config/docker` in the home volume. It holds only the ghcr.io placeholder for `crane` and the buildx state. It survives a restart. VS Code keeps `~/.docker` for its credential helper.
 - The agents cannot use the socket. nono blocks it with its settings only, and no custom code:
