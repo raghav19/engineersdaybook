@@ -4,7 +4,7 @@ set quiet
 set shell := ['bash', '-euo', 'pipefail', '-c']
 
 # The image that the workflow gpu-inference-tools printed. Change it in its own commit. A revert rolls back.
-config_builder := 'ghcr.io/raghav19/gpu-inference/tools/config-builder@sha256:fc00cf5ef08ab51bdafdeedf598a123c625d654dae13a55d9ccf0d138fe0b44a'
+config_builder := 'ghcr.io/raghav19/gpu-inference/tools/config-builder@sha256:3f42ba7bb619145adb4573b47b59ac31e1db1a859fd657f08c4acaf7cf060bec'
 
 [private]
 default:
