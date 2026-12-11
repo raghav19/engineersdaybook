@@ -1,0 +1,64 @@
+# Builds each tool of code/gpu-inference/tools/ and pushes it to GHCR with crane, as a one-layer OCI image.
+# The tag is the sha256 of the binary. The job summary shows the digest to pin in the justfile.
+name: gpu-inference-tools
+
+on:
+  pull_request:
+    paths:
+      - code/gpu-inference/tools/**
+  push:
+    branches: [main]
+    paths:
+      - code/gpu-inference/tools/**
+  workflow_dispatch:
+
+concurrency:
+  group: gpu-inference-tools-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  # The workflow creates the packages, so GitHub links them to this repo.
+  packages: write
+
+jobs:
+  push:
+    # A pull request from a fork has a read-only token.
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: code/gpu-inference
+    steps:
+      # v7.0.1. The steps need no git token.
+      - name: "Set up: checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      # v5.2.1
+      - name: "Set up: tools"
+        uses: jdx/mise-action@fc42bcc7ddbf51124c30f95a877a0c5168a3bfde
+        with:
+          install_args: just yq uv crane
+
+      # v4.8.0. Only this action gets the token. crane reads the login that it writes.
+      - name: "Set up: log in to ghcr.io"
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # A binary that is already in the registry gets the same tag and digest again.
+      - name: Build and push each tool
+        run: |
+          for dir in tools/*/; do
+            just "${dir}push"
+          done
+          {
+            echo '```yaml'
+            cat out/manifest.yaml
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

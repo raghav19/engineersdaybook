@@ -1,14 +1,29 @@
 # GPU inference lab. Run `just` to see the commands.
 
-set quiet
-set shell := ['bash', '-euo', 'pipefail', '-c']
+# registry, tools and the settings
+import 'tools/tools.just'
+
+# The digest that the workflow gpu-inference-tools printed. Change it in its own commit. A revert rolls back.
+config_builder_digest := ''
+config_builder := tools / 'config-builder' / 'config-builder'
 
 [private]
 default:
     just --list
 
 # Merge config/ for one region into build/<region>/config.json (ADR 0015).
-config region='us-east-1':
-    uv run --quiet --locked --project tools/config-builder tools/config-builder/config_builder.py \
-      config clusters/{{ region }}/cluster.yaml build/{{ region }}/values.yaml
+config region='us-east-1': _config-builder
+    {{ config_builder }} config clusters/{{ region }}/cluster.yaml build/{{ region }}/values.yaml
     yq -o json build/{{ region }}/values.yaml > build/{{ region }}/config.json
+
+# Pull the pinned binary once. A digest cannot change, so the binary is the same on each machine.
+[private]
+[script('bash')]
+_config-builder:
+    set -euo pipefail
+    [ -n "{{ config_builder_digest }}" ] || { echo "No pin. Set config_builder_digest from the gpu-inference-tools job summary." >&2; exit 1; }
+    [ -x {{ config_builder }} ] && [ "$(cat {{ config_builder }}.digest 2>/dev/null)" = "{{ config_builder_digest }}" ] && exit 0
+    mkdir -p {{ tools }}/config-builder
+    crane export {{ registry }}/tools/config-builder@{{ config_builder_digest }} - | tar -x -C {{ tools }}/config-builder
+    chmod +x {{ config_builder }}
+    echo "{{ config_builder_digest }}" > {{ config_builder }}.digest
