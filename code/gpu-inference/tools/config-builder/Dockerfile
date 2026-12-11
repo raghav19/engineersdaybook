@@ -8,7 +8,6 @@ COPY pyproject.toml uv.lock config_builder.py ./
 RUN uv run --locked --group build pyinstaller --onefile --name config-builder config_builder.py
 
 # Run: glibc and the binary. No shell, no Python, no package manager.
-# TODO: pin the digest. Check: the provenance of the first pushed image names it.
-FROM gcr.io/distroless/cc-debian13:latest
+FROM gcr.io/distroless/cc-debian13@sha256:d3060f1f46d2e4b2e11b5dfc1244df4402ec9f3e3cc2ecca5eae6bd1ee76890a
 COPY --from=build /src/dist/config-builder /config-builder
 ENTRYPOINT ["/config-builder"]
