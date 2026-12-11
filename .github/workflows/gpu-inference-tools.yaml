@@ -89,7 +89,7 @@ jobs:
           retention-days: 1
 
   # One job after all tool builds, so the parallel builds make one commit, not one each.
-  # A push with GITHUB_TOKEN starts no workflow, and justfile is not in the paths filter. So no loop.
+  # A commit with GITHUB_TOKEN starts no workflow, and justfile is not in the paths filter. So no loop.
   pin:
     needs: push
     # Never on main: workflow_dispatch builds only.
@@ -99,11 +99,12 @@ jobs:
     permissions:
       contents: write
     steps:
-      # v7.0.1. The branch of the pull request, not the merge commit, so the job can push.
+      # v7.0.1. The branch of the pull request, not the merge commit: the commit goes on top of it.
       - name: "Set up: checkout"
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.head_ref }}
+          persist-credentials: false
 
       # v8.0.2
       - name: "Set up: download the digests"
@@ -120,9 +121,21 @@ jobs:
             sed -i -E "s|(/tools/$tool)@sha256:[0-9a-f]{64}|\1@$(cat "$file")|" justfile
           done
 
-      # v7.2.1. It commits only justfile, as github-actions[bot], and does nothing when the pins did not change.
-      - name: Commit and push the pins
-        uses: stefanzweifel/git-auto-commit-action@d0b01107b5db882071f96de5dd4b54961ea93f4c
-        with:
-          file_pattern: code/gpu-inference/justfile
-          commit_message: "chore(gpu-inference): pin the tool images of ${{ github.event.pull_request.head.sha }}"
+      # The contents API makes the commit, so GitHub signs it (Verified). It changes only justfile.
+      # sha is the old file: when justfile changed on the branch in the meantime, the API refuses the commit.
+      - name: Commit the pins
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.head_ref }}
+          COMMIT: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if git diff --quiet justfile; then
+            echo "The pins did not change."
+            exit 0
+          fi
+          gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/code/gpu-inference/justfile" \
+            -f branch="$BRANCH" \
+            -f message="chore(gpu-inference): pin the tool images of ${COMMIT::12}" \
+            -f sha="$(git rev-parse HEAD:code/gpu-inference/justfile)" \
+            -f content="$(base64 -w0 justfile)" \
+            --jq '.commit.html_url'
