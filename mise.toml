@@ -19,8 +19,6 @@ qwen-code = "0.29"  # Qwen Code, the command qwen. It runs on node, which the ho
 devcontainer-cli = "0.92"
 # The AWS CLI v2. The recipe aws-creds in the justfile needs it.
 aws-cli = "2"
-# Pushes and pulls the tools of code/gpu-inference as OCI images.
-crane = "0.22"
 
 # bash-completion reads this folder list on the first Tab for a command. Inside the repo it
 # also searches the first folder, which the hook below fills. The second folder is the default.

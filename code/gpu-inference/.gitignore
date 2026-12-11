@@ -1,6 +1,2 @@
 # The merged config of each region (just config).
 build/
-# The venv of uv run (tools/config-builder).
-.venv/
-# The tools: built, or pulled by their pinned digest (tools/tools.just).
-out/
