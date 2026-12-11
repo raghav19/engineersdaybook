@@ -4,7 +4,7 @@
 import 'tools/tools.just'
 
 # The digest that the workflow gpu-inference-tools printed. Change it in its own commit. A revert rolls back.
-config_builder_digest := ''
+config_builder_digest := 'sha256:e86de740eb674d6f52f9c253cde4c2424e3f441fbd4d79c01f9f30e13a203651'
 config_builder := tools / 'config-builder' / 'config-builder'
 
 [private]
