@@ -28,7 +28,8 @@ defaults:
 jobs:
   push:
     # A pull request from a fork gets no secrets.
-    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    # The commit of the pin job starts a new run as github-actions[bot]. Skip that run, or each pin starts a new pin.
+    if: ${{ github.actor != 'github-actions[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -89,7 +90,7 @@ jobs:
           retention-days: 1
 
   # One job after all tool builds, so the parallel builds make one commit, not one each.
-  # A commit with GITHUB_TOKEN starts no workflow, and justfile is not in the paths filter. So no loop.
+  # Its commit starts a new run, because the paths filter of a pull request sees the full diff. The push job skips that run.
   pin:
     needs: push
     # Never on main: workflow_dispatch builds only.
