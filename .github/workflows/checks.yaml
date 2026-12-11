@@ -34,7 +34,7 @@ jobs:
       - name: "Set up: tools"
         uses: jdx/mise-action@fc42bcc7ddbf51124c30f95a877a0c5168a3bfde
         with:
-          install_args: prek gitleaks yamlfmt jactionlint ruff ty jq terraform tflint
+          install_args: prek gitleaks yamlfmt jactionlint shellcheck ruff ty jq terraform tflint
 
       # GITHUB_TOKEN lifts the GitHub API limit of tflint --init (60 requests an hour without a token).
       - name: prek
@@ -42,3 +42,11 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           BASE: ${{ github.event.pull_request.base.sha }}
         run: prek run --from-ref "$BASE" --to-ref HEAD --show-diff-on-failure
+
+      # The gitleaks hook of prek scans only the staged files, so it scans nothing in CI. This step scans the commits of the pull request.
+      # It runs also when a prek hook fails.
+      - name: gitleaks
+        if: ${{ !cancelled() }}
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: gitleaks git --log-opts="$BASE..HEAD" --redact --no-banner
