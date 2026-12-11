@@ -346,7 +346,9 @@ systemctl --user enable --now buildkit.service   # from the rootless unit of the
 rootlesskit buildkitd
 ```
 
-Then start or restart the sandbox. `init.sh` finds the socket and writes its path into `.devcontainer/.env`.
+Then start or restart the sandbox. `init.sh` finds the socket and writes its folder into `.devcontainer/.env`. It needs `buildkitd` and `buildctl` on your PATH.
+
+**Upgrade.** After you upgrade `buildkitd`, restart it: `systemctl --user restart buildkit.service`. The sandbox needs no restart. If you forget, `init.sh` stops the next sandbox start and tells you to restart it: [ADR 0005](docs/adr/0005-host-buildkit-for-your-shell.md).
 
 **Build and push.** The remote driver cannot `--load` (no local daemon), and a `--push` would send the ghcr.io placeholder past the proxy. So build to a file, then push with `crane`, which goes through the proxy:
 
