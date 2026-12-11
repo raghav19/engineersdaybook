@@ -1,0 +1,79 @@
+# Builds each tool of code/gpu-inference/tools/ as an image and pushes it to GHCR, one job for each tool.
+# The job summary shows the image digest to pin in code/gpu-inference/justfile.
+name: gpu-inference-tools
+
+on:
+  # A change to any tool builds all tools. The pin is a digest, so an image that nothing pins changes nothing.
+  pull_request:
+    paths:
+      - code/gpu-inference/tools/**
+      - .github/workflows/gpu-inference-tools.yaml
+  workflow_dispatch:
+
+# One run for each branch: a new push cancels the run that is still going.
+concurrency:
+  group: gpu-inference-tools-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY: ghcr.io/raghav19/gpu-inference/tools
+
+defaults:
+  run:
+    working-directory: code/gpu-inference
+
+jobs:
+  push:
+    # A pull request from a fork gets no secrets.
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      # At most 4 tool builds at the same time.
+      max-parallel: 4
+      matrix:
+        # One job for each tool, in parallel. Add the folder name of a new tool here.
+        tool: [config-builder]
+    steps:
+      # v7.0.1
+      - name: "Set up: checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      # v4.4.1
+      - name: "Set up: buildx"
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+
+      # set_env false keeps the token out of the job environment. Only the login step names the output.
+      - name: "Set up: read the ghcr.io token from Bitwarden"
+        id: ghcr_token
+        uses: bitwarden/sm-action@1238aae8fc64b212641190a9227c8a734ab1a793 # v3.0.1
+        with:
+          access_token: ${{ secrets.BWS_ACCESS_TOKEN }}
+          set_env: false
+          secrets: |
+            a50e4877-62c5-40a6-87bd-b4e700949eba > GHCR_PUSH_TOKEN
+
+      # v4.8.0
+      - name: "Set up: log in to ghcr.io"
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
+        with:
+          registry: ghcr.io
+          username: raghav19
+          password: ${{ steps.ghcr_token.outputs.GHCR_PUSH_TOKEN }}
+
+      # The tag is the commit. The pin is the digest, so a second push of one tag changes no pin.
+      - name: Build and push
+        env:
+          TOOL: ${{ matrix.tool }}
+          COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          docker buildx build --push -t "$REGISTRY/$TOOL:${COMMIT::12}" "tools/$TOOL"
+          digest=$(docker buildx imagetools inspect "$REGISTRY/$TOOL:${COMMIT::12}" --format '{{.Manifest.Digest}}')
+          docker run --rm "$REGISTRY/$TOOL@$digest" --help > /dev/null
+          echo "$TOOL: \`$REGISTRY/$TOOL@$digest\`" >> "$GITHUB_STEP_SUMMARY"

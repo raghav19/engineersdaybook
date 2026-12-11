@@ -1,0 +1,17 @@
+# GPU inference lab. Run `just` to see the commands.
+
+set quiet
+set shell := ['bash', '-euo', 'pipefail', '-c']
+
+# The image that the workflow gpu-inference-tools printed. Change it in its own commit. A revert rolls back.
+config_builder := 'ghcr.io/raghav19/gpu-inference/tools/config-builder@sha256:fc00cf5ef08ab51bdafdeedf598a123c625d654dae13a55d9ccf0d138fe0b44a'
+
+[private]
+default:
+    just --list
+
+# Merge config/ for one region into build/<region>/config.json (ADR 0015).
+config region='us-east-1':
+    docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" -w /work {{ config_builder }} \
+      config clusters/{{ region }}/cluster.yaml build/{{ region }}/values.yaml
+    yq -o json build/{{ region }}/values.yaml > build/{{ region }}/config.json
