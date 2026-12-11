@@ -18,11 +18,14 @@ Rules   - a lower level wins over a level above it, and says so
         - a name that no setters.yaml lists is an error: nothing would use it (a misspelt override)
 """
 
-import argparse
 import sys
 from pathlib import Path
 
+import typer
 import yaml
+
+# No rich: plain help and plain tracebacks.
+app = typer.Typer(add_completion=False, rich_markup_mode=None, pretty_exceptions_enable=False)
 
 
 def placement_folders(config_dir: Path, placement: str) -> list[Path]:
@@ -86,24 +89,20 @@ def write_values_file(config: dict[str, object], source: dict[str, Path], output
             )
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(prog="config-builder", description="Merge the config levels of one region into one values file.")
-    parser.add_argument("config_dir", type=Path)
-    parser.add_argument("cluster_file", type=Path)
-    parser.add_argument("output_file", type=Path)
-    args = parser.parse_args()
-
-    root = args.config_dir.parent
-    placement = yaml.safe_load(args.cluster_file.read_text())["placement"]
+@app.command()
+def main(config_dir: Path, cluster_file: Path, output_file: Path) -> None:
+    """Merge the config levels of one region into one values file."""
+    root = config_dir.parent
+    placement = yaml.safe_load(cluster_file.read_text())["placement"]
 
     config: dict[str, object] = {}  # the result: name -> value, a lower level overwrites
     source: dict[str, Path] = {}  # name -> the file that set the value now in config
-    for folder in placement_folders(args.config_dir, placement):
+    for folder in placement_folders(config_dir, placement):
         merge_level(folder, config, source, root)
 
     reject_unknown_names(config, source, collect_setter_names(root), root)
-    write_values_file(config, source, args.output_file, root)
+    write_values_file(config, source, output_file, root)
 
 
 if __name__ == "__main__":
-    main()
+    app()

@@ -36,7 +36,7 @@ Terraform and Kustomize need the same values (region, cluster name, versions), a
   - Kustomize: `value-injector` sets each field that the `setters.yaml` of the component lists. The value in the manifest is the default.
   - A Terraform component also has a `setters.yaml` with only its input names (`vpc_cidr: []`). So `config-builder` stops on a misspelt name for Terraform too.
 - **How a Kustomize component ships.** `package-artifact`, `diff`, `publish-artifact` and `compose-stack`, as in part 3. Each component has its own OCI artifact. Its `flux/stack.yaml` holds its `dependsOn`. `stack-composer` writes the tag and digest of each artifact into `sync/<region>/`.
-- **The tools come from part 3.** `value-injector`, `stack-composer` and `platform-pipeline` come from [`part-3-mcp-guardrails/tools/`](../../../mcp-sandbox/part-3-mcp-guardrails/tools/) with no code change. `tools/config-builder` is a copy for this project only: it accepts a map of plain values, and it has no component flags and no `typer`. Each is one binary, pushed to GHCR as its own OCI artifact.
+- **The tools come from part 3.** `value-injector`, `stack-composer` and `platform-pipeline` come from [`part-3-mcp-guardrails/tools/`](../../../mcp-sandbox/part-3-mcp-guardrails/tools/) with no code change. `tools/config-builder` is a copy for this project only: it accepts a map of plain values, and it has no component flags. Each is one binary, pushed to GHCR as its own OCI artifact.
 - **The workflows.**
 
   | Workflow | Trigger | What it does |
