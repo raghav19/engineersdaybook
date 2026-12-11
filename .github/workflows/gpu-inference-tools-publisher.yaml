@@ -1,5 +1,5 @@
 # Builds each tool of code/gpu-inference/tools/ as an image and pushes it to GHCR, one job for each tool.
-# Then on a pull request, the pin job writes the new digests into code/gpu-inference/justfile, in one commit.
+# Then on a pull request, the pin job writes the new digests into code/gpu-inference/tool-pins.json, in one commit.
 name: gpu-inference/tools-publisher
 
 on:
@@ -137,28 +137,29 @@ jobs:
           private-key: ${{ steps.app_key.outputs.APP_PRIVATE_KEY }}
           permission-contents: write
 
-      - name: Pin the digests in justfile
+      - name: Pin the digests in tool-pins.json
         run: |
           for file in "$RUNNER_TEMP"/digests/*; do
             tool=$(basename "$file")
-            sed -i -E "s|(/tools/$tool)@sha256:[0-9a-f]{64}|\1@$(cat "$file")|" justfile
+            jq --arg tool "$tool" --arg ref "$REGISTRY/$tool@$(cat "$file")" '.[$tool] = $ref' tool-pins.json > "$RUNNER_TEMP/tool-pins.json"
+            mv "$RUNNER_TEMP/tool-pins.json" tool-pins.json
           done
 
-      # The contents API makes the commit, so GitHub signs it (Verified). It changes only justfile.
-      # sha is the old file: when justfile changed on the branch in the meantime, the API refuses the commit.
+      # The contents API makes the commit, so GitHub signs it (Verified). It changes only tool-pins.json.
+      # sha is the old file: when tool-pins.json changed on the branch in the meantime, the API refuses the commit.
       - name: Commit the pins
         env:
           GH_TOKEN: ${{ steps.app_token.outputs.token }}
           BRANCH: ${{ github.head_ref }}
           COMMIT: ${{ github.event.pull_request.head.sha }}
         run: |
-          if git diff --quiet justfile; then
+          if git diff --quiet tool-pins.json; then
             echo "The pins did not change."
             exit 0
           fi
-          gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/code/gpu-inference/justfile" \
+          gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/code/gpu-inference/tool-pins.json" \
             -f branch="$BRANCH" \
             -f message="chore(gpu-inference): pin the tool images of ${COMMIT::12}" \
-            -f sha="$(git rev-parse HEAD:code/gpu-inference/justfile)" \
-            -f content="$(base64 -w0 justfile)" \
+            -f sha="$(git rev-parse HEAD:code/gpu-inference/tool-pins.json)" \
+            -f content="$(base64 -w0 tool-pins.json)" \
             --jq '.commit.html_url'
