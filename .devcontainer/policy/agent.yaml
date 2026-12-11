@@ -158,6 +158,9 @@ transforms:
         - {host: "*.amazonaws.com"}
         # The AWS MCP server (configs/managed-mcp.json). Its calls also use the role. Same trap.
         - {host: aws-mcp.us-east-1.api.aws}
+        # The Free Tier and the billing dashboards APIs. Not under *.amazonaws.com. Same trap.
+        - {host: freetier.us-east-1.api.aws}
+        - {host: bcm-dashboards.us-east-1.api.aws}
         # Git over HTTPS. A clone or pull POSTs git-upload-pack (any repository).
         # A push POSTs git-receive-pack (this repository only).
         - {host: github.com, methods: [CONNECT]}
@@ -222,5 +225,7 @@ transforms:
       rules:
         - {host: "*.amazonaws.com", require_tls: true}
         - {host: aws-mcp.us-east-1.api.aws, require_tls: true}
+        - {host: freetier.us-east-1.api.aws, require_tls: true}
+        - {host: bcm-dashboards.us-east-1.api.aws, require_tls: true}
 log:
   level: info

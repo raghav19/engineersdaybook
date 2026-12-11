@@ -84,6 +84,23 @@ Status: Phase 2. The final design and the network are in review.
 
 Do these on your computer, not in the agent sandbox:
 
-1. Ask AWS for a vCPU quota of 52 for "Running On-Demand G and VT instances" and "All G and VT Spot Instance Requests" in us-east-1. A g6e.12xlarge alone has 48 vCPU.
+1. Ask AWS for a vCPU quota of 52 in us-east-1, for on-demand (`L-DB2E81BA`) and for spot (`L-3819A6DF`). A g6e.12xlarge alone has 48 vCPU. Karpenter tries spot first, so the lab needs both. The approval can take some days.
+
+   ```sh
+   export AWS_PROFILE=admin
+   aws service-quotas request-service-quota-increase --region us-east-1 \
+     --service-code ec2 --quota-code L-DB2E81BA --desired-value 52
+   aws service-quotas request-service-quota-increase --region us-east-1 \
+     --service-code ec2 --quota-code L-3819A6DF --desired-value 52
+   ```
+
+   Check: this command shows the two requests with the status `PENDING`, `CASE_OPENED` or `APPROVED`.
+
+   ```sh
+   aws service-quotas list-requested-service-quota-change-history --region us-east-1 \
+     --service-code ec2 --query 'RequestedQuotas[].[QuotaCode,DesiredValue,Status]' --output table
+   ```
+
+   If AWS opens a support case, reply with the use case text in [the handoff](docs/handoff/gpu-inference-phase1-review-2026-12-11.md#the-quota-increase-pr-1).
 2. Set up an AWS CLI profile for the account.
 3. Check the region. [The plan](docs/plan.md#day-0-pick-the-region-and-the-azs) has the two commands.
