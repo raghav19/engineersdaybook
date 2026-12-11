@@ -16,6 +16,8 @@ crane = "0.22"
 "aqua:docker/buildx" = "0.39.1"
 # The Kubernetes MCP server. configs/managed-mcp.json starts it.
 "github:containers/kubernetes-mcp-server" = "0.1"
+# The AWS CLI v2. It signs with placeholder keys. The agent proxy signs again: docs/networking.md#the-aws-api
+aws-cli = "2"
 
 [shell_alias]
 k = "kubectl"
@@ -37,4 +39,5 @@ flate completion bash > "$dir/flate"
 flux-schema completion bash > "$dir/flux-schema"
 echo complete -C terraform terraform > "$dir/terraform"
 echo complete -C terragrunt terragrunt > "$dir/terragrunt"
+echo complete -C aws_completer aws > "$dir/aws"
 """

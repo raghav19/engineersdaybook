@@ -1,0 +1,6 @@
+# The AWS config of the agent proxy. AWS_CONFIG_FILE in ../compose.yaml points here.
+# The transform aws_auth in agent.yaml reads the role credentials through it.
+# `just aws-creds` writes the file on the host. Format: aws configure export-credentials --format process.
+# Must equal the secrets mount of the proxy in ../compose.yaml and the file name in ../../justfile.
+[default]
+credential_process = cat /run/secrets/AWS_CREDENTIALS
