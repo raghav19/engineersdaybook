@@ -208,6 +208,8 @@ services:
       # prefix in configs/nono-agent.json, so a planted .pyc cannot run in your shell.
       PYTHONPYCACHEPREFIX: /home/agent/.cache/pycache
       TF_PLUGIN_CACHE_DIR: /home/agent/.cache/terraform-providers
+      # tflint --init puts the rule plugins here. configs/nono-agent.json lets the agent write it.
+      TFLINT_PLUGIN_DIR: /home/agent/.cache/tflint-plugins
       CHECKPOINT_DISABLE: "1"
       # catppuccin-mocha or tokyo-night (configs/k9s-skins/*.yaml)
       K9S_SKIN: catppuccin-mocha
