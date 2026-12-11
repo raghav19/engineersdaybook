@@ -371,3 +371,7 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 - Changed `terraform-saved-plan-oci-artifact.md`: `crane` commands, section 6 (decisions of the owner) and section 7 (apply before the merge, and more environments).
 - Added a `Related:` line to `eks-ami-pin-bot.md`.
 - Changed the line of `terraform-saved-plan-oci-artifact.md` and added one line in `index.md`.
+
+## [2026-12-11] update | github-actions-bot-commits-on-pull-requests: the GitHub App token, measured
+
+The pin job of PR #630 now commits with a GitHub App token. The run of each bot commit started with no approval prompt and skipped its jobs.

@@ -34,7 +34,7 @@ Evidence tags: [doc] a docs file that I read from its source repo. [src] a repo 
 | Option | Prompt | Loop | Evidence |
 |---|---|---|---|
 | Job `if: github.actor != 'github-actions[bot]'` | Stays. The skipped run still waits for approval. | Stops. An approved run skips its jobs. | [measured] PR #630, commit `3a486bc`: the branch stayed still after the next pin. |
-| Commit with a GitHub App token, and `if: github.actor != '<app-slug>[bot]'` | Gone. The run starts and skips. | Stops. | [doc] `trigger-a-workflow.md`. [inference] for the guard. Not tested. |
+| Commit with a GitHub App token, and `if: github.actor != '<app-slug>[bot]'` | Gone. The run starts and skips. | Stops. | [doc] `trigger-a-workflow.md`. [measured] PR #630, commits `4c2a4e8`, `25f00e7` and `8e7eb33`: author `mcp-gh-local[bot]`, committer GitHub. The owner saw each run start with no prompt and skip its jobs. |
 
 - `actions/create-github-app-token` v3.4.0 (2026-11-18) takes `client-id` (the action marks the input `app-id` as deprecated), `private-key`, `owner`, `repositories` and one `permission-<name>` input for each permission, for example `permission-contents: write`. Its outputs are `token`, `installation-id` and `app-slug`. By default it revokes the token when the job ends (`skip-token-revoke: false`). [src] `action.yml`
 - The GitHub Advisory Database had no advisory for `actions/create-github-app-token` 3.4.0, `stefanzweifel/git-auto-commit-action` 7.2.1, `actions/checkout` 7.0.1, `actions/upload-artifact` 7.0.2 or `actions/download-artifact` 8.0.2. [measured] on 2026-12-11
@@ -59,5 +59,4 @@ Evidence tags: [doc] a docs file that I read from its source repo. [src] a repo 
 ## Not checked
 
 - Whether the commit of `git-auto-commit-action` (`afff983`, a `git push` with `GITHUB_TOKEN`) also made a run that waited for approval.
-- The GitHub App option end to end.
 - A docs statement on how the `paths` filter compares the files of a `pull_request` event. The fact in section 2 is from runs only.
