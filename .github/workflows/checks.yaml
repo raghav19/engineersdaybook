@@ -1,0 +1,44 @@
+# Runs the prek hooks of prek.toml on the files that a pull request changes, the same hooks as on each commit in the sandbox.
+# The tools come from the tool lists of the sandbox image, so CI and the sandbox use the same versions.
+name: checks
+
+on:
+  pull_request:
+
+concurrency:
+  group: checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  prek:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # v7.0.1. The full history, so that prek can compare with the base of the pull request.
+      - name: "Set up: checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # mise reads ~/.config/mise/conf.d, as the image reads /etc/mise/conf.d.
+      - name: "Set up: the tool lists of the sandbox"
+        run: |
+          mkdir -p ~/.config/mise/conf.d
+          cp .devcontainer/agent/tools/dev.toml .devcontainer/agent/tools/infra.toml ~/.config/mise/conf.d/
+
+      # v5.2.1. Only the tools that the prek hooks run.
+      - name: "Set up: tools"
+        uses: jdx/mise-action@fc42bcc7ddbf51124c30f95a877a0c5168a3bfde
+        with:
+          install_args: prek gitleaks yamlfmt jactionlint ruff ty just jq terraform tflint
+
+      # GITHUB_TOKEN lifts the GitHub API limit of tflint --init (60 requests an hour without a token).
+      - name: prek
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: prek run --from-ref "$BASE" --to-ref HEAD --show-diff-on-failure

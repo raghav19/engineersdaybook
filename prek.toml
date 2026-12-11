@@ -74,6 +74,24 @@ entry = "python3 -I .claude/skills/asd-ste100/scripts/ste-lint.py"
 files = '^(AGENTS\.md|docs/agents/.*\.md)$'
 exclude = '^docs/agents/(issue-tracker|domain)\.md$'
 
+# Lints and validates the Terraform code of code/gpu-inference with the recipes tf-lint and tf-validate of its justfile.
+# tflint downloads the AWS ruleset on the first run. tf-validate needs no AWS access.
+[[repos.hooks]]
+id = "tf-lint"
+name = "tf-lint"
+language = "system"
+entry = "just --justfile code/gpu-inference/justfile tf-lint"
+files = '^code/gpu-inference/(components/.*\.tf|\.tflint\.hcl)$'
+pass_filenames = false
+
+[[repos.hooks]]
+id = "tf-validate"
+name = "tf-validate"
+language = "system"
+entry = "just --justfile code/gpu-inference/justfile tf-validate"
+files = '^code/gpu-inference/(components/.*\.(tf|hcl)|lib/workflow/terraform\.just)$'
+pass_filenames = false
+
 # Blocks a commit when the message breaks the ASD-STE100 rules. The grep drops the comment lines that git adds in the editor.
 [[repos.hooks]]
 id = "ste-lint-message"

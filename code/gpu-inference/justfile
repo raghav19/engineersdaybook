@@ -15,3 +15,12 @@ config region='us-east-1':
     docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" -w /work {{ config_builder }} \
       config clusters/{{ region }}/cluster.yaml build/{{ region }}/values.yaml
     yq -o json build/{{ region }}/values.yaml > build/{{ region }}/config.json
+
+# Lint the Terraform code of each component with the rules of .tflint.hcl. The prek hook tf-lint runs it.
+tf-lint:
+    tflint --init --recursive --chdir=components --config={{ justfile_directory() }}/.tflint.hcl
+    tflint --recursive --chdir=components --config={{ justfile_directory() }}/.tflint.hcl
+
+# Run tf-validate in each component. The prek hook tf-validate runs it.
+tf-validate:
+    for dir in components/*/; do just --justfile "$dir/justfile" tf-validate; done
