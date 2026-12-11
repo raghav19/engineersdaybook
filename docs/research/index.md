@@ -94,6 +94,7 @@ Search the notes with the commands in the Search section of that guide.
 - [playwright-mcp](playwright-mcp.md): Do not add Playwright MCP now. The repo has no web UI to test.
 - [python-conventions](python-conventions.md): The repo already follows the Python rules. Only the rule text and three small gaps were missing.
 - [terminal-mermaid-rendering](terminal-mermaid-rendering.md): Use the Claude Code plugin `ejklock/claude-mermaid-render` in `unicode` mode. Herdr shows only images in the Kitty graphics format.
+- [mermaid-parse-check](mermaid-parse-check.md): `mmdc` needs Chrome. `mermaid.parse()` runs in Node only with jsdom. `@mermaid-js/parser` has no flowchart or sequence grammar. Use `@mermaid-lint/cli` 0.53.1 from mise as a `system` hook, after a check.
 - [typer-ty-tools](typer-ty-tools.md): All four build tools use typer and type hints. The build fails on a missing or wrong hint.
 - [zed-dev-containers](zed-dev-containers.md): On the machine that runs Docker, Zed `v1.32.0` parses the sandbox `devcontainer.json`. `customizations.zed` takes only extensions. Zed has no activity bar. It cannot open a dev container on an SSH host (#59500).
 - [vscode-git-worktrees](vscode-git-worktrees.md): VS Code lists every worktree from `.git/worktrees/`, at any path, but a path inside `.git/` breaks the list. The Worktrees section is off by default. VS Code puts its own worktrees in `<repo>.worktrees`.
