@@ -1,18 +1,18 @@
 # Builds each tool of code/gpu-inference/tools/ as an image and pushes it to GHCR, one job for each tool.
 # Then on a pull request, the pin job writes the new digests into code/gpu-inference/justfile, in one commit.
-name: gpu-inference-tools
+name: gpu-inference/tools-publisher
 
 on:
   # A change to any tool builds all tools. The pin is a digest, so an image that nothing pins changes nothing.
   pull_request:
     paths:
       - code/gpu-inference/tools/**
-      - .github/workflows/gpu-inference-tools.yaml
+      - .github/workflows/gpu-inference-tools-publisher.yaml
   workflow_dispatch:
 
 # One run for each branch: a new push cancels the run that is still going.
 concurrency:
-  group: gpu-inference-tools-${{ github.ref }}
+  group: gpu-inference-tools-publisher-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
