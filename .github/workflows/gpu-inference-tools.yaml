@@ -10,6 +10,7 @@ on:
       - .github/workflows/gpu-inference-tools.yaml
   workflow_dispatch:
 
+# One run for each branch: a new push cancels the run that is still going.
 concurrency:
   group: gpu-inference-tools-${{ github.ref }}
   cancel-in-progress: true
@@ -32,6 +33,8 @@ jobs:
     timeout-minutes: 20
     strategy:
       fail-fast: false
+      # At most 4 tool builds at the same time.
+      max-parallel: 4
       matrix:
         # One job for each tool, in parallel. Add the folder name of a new tool here.
         tool: [config-builder]
