@@ -89,14 +89,16 @@ The token expires after 90 days, and the API then returns `401`. To rotate it, m
 
 ## The AWS API
 
-The agent runs the AWS CLI and Terraform through the agent proxy. The sandbox holds placeholder keys. The client signs each AWS request with the key (SigV4), so the proxy cannot swap a placeholder as it does for a token. The transform `aws_auth` of iron-proxy removes the placeholder signature and signs the request again with real role credentials. The role credentials come from an AWS profile on the host, and expire with the role session.
+The agent runs the AWS CLI, Terraform and the AWS MCP server through the agent proxy. The sandbox holds placeholder keys. The client signs each AWS request with the key (SigV4), so the proxy cannot swap a placeholder as it does for a token. The transform `aws_auth` of iron-proxy removes the placeholder signature and signs the request again with real role credentials. The role credentials come from an AWS profile on the host, and expire with the role session.
 
 | Part | What it does |
 |---|---|
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` in `compose.yaml` | The placeholder keys of the agent. The AWS CLI and the AWS SDKs sign with them. |
 | `AWS_CA_BUNDLE` in `compose.yaml` | Makes the AWS CLI trust the proxy CA. The CLI has its own CA bundle. |
 | Rule `*.amazonaws.com` in `policy/agent.yaml` | Allows all methods to the AWS APIs. |
-| Transform `aws_auth` in `policy/agent.yaml` | Reads the region and the service from the placeholder signature, and signs again. |
+| `aws-mcp` in `configs/managed-mcp.json` | Starts `mcp-proxy-for-aws-cli` (image tool, `agent/tools/runtimes.toml`). It signs each MCP call with the placeholder keys and sends it to `aws-mcp.us-east-1.api.aws`. |
+| Rule `aws-mcp.us-east-1.api.aws` in `policy/agent.yaml` | Allows all methods to the AWS MCP server. |
+| Transform `aws_auth` in `policy/agent.yaml` | Reads the region and the service from the placeholder signature, and signs again. It signs the AWS APIs and the AWS MCP server. |
 | `policy/aws-config` and `AWS_CONFIG_FILE` | Give the transform the credentials: `credential_process` reads `/run/secrets/AWS_CREDENTIALS`. |
 | Recipe `aws-creds` in the `justfile` | On the host, writes the role credentials of an AWS profile to `$XDG_RUNTIME_DIR/sandbox-secrets/AWS_CREDENTIALS`. |
 
@@ -106,6 +108,7 @@ Limits to know:
 - An injected agent can write data to a bucket or a queue in another account, if the role can write to it. A policy with the condition `aws:ResourceAccount` can stop this. TODO: test a deny on `aws:ResourceAccount` in the permission set. Check: `aws s3 cp` to a bucket of another account gets `AccessDenied`, and the EKS AMI lookup (`ssm get-parameter` on `/aws/service/...`) still works.
 - A request to `*.amazonaws.com` with no SigV4 signature gets `400` with `missing_sigv4`. Examples: a plain `curl` or WebFetch of a public object, and a pre-signed URL. Use the AWS CLI, or `curl --aws-sigv4 "aws:amz:<region>:<service>" --user "$AWS_ACCESS_KEY_ID:$AWS_SECRET_ACCESS_KEY"`.
 - `aws ecr get-login-password` gives the agent a real registry token for 12 hours.
+- The AWS MCP server sends the API calls of its tools, for example `aws___run_script`, to the AWS services with the role. The proxy sees only the MCP calls. The role is also the limit here. The condition key `aws:ViaAWSMCPService` can deny actions through the MCP server only.
 - The proxy keeps the credentials in memory until they expire. A new `just aws-creds` takes effect after that. TODO: check if `just proxy-reload` applies a new profile at once. Check: after `just aws-creds sandbox` and a reload, `aws sts get-caller-identity` shows the new role.
 
 Do these steps once:
@@ -120,6 +123,7 @@ Do these steps after each sandbox start, and when the role session expires:
    - `aws sts get-caller-identity` shows `assumed-role/<role>/...`.
    - Without the file, the same command gets `502` with `credential_unavailable`.
    - `curl -sS -o /dev/null -w '%{http_code}\n' https://sts.amazonaws.com/` prints `400`. The proxy rejects a request with no signature.
+   - In Claude Code, `/mcp` shows `aws-mcp` as connected. Ask the agent to run `sts get_caller_identity` with `aws___run_script`. It shows the same role.
 
 `docker compose -p sandbox stop` deletes the file with the other secrets. To see a rejected AWS call, run `docker logs sandbox-proxy-1 2>&1 | grep aws_auth`.
 

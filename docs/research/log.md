@@ -334,3 +334,9 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 - `iron-proxy-aws-auth.md`: new note.
 - `iron-proxy-secret-sources.md`: added a `Related:` line.
 - `index.md`: added one line.
+
+## [2026-12-11] ingest | The AWS MCP Server from the sandbox, through iron-proxy
+
+- `aws-mcp-server-through-iron-proxy.md`: new note.
+- `iron-proxy-aws-auth.md`: added a `Related:` line.
+- `index.md`: added one line.

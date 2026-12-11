@@ -410,7 +410,7 @@ The agent reads the k3s cluster through the agent proxy, with a placeholder toke
 
 ## Use AWS
 
-The agent runs the AWS CLI through the agent proxy, with placeholder keys. The proxy signs each request again with your role credentials. After each sandbox start, run `just aws-creds` on the host. The setup steps, the checks and the limits: [The AWS API](docs/networking.md#the-aws-api).
+The agent runs the AWS CLI and the AWS MCP server (`aws-mcp`) through the agent proxy, with placeholder keys. The proxy signs each request again with your role credentials. After each sandbox start, run `just aws-creds` on the host. The setup steps, the checks and the limits: [The AWS API](docs/networking.md#the-aws-api).
 
 ## Allow a host
 

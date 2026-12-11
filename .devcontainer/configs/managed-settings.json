@@ -61,7 +61,8 @@
     { "serverUrl": "https://mcp.draw.io/mcp" },
     { "serverUrl": "https://schemas.fluxoperator.dev/mcp" },
     { "serverUrl": "https://api.githubcopilot.com/mcp/" },
-    { "serverCommand": ["kubernetes-mcp-server", "--config", "/run/sandbox/configs/kubernetes-mcp-server.toml"] }
+    { "serverCommand": ["kubernetes-mcp-server", "--config", "/run/sandbox/configs/kubernetes-mcp-server.toml"] },
+    { "serverCommand": ["mcp-proxy-for-aws-cli", "https://aws-mcp.us-east-1.api.aws/mcp"] }
   ],
   "managedMcpServers": {
     "drawio": {
