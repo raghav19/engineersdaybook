@@ -5,6 +5,7 @@ Question: What is the "Rendered Manifest Pattern" in the words of Brian Grant (K
 Source: Brian Grant's GitHub comments and ConfigHub repositories (fetched), his 2017 Kubernetes design proposal (fetched), the Argo CD and Flux docs (fetched), the Akuity demo repository README (fetched). Brian Grant's Medium and ITNEXT posts and the Akuity blog post could not be fetched (see "Gaps and conflicts"). Research date: 2026-10-21. Local repo state: `main` at `5b5997c`; all line numbers in "Findings: this repo" are at that commit.
 
 Related: [config-layering-terraform-flux](config-layering-terraform-flux.md): it proposes `config-builder` with a placement list for Terraform and Flux in the GPU lab.
+Related: [terraform-saved-plan-oci-artifact](terraform-saved-plan-oci-artifact.md): it uses `flux push artifact` for a saved Terraform plan, pulled by digest.
 
 Evidence tags: **[grant]** means Brian Grant wrote it and I read the text. **[confighub]** means a ConfigHub repository, mostly committed by Brian Grant (80 of the last 100 commits of `confighub/installer` are his), but the file does not say "Brian Grant wrote this sentence". **[docs]** means Argo CD or Flux project documentation. **[akuity]** means the Akuity demo repository README (commits by Akuity staff in 2026, not by Nicholas Morey). **[search]** means a paraphrase returned by the web-search tool for a page I could not open. It is not a quote and I did not verify it. **[repo]** means a file in this repo. **[inference]** means my own conclusion.
 
