@@ -15,11 +15,6 @@ terraform {
 provider "aws" {
   region = var.state_region
   default_tags {
-    tags = {
-      Project   = var.project
-      Component = "account"
-      ManagedBy = "terraform"
-      Repo      = var.repo
-    }
+    tags = merge(var.tags, { Component = "account" })
   }
 }

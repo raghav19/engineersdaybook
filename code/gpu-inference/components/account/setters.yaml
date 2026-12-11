@@ -1,5 +1,4 @@
 # The config names that this component reads (ADR 0015).
 state_bucket: []
 state_region: []
-project: []
-repo: []
+tags: []

@@ -211,7 +211,7 @@ Do each step, then its check.
    - The state bucket: versioning, SSE-S3, all 4 Block Public Access settings, "bucket owner enforced". A bucket policy that denies requests without TLS.
    - Budget: $100, email alerts at $50 and $80. It must exist before the NAT gateways, which cost money each hour.
    - The GitHub OIDC provider, the CI role (environments `lab-up` and `lab-down`) and the AMI bot role.
-   - Start with a local state. After the first apply, run `terraform init -migrate-state` to move the state into the new bucket.
+   - Run `just bootstrap`. It makes the empty bucket with the AWS CLI, then Terraform adopts the bucket. The state is in S3 from the first apply.
    - Check: `aws s3api get-public-access-block --bucket <state bucket>` shows 4 × `true`. `aws budgets describe-budgets --account-id <id>` shows the budget.
 2. **`components/storage`.**
    - The weights bucket: the same rules as the state bucket, with no versioning.
@@ -240,8 +240,8 @@ Do each step, then its check.
 10. **The `up` and `down` workflows**, with `storage` and `network` for now. Day 2 adds `cluster`, and Day 3 adds the `flux` and `drain` jobs.
     - Check: a run of `up` makes the VPC. A run of `down` deletes it.
 11. **Destroy.**
-    - Delete `components/network/test-instance.tf`. Run `just components/network/apply`.
-    - Run `just components/network/destroy`, or the `down` workflow.
+    - Delete `components/network/test-instance.tf`. Run `just components/network/tf-apply`.
+    - Run `just components/network/tf-destroy`, or the `down` workflow.
     - Check: `aws ec2 describe-nat-gateways --filter Name=state,Values=available` is empty. S3, ECR and the budget are still there.
 
 ### The proof

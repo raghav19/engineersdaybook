@@ -61,6 +61,8 @@ resource "aws_s3_bucket_ownership_controls" "state" {
   }
 }
 
+# The bucket policy denies each request that does not use TLS (HTTPS), also a request of an admin.
+# So the state, which can hold secrets, never goes over the network as plain text. A Deny wins over each Allow.
 resource "aws_s3_bucket_policy" "state" {
   bucket = aws_s3_bucket.state.id
   policy = jsonencode({

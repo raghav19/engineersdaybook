@@ -14,7 +14,8 @@ Output  <output file>: one `name: value` per line, each with the file it came fr
 
 Rules   - a lower level wins over a level above it, and says so
         - the same name twice in ONE level is an error: there is no winner
-        - a value is plain (`name: value`), never a map or a list
+        - a value is plain (`name: value`) or a map of plain values (`tags: {Project: x}`), never a list
+        - a lower level replaces a whole map: the keys of two levels do not merge
         - a name that no setters.yaml lists is an error: nothing would use it (a misspelt override)
         - the flag of a component (<folder>_enabled, for each folder with flux/stack.yaml) is a known name, and a boolean
 """
@@ -45,8 +46,10 @@ def display_path(file: Path, root: Path) -> Path:
 def merge_file(file: Path, set_here: dict[str, Path], config: dict[str, object], source: dict[str, Path], root: Path) -> None:
     """Merge the names of one file into config. Overwrite a name set before, and print that."""
     for name, value in (yaml.safe_load(file.read_text()) or {}).items():
-        if isinstance(value, (dict, list)):
-            sys.exit(f"{display_path(file, root)}: {name} is not a plain value (config is flat: name: value)")
+        if isinstance(value, list) or (isinstance(value, dict) and any(isinstance(v, (dict, list)) for v in value.values())):
+            sys.exit(
+                f"{display_path(file, root)}: {name} is not a plain value or a map of plain values (name: value, name: {{key: value}})"
+            )
         if name in set_here:
             sys.exit(f"{name} is set in both {display_path(set_here[name], root)} and {display_path(file, root)}: same level, no winner")
         if name in source:
@@ -96,11 +99,13 @@ def reject_unknown_names(config: dict[str, object], source: dict[str, Path], kno
 
 
 def write_values_file(config: dict[str, object], source: dict[str, Path], output_file: Path, root: Path) -> None:
-    """Write one line per name, the file it came from as a trailing comment."""
+    """Write one line per name, the file it came from as a trailing comment. A map stays on its line (flow style)."""
     output_file.parent.mkdir(parents=True, exist_ok=True)
     with output_file.open("w") as out:
         for name, value in config.items():
-            out.write(f"{yaml.safe_dump({name: value}).rstrip()}  # {display_path(source[name], root)}\n")
+            out.write(
+                f"{yaml.safe_dump({name: value}, default_flow_style=None if isinstance(value, dict) else False).rstrip()}  # {display_path(source[name], root)}\n"
+            )
 
 
 @app.command()
