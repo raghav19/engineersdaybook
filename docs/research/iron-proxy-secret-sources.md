@@ -2,6 +2,7 @@
 
 Question: can iron-proxy get each real token from a secret manager at each request, and then erase it? Can it read from Bitwarden?
 Source: iron-proxy `v0.61.0`, the version that `.devcontainer/compose.yaml` pins. Read on 2026-12-10: https://github.com/ironsh/iron-proxy/blob/v0.61.0/internal/transform/secrets/resolver.go , https://github.com/ironsh/iron-proxy/blob/v0.61.0/internal/transform/secrets/secrets.go , and the `op_resolver.go`, `op_connect_resolver.go`, `vault_kv_resolver.go` and `control_plane_resolver.go` files in the same folder.
+Related: [iron-proxy-aws-auth](iron-proxy-aws-auth.md): the transform `aws_auth` signs AWS calls again. The `aws_sm` and `aws_ssm` sources here are not for that.
 Related: [agent-sandbox-single-container](agent-sandbox-single-container.md): the secret custody of nono and iron-proxy. This note adds how iron-proxy gets and keeps a value.
 
 ## Answer

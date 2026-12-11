@@ -100,7 +100,8 @@ A file in `agent/` goes into the agent image. Every other file stays in your che
 │                        #   The service secrets-cleanup of compose.yaml deletes them at stop
 ├── compose.yaml         # the containers, the networks, the limits and the mounts
 ├── policy/
-│   └── agent.yaml       # agent proxy: allowlist, path rules, token swap
+│   ├── agent.yaml       # agent proxy: allowlist, path rules, token swap, AWS signing
+│   └── aws-config       # agent proxy: credential_process reads the file of `just aws-creds`
 ├── lifecycle/           # on-create.sh, a read-only mount in the agent
 ├── configs/             # tool and agent settings, a read-only mount in the agent
 │   ├── bws.toml         # init.sh, on the host: bws saves no login state
@@ -407,6 +408,10 @@ Herdr passes only Kitty graphics, so the `image` mode of the plugin works only o
 
 The agent reads the k3s cluster through the agent proxy, with a placeholder token. The setup steps, the checks and the limits: [The k3s API](docs/networking.md#the-k3s-api).
 
+## Use AWS
+
+The agent runs the AWS CLI through the agent proxy, with placeholder keys. The proxy signs each request again with your role credentials. After each sandbox start, run `just aws-creds` on the host. The setup steps, the checks and the limits: [The AWS API](docs/networking.md#the-aws-api).
+
 ## Allow a host
 
 A call from the agent to a host that is not in `policy/agent.yaml` gets `403`. Do two steps on the host, in your main checkout:
@@ -441,6 +446,7 @@ The proxy reads the file again and swaps in the new policy. The agent can retry 
 | `init.sh` says `bws cannot read the secrets` | The access token is wrong or expired, or the file still holds the age-encrypted token of the old step 4. Delete `~/.config/credstore.encrypted/bws-token`, then do [step 4](#prerequisites) again with the new token. |
 | `init.sh` says `Bitwarden has no secret <name>` | The Bitwarden project has no secret of that name. Add it, or change the names in `init.sh` and `policy/agent.yaml`. |
 | `docker compose -p sandbox ps` shows the proxy as `unhealthy` | Run `docker logs sandbox-proxy-1`. The agent starts only after the proxy is healthy. |
+| An AWS call in the agent gets `502` with `credential_unavailable`, or `ExpiredToken` | The proxy has no role credentials, or they expired. Run `just aws-creds` on the host: [Use AWS](#use-aws). |
 | A tool, download or API call in the agent gets `403` | The host is not in `policy/agent.yaml`. Add it, then call the reload API: [Allow a host](#allow-a-host). |
 | `crane push` gets `403` | The namespace is not `raghav19`. Push to `ghcr.io/raghav19/<NAME>:<TAG>`. |
 | A GitHub call gets `403` | The agent proxy allows a push to `raghav19/engineersdaybook` and a REST write on its issues and pull requests. It denies a merge, a file write, a removal and GraphQL. To change this, edit `policy/agent.yaml`, then call the reload API: [Allow a host](#allow-a-host). |

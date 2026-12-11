@@ -86,6 +86,8 @@ services:
     environment:
       HOME: /tmp
       SSL_CERT_DIR: /etc/ssl/certs:/etc/k3s-ca
+      # The role credentials of the transform aws_auth. policy/aws-config
+      AWS_CONFIG_FILE: /etc/iron-proxy/aws-config
     mem_limit: 256m
     # Swap would put real tokens on disk. memswap_limit equal to mem_limit turns it off.
     memswap_limit: 256m
@@ -144,6 +146,11 @@ services:
       GH_TOKEN: sandbox-placeholder-GH_TOKEN
       CLAUDE_CODE_OAUTH_TOKEN: sandbox-placeholder-CLAUDE_CODE_OAUTH_TOKEN
       OPENAI_API_KEY: sandbox-placeholder-QWEN_API_KEY
+      # wiring: AWS placeholders. The AWS CLI signs with them, and the transform aws_auth in policy/agent.yaml signs again.
+      # They are not proxy_values. A slash in the key ID breaks the parse of the signature.
+      AWS_ACCESS_KEY_ID: sandbox-placeholder-AWS_ACCESS_KEY_ID
+      AWS_SECRET_ACCESS_KEY: sandbox-placeholder-AWS_SECRET_ACCESS_KEY
+      AWS_DEFAULT_REGION: us-east-1
       # wiring: must equal tunnel_listen in policy/agent.yaml. A tool that ignores these variables has no route.
       HTTP_PROXY: http://10.200.0.2:18080
       HTTPS_PROXY: http://10.200.0.2:18080
@@ -156,6 +163,8 @@ services:
       REQUESTS_CA_BUNDLE: /etc/ssl/certs/ca-certificates.crt
       GIT_SSL_CAINFO: /etc/ssl/certs/ca-certificates.crt
       NODE_EXTRA_CA_CERTS: /etc/ssl/certs/ca-certificates.crt
+      # The AWS CLI v2 has its own CA bundle.
+      AWS_CA_BUNDLE: /etc/ssl/certs/ca-certificates.crt
       # wiring: the kubeconfig of kubectl and the Kubernetes MCP server. It holds a placeholder token.
       KUBECONFIG: /run/sandbox/configs/kubeconfig
       # wiring: the home and the clone

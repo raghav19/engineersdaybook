@@ -50,6 +50,19 @@ management_port := '18085'
 proxy-reload:
     docker compose -p sandbox exec -T proxy sh -c 'wget -q -O /dev/null --header "Authorization: Bearer $IRON_MANAGEMENT_API_KEY" --post-data "" http://127.0.0.1:{{ management_port }}/v1/reload'
 
+# give the agent proxy the role credentials of an AWS profile: `just aws-creds` or `just aws-creds sandbox`. Run it on the host after each sandbox start, and when the role session expires. See .devcontainer/docs/networking.md#the-aws-api
+[script('bash')]
+aws-creds profile='admin':
+    set -euo pipefail
+    # Must equal the secrets folder of init.sh and the file in .devcontainer/policy/aws-config.
+    secrets="${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/sandbox-secrets"
+    [ -d "$secrets" ] || { echo "aws-creds: no $secrets. Start the sandbox first." >&2; exit 1; }
+    aws sts get-caller-identity --profile {{ profile }} >/dev/null 2>&1 || aws sso login --profile {{ profile }}
+    # The default ACL of the folder gives the proxy read access. Write to a temporary file first, so the proxy never reads a part of the file.
+    aws configure export-credentials --profile {{ profile }} --format process >"$secrets/AWS_CREDENTIALS.new"
+    mv "$secrets/AWS_CREDENTIALS.new" "$secrets/AWS_CREDENTIALS"
+    echo "aws-creds: the proxy signs as profile {{ profile }} until $(jq -r .Expiration "$secrets/AWS_CREDENTIALS")"
+
 # list the installed skills and where each one comes from
 skills-list:
     {{ skills_cli }} list

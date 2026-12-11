@@ -150,9 +150,10 @@ transforms:
         # VS Code downloads the extension files from here.
         - {host: "*.gallerycdn.vsassets.io", methods: [CONNECT, GET, HEAD]}
         - {host: www.githubstatus.com, methods: [CONNECT, GET, HEAD]}
-        # AWS endpoints, for example the price list (pricing.us-east-1.amazonaws.com). Reads only,
-        # so an injected agent cannot upload data to an S3 bucket.
-        - {host: "*.amazonaws.com", methods: [CONNECT, GET, HEAD]}
+        # The AWS APIs: all methods. The transform aws_auth below signs each request with the role of `just aws-creds`.
+        # Trap: an injected agent can write to any bucket or queue that the role can write to,
+        # also in another account. The permission set of the role is the limit. docs/networking.md#the-aws-api
+        - {host: "*.amazonaws.com"}
         # Git over HTTPS. A clone or pull POSTs git-upload-pack (any repository).
         # A push POSTs git-receive-pack (this repository only).
         - {host: github.com, methods: [CONNECT]}
@@ -205,5 +206,15 @@ transforms:
           replace: {proxy_value: sandbox-placeholder-KUBE_TOKEN, match_headers: [Authorization]}
           rules:
             - {host: kubernetes}
+  # The AWS APIs. The AWS CLI in the sandbox signs with placeholder keys (compose.yaml).
+  # This transform removes that signature and signs again with the real role credentials.
+  # The credentials: credential_process in aws-config, which reads the file of `just aws-creds`.
+  # Trap: a request with no SigV4 signature gets 400 missing_sigv4, for example a plain GET or a pre-signed URL.
+  # docs/networking.md#the-aws-api
+  - name: aws_auth
+    config:
+      credentials_provider: {type: workload_identity}
+      rules:
+        - {host: "*.amazonaws.com", require_tls: true}
 log:
   level: info
