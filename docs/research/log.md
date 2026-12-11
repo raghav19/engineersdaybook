@@ -358,3 +358,9 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 - `aws-lab-cost-and-ecr-facts.md`: new note.
 - `ecr-vpc-endpoints.md`, `aws-vpc-eks-lab-facts.md`, `gpu-inference-stack.md` and `aws-mcp-server-through-iron-proxy.md`: added a `Related:` line.
 - `index.md`: added one line.
+
+## [2026-12-11] ingest | A reviewed Terraform plan as an OCI artifact: plan on the pull request, apply the same plan after the merge
+
+- Added `terraform-saved-plan-oci-artifact.md`.
+- Added a `Related:` line to `github-oidc-aws-trust-claims.md`, `aws-vpc-eks-lab-facts.md` and `rendered-manifest-pattern.md`.
+- Added one line to `index.md` under "GPU inference".
