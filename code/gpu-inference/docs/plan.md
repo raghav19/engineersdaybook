@@ -41,7 +41,7 @@ flowchart TD
 - **Flux** applies all the rest from Git.
 - **ACK** creates the AWS resources of the add-ons. It does not own the S3 bucket, because the bucket must live longer than the cluster ([ADR 0005](adr/0005-thin-terraform-then-flux-and-ack.md)).
 - **The `up` and `down` workflows** chain the Terraform components in GitHub Actions. You apply `components/account` one time from the host ([ADR 0015](adr/0015-config-as-flat-data-and-one-folder-for-each-component.md)).
-- **You** write the Terraform and the manifests. The agent gives a brief and a check for each step. The agent sandbox has no AWS credentials, so you run all AWS commands on the host.
+- **You** write the Terraform and the manifests. The agent gives a brief and a check for each step. The agent sandbox holds no AWS credentials. The agent proxy signs its AWS calls with the role of `just aws-creds` ([The AWS API](../../../.devcontainer/docs/networking.md#the-aws-api)).
 
 ## Cost
 
