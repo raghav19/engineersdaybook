@@ -1,3 +1,0 @@
-# The config names that this component reads (ADR 0015).
-aws_region: []
-cluster_name: []

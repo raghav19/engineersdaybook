@@ -1,11 +1,4 @@
-# The state bucket, the budgets and the S3 public access block: once for each account (ADR 0015).
-
-resource "aws_s3_account_public_access_block" "this" {
-  block_public_acls       = true
-  block_public_policy     = true
-  ignore_public_acls      = true
-  restrict_public_buckets = true
-}
+# The state bucket of all components: once for each account (ADR 0015).
 
 resource "aws_s3_bucket" "state" {
   bucket = var.state_bucket
@@ -74,42 +67,4 @@ resource "aws_s3_bucket_policy" "state" {
   })
   # A policy before the public access block can fail as public.
   depends_on = [aws_s3_bucket_public_access_block.state]
-}
-
-# The account budget sees all costs. The project budget sees only the tag Project=gpu-inference.
-# The tag filter counts only after you activate Project as a cost allocation tag.
-locals {
-  budgets = {
-    "gpu-inference-account-monthly" = []
-    "gpu-inference-project-monthly" = ["user:Project$gpu-inference"]
-  }
-}
-
-resource "aws_budgets_budget" "this" {
-  for_each     = local.budgets
-  name         = each.key
-  budget_type  = "COST"
-  limit_amount = var.budget_limit_usd
-  limit_unit   = "USD"
-  time_unit    = "MONTHLY"
-
-  dynamic "cost_filter" {
-    for_each = length(each.value) > 0 ? [each.value] : []
-    content {
-      name   = "TagKeyValue"
-      values = cost_filter.value
-    }
-  }
-
-  # Alerts at 50 % and 80 % of the limit.
-  dynamic "notification" {
-    for_each = [50, 80]
-    content {
-      comparison_operator        = "GREATER_THAN"
-      threshold                  = notification.value
-      threshold_type             = "PERCENTAGE"
-      notification_type          = "ACTUAL"
-      subscriber_email_addresses = [var.budget_email]
-    }
-  }
 }
