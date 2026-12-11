@@ -20,7 +20,7 @@ Three facts make the wait hard to lower:
 
 ## The solution
 
-The lab lowers TTFT and TTFO at each layer of the request path. It adds one optimization at a time, on the same model, GPU and test. A bench Job measures TTFT and TTFO after each one. A Grafana dashboard shows them live. The docs call each optimization a **rung**.
+The lab lowers TTFT and TTFO at each layer of the request path. It adds one optimization at a time, on the same model, GPU and test. A load client on your laptop measures TTFT and TTFO after each one, through the public URL, on the same path as a user. A Grafana dashboard shows them live. The docs call each optimization a **rung**.
 
 | # | Layer | Optimization | Expected effect (estimate) |
 |---|---|---|---|
@@ -37,7 +37,7 @@ The lab lowers TTFT and TTFO at each layer of the request path. It adds one opti
 
 The GPU orchestration under these optimizations:
 
-- Karpenter starts spot GPU nodes only while a model pod waits. It deletes a node when the node is empty.
+- KEDA scales each model from zero. Karpenter starts spot GPU nodes only while a model pod waits, and deletes a node when it is empty.
 - Phase 9 measures the bring-up of a new pod: SOCI parallel pull, and weights from S3 against weights from a model image. Bring-up is not part of TTFT.
 - Terraform builds the base. Flux applies all the rest from Git, and ACK creates the AWS resources.
 - One OpenAI-compatible URL serves more than one model.
@@ -51,10 +51,11 @@ The GPU orchestration under these optimizations:
 2. [Plan](docs/plan.md): the build, one day at a time, with a picture for each day.
 3. [Glossary](docs/glossary.md): TTFT, TTFO, prefill, FP8, KV cache, with the math of this lab.
 4. [Concepts](docs/concepts.md): the path of one request and what each optimization changes.
-5. [VPC](docs/vpc.md): the network.
+5. [Network](docs/network.md): the VPC, the NAT gateways, the EKS endpoint, the NLB and the timeouts of the load test path.
 6. [Front door](docs/front-door.md): the NLB, the Envoy filters and the WAF rules.
-7. [ADRs](docs/adr/): the decisions and their reasons.
-8. [`CONTEXT.md`](CONTEXT.md): the project words.
+7. [Capacity model](docs/capacity-model.md): from the numbers of one pod to the GPUs for 1M users.
+8. [ADRs](docs/adr/): the decisions and their reasons.
+9. [`CONTEXT.md`](CONTEXT.md): the project words.
 
 The facts and their sources are in the research notes [`gpu-inference-stack.md`](../../docs/research/gpu-inference-stack.md) and [`aws-vpc-eks-lab-facts.md`](../../docs/research/aws-vpc-eks-lab-facts.md).
 
@@ -64,8 +65,8 @@ Each phase is one branch and one PR. A phase starts when the phase before it pas
 
 | Phase | Result |
 |---|---|
-| 1. Research and docs | The research note, glossary, concepts, VPC doc, diagrams, ADRs. No AWS cost. |
-| 2. Persistent stack and VPC | S3, ECR, the budget, then the VPC alone. |
+| 1. Research and docs | The research note, glossary, concepts, network doc, diagrams, ADRs. No AWS cost. |
+| 2. Kept components and VPC | `account` (state bucket, budget, CI roles), `storage` (weights bucket, ECR), then the VPC alone. |
 | 3. EKS, Flux and CI | The cluster, Flux, and the CI job that publishes the OCI artifact. |
 | 4. GPU platform | ACK, Karpenter, NodePools, the NVIDIA device plugin, Prometheus and Grafana, a GPU test pod. |
 | 5. Baseline serving | Optimizations 1 to 3: baseline, chunked prefill, FP8 KV cache. |
@@ -77,7 +78,7 @@ Each phase is one branch and one PR. A phase starts when the phase before it pas
 | 11. Write-up | A chart of TTFT and TTFO for each optimization, and the measured numbers next to the estimates. |
 | 12. Second model | Qwen3.5-9B on an L4 next to the 27B model, behind one URL. Each pool scales on its own. |
 
-Status: Phase 2. The design and the plan are in review.
+Status: Phase 2. The final design and the network are in review.
 
 ## Before Phase 2
 

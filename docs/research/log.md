@@ -247,3 +247,84 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 - `keda-llm-inference-autoscaling.md`: added the InferencePool v1 fields, the EPP statements of the discussion and a `Related:` target.
 - `gpu-inference-stack.md`: added a `Related:` line.
 - `index.md`: added one line.
+
+## [2026-12-10] ingest | NLB idle timeout, EKS endpoint access and the Prometheus remote-write receiver
+
+- `nlb-idle-timeout-and-eks-endpoint-access.md`: new note.
+- `aws-vpc-eks-lab-facts.md`: added a `Related:` line.
+- `aws-edge-protection-nlb.md`: added a `Related:` line.
+- `index.md`: added one line.
+
+## [2026-12-10] ingest | draw.io export from the command line
+
+- `drawio-cli-export.md`: new note.
+- `index.md`: added one line.
+- `drawio-cli-export.md`: added the HKUDS skill `cli-anything-drawio` and the skill `shun/drawio-cli`.
+- `drawio-cli-export.md`: added the official draw.io plugin for Claude Code.
+
+## [2026-12-10] ingest | EKS private-only endpoint: access from a laptop
+
+- `eks-private-endpoint-laptop-access.md`: new note.
+- `nlb-idle-timeout-and-eks-endpoint-access.md`: added a `Related:` line.
+- `index.md`: added one line.
+
+## [2026-12-10] ingest | ECR VPC endpoints and the S3 gateway endpoint
+
+- `ecr-vpc-endpoints.md`: new note.
+- `aws-vpc-eks-lab-facts.md`: added a `Related:` line.
+- `index.md`: added one line.
+
+## [2026-12-10] ingest | Grafana k6 as the load client for LLM streaming
+
+- `k6-llm-load-test.md`: new note.
+- `gpu-inference-stack.md`: added a `Related:` line.
+- `index.md`: added one line.
+
+## [2026-12-10] ingest | EKS node AMI family for the GPU inference lab
+
+- `eks-gpu-ami-family.md`: new note.
+- `gpu-inference-stack.md`: added a `Related:` line.
+- `karpenter-eks-design-rules.md`: added a `Related:` line.
+- `index.md`: added one line.
+
+## [2026-12-10] ingest | A bot that updates the EKS AMI pin of a Karpenter EC2NodeClass
+
+- `eks-ami-pin-bot.md`: new note.
+- `karpenter-eks-design-rules.md`: added a `Related:` line.
+- `karpenter-kwok-k3s.md`: added a `Related:` line.
+- `gpu-inference-stack.md`: added a `Related:` line.
+- `index.md`: added one line.
+
+## [2026-12-10] lint | Link the two EKS AMI notes
+
+- `eks-ami-pin-bot.md`: added a `Related:` line.
+- `eks-gpu-ami-family.md`: added a `Related:` line.
+
+## [2026-12-10] ingest | How the endpoint picker selects a vLLM pod, and prefix affinity for a chat session
+
+- `epp-pod-selection-and-prefix-affinity.md`: new note.
+- `keda-llm-inference-autoscaling.md`: added a `Related:` line.
+- `gpu-inference-stack.md`: added a `Related:` line.
+- `envoy-ai-gateway-inference-and-waf.md`: added a `Related:` line.
+- `vllm-prefix-cache-vs-anthropic-prompt-caching.md`: added a `Related:` line.
+- `index.md`: added one line.
+
+## [2026-12-10] ingest | Layers and names for a multi-region configuration of Terraform and Flux
+
+- `config-layering-terraform-flux.md`: new note.
+- `flux-app-of-apps-equivalent.md`: added a `Related:` line.
+- `rendered-manifest-pattern.md`: added a `Related:` line.
+- `ephemeral-env-platform-gaps.md`: added a `Related:` line.
+- `index.md`: added one line.
+
+## [2026-12-10] ingest | Where the API keys and the client IP of the GPU lab gateway come from
+
+- Added `gateway-api-keys-and-client-ip-sources.md`.
+- Added `Related:` lines to `envoy-ai-gateway-inference-and-waf.md`, `aws-edge-protection-nlb.md` and `config-layering-terraform-flux.md`.
+- `index.md`: added one line.
+
+## [2026-12-10] ingest | How Envoy Gateway v1.10.0 and the rate limit service keep a token limit in Redis
+
+- `envoy-ratelimit-redis-token-limit.md`: new note.
+- `envoy-ai-gateway-inference-and-waf.md`: added a `Related:` line.
+- `index.md`: added one line.

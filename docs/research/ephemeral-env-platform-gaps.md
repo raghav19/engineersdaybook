@@ -4,6 +4,8 @@ Question: Which parts of the platform in `code/ephemeral-env` did a command chec
 
 Source: the files in `code/ephemeral-env`, the Flux docs for the controller options (fetched), the `flux-schema` catalog, and the commands that I ran in the sandbox. No command ran against a cluster. Research date: 2026-11-05.
 
+Related: [config-layering-terraform-flux](config-layering-terraform-flux.md): it compares setters and config levels in Atmos, Terragrunt, Kapitan, kpt and part 3. This answers part of the "Central config" item.
+
 ## Verdict
 
 1. All manifests of the platform and the bring-up pass `flux-schema validate`. `just check` runs the check, and it exits 1 on a bad manifest.

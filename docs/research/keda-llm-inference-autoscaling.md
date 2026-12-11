@@ -3,6 +3,7 @@
 Question: How can KEDA scale the vLLM pods of the GPU inference lab (`code/gpu-inference/`)? Which metric can start a pod from zero replicas? What does KEDA change for Karpenter, Flux and the gateway?
 
 Related: [gpu-inference-stack](gpu-inference-stack.md): GIE v1.6.2, the InferencePool and the llm-d-router endpoint picker (EPP). This note adds the EPP metrics and the flow control of the EPP.
+Related: [epp-pod-selection-and-prefix-affinity](epp-pod-selection-and-prefix-affinity.md): checks the four [unverified] statements of the section "How the InferencePool joins the gateway, the EPP and vLLM". Five parts are true. "The EPP carries no request traffic" is wrong: Envoy streams the request and response bodies to the EPP. Envoy AI Gateway v1.3.0 ignores `failureMode` and always fails closed.
 
 Research date: 2026-12-10.
 

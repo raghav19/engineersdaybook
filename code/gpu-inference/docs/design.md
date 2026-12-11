@@ -1,6 +1,6 @@
 # Design of the GPU inference lab
 
-Status: draft for review.
+Status: final for review. The network is in [the network doc](network.md).
 
 ## The problem
 
@@ -14,7 +14,8 @@ Status: draft for review.
 - Serve one model with vLLM on EKS. Add one speed-up at a time (a **rung**) and measure TTFT and TTFO after each one.
 - Terraform builds only the base: the network, the cluster and Flux. Flux applies all the rest from Git. ACK creates the AWS resources that the add-ons need.
 - Karpenter starts a spot GPU node when a model pod waits, and deletes the node when it is empty.
-- Prometheus and Grafana show TTFT and TTFO live during each load test.
+- A load client on your laptop measures TTFT and TTFO through the public URL, the same path as a user ([ADR 0012](adr/0012-the-load-client-runs-on-your-laptop-through-the-nlb.md)). Prometheus and Grafana show them live during each load test.
+- After the ladder, KEDA scales each model pool from zero, and Karpenter adds the GPU nodes ([ADR 0011](adr/0011-keda-scales-vllm-from-zero-on-the-epp-queue.md)).
 - One OpenAI-compatible URL serves more than one model. The gateway selects the model pool by the `model` field.
 - `just up` builds the lab each day. `just down` deletes it. Only S3, ECR and the budget stay.
 
@@ -22,29 +23,29 @@ Status: draft for review.
 
 ![Architecture of the GPU inference lab](diagrams/architecture.svg)
 
-The network detail is in [the VPC doc](vpc.md). The path of one request is in [the concepts doc](concepts.md).
+The network detail is in [the network doc](network.md). The path of one request is in [the concepts doc](concepts.md).
 
 ## The cast
 
 Outside AWS:
 
-- **Your laptop**: runs OpenCode, `kubectl` and a browser for Grafana.
+- **Your laptop**: runs OpenCode, the load client, `kubectl` and a browser for Grafana.
 - **GitHub**: holds the repo. A CI job checks the manifests and pushes them as an OCI artifact.
 - **GHCR**: stores the OCI artifact that Flux reads.
 - **Hugging Face**: the source of the model weights. A Job copies them to S3 one time.
 
 In the AWS region, outside the VPC:
 
-- **EKS control plane**: the Kubernetes API. AWS runs it.
-- **S3 bucket**: the model weights and the Terraform state of the daily stack. It stays.
+- **EKS control plane**: the Kubernetes API. AWS runs it. The endpoint is private only. Your laptop reaches it through a Session Manager tunnel.
+- **S3 buckets**: the model weights (`storage`, one in each region) and the Terraform state (`account`). They stay.
 - **ECR**: the vLLM image, the model image and the Coraza Wasm filter. It stays.
 - **Budget**: sends an email at $50 and $80. It stays.
 - **IAM roles, SQS queue, EventBridge rules**: ACK creates them each day for Karpenter and vLLM.
 
-In the VPC (detail in [the VPC doc](vpc.md)):
+In the VPC (detail in [the network doc](network.md)):
 
-- **Public subnets**: the NAT gateway, the internet gateway and, from Day 5, the NLB.
-- **Private subnets**: all nodes. No node has a public IP.
+- **Public subnets**: a NAT gateway in each AZ, the internet gateway and, from Day 3, the NLB.
+- **Private subnets**: all nodes. No node has a public IP. Each one uses the NAT gateway of its own AZ.
 - **S3 gateway endpoint**: S3 traffic stays inside AWS and costs no NAT charge.
 
 On the system node (t4g.large, on-demand):
@@ -52,10 +53,12 @@ On the system node (t4g.large, on-demand):
 - **Flux**: applies the OCI artifact to the cluster.
 - **ACK controllers**: turn Kubernetes objects into AWS resources.
 - **Karpenter**: starts and stops the GPU nodes.
-- **Envoy AI Gateway** (on Envoy Gateway): the OpenAI-compatible URL. It selects the model pool and, in each pool, the pod that has the prompt prefix in its cache. The Coraza WAF filter runs inside its Envoy.
+- **External Secrets Operator**: copies the API keys from AWS Secrets Manager into the cluster each day.
+- **KEDA**: sets the pod count of each model pool from the queue of the endpoint picker. Day 3 adds it for the test pool, and Day 5 for each model pool.
+- **Envoy AI Gateway** (on Envoy Gateway): the OpenAI-compatible URL. It selects the model pool. In each pool, the endpoint picker selects the pod that has the prompt prefix in its cache. It holds the requests while the pool has no pod. The Coraza WAF filter runs inside its Envoy.
 - **Prometheus and Grafana**: collect and show the metrics.
-- **Rate limit service and Redis**: keep the token counts for the token limits. Day 5 adds them.
-- **Jobs**: the weights copy, the pre-warm and the load test.
+- **Rate limit service and Redis**: keep the token counts for the token limits. Day 3 adds them.
+- **Jobs**: the weights copy and the pre-warm.
 
 On the GPU nodes (spot):
 
@@ -68,17 +71,9 @@ On the GPU nodes (spot):
 
 ### Each day: the build order
 
-```mermaid
-flowchart TD
-  t1["Terraform: VPC, EKS, system node, Flux"] --> f["Flux reads the OCI artifact"]
-  f --> a["ACK controllers"]
-  a --> r["ACK: IAM roles, SQS, EventBridge"]
-  r --> k["Karpenter and NodePools"]
-  k --> m["Prometheus, Grafana, device plugin"]
-  m --> v["Envoy AI Gateway, vLLM, Jobs"]
-```
+![GitOps flow: from a commit to the cluster, and the build order](diagrams/gitops-flow.svg)
 
-Each box needs the box above it. Flux keeps this order with `dependsOn`. `just down` deletes in the reverse order ([ADR 0005](adr/0005-thin-terraform-then-flux-and-ack.md)).
+In the cluster, each step needs the step above it. Flux keeps this order with `dependsOn`. `just down` deletes in the reverse order ([ADR 0005](adr/0005-thin-terraform-then-flux-and-ack.md)).
 
 ### Each change: from Git to the cluster
 
@@ -100,29 +95,42 @@ sequenceDiagram
 
 A broken manifest stops at the CI check. It never reaches the cluster.
 
+### Each value: from config to the cluster
+
+```mermaid
+flowchart LR
+  c["config/ and config/regions/us-east-1/<br>flat YAML"] -->|"config-builder, yq"| j["build/us-east-1/config.json"]
+  j -->|"-var-file"| tf["components/: Terraform"]
+  j -->|"value-injector, setters.yaml"| k["addons/, apps/: Kustomize"]
+  k -->|"publish-artifact"| oci["GHCR: one artifact for each component"]
+  oci -->|"stack-composer pins the digest"| f["Flux"]
+```
+
+All values are flat YAML in `config/`: the global files first, then the files of the region. One merge makes one JSON file for each region, and Terraform and Kustomize both read it. Code has no region folders and no templates ([ADR 0015](adr/0015-config-as-flat-data-and-one-folder-for-each-component.md), proposed).
+
 ### Each request: the front door
 
 ```mermaid
 flowchart LR
-  c["OpenCode or the load client on your laptop"] -->|"HTTPS"| n["NLB (L4): SG allows only your IP"]
+  c["Load client or OpenCode on your laptop"] -->|"HTTPS"| n["NLB (L4): SG allows only your IP"]
   n -->|"TCP, client IP kept"| g["Envoy AI Gateway (L7): API key, Coraza WAF, routing"]
   g -.->|"token counts"| r["Rate limit service + Redis"]
   g --> v["vLLM pod"]
 ```
 
-The lab has no web UI. The client is OpenCode or the load client, and it calls the OpenAI-compatible API. Until Day 5, the client uses `kubectl port-forward` to the gateway, and no load balancer exists.
+The lab has no web UI. The client is the load client or OpenCode, and it calls the OpenAI-compatible API. This path exists from Day 3, before rung 1, so every rung is measured on it ([ADR 0012](adr/0012-the-load-client-runs-on-your-laptop-through-the-nlb.md)). The WAF filter and the token limits also come on Day 3.
 
 There is one L7 hop: Envoy, run by Envoy AI Gateway. The NLB only forwards packets.
 
 - **NLB (L4)**: you do not design it. The `EnvoyProxy` object gives Envoy a Service of type `LoadBalancer`, and AWS makes it an NLB. Another cloud makes its own L4 load balancer from the same manifest.
-- **Who can connect**: `loadBalancerSourceRanges` on that Service allows only your IP. It is a Kubernetes field, not an AWS one.
+- **Who can connect**: a security group that Terraform makes at `just up` allows only your IP. The Service names the group. Your IP is never in Git ([ADR 0016](adr/0016-api-keys-in-secrets-manager-and-your-ip-only-in-terraform.md)).
 - **L3 and L4 DDoS**: AWS Shield Standard protects the NLB with no setup and no charge.
-- **All L7 protection is in the gateway**, as policy objects in Git ([ADR 0010](adr/0010-envoy-ai-gateway-with-the-coraza-wasm-waf.md)). A `SecurityPolicy` checks the API key and your IP. A `BackendTrafficPolicy` limits the tokens of each user.
+- **All L7 protection is in the gateway**, as policy objects in Git ([ADR 0010](adr/0010-envoy-ai-gateway-with-the-coraza-wasm-waf.md)). A `SecurityPolicy` checks the API key. External Secrets Operator copies the keys from Secrets Manager. A `BackendTrafficPolicy` limits the tokens of each user.
 - **The WAF is a filter, not a hop**. An `EnvoyExtensionPolicy` loads the official Coraza Wasm filter with the OWASP Core Rule Set into Envoy. No separate WAF pod exists.
 - **No prompt guards** in this lab. Envoy AI Gateway has none built in.
 
 The settings of each filter and the traps are in [the front door](front-door.md).
-- **No ALB and no CloudFront** ([ADR 0004](adr/0004-private-vpc-one-nat-and-an-nlb-in-front-of-the-gateway.md)). They add a second L7 hop and an AWS-only edge.
+- **No ALB and no CloudFront** ([ADR 0013](adr/0013-private-vpc-a-nat-in-each-az-and-an-nlb-in-front-of-the-gateway.md)). They add a second L7 hop and an AWS-only edge.
 
 ### Each request: TTFT and TTFO
 
@@ -142,36 +150,42 @@ sequenceDiagram
 
 TTFT ends at the first token. TTFO ends at the first token of the answer, after the thinking tokens. With thinking off, the two are equal. [The concepts doc](concepts.md) shows what each rung changes in this path.
 
-### When the load grows: scale out
+### When the load grows: scale from zero (Phase 12)
+
+![Warm start and cold start of a request](diagrams/start-paths.svg)
+
+![KEDA scales the pods and Karpenter scales the nodes: from zero, out and in](diagrams/keda-scaling.svg)
 
 ```mermaid
 sequenceDiagram
-  participant P as Prometheus
-  participant A as Autoscaler
+  participant C as Client
+  participant P as Endpoint picker
+  participant A as KEDA
   participant K as Karpenter
-  participant E as EC2
   participant V as New vLLM pod
-  P->>A: requests wait in the queue
-  A->>V: add a pod (Pending)
-  K->>E: start a spot GPU node of the right type
-  E-->>V: node ready
+  C->>P: request, through the NLB and Envoy
+  P->>P: no free pod: hold the request in the queue
+  P-->>A: queue size, through Prometheus
+  A->>V: set replicas (Pending)
+  K->>V: start a spot GPU node of the right type
   V->>V: pull the image, load the weights from S3
-  V-->>A: pod ready, takes traffic
+  V-->>P: pod ready
+  P-->>C: request goes to the pod, first token
 ```
 
-The new pod takes minutes to start. The bring-up work (SOCI, weights from S3) makes this time shorter. The autoscaler comes in Phase 12 ([ADR 0008](adr/0008-a-second-model-after-the-ladder.md)).
+KEDA scales the pods and Karpenter scales the nodes. The two never call each other ([ADR 0011](adr/0011-keda-scales-vllm-from-zero-on-the-epp-queue.md)). The first request after an idle period waits for the full bring-up, so each hop must wait longer than the bring-up ([the network doc](network.md#a-request-while-the-pool-is-at-zero)). The bring-up work (SOCI, weights from S3) makes this time shorter. During the ladder, the pod count is fixed in Git.
 
 ### While a load test runs: the metrics
 
 ```mermaid
 flowchart LR
   v["vLLM pods: /metrics, server TTFT"] --> p["Prometheus"]
-  l["Load client: client TTFT and TTFO"] --> p
+  l["Load client on your laptop: client TTFT and TTFO"] -->|"remote write, kubectl port-forward"| p
   p --> g["Grafana dashboard"]
   g --> y["Your browser, through kubectl port-forward"]
 ```
 
-Prometheus scrapes the vLLM pods and the load client. Grafana shows the server and the client numbers side by side ([ADR 0007](adr/0007-prometheus-and-grafana-in-the-cluster.md)).
+Prometheus scrapes the vLLM pods. The load client pushes its numbers to Prometheus, because Prometheus cannot reach your laptop. Grafana shows the server and the client numbers side by side ([ADR 0007](adr/0007-prometheus-and-grafana-in-the-cluster.md)). The client numbers hold the internet round trip, so each run also records the network floor.
 
 ### Two models behind one URL (Phase 12)
 
@@ -184,7 +198,7 @@ flowchart LR
   b --> k
 ```
 
-Each pool has its own pods and its own GPU type. Each pool scales on its own.
+Each pool has its own pods and its own GPU type. KEDA scales each pool on its own, from zero.
 
 ## Lifetimes
 
@@ -198,13 +212,17 @@ Each pool has its own pods and its own GPU type. Each pool scales on its own.
 
 - **One model and one GPU type for the ladder**: the rows stay comparable ([ADR 0001](adr/0001-one-27b-model-on-l40s-for-every-rung.md)).
 - **Karpenter only**: the node type follows the pod ([ADR 0002](adr/0002-karpenter-is-the-only-node-autoscaler.md)).
+- **KEDA from zero, after the ladder**: no GPU node runs while a pool is idle, and the ladder keeps fixed pod counts ([ADR 0011](adr/0011-keda-scales-vllm-from-zero-on-the-epp-queue.md)).
 - **Delete each day**: an idle cluster costs money each hour ([ADR 0003](adr/0003-daily-destroy-with-a-persistent-s3-bucket-and-ecr.md)).
-- **Private nodes, one NAT gateway, an S3 endpoint**: safe and low cost ([ADR 0004](adr/0004-private-vpc-one-nat-and-an-nlb-in-front-of-the-gateway.md)).
+- **Private nodes, a NAT gateway in each AZ, an S3 endpoint, a private EKS API**: safe and low cost ([ADR 0013](adr/0013-private-vpc-a-nat-in-each-az-and-an-nlb-in-front-of-the-gateway.md)).
+- **The load test from your laptop**: it measures what a user feels, on the path of OpenCode ([ADR 0012](adr/0012-the-load-client-runs-on-your-laptop-through-the-nlb.md)).
 - **Thin Terraform, then Flux and ACK**: you learn GitOps for the AWS resources too ([ADR 0005](adr/0005-thin-terraform-then-flux-and-ack.md)).
+- **API keys in Secrets Manager, your IP only in Terraform**: the repo is public ([ADR 0016](adr/0016-api-keys-in-secrets-manager-and-your-ip-only-in-terraform.md)).
+- **Config as flat data, one folder for each component**: a new region is data, not a copy of code ([ADR 0015](adr/0015-config-as-flat-data-and-one-folder-for-each-component.md), proposed).
 - **One commit for each rung**: each row of the ladder has its own Git state ([ADR 0006](adr/0006-one-commit-for-each-rung.md)).
 - **Prometheus and Grafana in the cluster**: no extra service charge ([ADR 0007](adr/0007-prometheus-and-grafana-in-the-cluster.md)).
 - **A second model after the ladder**: proves one URL for many models, without a change to the ladder ([ADR 0008](adr/0008-a-second-model-after-the-ladder.md)).
-- **NLB, then the gateway**: one L7 hop, and the security policy is in Git. The same manifests work on another cloud ([ADR 0004](adr/0004-private-vpc-one-nat-and-an-nlb-in-front-of-the-gateway.md)).
+- **NLB, then the gateway**: one L7 hop, and the security policy is in Git. The same manifests work on another cloud ([ADR 0013](adr/0013-private-vpc-a-nat-in-each-az-and-an-nlb-in-front-of-the-gateway.md)).
 - **Envoy AI Gateway with the Coraza Wasm filter**: LLM routing, token limits and a WAF from upstream projects. No license and no custom code ([ADR 0010](adr/0010-envoy-ai-gateway-with-the-coraza-wasm-waf.md)).
 - **No EFA and no ENA Express**: each model runs inside one node, so no traffic between GPU nodes needs a fast link.
 
@@ -214,13 +232,23 @@ The project words are in [`CONTEXT.md`](../CONTEXT.md). The inference terms and 
 
 ## Where each part is in the repo
 
-Planned paths. Phase 2 creates the first two.
+Planned paths, from [ADR 0015](adr/0015-config-as-flat-data-and-one-folder-for-each-component.md) (proposed). The folder name is the component name.
 
-- `infra/persistent/`: the S3 bucket, ECR and the budget.
-- `infra/cluster/`: the VPC, EKS, the system node and Flux.
-- `platform/`: the manifests that Flux applies (ACK, Karpenter, monitoring, Envoy AI Gateway, vLLM). Each rung is an overlay `platform/vllm/overlays/rung-N`.
-- `.github/workflows/`: the CI job that pushes the OCI artifact.
-- The diagram source: [`diagrams/architecture.drawio`](diagrams/architecture.drawio).
+```text
+code/gpu-inference/
+├── justfile               config, up, down
+├── config/                values only: global files, then regions/<region>/
+├── clusters/<region>/     cluster.yaml (placement), the FluxInstance
+├── components/            Terraform: account, storage, network, cluster
+├── addons/                Kustomize: ack, karpenter-aws, karpenter, keda, envoy-gateway, …
+├── apps/                  Kustomize: vllm (each rung is an overlay)
+├── sync/<region>/         the stacks that stack-composer writes: tag and digest of each artifact
+├── lib/workflow/          the shared recipes that each component justfile imports
+└── tools/                 config-builder, value-injector, stack-composer, platform-pipeline (from part 3)
+```
+
+- `.github/workflows/`: build the tools, build and publish the changed components, `up` and `down`.
+- The diagram source: [`diagrams/gpu-inference.drawio`](diagrams/gpu-inference.drawio), pages `architecture`, `gitops-flow`, `start-paths` and `keda-scaling`.
 
 ## What comes next
 

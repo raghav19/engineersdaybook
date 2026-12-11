@@ -2,7 +2,7 @@
 
 Status: draft for review.
 
-This plan builds the lab in 6 study days. Each day adds one layer and ends with a check. The picture of each day shows the new parts in colour and the parts of earlier days in grey.
+This plan builds the lab in 5 study days. Each day adds one layer and ends with a check. The picture of each day shows the new parts in colour and the parts of earlier days in grey.
 
 A **day** is one study day. A **phase** is one unit of work with its own branch and PR ([`CONTEXT.md`](../CONTEXT.md)). One day can cover parts of more than one phase.
 
@@ -10,30 +10,27 @@ A **day** is one study day. A **phase** is one unit of work with its own branch 
 
 ```mermaid
 flowchart LR
-  d1["Day 1: VPC"] --> d2["Day 2: EKS, Flux, ACK"]
-  d2 --> d3["Day 3: GPU nodes, Grafana, rungs 1-3"]
-  d3 --> d4["Day 4: rungs 4-8"]
-  d4 --> d5["Day 5: NLB, WAF, bring-up"]
-  d5 --> d6["Day 6: 1M, second model, write-up"]
+  d1["Day 1: VPC and storage"] --> d2["Day 2: EKS, add-ons, AMIs"]
+  d2 --> d3["Day 3: the request path"]
+  d3 --> d4["Day 4: model, cold start, rungs"]
+  d4 --> d5["Day 5: load tests, 1M users"]
 ```
 
 | Day | Build, then check |
 |---|---|
-| 1 | Phase 2. The budget, S3, ECR and the VPC. Check: a private test instance reaches the internet through the NAT gateway and S3 through the endpoint. |
-| 2 | Phase 3 and the ACK part of Phase 4. EKS, Flux, CI, ACK and the weights in S3. Check: Flux is ready, and about 30.9 GB of weights are in S3. |
-| 3 | The rest of Phase 4, then Phase 5. Karpenter, GPU nodes, Prometheus and Grafana, rungs 1 to 3. Check: Grafana shows TTFT during the load test. |
-| 4 | Phases 6 and 7. Rungs 4 to 8. Check: the TTFT of rungs 4 to 8. |
-| 5 | Phases 8 and 9. The NLB, the API key, the WAF, OpenCode, the bring-up tests. Check: OpenCode works through the gateway. |
-| 6 | Phases 10, 11 and 12. The 1M session, the write-up, the second model. Check: one URL answers for both models. |
-
-You asked for 5 days. The work needs 6, because the second model (Phase 12) is new and Day 5 was already full.
+| 1 | The budget, the S3 bucket, ECR and the VPC: subnets, internet gateway, NAT gateways, route tables, S3 gateway endpoint. Check: a private test instance reaches the internet through the NAT gateway of its AZ, and S3 through the endpoint. |
+| 2 | EKS, the system node, the core add-ons, the node AMIs, Flux, CI and the ACK controllers. Check: Flux is ready, and ACK shows each resource as synced. |
+| 3 | The request path in depth, with a small test model. The parts: Karpenter, the GPU nodes, KEDA, Envoy Gateway and its routes, the endpoint picker, the NLB, the API key, the WAF rules, the token limits, Prometheus and Grafana. Check: a request from your laptop goes through each hop and gets tokens. Each security check blocks what it must block. |
+| 4 | The 27B model and the inference optimizations. The parts: the weights in S3, the two weight paths and the cold start, rungs 1 to 8, the 1M-context session. Check: the bring-up time of each weight path, and the TTFT of each rung for one user. |
+| 5 | The load tests and the result. The parts: concurrent, gradual and burst tests, the second model. Then p50, p90, p95 and p99 of TTFT and TTFO, the network share, the capacity math to 1M users. Check: [the capacity model](capacity-model.md) has all its numbers. The write-up is complete. |
 
 ## Who builds what
 
 ```mermaid
 flowchart TD
-  p["Terraform, infra/persistent: S3, ECR, budget"] --> v["Terraform, infra/cluster: VPC"]
-  v --> e["Terraform: EKS, system node, core add-ons, ACK controller roles, Flux"]
+  ac["Terraform, components/account: state bucket, budget, CI roles"] --> p["Terraform, components/storage: weights bucket, ECR"]
+  p --> v["Terraform, components/network: VPC"]
+  v --> e["Terraform, components/cluster: EKS, system node, core add-ons, ACK controller roles, Flux"]
   e --> f["Flux: OCI artifact from GHCR"]
   f --> a["ACK: IAM roles, SQS, EventBridge, Pod Identity"]
   a --> k["Karpenter and NodePools: GPU nodes"]
@@ -43,6 +40,7 @@ flowchart TD
 - **Terraform** builds only what must exist before Flux can run.
 - **Flux** applies all the rest from Git.
 - **ACK** creates the AWS resources of the add-ons. It does not own the S3 bucket, because the bucket must live longer than the cluster ([ADR 0005](adr/0005-thin-terraform-then-flux-and-ack.md)).
+- **The `up` and `down` workflows** chain the Terraform components in GitHub Actions. You apply `components/account` one time from the host ([ADR 0015](adr/0015-config-as-flat-data-and-one-folder-for-each-component.md)).
 - **You** write the Terraform and the manifests. The agent gives a brief and a check for each step. The agent sandbox has no AWS credentials, so you run all AWS commands on the host.
 
 ## Cost
@@ -51,15 +49,14 @@ Estimate for sessions of about 6 hours. It uses on-demand prices, so spot makes 
 
 | Day | Estimate |
 |---|---|
-| 1 | Under $1: the NAT gateway and a small test instance. |
-| 2 | About $3: EKS, the NAT gateway, the system node, and the weights download through the NAT gateway ($1.39). |
-| 3 | About $9: the base, and 1 × g6e.xlarge for 4 hours. |
-| 4 | About $16: the base, and 2 × g6e.xlarge for 4 hours. |
-| 5 | About $9: the base, the NLB, and 1 × g6e.xlarge for 4 hours. |
-| 6 | About $28: the base, g6e.12xlarge for 2 hours, g6e.xlarge and g6.xlarge for 2 hours each. |
-| Total | About $66, plus a few dollars each month for S3 and ECR storage. |
+| 1 | Under $2: the 3 NAT gateways and a small test instance. |
+| 2 | About $3: EKS, the 3 NAT gateways and the system node. |
+| 3 | About $10: the base, the NLB, and 1 × g6e.xlarge for 4 hours. |
+| 4 | About $40: the base, the weights download through the NAT gateway ($1.39), 2 × g6e.xlarge for 4 hours, and g6e.12xlarge for 2 hours. |
+| 5 | About $19: the base, 2 × g6e.xlarge for 4 hours, and g6.xlarge for 2 hours. |
+| Total | About $74, plus a few dollars each month for S3 and ECR storage. |
 
-Rates used: EKS $0.10/h (ADR 0003) and the NAT gateway $0.045/h (the Ohio rate). g6e.xlarge ~$1.861/h and g6e.12xlarge ~$10.493/h (research note, not checked). t4g.large ~$0.07/h and g6.xlarge ~$0.80/h (not checked).
+Rates used: EKS $0.10/h (ADR 0003) and each of the 3 NAT gateways $0.045/h (the Ohio rate). g6e.xlarge ~$1.861/h and g6e.12xlarge ~$10.493/h (research note, not checked). t4g.large ~$0.07/h and g6.xlarge ~$0.80/h (not checked).
 
 To check the prices, run these on the host:
 
@@ -175,7 +172,7 @@ Each pod takes one IP from its subnet (VPC CNI), so the private subnets are larg
 
 ### What changed since your last VPC
 
-- **Regional NAT gateway**: a new mode with no public subnet that follows the workloads across AZs. Its price is not checked. ADR 0004 keeps one zonal NAT gateway.
+- **Regional NAT gateway**: a new mode with no public subnet that follows the workloads across AZs. Its price is not checked. ADR 0013 uses a zonal NAT gateway in each AZ.
 - **S3 state locking**: from Terraform 1.11, `use_lockfile = true` locks the state in S3. No DynamoDB table.
 
 Sources: [`aws-vpc-eks-lab-facts.md`](../../../docs/research/aws-vpc-eks-lab-facts.md).
@@ -207,35 +204,45 @@ flowchart LR
 
 Do each step, then its check.
 
-1. **`infra/persistent`, local state.**
-   - S3 bucket: versioning, encryption, all 4 Block Public Access settings, "bucket owner enforced". A bucket policy that denies requests without TLS.
-   - ECR repositories for the vLLM image, the model image and the Coraza Wasm filter.
-   - Budget: $100, email alerts at $50 and $80. It must exist before the NAT gateway, which costs money each hour.
-   - Check: `aws s3api get-public-access-block --bucket <bucket>` shows 4 × `true`. `aws budgets describe-budgets --account-id <id>` shows the budget.
-2. **`infra/cluster`: the backend and the VPC.**
-   - `backend "s3"` with `use_lockfile = true`.
+0. **The repo shape** ([ADR 0015](adr/0015-config-as-flat-data-and-one-folder-for-each-component.md)).
+   - Copy `tools/` and `lib/workflow/` from part 3. Add `lib/workflow/terraform.just`, the root `justfile` (`config`, `up`, `down`) and `config/`, `config/regions/us-east-1/`, `clusters/us-east-1/cluster.yaml`.
+   - Check: `just config us-east-1` writes `build/us-east-1/config.json`, and `config-builder` prints the file of each value.
+1. **`components/account`, from the host.**
+   - The state bucket: versioning, SSE-S3, all 4 Block Public Access settings, "bucket owner enforced". A bucket policy that denies requests without TLS.
+   - Budget: $100, email alerts at $50 and $80. It must exist before the NAT gateways, which cost money each hour.
+   - The GitHub OIDC provider, the CI role (environments `lab-up` and `lab-down`) and the AMI bot role.
+   - Start with a local state. After the first apply, run `terraform init -migrate-state` to move the state into the new bucket.
+   - Check: `aws s3api get-public-access-block --bucket <state bucket>` shows 4 × `true`. `aws budgets describe-budgets --account-id <id>` shows the budget.
+2. **`components/storage`.**
+   - The weights bucket: the same rules as the state bucket, with no versioning.
+   - ECR repositories for the vLLM image, the model image and the Coraza Wasm filter. The Secrets Manager secret for the API keys, with no value ([ADR 0016](adr/0016-api-keys-in-secrets-manager-and-your-ip-only-in-terraform.md)).
+   - Check: `aws s3api get-public-access-block --bucket <weights bucket>` shows 4 × `true`.
+3. **`components/network`: the backend and the VPC.**
+   - `backend "s3"` with `use_lockfile = true` and the key `us-east-1/network.tfstate`.
    - `aws_vpc` `10.0.0.0/16` with DNS support and DNS hostnames on.
    - `aws_default_security_group` with no rules, so nothing gets open access by accident.
    - Check: `aws ec2 describe-vpc-attribute --vpc-id <id> --attribute enableDnsHostnames` shows `true`.
-3. **The 6 subnets.**
+4. **The 6 subnets.**
    - Use the CIDRs above and the AZ IDs of Day 0 (`availability_zone_id`).
    - `map_public_ip_on_launch = false` on all 6.
    - Add the tags.
    - Check: `aws ec2 describe-subnets --filters Name=vpc-id,Values=<id> --query 'Subnets[].[CidrBlock,AvailabilityZoneId,MapPublicIpOnLaunch]'` shows 6 rows with `false`.
-4. **The internet gateway and the public route table** (`0.0.0.0/0` to the internet gateway, 3 associations).
+5. **The internet gateway and the public route table** (`0.0.0.0/0` to the internet gateway, 3 associations).
    - Check: `aws ec2 describe-route-tables` shows the route to `igw-…`.
-5. **The NAT gateway and the private route table.**
-   - `aws_eip`, and `aws_nat_gateway` in public-a. The private route table sends `0.0.0.0/0` to the NAT gateway. 3 associations.
-   - Check: the NAT gateway is `available`. The private route table shows the route to `nat-…`.
-6. **The S3 gateway endpoint** on the private route table. No endpoint policy for now.
-   - Check: the private route table has a route from `pl-…` to `vpce-…`.
-7. **Flow logs (optional)** to the bucket, prefix `flow-logs/`. Put the log delivery statement in the bucket policy of `infra/persistent`.
+6. **The NAT gateways and the private route tables.**
+   - 3 × `aws_eip` and 3 × `aws_nat_gateway`, one in each public subnet. 3 private route tables: each one sends `0.0.0.0/0` to the NAT gateway of its AZ, and has one association, the private subnet of that AZ.
+   - Check: the 3 NAT gateways are `available`. Each private route table shows the route to the `nat-…` of its AZ.
+7. **The S3 gateway endpoint** on the 3 private route tables. No endpoint policy for now.
+   - Check: each private route table has a route from `pl-…` to `vpce-…`.
+8. **Flow logs (optional)** to the weights bucket, prefix `flow-logs/`. Put the log delivery statement in the bucket policy of `components/storage`.
    - Check: after about 10 minutes, objects are under `flow-logs/`.
-8. **The proof** (next section).
-9. **Destroy.**
-   - Delete `infra/cluster/test-instance.tf`. Run `terraform -chdir=infra/cluster apply`.
-   - Run `terraform -chdir=infra/cluster destroy`.
-   - Check: `aws ec2 describe-nat-gateways --filter Name=state,Values=available` is empty. S3, ECR and the budget are still there.
+9. **The proof** (next section).
+10. **The `up` and `down` workflows**, with `storage` and `network` for now. Day 2 adds `cluster`, and Day 3 adds the `flux` and `drain` jobs.
+    - Check: a run of `up` makes the VPC. A run of `down` deletes it.
+11. **Destroy.**
+    - Delete `components/network/test-instance.tf`. Run `just components/network/apply`.
+    - Run `just components/network/destroy`, or the `down` workflow.
+    - Check: `aws ec2 describe-nat-gateways --filter Name=state,Values=available` is empty. S3, ECR and the budget are still there.
 
 ### The proof
 
@@ -249,7 +256,7 @@ flowchart LR
   ep --> s3["S3 bucket"]
 ```
 
-The test instance, in `infra/cluster/test-instance.tf`:
+The test instance, in `components/network/test-instance.tf`:
 
 - t4g.nano, Amazon Linux 2023 arm64 (SSM parameter `/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-arm64`), in private-a.
 - No key pair. An SG with no inbound rule and outbound 443 only. IMDSv2 required.
@@ -258,7 +265,7 @@ The test instance, in `infra/cluster/test-instance.tf`:
 Connect with `aws ssm start-session --target <instance-id>`. Then:
 
 1. `curl -sI https://huggingface.co` returns a status line: the NAT path works.
-2. `curl -s https://checkip.amazonaws.com` returns the Elastic IP of the NAT gateway.
+2. `curl -s https://checkip.amazonaws.com` returns the Elastic IP of the NAT gateway in the AZ of the test instance.
 3. `head -c 500M /dev/urandom | aws s3 cp - s3://<bucket>/test/500m.bin`, then `aws s3 cp s3://<bucket>/test/500m.bin - > /dev/null`.
 4. On the host, the NAT metric `BytesInFromDestination` (`AWS/NATGateway`) does not show the 500 MB: S3 used the endpoint.
 5. The instance has no public IP: nothing on the internet can reach it.
@@ -280,7 +287,7 @@ Delete `test/500m.bin` after the test.
 - The S3 endpoint works only for buckets in the same region.
 - ECR API calls go through the NAT gateway. Only the image layers use the S3 endpoint.
 - An endpoint policy must also allow the S3 bucket that holds the ECR layers. Read the ECR docs for its name first.
-- If AWS adds the flow log statement to the bucket policy, the next apply of `infra/persistent` deletes it. Put the statement in Terraform.
+- If AWS adds the flow log statement to the bucket policy, the next apply of `components/storage` deletes it. Put the statement in Terraform.
 - Do not change the DNS settings of the VPC after nodes join.
 
 ### Read
@@ -289,65 +296,77 @@ Delete `test/500m.bin` after the test.
 - [NAT gateways](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html), [S3 gateway endpoints](https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html)
 - [Security groups](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html), [network ACLs](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-acls.html), [flow logs](https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs.html)
 - [EKS networking requirements](https://docs.aws.amazon.com/eks/latest/userguide/network-reqs.html)
-- This lab: [`vpc.md`](vpc.md), [ADR 0004](adr/0004-private-vpc-one-nat-and-an-nlb-in-front-of-the-gateway.md)
+- This lab: [`network.md`](network.md), [ADR 0013](adr/0013-private-vpc-a-nat-in-each-az-and-an-nlb-in-front-of-the-gateway.md)
 
-## Day 2: EKS, Flux, ACK and the weights
+## Day 2: EKS, the add-ons and the AMIs
 
-![Day 2: EKS, Flux, ACK and the weights](diagrams/day-2.svg)
+![Day 2: EKS, Flux and ACK](diagrams/day-2.svg)
 
-- **Terraform**: EKS and one t4g.large system node (on-demand, private subnets). The core add-ons. The ACK controller roles and their Pod Identity associations. The Flux Operator and the FluxInstance.
+- **Terraform**: EKS and one t4g.large system node (on-demand, private subnets). The core EKS add-ons: VPC CNI, CoreDNS, kube-proxy and the Pod Identity Agent. They must run before any controller pod can start. The ACK controller roles and their Pod Identity associations. The Flux Operator and the FluxInstance.
+- **AMIs** ([ADR 0014](adr/0014-al2023-nvidia-ami-pinned-and-updated-by-a-bot.md)): AL2023 on all nodes. The system node uses the arm64 AMI. The GPU nodes use the AL2023 NVIDIA AMI, pinned to `al2023@v20261204`. A scheduled CI workflow reads the SSM parameter of the latest release and opens a PR when it is newer. Its IAM role (GitHub OIDC, only `ssm:GetParameter`) is in `components/account`.
 - **CI**: a GitHub Actions job checks the manifests and pushes the OCI artifact to GHCR.
-- **Flux**: the ACK controllers for IAM, SQS, EventBridge and EKS.
-- **ACK**: the vLLM S3 role, and a role for the Job that copies the weights.
-- **Job**: copies the weights from Hugging Face to S3, one time.
-- **Security**: EKS access entries for cluster access. Pod Identity for the pod roles.
-- **Check**: `flux get all -A` shows all objects ready. The ACK resources show `ACK.ResourceSynced` true. `aws s3 ls s3://<bucket>/ --recursive --summarize` shows about 30.9 GB.
+- **Flux**: the ACK controllers for IAM, SQS, EventBridge and EKS. All other add-ons come from Flux, and ACK creates their AWS resources ([ADR 0005](adr/0005-thin-terraform-then-flux-and-ack.md)).
+- **Security**: the EKS endpoint is private only. The Day 1 test instance stays as the access node. The cluster security group allows TCP 443 from it. Open the Session Manager tunnel before `kubectl` and before the Terraform step that installs Flux ([the network doc](network.md#why-the-design-looks-like-this)). EKS access entries for cluster access. Pod Identity for the pod roles.
+- **Check**: `flux get all -A` shows all objects ready. The ACK resources show `ACK.ResourceSynced` true. The core add-on pods in `kube-system` are ready.
 
-## Day 3: GPU nodes, Grafana and rungs 1 to 3
+## Day 3: the request path
 
-![Day 3: Karpenter, GPU nodes, Prometheus and Grafana](diagrams/day-3.svg)
+![Day 3: Karpenter, GPU nodes, the front door and KEDA](diagrams/day-3.svg)
+
+Day 3 builds every hop of a request in depth. vLLM serves a small test model from Hugging Face (Qwen3.5-0.8B), so the path works before the 27B weights are in S3.
 
 - **ACK**: the Karpenter IAM role, the SQS interruption queue, the EventBridge rules.
-- **Flux**: Karpenter, the EC2NodeClass and the NodePools (g6e, spot first), the NVIDIA device plugin, `kube-prometheus-stack`. Pin the GPU AMI to v20261112.
-- **Grafana dashboard**: server TTFT from vLLM, client TTFT and TTFO from the load client, the queue, the KV cache use ([ADR 0007](adr/0007-prometheus-and-grafana-in-the-cluster.md)).
+- **Karpenter**: the EC2NodeClass and the NodePools (g6e, spot first). The EC2NodeClass selects the pinned `al2023@v20261204`, sets `FastImagePull: true` in the `NodeConfig` for SOCI, and sets `instanceStorePolicy: RAID0`, so that the images go on the NVMe disk. A NodePool disruption budget stops drift replacement during test runs. The NVIDIA device plugin.
+- **Front door** ([ADR 0012](adr/0012-the-load-client-runs-on-your-laptop-through-the-nlb.md)): Envoy Gateway v1.10.0 with the InferencePool values, then Envoy AI Gateway v1.3.0 ([ADR 0010](adr/0010-envoy-ai-gateway-with-the-coraza-wasm-waf.md)). An `AIGatewayRoute` sends the model to an InferencePool. The endpoint picker: check that its image has the `flowControl` gate ([ADR 0011](adr/0011-keda-scales-vllm-from-zero-on-the-epp-queue.md)). The AWS Load Balancer Controller and the NLB: the `EnvoyProxy` object sets the annotations, the security group that Terraform makes, and the TCP idle timeout. The settings are in [the network doc](network.md) and [the front door](front-door.md).
+- **Security**: External Secrets Operator copies the API keys from Secrets Manager. A `SecurityPolicy` checks the API key ([ADR 0016](adr/0016-api-keys-in-secrets-manager-and-your-ip-only-in-terraform.md)). A global rate limit (the rate limit service and Redis) limits the tokens.
+- **WAF** ([the front door](front-door.md)): an `EnvoyExtensionPolicy` loads the Coraza Wasm filter 0.6.0 with the OWASP Core Rule Set. Start in detection mode, fix the false positives on prompts, then block.
+- **KEDA**: a `ScaledObject` for the test pool, on the queue of the endpoint picker, from zero ([ADR 0011](adr/0011-keda-scales-vllm-from-zero-on-the-epp-queue.md)). Set the timeout of each hop longer than the bring-up ([the network doc](network.md#a-request-while-the-pool-is-at-zero)).
+- **Metrics**: `kube-prometheus-stack`. The Grafana dashboard: server TTFT from vLLM, the queue, the KV cache use ([ADR 0007](adr/0007-prometheus-and-grafana-in-the-cluster.md)).
+- **Check**: a GPU test pod runs `nvidia-smi`. A request from your laptop gets tokens through the NLB, Envoy, the endpoint picker and vLLM. A request without the API key gets `401`, and a request from another IP cannot connect. In blocking mode, an SQL injection pattern in the query string gets a `403`, and a normal long prompt passes. The traps in [the front door](front-door.md#traps-to-check-on-day-3) pass. Requests over the token limit get a `429`. A request to the idle test pool waits and gets its first token without an error. Grafana shows the server TTFT.
+
+## Day 4: the model, the cold start and the rungs
+
+![Day 4: the 27B model, a second vLLM pod and the 1M context](diagrams/day-4.svg)
+
+- **Weights**: an ACK role for the copy Job and the vLLM S3 role. The Job copies the 27B weights from Hugging Face to S3, one time.
+- **Cold start**: the two weight paths ([the concepts doc](concepts.md#two-weight-paths)). (A) S3 and the Run:ai streamer. (B) a model image in ECR, SOCI parallel pull and an image volume. Record the bring-up time of each path.
 - **Rungs 1 to 3**: baseline, chunked prefill, FP8 KV cache.
-- **Check**: a GPU test pod runs `nvidia-smi`. Grafana shows TTFT during the load test. The bench Job writes the TTFT of rungs 1 to 3.
-
-## Day 4: caching and routing
-
-![Day 4: a second vLLM pod and Envoy AI Gateway](diagrams/day-4.svg)
-
 - **Rungs 4 to 6**: prefix caching, pre-warm, LMCache CPU offload.
-- **Flux**: Envoy Gateway v1.10.0 with the InferencePool values, then Envoy AI Gateway v1.3.0 ([ADR 0010](adr/0010-envoy-ai-gateway-with-the-coraza-wasm-waf.md)). An `AIGatewayRoute` sends the model to the InferencePool.
-- **Rungs 7 and 8**: prefix-aware routing over 2 pods, and the gateway overhead. The time-slicing lab.
-- **Check**: the TTFT of rungs 4 to 8, on the dashboard and in the bench results. `kubectl top node` shows that the system node has memory left.
-
-## Day 5: the edge and the bring-up
-
-![Day 5: the NLB, the WAF filter and the token limits](diagrams/day-5.svg)
-
-- **Flux**: the AWS Load Balancer Controller and the NLB. The `EnvoyProxy` object sets the NLB annotations and `loadBalancerSourceRanges`. The NLB SG allows only your IP, and the NLB keeps the client IP (`preserve_client_ip.enabled=true`).
-- **Security**: a `SecurityPolicy` checks the API key and your IP. A global rate limit (the rate limit service and Redis) limits the tokens.
-- **WAF** ([the front door](front-door.md)): an `EnvoyExtensionPolicy` loads the Coraza Wasm filter 0.6.0 with the OWASP Core Rule Set. Start in detection mode, fix the false positives on prompts, then block. Measure rung 8 again with the filter.
-- **Bring-up**: SOCI parallel pull, and weights from S3 compared with weights from a model image.
-- **Check**: OpenCode on your laptop works through the gateway. In blocking mode, an SQL injection pattern in the query string gets a `403`, and a normal long prompt passes. The traps in [the front door](front-door.md#traps-to-check-on-day-5) pass. Requests over the token limit get a `429`. The bring-up times are recorded.
-
-## Day 6: 1M context, a second model, the write-up
-
-![Day 6: 1M context and a second model](diagrams/day-6.svg)
-
+- **Rungs 7 and 8**: prefix-aware routing over 2 pods, and the gateway overhead: a plain `HTTPRoute` against the `AIGatewayRoute`, both through the NLB, with the WAF filter. The time-slicing lab.
+- **Pod count**: during the rungs, the 27B pool has a fixed pod count in Git and no `ScaledObject` ([ADR 0011](adr/0011-keda-scales-vllm-from-zero-on-the-epp-queue.md)).
 - **1M context**: one session on g6e.12xlarge. It needs 48 vCPU of quota.
-- **Write-up**: the ladder chart with the measured numbers next to the estimates.
-- **Second model**: Qwen3.5-9B on a g6.xlarge (L4), in its own pool. An `AIGatewayRoute` rule selects the pool by the `model` field. An autoscaler adds pods when requests wait ([ADR 0008](adr/0008-a-second-model-after-the-ladder.md)).
-- **Check**: the same URL answers for `model=Qwen3.8-27B-FP8` and for `model=Qwen3.5-9B`. Under load, Karpenter adds a node of the right GPU type.
+- **Check**: `aws s3 ls s3://<bucket>/ --recursive --summarize` shows about 30.9 GB. The bring-up time of each weight path. The TTFT and the TTFO of each rung for one user, on the dashboard and in the load client results. The 1M session answers. `kubectl top node` shows that the system node has memory left.
+
+## Day 5: the load tests and the result
+
+![Day 5: the second model and the load tests](diagrams/day-5.svg)
+
+- **Second model**: Qwen3.5-9B on a g6.xlarge (L4), in its own pool. An `AIGatewayRoute` rule selects the pool by the `model` field ([ADR 0008](adr/0008-a-second-model-after-the-ladder.md)).
+- **KEDA**: a `ScaledObject` for each model pool, from zero.
+- **Load tests** ([the capacity model](capacity-model.md)), with k6 on your laptop:
+  - Concurrent and gradual tests on one pod. They give `C` and `R`.
+  - The gradual test again on 2 pods, with prefix-aware routing. It gives `k` and `h`.
+  - The burst test, with KEDA on. It gives `T_up`.
+  - Read p50, p90, p95 and p99 of TTFT and TTFO for each step.
+  - Record the AMI ID and the driver version of each node with the results.
+- **Network share and TTFT by region**: split each TTFT into the network part and the server part.
+  - Floor probes: a 1-token request each second during each run. The p50 of the probes is the network floor. p99 − p50 of the probes is the jitter.
+  - Client TTFT: add random samples of the server TTFT (the vLLM histogram) and of the floor probes. Read the percentiles of the sums. Percentiles do not add, so add the samples.
+  - Round trips: a kept connection needs about 1 RTT before the first token, plus the prompt upload. A new connection needs about 3 RTT (TCP, TLS 1.3, the request).
+  - TTFT by region: replace your RTT with the RTT of the region in the sums. Then add delay and jitter on your laptop and run the load again, to check the model. TODO: check the `tc netem` (Linux) or Network Link Conditioner (macOS) settings at their docs, and get the RTT of each region from a published source.
+- **Write-up**: the ladder chart with the measured numbers next to the estimates. Then the math of the capacity model for 1M users: the pods, the GPUs, the warm headroom for a burst, and the cost.
+- **Check**: the same URL answers for `model=Qwen3.8-27B-FP8` and for `model=Qwen3.5-9B`. Under load, Karpenter adds a node of the right GPU type. The capacity model has all its numbers.
 
 ## Open questions
 
-1. Six days, or must it fit in five? To fit five, Phase 12 must go.
-2. Regional or zonal NAT gateway? Compare the price for 3 AZs with one zonal NAT gateway first.
+1. Closed: 5 days. Day 3 builds the whole request path with a small test model. Day 4 holds the 27B model and the rungs. Day 5 holds the load tests.
+2. Closed: a zonal NAT gateway and a private route table in each AZ ([ADR 0013](adr/0013-private-vpc-a-nat-in-each-az-and-an-nlb-in-front-of-the-gateway.md)).
 3. Self-installed ACK through Flux (ADR 0005), or managed ACK through EKS Capabilities, which bills by the hour?
-4. Limit the public endpoint of the EKS API to your IP (`public_access_cidrs`)? No ADR has this yet.
+4. Closed: the EKS endpoint is private only. `kubectl` uses a Session Manager tunnel through the access node ([ADR 0013](adr/0013-private-vpc-a-nat-in-each-az-and-an-nlb-in-front-of-the-gateway.md)).
 5. The weights copy Job needs a write role. Add it to the ACK resources of ADR 0005?
 6. Are the flow logs optional or required?
 7. Closed: no AWS Global Accelerator. The NLB, its security group and Shield Standard are the edge ([the front door](front-door.md)).
-8. Where do the TLS certificate and the API keys come from? They are not in Git, and the cluster is new each day. Options: create them with `kubectl` each day, SOPS in Flux, or AWS Secrets Manager.
+8. Where does the TLS certificate come from? It is not in Git, and the cluster is new each day. Options: create it with `kubectl` each day, SOPS in Flux, or AWS Secrets Manager. The API keys are closed: Secrets Manager and External Secrets Operator ([ADR 0016](adr/0016-api-keys-in-secrets-manager-and-your-ip-only-in-terraform.md)).
+9. Closed: KEDA comes on Day 3 with the test pool, and the 1M session is on Day 4.
+10. Later, after Day 5: user sign-in with a JWT in place of the API key. Amazon Cognito is the identity provider, and GitHub can be a sign-in option of it. Envoy checks the JWT with `SecurityPolicy.jwt`, and the token limit counts per user ID from a JWT claim. Check first: GitHub sign-in gives no OIDC ID token, so Cognito cannot use it as an OIDC provider with no extra part.
+11. Rendered charts or a HelmRelease on the cluster? Part 3 renders each chart with `flate` in CI, so Flux applies plain manifests. Decide before Day 3.

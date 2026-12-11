@@ -73,7 +73,7 @@ The list is in [the plan](../plan.md#open-questions). It asks about 6 or 5 days,
 ## Not verified
 
 - All prices in the plan. The AWS price hosts were blocked.
-- Nothing in the front door ran in a cluster. The 4 traps in [the front door](../front-door.md#traps-to-check-on-day-5) need a test on Day 5.
+- Nothing in the front door ran in a cluster. The 4 traps in [the front door](../front-door.md#traps-to-check-on-day-3) need a test on Day 5.
 - `AIGatewayRoute` is not in the schema catalog. Its fields come from the v1.3.0 source and examples.
 - The memory of the system node with the gateways, the rate limit service and Redis. Day 4 checks it.
 - The latency and the memory of the Coraza filter on long prompts. Rung 8 measures them.
