@@ -71,6 +71,7 @@ Landlock checks a file or a signal in the kernel, with no help from nono. For a 
 - **nono, not `bubblewrap`:** `bubblewrap` needs user namespaces, so the container would need weaker Docker profiles.
 - **No network rule in nono:** the internal Docker network already sends all traffic to the agent proxy. Landlock filters TCP by port, not by address, and does not filter UDP. So the profile leaves the network to Docker, and local tests can use `localhost`. See [Networking](networking.md).
 - **Your tools outside nono:** VS Code and Herdr need the sockets that the agent must not reach.
+- **Tokens outside this container:** only the proxy container mounts `sandbox-secrets`, with the tokens and `AWS_CREDENTIALS`. The agent container holds placeholders. So no process in the agent container can read a token, in nono or outside it. nono limits the paths inside the agent container only.
 
 ## What nono does not stop
 

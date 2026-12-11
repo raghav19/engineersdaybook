@@ -112,6 +112,8 @@ transforms:
         - keda.sh
         - cloud.google.com
         - "*.substack.com"
+        # Google SRE books: SLOs, error budgets and burn-rate alerts.
+        - sre.google
         # GPU inference lab research: hosts that the proxy blocked before.
         - karpenter.sh
         - bottlerocket.dev
