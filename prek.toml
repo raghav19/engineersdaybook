@@ -40,6 +40,14 @@ language = "system"
 entry = "jactionlint"
 files = '^\.github/workflows/.*\.ya?ml$'
 
+# Lints the bash and sh scripts, also a script with no .sh name that starts with a shebang. Docs: https://www.shellcheck.net/wiki/
+[[repos.hooks]]
+id = "shellcheck"
+name = "shellcheck"
+language = "system"
+entry = "shellcheck"
+types_or = ["bash", "sh"]
+
 # ruff reads ruff.toml in the repo root (line length 140, ANN).
 [[repos.hooks]]
 id = "ruff-check"
