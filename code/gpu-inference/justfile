@@ -3,7 +3,7 @@
 set quiet
 set shell := ['bash', '-euo', 'pipefail', '-c']
 
-# The image that the workflow gpu-inference-tools printed. Change it in its own commit. A revert rolls back.
+# The workflow gpu-inference-tools writes this pin on each pull request that changes tools/, in its own commit. A revert rolls back.
 config_builder := 'ghcr.io/raghav19/gpu-inference/tools/config-builder@sha256:337f23897e1527d8dd9ceee003fafdc65163445a7ba855508b08885efa93f9fa'
 
 [private]
