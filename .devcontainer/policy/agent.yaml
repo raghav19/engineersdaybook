@@ -156,9 +156,9 @@ transforms:
         # Trap: an injected agent can write to any bucket or queue that the role can write to,
         # also in another account. The permission set of the role is the limit. docs/networking.md#the-aws-api
         - {host: "*.amazonaws.com"}
-        # The AWS MCP server (configs/managed-mcp.json). Its calls also use the role. Same trap.
+        # The AWS MCP server (configs/managed-mcp.json). Its calls also use the role.
         - {host: aws-mcp.us-east-1.api.aws}
-        # The Free Tier and the billing dashboards APIs. Not under *.amazonaws.com. Same trap.
+        # The Free Tier and the billing dashboards APIs. Not under *.amazonaws.com.
         - {host: freetier.us-east-1.api.aws}
         - {host: bcm-dashboards.us-east-1.api.aws}
         # Git over HTTPS. A clone or pull POSTs git-upload-pack (any repository).
