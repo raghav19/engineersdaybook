@@ -2,6 +2,10 @@
 
 Question: Which facts does the GPU inference latency ladder (`code/gpu-inference/`) need? The topics are Qwen3.8-27B-FP8, vLLM, LMCache, the L40S, EKS, SOCI, ACK, agentgateway and AWS prices. The last topic is how large providers serve long context.
 
+Related: [s3-model-loading-runai-vs-mountpoint](s3-model-loading-runai-vs-mountpoint.md): compares the streamer with the Mountpoint for S3 CSI driver. The streamer stays weight path A.
+
+Related: [aws-lab-cost-and-ecr-facts](aws-lab-cost-and-ecr-facts.md): the NAT rate for us-east-1 is now checked: $0.045 per hour and per GB.
+
 Related: [aws-vpc-eks-lab-facts](aws-vpc-eks-lab-facts.md): adds the regional NAT gateway, the S3 gateway endpoint limits and managed ACK through EKS Capabilities. The NAT rate of this note is still not checked for us-east-1.
 
 Related: [aws-edge-protection-nlb](aws-edge-protection-nlb.md): adds where WAF attaches, the WAF body limits and CloudFront VPC origins with an NLB.

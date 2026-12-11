@@ -4,6 +4,8 @@ Question: Which layouts and names do Atmos, Terragrunt, Google, AWS, Flux, Kapit
 
 Source: the docs and examples in the repos `cloudposse/atmos`, `cloudposse/docs`, `gruntwork-io/terragrunt`, `gruntwork-io/terragrunt-infrastructure-live-example`, `gruntwork-io/terragrunt-infrastructure-live-stacks-example`, `GoogleCloudPlatform/cloud-foundation-fabric`, `terraform-google-modules/terraform-example-foundation`, `aws-ia/terraform-aws-control_tower_account_factory`, `fluxcd/flux2-kustomize-helm-example`, `fluxcd/flux2-multi-tenancy`, `controlplaneio-fluxcd/flux-operator`, `controlplaneio-fluxcd/d2-fleet`, `controlplaneio-fluxcd/d2-infra`, `kapicorp/kapitan`, `kptdev/kpt` and `hashicorp/terraform`, all cloned on 2026-12-10. Three AWS pages and one Flux page, fetched on 2026-12-10.
 
+Related: [github-oidc-aws-trust-claims](github-oidc-aws-trust-claims.md): the trust of the CI role of `account`. The owner moved that role out of Phase 1.
+
 Related: [flux-app-of-apps-equivalent](flux-app-of-apps-equivalent.md): it has the `flux2-multi-tenancy`, `d1-fleet` and `ResourceSet` facts. This note adds the `d2-fleet` runtime values and the `ExternalArtifact` split of `flux2-kustomize-helm-example`.
 
 Related: [rendered-manifest-pattern](rendered-manifest-pattern.md): it describes `config-builder` and `value-injector` of part 3. This note proposes them for the GPU lab, with the placement as a list.
