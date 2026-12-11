@@ -1,0 +1,3 @@
+# The values of the region us-east-1 (ADR 0015).
+aws_region: us-east-1
+cluster_name: gpu-inference-use1

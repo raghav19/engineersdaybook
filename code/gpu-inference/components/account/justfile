@@ -1,0 +1,9 @@
+import '../../lib/workflow/terraform.just'
+
+# One time, from the host: apply with a local state, then move the state into the new bucket.
+bootstrap:
+    echo 'terraform { backend "local" {} }' > backend_override.tf
+    terraform init -input=false -reconfigure
+    terraform apply -compact-warnings -var-file={{ config }}
+    rm backend_override.tf
+    just init -migrate-state -force-copy
