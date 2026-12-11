@@ -25,35 +25,16 @@ defaults:
     working-directory: code/gpu-inference
 
 jobs:
-  list:
+  push:
     # A pull request from a fork gets no secrets.
     if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      tools: ${{ steps.list.outputs.tools }}
-    steps:
-      # v7.0.1
-      - name: "Set up: checkout"
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-
-      # Each folder of tools/ is one tool.
-      - name: List the tools
-        id: list
-        run: |
-          for dir in tools/*/; do basename "$dir"; done > tools.txt
-          echo "tools=$(jq -R . tools.txt | jq -sc .)" >> "$GITHUB_OUTPUT"
-
-  push:
-    needs: list
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        tool: ${{ fromJSON(needs.list.outputs.tools) }}
+        # One job for each tool, in parallel. Add the folder name of a new tool here.
+        tool: [config-builder]
     steps:
       # v7.0.1
       - name: "Set up: checkout"
