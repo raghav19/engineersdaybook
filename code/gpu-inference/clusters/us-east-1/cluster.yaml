@@ -1,0 +1,2 @@
+# The config levels of the cluster in this region (ADR 0015).
+placement: regions/us-east-1

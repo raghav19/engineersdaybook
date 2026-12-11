@@ -1,0 +1,4 @@
+# The merged config of each region (just config).
+build/
+# The venv of uv run (tools/config-builder).
+.venv/
