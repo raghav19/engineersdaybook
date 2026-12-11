@@ -23,7 +23,7 @@
   "onCreateCommand": "bash /run/sandbox/lifecycle/on-create.sh",
   // Runs after each start. nono grants only a folder that exists when it starts.
   // prek-agent keeps the agent out of your git hook programs.
-  "postStartCommand": "mkdir -p /tmp/agent/cc-socks ~/engineersdaybook.worktrees ~/.cache/prek-agent ~/.cache/claude-cli-nodejs ~/.cache/terraform-providers",
+  "postStartCommand": "mkdir -p /tmp/agent/cc-socks ~/engineersdaybook.worktrees ~/.cache/prek-agent ~/.cache/claude-cli-nodejs ~/.cache/terraform-providers ~/.cache/tflint-plugins",
   // No `build` section: compose.yaml handles both the image build and the container start.
   // A `build` section here makes the devcontainer CLI bypass compose.yaml.
   "customizations": {

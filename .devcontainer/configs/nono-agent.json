@@ -16,6 +16,7 @@
       "$HOME/.local/state/claude",
       "$HOME/.local/share/claude",
       "$HOME/.cache/terraform-providers",
+      "$HOME/.cache/tflint-plugins",
       "$HOME/.cache/uv",
       "$HOME/.cache/prek-agent",
       "$HOME/.cache/claude-cli-nodejs",
