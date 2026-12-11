@@ -16,10 +16,10 @@ provider "aws" {
   region = var.state_region
   default_tags {
     tags = {
-      Project   = "gpu-inference"
+      Project   = var.project
       Component = "account"
       ManagedBy = "terraform"
-      Repo      = "raghav19/engineersdaybook"
+      Repo      = var.repo
     }
   }
 }

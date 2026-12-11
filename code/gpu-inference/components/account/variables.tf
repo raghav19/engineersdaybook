@@ -5,3 +5,12 @@ variable "state_bucket" {
 variable "state_region" {
   type = string
 }
+
+# The tags Project and Repo of every resource (default_tags).
+variable "project" {
+  type = string
+}
+
+variable "repo" {
+  type = string
+}

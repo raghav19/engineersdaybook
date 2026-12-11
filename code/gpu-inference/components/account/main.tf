@@ -1,5 +1,12 @@
 # The state bucket of all components: once for each account (ADR 0015).
 
+# just bootstrap makes the empty bucket with the AWS CLI, so the S3 backend has a bucket from the start.
+# Terraform then adopts the bucket. After the first apply, this block has no effect.
+import {
+  to = aws_s3_bucket.state
+  id = var.state_bucket
+}
+
 resource "aws_s3_bucket" "state" {
   bucket = var.state_bucket
   lifecycle {
@@ -20,6 +27,8 @@ resource "aws_s3_bucket_lifecycle_configuration" "state" {
     id     = "expire-noncurrent-versions"
     status = "Enabled"
     filter {}
+    # Each state write keeps the old file as a noncurrent version. S3 deletes it 90 days after a newer write.
+    # The current state never expires.
     noncurrent_version_expiration {
       noncurrent_days = 90
     }
