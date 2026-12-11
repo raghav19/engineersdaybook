@@ -89,7 +89,7 @@ The token expires after 90 days, and the API then returns `401`. To rotate it, m
 
 ## The AWS API
 
-The agent runs the AWS CLI and Terraform through the agent proxy. The sandbox holds placeholder keys. The client signs each AWS request with the key (SigV4), so the proxy cannot swap a placeholder as it does for a token. The transform `aws_auth` of iron-proxy removes the placeholder signature and signs the request again with real role credentials. The role credentials come from your IAM Identity Center login on the host, and expire with the role session.
+The agent runs the AWS CLI and Terraform through the agent proxy. The sandbox holds placeholder keys. The client signs each AWS request with the key (SigV4), so the proxy cannot swap a placeholder as it does for a token. The transform `aws_auth` of iron-proxy removes the placeholder signature and signs the request again with real role credentials. The role credentials come from an AWS profile on the host, and expire with the role session.
 
 | Part | What it does |
 |---|---|
@@ -110,14 +110,14 @@ Limits to know:
 
 Do these steps once:
 
-1. Set up IAM Identity Center and a profile on the host: `aws configure sso`. For a smaller role, make a second permission set and a second profile, for example `sandbox`.
+1. Make a profile on the host that gives role credentials. Examples: an IAM user that assumes a role with MFA (`role_arn`, `source_profile`, `mfa_serial`), or an IAM Identity Center profile (`aws configure sso`). For a smaller role, make a second role and a second profile, for example `sandbox`.
 2. Merge the image update ([Update the agent image](../README.md#update-the-agent-image)). [Restart the sandbox](../README.md#restart-the-sandbox).
 
 Do these steps after each sandbox start, and when the role session expires:
 
-1. On the host, in your main checkout, run `just aws-creds` (profile `admin`) or `just aws-creds sandbox`. The recipe runs `aws sso login` if the login expired. It prints the expiry time.
+1. On the host, in your main checkout, run `just aws-creds` (profile `admin`) or `just aws-creds sandbox`. The AWS CLI asks for the MFA code if the profile needs it. For an SSO profile, run `aws sso login` first. The recipe prints the expiry time.
 2. Check it, in the sandbox:
-   - `aws sts get-caller-identity` shows `assumed-role/AWSReservedSSO_...`.
+   - `aws sts get-caller-identity` shows `assumed-role/<role>/...`.
    - Without the file, the same command gets `502` with `credential_unavailable`.
    - `curl -sS -o /dev/null -w '%{http_code}\n' https://sts.amazonaws.com/` prints `400`. The proxy rejects a request with no signature.
 

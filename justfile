@@ -57,7 +57,7 @@ aws-creds profile='admin':
     # Must equal the secrets folder of init.sh and the file in .devcontainer/policy/aws-config.
     secrets="${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/sandbox-secrets"
     [ -d "$secrets" ] || { echo "aws-creds: no $secrets. Start the sandbox first." >&2; exit 1; }
-    aws sts get-caller-identity --profile {{ profile }} >/dev/null 2>&1 || aws sso login --profile {{ profile }}
+    # The AWS CLI asks for the MFA code if the profile needs it. An SSO profile needs `aws sso login` first.
     # The default ACL of the folder gives the proxy read access. Write to a temporary file first, so the proxy never reads a part of the file.
     aws configure export-credentials --profile {{ profile }} --format process >"$secrets/AWS_CREDENTIALS.new"
     mv "$secrets/AWS_CREDENTIALS.new" "$secrets/AWS_CREDENTIALS"
