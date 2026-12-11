@@ -28,8 +28,8 @@ defaults:
 jobs:
   push:
     # A pull request from a fork gets no secrets.
-    # The commit of the pin job starts a new run as github-actions[bot]. Skip that run, or each pin starts a new pin.
-    if: ${{ github.actor != 'github-actions[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    # The commit of the pin job starts a new run as the App bot. Skip that run, or each pin starts a new pin.
+    if: ${{ github.actor != 'mcp-gh-local[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -97,8 +97,9 @@ jobs:
     if: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # The App token makes the commit, not GITHUB_TOKEN.
     permissions:
-      contents: write
+      contents: read
     steps:
       # v7.0.1. The branch of the pull request, not the merge commit: the commit goes on top of it.
       - name: "Set up: checkout"
@@ -115,6 +116,27 @@ jobs:
           path: ${{ runner.temp }}/digests
           merge-multiple: true
 
+      # set_env false keeps the App key out of the job environment. Only the token step names the outputs.
+      - name: "Set up: read the GitHub App key from Bitwarden"
+        id: app_key
+        uses: bitwarden/sm-action@1238aae8fc64b212641190a9227c8a734ab1a793 # v3.0.1
+        with:
+          access_token: ${{ secrets.BWS_ACCESS_TOKEN }}
+          set_env: false
+          secrets: |
+            fcf23478-f815-4f7d-8772-b51d0156977f > APP_CLIENT_ID
+            cc8699e1-73f8-4fc9-8638-b51d0156386a > APP_PRIVATE_KEY
+
+      # v3.4.0. A commit with GITHUB_TOKEN starts a run that waits for approval. A commit with an App token starts the run with no prompt.
+      # The token can write only contents of this repo, and the action revokes it when the job ends.
+      - name: "Set up: get a GitHub App token"
+        id: app_token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc
+        with:
+          client-id: ${{ steps.app_key.outputs.APP_CLIENT_ID }}
+          private-key: ${{ steps.app_key.outputs.APP_PRIVATE_KEY }}
+          permission-contents: write
+
       - name: Pin the digests in justfile
         run: |
           for file in "$RUNNER_TEMP"/digests/*; do
@@ -126,7 +148,7 @@ jobs:
       # sha is the old file: when justfile changed on the branch in the meantime, the API refuses the commit.
       - name: Commit the pins
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app_token.outputs.token }}
           BRANCH: ${{ github.head_ref }}
           COMMIT: ${{ github.event.pull_request.head.sha }}
         run: |
