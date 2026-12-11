@@ -116,7 +116,7 @@ services:
   agent:
     # The tag is the sha1 of the git tree sha of agent/ and the blob sha of devcontainer.json. The digest pins the content.
     # Update: README.md#update-the-agent-image. yq -i writes this line, so keep the yq format.
-    image: &agent-image ghcr.io/raghav19/engineersdaybook/sandbox-dev:9f1487822207472175035931440b38972c714833@sha256:24bc6ddba851cb243d2873eef0cb5d2ee76736c3c1787fb1244a68e1510c4b12
+    image: &agent-image ghcr.io/raghav19/engineersdaybook/sandbox-dev:d3dc23f214c97455259ba7606c3e42f61830999d@sha256:774282badcf958017c6c66991e0f07494222ecc5883335bcd4d07c2a991ead11
     user: agent
     working_dir: /home/agent
     # devcontainer.json keeps this command (overrideCommand false).
