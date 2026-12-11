@@ -14,7 +14,7 @@ Blocked hosts: `developer.hashicorp.com` ("proxy refused the connection"). I rea
 2. `terraform apply <planfile>` refuses four types of plan. They are a plan from another Terraform version, a plan with other dependency locks, a plan for another workspace or lineage, and a stale plan. It does not check the Git commit. [src] [measured]
 3. `flux push artifact` packs a folder as one OCI artifact, records the Git source and revision, and prints the digest. `oras` can do the same with custom media types. `crane` makes images, not artifacts. None of the three needs a Docker daemon. [src] [inference]
 4. Each established tool ties the apply to the plan in a different way. tfaction looks up the plan run by the PR head SHA and checks a SHA-256. Atlantis applies before the merge, with locks and a plan hash. HCP Terraform makes a new plan after the merge. When the state changed, Terraform itself refuses the old plan. Each tool then makes a new plan. [src] [doc]
-5. Recommendation [inference]: keep the plan in the private GHCR namespace, pin the digest in the pull request, and apply from the host with `flux pull artifact` by digest. When Terraform says "Saved plan is stale", make a new plan and review it again. Details are in section 5.
+5. Recommendation [inference]: keep the plan in the private GHCR namespace, pin the digest in the pull request, and apply from the host by digest. When Terraform says "Saved plan is stale", make a new plan and review it again. Details are in section 5. The owner chose `crane` as the tool and apply after the merge as the default (section 6).
 
 ## 1. The saved plan file and the rules of `terraform apply <planfile>`
 
@@ -70,7 +70,9 @@ The artifact holds `tfplan`, `.terraform.lock.hcl`, `config.json` and a human-re
 | In the sandbox | `flux` 2.10 [measured] | Not installed [measured] | `crane` 0.22 [measured] |
 | In this repo | Part 3 pushes rendered manifests with it. [repo] [rendered-manifest-pattern](rendered-manifest-pattern.md) | No | `.devcontainer/lifecycle/on-create.sh:34` |
 
-- `flux` is the best fit: it is in the sandbox, the repo uses it already, and it records the commit. The flux media types are a convention for Flux, not for Terraform. No Flux controller will pull this artifact. [inference]
+- `flux` records the commit, and the repo uses it already. The flux media types are a convention for Flux, not for Terraform. No Flux controller will pull this artifact. [inference]
+- `crane` is in the sandbox and needs no Docker daemon. The plan folder goes in one image layer. `crane append` takes `-f, --new_layer` (a tarball), `-t, --new_tag` and `--oci-empty-base`. `crane export IMAGE|- TARBALL|-` writes the filesystem of the image as a tarball, and `-` is stdout. [src] `cmd/crane/doc/crane_append.md`, `crane_export.md`
+- The owner chose `crane` on 2026-12-11, because it is the more generic tool (section 6).
 - `oras` is the best fit for a strict artifact type such as `application/vnd.gpu-inference.tfplan.v1`. It is a new tool for the lab. [inference]
 
 ### OpenTofu
@@ -129,15 +131,32 @@ The artifact holds `tfplan`, `.terraform.lock.hcl`, `config.json` and a human-re
 The smallest flow that keeps "apply only the approved plan, pinned by digest", with no CI role:
 
 1. Plan on the PR branch, on the host or in the sandbox, for one region and one component: `just tf-plan -out=tfplan`. Write `plan.txt` with `terraform show -no-color tfplan`. Do not use `show -json` (it prints sensitive values).
-2. Copy `tfplan`, `plan.txt`, `.terraform.lock.hcl` and `build/<region>/config.json` to one folder. Push it with `flux push artifact oci://ghcr.io/raghav19/gpu-inference/plans/<region>-<component>:<sha12> --path=<folder> --source=<repo url> --revision=<branch>@sha1:<sha> -o json`. Keep the package private.
+2. Copy `tfplan`, `plan.txt`, `.terraform.lock.hcl` and `build/<region>/config.json` to one folder. Pack it with `tar -C <folder> -cf plan.tar .`. Push it with `crane append --oci-empty-base -f plan.tar -t ghcr.io/raghav19/gpu-inference/plans/<region>-<component>:<sha12>`, then read the digest with `crane digest`. Keep the package private.
 3. Write the digest in the PR description, or commit it as a pin file. A pin file changes no Terraform file, so the plan stays valid. The owner reviews `plan.txt` from the artifact and approves the PR.
-4. After the merge, on the host: `flux pull artifact oci://ghcr.io/raghav19/gpu-inference/plans/<region>-<component>@sha256:<digest> --output <dir>`. Run `just tf-init` in the component. Run `terraform apply <dir>/tfplan` with no `-var-file`. A new recipe `tf-apply-plan <digest>` can hold these steps.
+4. After the merge, on the host: `crane export ghcr.io/raghav19/gpu-inference/plans/<region>-<component>@sha256:<digest> - | tar -x -C <dir>`. Run `just tf-init` in the component. Run `terraform apply <dir>/tfplan` with no `-var-file`. A new recipe `tf-apply-plan <digest>` can hold these steps.
 5. Terraform itself refuses another version, other provider locks, another workspace and a changed state. On "Saved plan is stale", go back to step 1 from `main` and review again.
 6. Merge and apply one PR at a time for each component. This keeps the order of the applies the same as the order of the merges.
 7. Later, with the CI role: step 1 and step 2 run in a `pull_request` job with the plan role. Step 4 runs in a `push` job on `main` with an environment and the apply role. The digest stays the link between the two jobs.
 
 - What this flow does not give: a proof that the artifact came from the reviewed commit. A cosign signature or the `--revision` annotation, which the apply checks against the PR head SHA, would add it. tfaction does the SHA check. [inference]
 - A simpler option: apply before the merge, as Atlantis and Digger do by default. The owner applies from the host on the PR branch and then merges. This needs no artifact. But `main` then trails the infrastructure, and the "pinned by digest" goal is lost. [doc] [inference]
+
+## 6. Decisions of the owner on 2026-12-11
+
+| Topic | Decision |
+|---|---|
+| Default flow | Plan on the PR, review, merge, then apply the reviewed plan by digest. Not apply before the merge. |
+| Where the plan runs | On the host or in the sandbox, with `just tf-plan`. No plan job in CI for now: CI has no AWS role, and the OIDC setup is a separate piece of work. |
+| Tool for the package | `crane`, not `flux`. |
+| PR comment | The resource addresses and their actions only, for example `+ aws_s3_bucket.state`, and the summary line. No values, because the plan holds ARNs with the account ID, and the repo is public. |
+| Order | Merge and apply one PR at a time. |
+
+## 7. Apply before the merge, and more environments [inference]
+
+- Atlantis and Digger apply before the merge to the real environment, the same one that `main` describes. Atlantis runs on a server that you host, with its own cloud credentials. It keeps the plan files under `--data-dir`. Digger runs Terraform in the GitHub Actions jobs of the repo. [doc] section 3
+- With one environment, an apply before the merge changes the real environment before the merge. If the apply breaks it, the break is already there. A lock until the merge stops a second PR, but it does not undo the break.
+- At scale, teams use one environment for each stage (for example `dev`, `staging`, `prod`), often one AWS account each, with one state each. The same code goes through the stages, and only the values change. A plan holds the state of one environment, so each environment needs its own plan and its own approval. Terraform has no rollback: a broken apply needs a new change (revert or fix), then a new plan and apply.
+- The lab has one environment (one account, us-east-1). A second environment would double the cost of the NAT gateways and, from Phase 2, of EKS. The `config/` levels could take an environment level (`config/envs/<env>/`) and the state key `<env>/<region>/<component>.tfstate` later.
 
 ## Not checked
 

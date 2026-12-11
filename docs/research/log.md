@@ -364,3 +364,10 @@ Append-only. One entry for each ingest or lint run. Use the heading form `## [YY
 - Added `terraform-saved-plan-oci-artifact.md`.
 - Added a `Related:` line to `github-oidc-aws-trust-claims.md`, `aws-vpc-eks-lab-facts.md` and `rendered-manifest-pattern.md`.
 - Added one line to `index.md` under "GPU inference".
+
+## [2026-12-11] ingest | A workflow that commits to its own pull request; the owner's decisions on the Terraform plan flow
+
+- Added `github-actions-bot-commits-on-pull-requests.md`.
+- Changed `terraform-saved-plan-oci-artifact.md`: `crane` commands, section 6 (decisions of the owner) and section 7 (apply before the merge, and more environments).
+- Added a `Related:` line to `eks-ami-pin-bot.md`.
+- Changed the line of `terraform-saved-plan-oci-artifact.md` and added one line in `index.md`.
