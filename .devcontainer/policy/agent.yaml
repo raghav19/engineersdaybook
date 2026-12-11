@@ -154,6 +154,8 @@ transforms:
         # Trap: an injected agent can write to any bucket or queue that the role can write to,
         # also in another account. The permission set of the role is the limit. docs/networking.md#the-aws-api
         - {host: "*.amazonaws.com"}
+        # The AWS MCP server (configs/managed-mcp.json). Its calls also use the role. Same trap.
+        - {host: aws-mcp.us-east-1.api.aws}
         # Git over HTTPS. A clone or pull POSTs git-upload-pack (any repository).
         # A push POSTs git-receive-pack (this repository only).
         - {host: github.com, methods: [CONNECT]}
@@ -206,7 +208,8 @@ transforms:
           replace: {proxy_value: sandbox-placeholder-KUBE_TOKEN, match_headers: [Authorization]}
           rules:
             - {host: kubernetes}
-  # The AWS APIs. The AWS CLI in the sandbox signs with placeholder keys (compose.yaml).
+  # The AWS APIs and the AWS MCP server.
+  # The AWS CLI and the MCP proxy sign with placeholder keys (compose.yaml).
   # This transform removes that signature and signs again with the real role credentials.
   # The credentials: credential_process in aws-config, which reads the file of `just aws-creds`.
   # Trap: a request with no SigV4 signature gets 400 missing_sigv4, for example a plain GET or a pre-signed URL.
@@ -216,5 +219,6 @@ transforms:
       credentials_provider: {type: workload_identity}
       rules:
         - {host: "*.amazonaws.com", require_tls: true}
+        - {host: aws-mcp.us-east-1.api.aws, require_tls: true}
 log:
   level: info

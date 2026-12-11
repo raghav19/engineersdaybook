@@ -2,6 +2,7 @@
 
 Question: can the agent run the AWS CLI through iron-proxy, with the real credentials only in the proxy? Where can the proxy get short-term credentials from an IAM Identity Center login?
 Source: iron-proxy `v0.61.0`, the version that `.devcontainer/compose.yaml` pins. Read on 2026-12-11: https://github.com/ironsh/iron-proxy/blob/v0.61.0/internal/transform/awsauth/awsauth.go , https://github.com/ironsh/iron-proxy/blob/v0.61.0/internal/transform/awsauth/credprovider.go , https://github.com/ironsh/iron-proxy/blob/v0.61.0/internal/hostmatch/rule.go , https://github.com/ironsh/iron-proxy/blob/v0.61.0/internal/hostmatch/hostmatch.go . AWS SDK for Go v2: https://github.com/aws/aws-sdk-go-v2/blob/main/credentials/processcreds/provider.go . mise registry: https://github.com/jdx/mise/blob/main/registry/aws-cli.toml
+Related: [aws-mcp-server-through-iron-proxy](aws-mcp-server-through-iron-proxy.md): the same transform signs the AWS MCP Server (`aws-mcp.us-east-1.api.aws`) again. That host needs its own rule.
 Related: [iron-proxy-secret-sources](iron-proxy-secret-sources.md): the `secrets` transform swaps a placeholder. AWS SigV4 needs a new signature, so it needs `aws_auth`.
 
 ## Answer

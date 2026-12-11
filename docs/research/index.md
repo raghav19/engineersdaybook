@@ -17,6 +17,7 @@ Search the notes with the commands in the Search section of that guide.
 - [agent-sandbox-single-container](agent-sandbox-single-container.md): keep two containers; nono cannot replace iron-proxy and the internal network.
 - [iron-proxy-secret-sources](iron-proxy-secret-sources.md): no Bitwarden source; each source caches the value in memory, with an optional `ttl` refresh; no fetch per request.
 - [iron-proxy-aws-auth](iron-proxy-aws-auth.md): the transform `aws_auth` signs AWS calls again. `credential_process` gives it Identity Center role credentials.
+- [aws-mcp-server-through-iron-proxy](aws-mcp-server-through-iron-proxy.md): `mcp-proxy-for-aws-cli` signs with the placeholder keys; `aws_auth` signs again for `aws-mcp.us-east-1.api.aws`; the role needs no extra IAM action.
 - [agent-sandbox-startup-time](agent-sandbox-startup-time.md): measured start times of Claude Code in nono; a 1 s start is not reliable.
 - [agent-sandbox-shell-completion-cost](agent-sandbox-shell-completion-cost.md): the skim `**` completion slowed each new shell; load bash-completion at the first Tab.
 - [agent-sandbox-build-capability](agent-sandbox-build-capability.md): Sources rarely cover builds. Code builds and package installs are normal behind a host allowlist.
