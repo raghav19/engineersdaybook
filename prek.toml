@@ -74,24 +74,6 @@ entry = "python3 -I .claude/skills/asd-ste100/scripts/ste-lint.py"
 files = '^(AGENTS\.md|docs/agents/.*\.md)$'
 exclude = '^docs/agents/(issue-tracker|domain)\.md$'
 
-# Lints and validates the Terraform code of code/gpu-inference with the recipes tf-lint and tf-validate of its justfile.
-# tflint downloads the AWS ruleset on the first run. tf-validate needs no AWS access.
-[[repos.hooks]]
-id = "tf-lint"
-name = "tf-lint"
-language = "system"
-entry = "just --justfile code/gpu-inference/justfile tf-lint"
-files = '^code/gpu-inference/(components/.*\.tf|\.tflint\.hcl)$'
-pass_filenames = false
-
-[[repos.hooks]]
-id = "tf-validate"
-name = "tf-validate"
-language = "system"
-entry = "just --justfile code/gpu-inference/justfile tf-validate"
-files = '^code/gpu-inference/(components/.*\.(tf|hcl)|lib/workflow/terraform\.just)$'
-pass_filenames = false
-
 # Blocks a commit when the message breaks the ASD-STE100 rules. The grep drops the comment lines that git adds in the editor.
 [[repos.hooks]]
 id = "ste-lint-message"
@@ -100,3 +82,15 @@ language = "system"
 entry = "sh -c 'grep -v \"^#\" \"$1\" | python3 -I .claude/skills/asd-ste100/scripts/ste-lint.py' --"
 stages = ["commit-msg"]
 always_run = true
+
+# The Terraform hooks of pre-commit-terraform. Each hook runs in the folder of each changed file.
+# terraform_validate runs `terraform init -backend=false` first, so it needs no AWS access. terraform_tflint runs `tflint --init` first.
+# Docs: https://github.com/antonbabenko/pre-commit-terraform
+[[repos]]
+repo = "https://github.com/antonbabenko/pre-commit-terraform"
+rev = "b9e409b0fee34ee0eee7e6f6a407061f15032926"  # v1.109.5
+hooks = [
+  { id = "terraform_fmt", files = '^code/gpu-inference/.*\.tf$' },
+  { id = "terraform_validate", files = '^code/gpu-inference/.*\.(tf|terraform\.lock\.hcl)$' },
+  { id = "terraform_tflint", files = '^code/gpu-inference/.*\.tf$', args = ["--args=--config=__GIT_WORKING_DIR__/code/gpu-inference/.tflint.hcl"] },
+]

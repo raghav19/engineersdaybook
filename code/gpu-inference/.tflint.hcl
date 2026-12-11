@@ -1,4 +1,4 @@
-# The tflint rules of the components. The recipe tf-lint of ../justfile runs tflint with this file.
+# The tflint rules of the components. The prek hook terraform_tflint (prek.toml) runs tflint with this file.
 
 plugin "terraform" {
   enabled = true
