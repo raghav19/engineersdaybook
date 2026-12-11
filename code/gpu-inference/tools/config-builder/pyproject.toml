@@ -1,7 +1,7 @@
-# The dependencies of the build functions in this folder (config-builder, value-injector). `uv lock` writes uv.lock from it;
-# the build (tools.just) installs exactly what uv.lock says, with hashes. Not a package: nothing here is installed or published.
+# The dependencies of config-builder. `uv lock` writes uv.lock from it.
+# The Dockerfile installs exactly what uv.lock says, with hashes. Not a package: nothing here is installed or published.
 [project]
-name = "lib-tools"
+name = "config-builder"
 version = "0"
 requires-python = "==3.13.*"
 dependencies = ["pyyaml==6.0.3", "typer==0.27.3"]
