@@ -1,37 +1,32 @@
-"""config-builder: merge the config hierarchy of one cluster into one flat file.
+"""config-builder: merge the config levels of one region into one values file (ADR 0015).
 
-usage: config_builder.py <config dir> <cluster.yaml> <output file>
+usage: config-builder <config dir> <cluster.yaml> <output file>
 
 Input   the levels of config/ named by `placement` in <cluster.yaml>, top to bottom; every *.yaml of a level is read:
 
-            placement: cloud/aws/dev   ->   config/*.yaml            global, the same on every cloud
-                                            config/cloud/*.yaml
-                                            config/cloud/aws/*.yaml
-                                            config/cloud/aws/dev/*.yaml
+            placement: regions/us-east-1   ->   config/*.yaml                     global, the same in every region
+                                                config/regions/*.yaml
+                                                config/regions/us-east-1/*.yaml
 
 Output  <output file>: one `name: value` per line, each with the file it came from.
-        Overrides only: a name that nothing sets keeps the default in the manifest of the component.
+        `just config` converts it to config.json, and each Terraform component reads that with -var-file.
 
 Rules   - a lower level wins over a level above it, and says so
         - the same name twice in ONE level is an error: there is no winner
         - a value is plain (`name: value`) or a map of plain values (`tags: {Project: x}`), never a list
         - a lower level replaces a whole map: the keys of two levels do not merge
         - a name that no setters.yaml lists is an error: nothing would use it (a misspelt override)
-        - the flag of a component (<folder>_enabled, for each folder with flux/stack.yaml) is a known name, and a boolean
 """
 
+import argparse
 import sys
 from pathlib import Path
 
-import typer
 import yaml
-
-# No rich: plain help and plain tracebacks, so typer never imports rich and the build leaves it out (--exclude-module in tools.just)
-app = typer.Typer(add_completion=False, rich_markup_mode=None, pretty_exceptions_enable=False)
 
 
 def placement_folders(config_dir: Path, placement: str) -> list[Path]:
-    """Return the folders to read, top down: config/, then config/cloud/, config/cloud/aws/, ... along the placement."""
+    """Return the folders to read, top down: config/, then config/regions/, config/regions/us-east-1/ along the placement."""
     folders = [config_dir]
     for part in placement.split("/"):
         folders.append(folders[-1] / part)
@@ -67,28 +62,11 @@ def merge_level(folder: Path, config: dict[str, object], source: dict[str, Path]
 
 
 def collect_setter_names(root: Path) -> set[str]:
-    """Return every name that some setters.yaml lists (copies under out/ are skipped)."""
+    """Return every name that some setters.yaml lists."""
     known: set[str] = set()
     for file in root.rglob("setters.yaml"):
-        if "out" not in display_path(file, root).parts:
-            known |= set(yaml.safe_load(file.read_text()) or {})
+        known |= set(yaml.safe_load(file.read_text()) or {})
     return known
-
-
-def collect_flag_names(root: Path) -> set[str]:
-    """Return the flag of every switchable component: <folder>_enabled for each folder that has flux/stack.yaml."""
-    return {
-        entry.parent.parent.name.replace("-", "_") + "_enabled"
-        for entry in root.rglob("flux/stack.yaml")
-        if "out" not in display_path(entry, root).parts
-    }
-
-
-def reject_non_boolean_flags(config: dict[str, object], source: dict[str, Path], flags: set[str], root: Path) -> None:
-    """Exit on a component flag that is not true or false: the string "false" is not a boolean."""
-    for name in flags & config.keys():
-        if not isinstance(config[name], bool):
-            sys.exit(f"{display_path(source[name], root)}: {name} is {config[name]!r}, it must be true or false (a YAML boolean)")
 
 
 def reject_unknown_names(config: dict[str, object], source: dict[str, Path], known: set[str], root: Path) -> None:
@@ -108,21 +86,24 @@ def write_values_file(config: dict[str, object], source: dict[str, Path], output
             )
 
 
-@app.command()
-def main(config_dir: Path, cluster_file: Path, output_file: Path) -> None:
-    root = config_dir.parent
-    placement = yaml.safe_load(cluster_file.read_text())["placement"]
+def main() -> None:
+    parser = argparse.ArgumentParser(prog="config-builder", description="Merge the config levels of one region into one values file.")
+    parser.add_argument("config_dir", type=Path)
+    parser.add_argument("cluster_file", type=Path)
+    parser.add_argument("output_file", type=Path)
+    args = parser.parse_args()
+
+    root = args.config_dir.parent
+    placement = yaml.safe_load(args.cluster_file.read_text())["placement"]
 
     config: dict[str, object] = {}  # the result: name -> value, a lower level overwrites
     source: dict[str, Path] = {}  # name -> the file that set the value now in config
-    for folder in placement_folders(config_dir, placement):
+    for folder in placement_folders(args.config_dir, placement):
         merge_level(folder, config, source, root)
 
-    flags = collect_flag_names(root)
-    reject_unknown_names(config, source, collect_setter_names(root) | flags, root)
-    reject_non_boolean_flags(config, source, flags, root)
-    write_values_file(config, source, output_file, root)
+    reject_unknown_names(config, source, collect_setter_names(root), root)
+    write_values_file(config, source, args.output_file, root)
 
 
 if __name__ == "__main__":
-    app()
+    main()
