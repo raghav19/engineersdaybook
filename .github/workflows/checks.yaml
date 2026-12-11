@@ -44,7 +44,9 @@ jobs:
         run: prek run --from-ref "$BASE" --to-ref HEAD --show-diff-on-failure
 
       # The gitleaks hook of prek scans only the staged files, so it scans nothing in CI. This step scans the commits of the pull request.
+      # It runs also when a prek hook fails.
       - name: gitleaks
+        if: ${{ !cancelled() }}
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: gitleaks git --log-opts="$BASE..HEAD" --redact --no-banner
