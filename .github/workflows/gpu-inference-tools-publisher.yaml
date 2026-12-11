@@ -1,0 +1,167 @@
+# Builds each tool of code/gpu-inference/tools/ as an image and pushes it to GHCR, one job for each tool.
+# Then on a pull request, the pin job writes the new digests into code/gpu-inference/tools/pins.json, in one commit.
+name: gpu-inference/tools-publisher
+
+on:
+  # A change to any tool builds all tools. The pin is a digest, so an image that nothing pins changes nothing.
+  pull_request:
+    paths:
+      - code/gpu-inference/tools/**
+      # A change of only the pins builds nothing, so a revert of a pin stays.
+      - "!code/gpu-inference/tools/pins.json"
+      - .github/workflows/gpu-inference-tools-publisher.yaml
+  workflow_dispatch:
+
+# One run for each branch: a new push cancels the run that is still going.
+concurrency:
+  group: gpu-inference-tools-publisher-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY: ghcr.io/raghav19/gpu-inference/tools
+
+defaults:
+  run:
+    working-directory: code/gpu-inference
+
+jobs:
+  push:
+    # A pull request from a fork gets no secrets.
+    # The commit of the pin job starts a new run as the App bot. Skip that run, or each pin starts a new pin.
+    if: ${{ github.actor != 'mcp-gh-local[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      # At most 4 tool builds at the same time.
+      max-parallel: 4
+      matrix:
+        # One job for each tool, in parallel. Add the folder name of a new tool here.
+        tool: [config-builder]
+    steps:
+      # v7.0.1
+      - name: "Set up: checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      # v4.4.1
+      - name: "Set up: buildx"
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+
+      # set_env false keeps the token out of the job environment. Only the login step names the output.
+      - name: "Set up: read the ghcr.io token from Bitwarden"
+        id: ghcr_token
+        uses: bitwarden/sm-action@1238aae8fc64b212641190a9227c8a734ab1a793 # v3.0.1
+        with:
+          access_token: ${{ secrets.BWS_ACCESS_TOKEN }}
+          set_env: false
+          secrets: |
+            a50e4877-62c5-40a6-87bd-b4e700949eba > GHCR_PUSH_TOKEN
+
+      # v4.8.0
+      - name: "Set up: log in to ghcr.io"
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
+        with:
+          registry: ghcr.io
+          username: raghav19
+          password: ${{ steps.ghcr_token.outputs.GHCR_PUSH_TOKEN }}
+
+      # The tag is the commit. The pin is the digest, so a second push of one tag changes no pin.
+      - name: Build and push
+        env:
+          TOOL: ${{ matrix.tool }}
+          COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          docker buildx build --push -t "$REGISTRY/$TOOL:${COMMIT::12}" "tools/$TOOL"
+          digest=$(docker buildx imagetools inspect "$REGISTRY/$TOOL:${COMMIT::12}" --format '{{.Manifest.Digest}}')
+          docker run --rm "$REGISTRY/$TOOL@$digest" --help > /dev/null
+          echo "$TOOL: \`$REGISTRY/$TOOL@$digest\`" >> "$GITHUB_STEP_SUMMARY"
+          mkdir -p "$RUNNER_TEMP/digest"
+          echo "$digest" > "$RUNNER_TEMP/digest/$TOOL"
+
+      # v7.0.2. The file name is the tool, the content is the digest.
+      - name: Save the digest for the pin job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: digest-${{ matrix.tool }}
+          path: ${{ runner.temp }}/digest/
+          retention-days: 1
+
+  # One job after all tool builds, so the parallel builds make one commit, not one each.
+  # Its commit starts a new run, because the paths filter of a pull request sees the full diff. The push job skips that run.
+  pin:
+    needs: push
+    # Never on main: workflow_dispatch builds only.
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # The App token makes the commit, not GITHUB_TOKEN.
+    permissions:
+      contents: read
+    steps:
+      # v7.0.1. The branch of the pull request, not the merge commit: the commit goes on top of it.
+      - name: "Set up: checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.head_ref }}
+          persist-credentials: false
+
+      # v8.0.2
+      - name: "Set up: download the digests"
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: digest-*
+          path: ${{ runner.temp }}/digests
+          merge-multiple: true
+
+      # set_env false keeps the App key out of the job environment. Only the token step names the outputs.
+      - name: "Set up: read the GitHub App key from Bitwarden"
+        id: app_key
+        uses: bitwarden/sm-action@1238aae8fc64b212641190a9227c8a734ab1a793 # v3.0.1
+        with:
+          access_token: ${{ secrets.BWS_ACCESS_TOKEN }}
+          set_env: false
+          secrets: |
+            fcf23478-f815-4f7d-8772-b51d0156977f > APP_CLIENT_ID
+            cc8699e1-73f8-4fc9-8638-b51d0156386a > APP_PRIVATE_KEY
+
+      # v3.4.0. A commit with GITHUB_TOKEN starts a run that waits for approval. A commit with an App token starts the run with no prompt.
+      # The token can write only contents of this repo, and the action revokes it when the job ends.
+      - name: "Set up: get a GitHub App token"
+        id: app_token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc
+        with:
+          client-id: ${{ steps.app_key.outputs.APP_CLIENT_ID }}
+          private-key: ${{ steps.app_key.outputs.APP_PRIVATE_KEY }}
+          permission-contents: write
+
+      - name: Pin the digests in tools/pins.json
+        run: |
+          for file in "$RUNNER_TEMP"/digests/*; do
+            tool=$(basename "$file")
+            jq --arg tool "$tool" --arg ref "$REGISTRY/$tool@$(cat "$file")" '.[$tool] = $ref' tools/pins.json > "$RUNNER_TEMP/pins.json"
+            mv "$RUNNER_TEMP/pins.json" tools/pins.json
+          done
+
+      # The contents API makes the commit, so GitHub signs it (Verified). It changes only tools/pins.json.
+      # sha is the old file: when tools/pins.json changed on the branch in the meantime, the API refuses the commit.
+      - name: Commit the pins
+        env:
+          GH_TOKEN: ${{ steps.app_token.outputs.token }}
+          BRANCH: ${{ github.head_ref }}
+          COMMIT: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if git diff --quiet tools/pins.json; then
+            echo "The pins did not change."
+            exit 0
+          fi
+          gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/code/gpu-inference/tools/pins.json" \
+            -f branch="$BRANCH" \
+            -f message="chore(gpu-inference): pin the tool images of ${COMMIT::12}" \
+            -f sha="$(git rev-parse HEAD:code/gpu-inference/tools/pins.json)" \
+            -f content="$(base64 -w0 tools/pins.json)" \
+            --jq '.commit.html_url'

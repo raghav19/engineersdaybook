@@ -8,7 +8,7 @@ Terraform and Kustomize need the same values (region, cluster name, versions), a
 
 ## Decision
 
-- **Values only in `config/`.** Each value is flat: a string, a number or a bool, never a map or a list. Each value name is in one file of a level only. A file has the name of the component that uses it.
+- **Values only in `config/`.** Each value is flat: a string, a number or a bool, never a list. One exception: a map of plain values, such as `tags` (`config/tags.yaml`). A lower level replaces the whole map. Each value name is in one file of a level only. A file has the name of the component that uses it.
   - Global: the files directly in `config/`, for example `config/versions.yaml`, `config/network.yaml`, `config/karpenter.yaml`.
   - Region: `config/regions/<region>/`. It holds `region.yaml` (`aws_region`, `cluster_name`, `vpc_cidr`) and only the values that differ from global.
   - One cluster in each region. `clusters/<region>/cluster.yaml` names the levels: `placement: regions/<region>`. It is outside `config/`, so the merge does not read it as a value.
@@ -27,7 +27,7 @@ Terraform and Kustomize need the same values (region, cluster name, versions), a
   | `network` | VPC, subnets, NAT gateways, the S3 endpoint, the NLB security group, the access node | each day | `up` and `down` |
   | `cluster` | EKS, the system node, the EKS add-ons, the ACK roles, the Flux Operator, the FluxInstance | each day | `up` and `down` |
 
-  - `account` starts with a local state, because it makes the state bucket. After the first apply, `terraform init -migrate-state` moves its state into that bucket.
+  - `account` makes the state bucket. So `just bootstrap` makes the empty bucket with the AWS CLI first. Then `account` adopts the bucket with an `import` block, and its state is in S3 from the first apply.
   - The weights bucket is in each region, because the S3 gateway endpoint works only in its own region.
 - **The bucket rules.** Both buckets: all four Block Public Access settings, "bucket owner enforced", SSE-S3 encryption at rest, a bucket policy that denies requests with `aws:SecureTransport = false`. The state bucket also has versioning. Each component sets `use_lockfile = true` in its `backend "s3"` block. The state key is `<region>/<component>.tfstate`.
 - **One justfile line for each component.** A Terraform component imports `lib/workflow/terraform.just`. A Kustomize component imports `lib/workflow/workflow.just`. The recipes are in `lib/workflow/`, not in the component.
@@ -36,7 +36,7 @@ Terraform and Kustomize need the same values (region, cluster name, versions), a
   - Kustomize: `value-injector` sets each field that the `setters.yaml` of the component lists. The value in the manifest is the default.
   - A Terraform component also has a `setters.yaml` with only its input names (`vpc_cidr: []`). So `config-builder` stops on a misspelt name for Terraform too.
 - **How a Kustomize component ships.** `package-artifact`, `diff`, `publish-artifact` and `compose-stack`, as in part 3. Each component has its own OCI artifact. Its `flux/stack.yaml` holds its `dependsOn`. `stack-composer` writes the tag and digest of each artifact into `sync/<region>/`.
-- **The tools are a copy of part 3.** `tools/config-builder`, `value-injector`, `stack-composer` and `platform-pipeline` come from [`part-3-mcp-guardrails/tools/`](../../../mcp-sandbox/part-3-mcp-guardrails/tools/) with no code change. Each is one binary, pushed to GHCR as its own OCI artifact.
+- **The tools come from part 3.** `value-injector`, `stack-composer` and `platform-pipeline` come from [`part-3-mcp-guardrails/tools/`](../../../mcp-sandbox/part-3-mcp-guardrails/tools/) with no code change. `tools/config-builder` is a copy for this project only: it accepts a map of plain values, and it has no component flags. Each is one binary, pushed to GHCR as its own OCI artifact.
 - **The workflows.**
 
   | Workflow | Trigger | What it does |
@@ -48,7 +48,7 @@ Terraform and Kustomize need the same values (region, cluster name, versions), a
 
 - **The `up` chain.** One job for each step. Each job `needs` the job before it, so a failed step stops the chain.
   1. `config`: pulls `config-builder` from GHCR by its pinned digest, makes `build/<region>/config.json`, and uploads it as a workflow artifact.
-  2. `storage`, then `network`, then `cluster`: each job downloads the config artifact and runs `just components/<name>/apply`.
+  2. `storage`, then `network`, then `cluster`: each job downloads the config artifact and runs `just components/<name>/tf-apply`.
   3. `flux`: through the Session Manager tunnel of ADR 0013, it waits until each Flux Kustomization of `sync/<region>/` is Ready. Flux pulls the OCI artifacts that `sync/<region>/` pins.
 - **The `down` chain.** `config`, then `drain`, then `cluster` destroy, then `network` destroy. `storage` and `account` stay.
   - `drain` works through the tunnel. It suspends Flux and deletes the workloads and NodePools. It waits until no Karpenter node is left, then deletes the ACK resources and waits.

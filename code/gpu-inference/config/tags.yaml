@@ -1,0 +1,5 @@
+# The tags of every resource of every component (default_tags). Each component adds Component.
+tags:
+  Project: gpu-inference
+  ManagedBy: terraform
+  Repo: raghav19/engineersdaybook
