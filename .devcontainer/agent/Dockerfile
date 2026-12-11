@@ -17,7 +17,7 @@ RUN apt-get update \
  && ldconfig
 
 RUN useradd --create-home --uid 1000 --shell /bin/bash agent \
- && mkdir -p /opt/mise /home/agent/.cache/terraform-providers \
+ && mkdir -p /opt/mise /home/agent/.cache/terraform-providers /home/agent/.cache/tflint-plugins \
  && chown -R agent:agent /opt/mise /home/agent
 
 RUN curl -fsSL $MISE_INSTALLER_URL | sh
