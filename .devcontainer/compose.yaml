@@ -217,7 +217,7 @@ services:
       DOCKER_CONFIG: /home/agent/.config/docker
       # The buildx builder name. on-create.sh creates the builder.
       BUILDX_BUILDER: sandbox
-      # The builder socket: the host BuildKit mount below.
+      # The builder socket: the host BuildKit mount below. Must equal the socket name in init.sh.
       BUILDKIT_HOST: unix:///run/buildkit/buildkitd.sock
       # Read-only: Herdr cannot change its config. The session stays in ~/.config/herdr.
       HERDR_CONFIG_PATH: /run/sandbox/configs/herdr-config.toml
@@ -256,11 +256,12 @@ services:
       - ./configs/managed-mcp.json:/etc/claude-code/managed-mcp.json:ro
       - ./configs/qwen-settings.json:/etc/qwen-code/settings.json:ro
       - ./configs/profile-mise.sh:/etc/profile.d/mise.sh:ro
-      # The host BuildKit socket. buildx uses it through the remote driver. Builds only, no Docker API.
-      # init.sh writes BUILDKIT_HOST_SOCKET to .env. create_host_path false: Docker must not make a folder if the socket is absent.
+      # The host BuildKit folder. buildx uses its socket through the remote driver. Builds only, no Docker API.
+      # The folder, not the socket file: the sandbox sees a new socket after a buildkitd restart.
+      # init.sh writes BUILDKIT_HOST_DIR to .env. create_host_path false: Docker must not make the folder if it is absent.
       - type: bind
-        source: ${BUILDKIT_HOST_SOCKET:?BUILDKIT_HOST_SOCKET is not set. Run init.sh}
-        target: /run/buildkit/buildkitd.sock
+        source: ${BUILDKIT_HOST_DIR:?BUILDKIT_HOST_DIR is not set. Run init.sh}
+        target: /run/buildkit
         read_only: true
         bind: {create_host_path: false}
     networks:

@@ -54,7 +54,7 @@ sequenceDiagram
     participant Agent as agent sandbox
     You->>CLI: devcontainer up
     CLI->>Init: initializeCommand, on the host
-    Init->>Init: find the BuildKit socket, write .env. No socket: stop.
+    Init->>Init: find the BuildKit socket, write its folder to .env. No socket or an old buildkitd: stop.
     alt the agent proxy runs
         Init-->>CLI: exit, the proxy has its CA, tokens and key
     else no agent proxy runs
