@@ -2,6 +2,7 @@
 
 Question: Which claims of a GitHub Actions OIDC token can an AWS role trust policy check? How do the `aud` and `sub` claims work, and how can a repository change `sub`? For the CI role of the GPU inference lab (`code/gpu-inference/`, ADR 0015). The owner moved the CI role out of Phase 1 to decide the trust first.
 Source: [GitHub OIDC reference](https://docs.github.com/en/actions/reference/security/oidc), [IAM condition keys reference](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_iam-condition-keys.html), [`aws-actions/configure-aws-credentials` `action.yml`](https://github.com/aws-actions/configure-aws-credentials/blob/main/action.yml) (latest release v6.3.2). All read on 2026-12-11.
+Related: [terraform-saved-plan-oci-artifact](terraform-saved-plan-oci-artifact.md): it uses these claims for a plan role (`pull_request`) and an apply role (environment and `ref`) of a saved-plan flow.
 
 Evidence tags: [doc] a page that was opened. [inference] a conclusion from the facts above it.
 

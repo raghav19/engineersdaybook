@@ -9,6 +9,7 @@ Related: [karpenter-eks-design-rules](karpenter-eks-design-rules.md): the alias 
 Related: [karpenter-kwok-k3s](karpenter-kwok-k3s.md): the measured drift roll and the budget window event. This note adds the budget fields from the source and the AMI drift check.
 
 Related: [eks-gpu-ami-family](eks-gpu-ami-family.md): the AMI family choice and the toolkit 1.20.2 issue behind the v20261112 pin. This note adds how a bot moves that pin.
+Related: [github-actions-bot-commits-on-pull-requests](github-actions-bot-commits-on-pull-requests.md): corrects the `GITHUB_TOKEN` quote of section 3 for `pull_request` events. GitHub now creates the run, and the run waits for approval. A GitHub App token or a PAT still starts the run with no prompt.
 
 Research date: 2026-12-10.
 
