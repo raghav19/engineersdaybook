@@ -103,7 +103,7 @@ hooks = [
   { id = "terraform_tflint", files = '^code/gpu-inference/.*\.tf$', args = ["--args=--config=__GIT_WORKING_DIR__/code/gpu-inference/.tflint.hcl"] },
 ]
 
-# Runs the tests/*.tftest.hcl of the components. pre-commit-terraform has no test hook. The tests use mock_provider, so they need no AWS access.
+# Runs the tests/ of each component. pre-commit-terraform has no test hook.
 # Docs: https://developer.hashicorp.com/terraform/language/tests
 [[repos]]
 repo = "local"

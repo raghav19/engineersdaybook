@@ -1,8 +1,8 @@
-# The rules of the state bucket from docs/plan.md, Day 1, as tests. `terraform test` runs them with no AWS access: the mock provider makes no API call.
+# The state bucket rules of docs/plan.md, Day 1. The mock provider makes no AWS call.
 
 mock_provider "aws" {}
 
-# main.tf imports the bucket, and a mock provider cannot import. So the bucket gets fixed values.
+# A mock provider cannot import, so the imported bucket gets fixed values.
 override_resource {
   target = aws_s3_bucket.state
   values = {
@@ -50,7 +50,7 @@ run "state_bucket_is_not_public" {
   }
 }
 
-# The policy JSON contains the bucket ARN, which is known only after apply. With the mock provider, apply makes no AWS call.
+# The policy holds the bucket ARN, which is known only after apply.
 run "policy_denies_requests_without_tls" {
   command = apply
   assert {

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Runs terraform test in each component that has a tests/ folder. The prek hook terraform-test runs this script from the repo root.
-# init -backend=false installs the providers with no AWS access, and keeps the backend of an earlier tf-init.
+# Runs terraform test in each component with a tests/ folder. Run it from the repo root.
+# Needs no AWS access. Keeps the backend of an earlier tf-init.
 set -euo pipefail
 shopt -s nullglob
 
