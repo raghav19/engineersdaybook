@@ -388,3 +388,9 @@ The pin job of PR #630 now commits with a GitHub App token. The run of each bot 
 - `agent-sandbox-nono-for-claude.md`: added a `Related:` line.
 - `terminal-mermaid-rendering.md`: added a `Related:` line.
 - `index.md`: added one line.
+
+## [2026-12-12] ingest | A GitHub App identity for the sandbox agent
+
+- `agent-github-app-identity.md`: new note, with the outcome of PR #648 and a live test.
+- `iron-proxy-secret-sources.md`: added a `Related:` line.
+- `github-actions-bot-commits-on-pull-requests.md`: added a `Related:` line.
