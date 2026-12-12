@@ -17,9 +17,9 @@ root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
 cd "$root" || exit 0
 [ -f prek.toml ] || exit 0
 
-# prek alone checks only staged files. Give it all changes since main, and new files.
-base=$(git merge-base origin/main HEAD) || exit 0
-mapfile -t files < <(git diff --name-only "$base"; git ls-files --others --exclude-standard)
+# prek alone checks only staged files. Give it the changes since the last commit, and new files.
+# The commit hook checked the committed files already.
+mapfile -t files < <(git diff --name-only HEAD; git ls-files --others --exclude-standard)
 [ "${#files[@]}" -gt 0 ] || exit 0
 
 # Not a commit, so the branch check does not apply.
