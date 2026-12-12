@@ -88,17 +88,13 @@ printf 'IRON_MANAGEMENT_API_KEY=%s\n' "$(openssl rand -hex 32)" >"$secrets/proxy
 # The GitHub token of the agent: a token of the GitHub App engineersdaybook-agent. It lives 1 hour.
 ./gh-app-token.sh || fail "cannot make the GitHub App token (step: gh-app-token)"
 
-# A systemd user timer makes a new token every 30 minutes: configs/systemd/.
-# The env file gives the service the path of this clone and the PATH of your shell.
-# Must equal EnvironmentFile in the service: systemd reads %E as this folder.
-env_dir="${XDG_CONFIG_HOME:-$HOME/.config}/sandbox"
-mkdir -p "$env_dir"
-printf 'SANDBOX_DIR=%s\nPATH=%s\n' "$PWD" "$PATH" >"$env_dir/gh-app-token.env"
-systemctl --user link "$PWD"/configs/systemd/sandbox-gh-app-token.{service,timer} >/dev/null ||
-    fail "cannot link the units of configs/systemd (step: timer)"
-systemctl --user daemon-reload
-systemctl --user enable --now sandbox-gh-app-token.timer 2>/dev/null ||
-    fail "cannot start sandbox-gh-app-token.timer (step: timer)"
+# A transient systemd timer runs the script every 30 minutes. It needs no unit file.
+# Docs: https://www.freedesktop.org/software/systemd/man/latest/systemd-run.html
+# A new transient unit needs a free name. These 2 lines remove the units of the last start.
+systemctl --user stop sandbox-gh-app-token.timer 2>/dev/null || true
+systemctl --user reset-failed sandbox-gh-app-token.service 2>/dev/null || true
+systemd-run --user --unit=sandbox-gh-app-token --on-calendar='*:0/30' --setenv=PATH "$PWD/gh-app-token.sh" >/dev/null ||
+    fail "cannot start the timer sandbox-gh-app-token (step: timer)"
 # Without linger, systemd stops the timer when you log out. Then GitHub stops working after 1 hour.
 if [ "$(loginctl show-user "$USER" -p Linger --value 2>/dev/null)" != "yes" ]; then
     echo "sandbox: the GitHub token timer stops when you log out. To keep it, run once: loginctl enable-linger" >&2
