@@ -187,10 +187,11 @@ services:
       DO_NOT_TRACK: "1"
       # git: identity and config from env. See https://git-scm.com/docs/git-config#ENVIRONMENT
       # $$ keeps the $ from Compose, so git expands $GH_TOKEN.
-      GIT_AUTHOR_NAME: agent
-      GIT_AUTHOR_EMAIL: agent@localhost
-      GIT_COMMITTER_NAME: agent
-      GIT_COMMITTER_EMAIL: agent@localhost
+      # The bot user of the GitHub App engineersdaybook-agent (user ID 368294065), so GitHub links each commit to the app.
+      GIT_AUTHOR_NAME: engineersdaybook-agent[bot]
+      GIT_AUTHOR_EMAIL: 368294065+engineersdaybook-agent[bot]@users.noreply.github.com
+      GIT_COMMITTER_NAME: engineersdaybook-agent[bot]
+      GIT_COMMITTER_EMAIL: 368294065+engineersdaybook-agent[bot]@users.noreply.github.com
       GIT_CONFIG_COUNT: "4"
       GIT_CONFIG_KEY_0: safe.directory
       GIT_CONFIG_VALUE_0: "*"

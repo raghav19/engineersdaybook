@@ -124,7 +124,8 @@ This is a personal setup.
 What the setup assumes:
 
 - The image registry is `ghcr.io`. The secret manager is Bitwarden Secrets Manager.
-- The Bitwarden project holds `GH_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN`, `QWEN_API_KEY` and `GITHUB_TOKEN`. `GITHUB_TOKEN` has the scope `write:packages`.
+- The Bitwarden project holds `GH_APP_AGENT_PRIVATE_KEY`, `CLAUDE_CODE_OAUTH_TOKEN`, `QWEN_API_KEY` and `GITHUB_TOKEN`. `GITHUB_TOKEN` has the scope `write:packages`.
+- The GitHub App `engineersdaybook-agent` is installed on this repository only. `GH_APP_AGENT_PRIVATE_KEY` is its private key. `init.sh` and the systemd user timer `sandbox-gh-app-token.timer` (`configs/systemd/`) run `gh-app-token.sh`. The script makes a token that lives 1 hour, so the agent pushes and opens pull requests as `engineersdaybook-agent[bot]`. The key stays on the host, and only the token goes to the proxy.
 - You have the access token of a machine account that can only read that project.
 - The host is Arch Linux with a systemd user manager.
 - The host has 6.5 GB of free memory: 6 GB for the agent sandbox and 256 MB for the proxy.
