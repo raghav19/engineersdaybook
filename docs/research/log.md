@@ -402,3 +402,11 @@ The pin job of PR #630 now commits with a GitHub App token. The run of each bot 
 - `claude-code-hooks-for-checks.md`: added a `Related:` line.
 - `jactionlint-vs-actionlint.md`: added a `Related:` line.
 - `agentic-aiops-k3s.md`: added a `Related:` line.
+
+## [2026-12-12] ingest | A SPIFFE ID for the Compose sandbox, with the key out of the agent container
+
+- `agent-sandbox-container-workload-identity.md`: new note.
+- `microvm-workload-attestation-spire.md`: added a `Related:` line.
+- `agentgateway-spiffe-authz.md`: added a `Related:` line.
+- `podman-sandbox-runtimes.md`: added a `Related:` line.
+- `mcp-client-workload-identity.md`: added a `Related:` line.
