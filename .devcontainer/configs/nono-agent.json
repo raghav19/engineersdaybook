@@ -17,6 +17,7 @@
       "$HOME/.local/share/claude",
       "$HOME/.cache/terraform-providers",
       "$HOME/.cache/tflint-plugins",
+      "$HOME/.sigstore",
       "$HOME/.cache/uv",
       "$HOME/.cache/prek-agent",
       "$HOME/.cache/claude-cli-nodejs",
@@ -38,6 +39,7 @@
       "MISE_CACHE_DIR": "/tmp/agent/mise-cache",
       "MISE_STATE_DIR": "/tmp/agent/mise-state",
       "PREK_HOME": "$HOME/.cache/prek-agent",
+      "PLUGIN_UNIX_SOCKET_DIR": "/tmp/agent/cc-socks",
       "PYTHONPYCACHEPREFIX": "/tmp/agent/pycache",
       "MISE_TRUSTED_CONFIG_PATHS": "$HOME/engineersdaybook"
     }

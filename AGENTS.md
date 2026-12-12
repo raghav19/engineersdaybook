@@ -21,7 +21,7 @@
 
 - Work in a git worktree next to the clone. From the repo root, run `git worktree add -b <branch> ../engineersdaybook.worktrees/<slug>`. VS Code uses this folder for its own worktrees and shows each worktree in Source Control. In the sandbox, an agent has no Herdr socket, so `herdr` commands fail.
 - Commit in the worktree. Push the feature branch. Never push to `main`.
-- Each commit passes the prek hooks of `prek.toml`. When a hook fails, fix the cause. Skip a hook (`SKIP=`, `--no-verify`) only after the user says yes for that commit. Name the skipped hook in the PR body.
+- Each commit passes the prek hooks of `prek.toml`. When a hook fails, fix the cause, and keep each test and hook as strict as it was. Skip a hook (`SKIP=`, `--no-verify`) only after the user says yes for that commit. Name the skipped hook in the PR body.
 - Tell the user the path of the worktree. The user opens it with `herdr worktree open --path <path>` and removes it when the work is complete.
 
 ## Research

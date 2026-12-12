@@ -31,6 +31,9 @@ if [ ! -d "$ws/.git" ]; then
     git -C "$ws" remote set-url origin "$REPO_URL" || fail "could not set origin to $REPO_URL"
 fi
 
+# nono can allow only a folder that exists when the agent starts. tflint --init writes here.
+mkdir -p "$HOME/.sigstore" || fail "could not make $HOME/.sigstore"
+
 # The config holds the ghcr.io placeholder that crane sends. The proxy swaps in the real token.
 # DOCKER_CONFIG is in the home volume (../compose.yaml), so a restart keeps it and the buildx state.
 dc=${DOCKER_CONFIG:?DOCKER_CONFIG is not set}
