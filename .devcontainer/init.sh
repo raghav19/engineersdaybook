@@ -88,14 +88,23 @@ printf 'IRON_MANAGEMENT_API_KEY=%s\n' "$(openssl rand -hex 32)" >"$secrets/proxy
 # The GitHub token of the agent: a token of the GitHub App engineersdaybook-agent. It lives 1 hour.
 ./gh-app-token.sh || fail "cannot make the GitHub App token (step: gh-app-token)"
 
-# A transient systemd timer runs the script every 30 minutes. It needs no unit file.
+# The AWS credentials of the agent: the read-only role sandbox-readonly. A session lives 1 hour.
+# The sandbox starts also without AWS. The timer tries again.
+./aws-creds.sh || echo "sandbox: no AWS credentials. Check: aws sts get-caller-identity --profile sandbox" >&2
+
+# A transient systemd timer runs a script on a calendar. It needs no unit file.
 # Docs: https://www.freedesktop.org/software/systemd/man/latest/systemd-run.html
-# A new transient unit needs a free name. These 2 lines remove the units of the last start.
-systemctl --user stop sandbox-gh-app-token.timer 2>/dev/null || true
-systemctl --user reset-failed sandbox-gh-app-token.service 2>/dev/null || true
-systemd-run --user --unit=sandbox-gh-app-token --on-calendar='*:0/30' --setenv=PATH "$PWD/gh-app-token.sh" >/dev/null ||
-    fail "cannot start the timer sandbox-gh-app-token (step: timer)"
-# Without linger, systemd stops the timer when you log out. Then GitHub stops working after 1 hour.
+# A new transient unit needs a free name. The first 2 lines remove the units of the last start.
+timer() {
+    systemctl --user stop "$1.timer" 2>/dev/null || true
+    systemctl --user reset-failed "$1.service" 2>/dev/null || true
+    systemd-run --user --unit="$1" --on-calendar="$2" --setenv=PATH "$PWD/$3" >/dev/null ||
+        fail "cannot start the timer $1 (step: timer)"
+}
+timer sandbox-gh-app-token '*:0/30' gh-app-token.sh
+# Each 10 minutes: the CLI gets a new session only in the last 15 minutes.
+timer sandbox-aws-creds '*:0/10' aws-creds.sh
+# Without linger, systemd stops the timers when you log out. Then GitHub and AWS stop working after 1 hour.
 if [ "$(loginctl show-user "$USER" -p Linger --value 2>/dev/null)" != "yes" ]; then
-    echo "sandbox: the GitHub token timer stops when you log out. To keep it, run once: loginctl enable-linger" >&2
+    echo "sandbox: the token timers stop when you log out. To keep them, run once: loginctl enable-linger" >&2
 fi

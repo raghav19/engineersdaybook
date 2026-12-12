@@ -89,7 +89,7 @@ The token expires after 90 days, and the API then returns `401`. To rotate it, m
 
 ## The AWS API
 
-The agent runs the AWS CLI, Terraform and the AWS MCP server through the agent proxy. The sandbox holds placeholder keys. The client signs each AWS request with the key (SigV4), so the proxy cannot swap a placeholder as it does for a token. The transform `aws_auth` of iron-proxy removes the placeholder signature and signs the request again with real role credentials. The role credentials come from an AWS profile on the host, and expire with the role session.
+The agent runs the AWS CLI, Terraform and the AWS MCP server through the agent proxy. The sandbox holds placeholder keys. The client signs each AWS request with the key (SigV4), so the proxy cannot swap a placeholder as it does for a token. The transform `aws_auth` of iron-proxy removes the placeholder signature and signs the request again with real role credentials. The role credentials come from the AWS profile `sandbox` on the host. It assumes the read-only role `sandbox-readonly`. A host timer renews the credentials, so you never run a command for them.
 
 | Part | What it does |
 |---|---|
@@ -100,30 +100,32 @@ The agent runs the AWS CLI, Terraform and the AWS MCP server through the agent p
 | Rule `aws-mcp.us-east-1.api.aws` in `policy/agent.yaml` | Allows all methods to the AWS MCP server. |
 | Transform `aws_auth` in `policy/agent.yaml` | Reads the region and the service from the placeholder signature, and signs again. It signs the AWS APIs and the AWS MCP server. |
 | `policy/aws-config` and `AWS_CONFIG_FILE` | Give the transform the credentials: `credential_process` reads `/run/secrets/AWS_CREDENTIALS`. |
-| Recipe `aws-creds` in the `justfile` | On the host, writes the role credentials of an AWS profile to `$XDG_RUNTIME_DIR/sandbox-secrets/AWS_CREDENTIALS`. |
+| `aws-creds.sh`, run by `init.sh` and the timer `sandbox-aws-creds` | On the host, writes the credentials of the profile `sandbox` to `$XDG_RUNTIME_DIR/sandbox-secrets/AWS_CREDENTIALS`. The timer runs each 10 minutes. A role session lives 1 hour. |
 
 Limits to know:
 
-- The permission set of the role is the only limit on what the agent can do. The proxy does not limit the actions. With `AdministratorAccess`, an injected agent can do all that you can do, also make an access key that does not use the proxy.
+- The permission set of the role is the only limit on what the agent can do. The proxy does not limit the actions. `sandbox-readonly` has `ReadOnlyAccess`: the agent can read all resources, also the Terraform state, and change none. An apply runs on the host or in CI, never in the sandbox.
 - An injected agent can write data to a bucket or a queue in another account, if the role can write to it. A policy with the condition `aws:ResourceAccount` can stop this. TODO: test a deny on `aws:ResourceAccount` in the permission set. Check: `aws s3 cp` to a bucket of another account gets `AccessDenied`, and the EKS AMI lookup (`ssm get-parameter` on `/aws/service/...`) still works.
 - A request to `*.amazonaws.com` with no SigV4 signature gets `400` with `missing_sigv4`. Examples: a plain `curl` or WebFetch of a public object, and a pre-signed URL. Use the AWS CLI, or `curl --aws-sigv4 "aws:amz:<region>:<service>" --user "$AWS_ACCESS_KEY_ID:$AWS_SECRET_ACCESS_KEY"`.
 - `aws ecr get-login-password` gives the agent a real registry token for 12 hours.
 - The AWS MCP server sends the API calls of its tools, for example `aws___run_script`, to the AWS services with the role. The proxy sees only the MCP calls. The role is also the limit here. The condition key `aws:ViaAWSMCPService` can deny actions through the MCP server only.
-- The proxy keeps the credentials in memory until they expire. A new `just aws-creds` takes effect after that. TODO: check if `just proxy-reload` applies a new profile at once. Check: after `just aws-creds sandbox` and a reload, `aws sts get-caller-identity` shows the new role.
+- The proxy keeps the credentials in memory until they expire. Then `credential_process` reads the file again. The AWS CLI keeps a cached session only while more than 15 minutes remain, so the 10-minute timer always leaves valid credentials in the file.
 
-Do these steps once:
+Do these steps once, on the host:
 
-1. Make a profile on the host that gives role credentials. Examples: an IAM user that assumes a role with MFA (`role_arn`, `source_profile`, `mfa_serial`), or an IAM Identity Center profile (`aws configure sso`). For a smaller role, make a second role and a second profile, for example `sandbox`.
-2. Merge the image update ([Update the agent image](../README.md#update-the-agent-image)). [Restart the sandbox](../README.md#restart-the-sandbox).
+1. Make the role `sandbox-readonly`: the AWS managed policy `ReadOnlyAccess`, and a trust policy that lets your IAM user assume it with no MFA. Your IAM user needs `sts:AssumeRole` on the role.
+2. Add the profile `sandbox` to `~/.aws/config`, with `role_arn` and `source_profile`. Set no `duration_seconds`: the role allows 1 hour.
+3. Check it: `aws sts get-caller-identity --profile sandbox` shows `assumed-role/sandbox-readonly/...` and asks for no MFA code.
+4. [Restart the sandbox](../README.md#restart-the-sandbox). `init.sh` writes the credentials and starts the timer.
 
-Do these steps after each sandbox start, and when the role session expires:
+Check it, in the sandbox:
 
-1. On the host, in your main checkout, run `just aws-creds` (profile `admin`) or `just aws-creds sandbox`. The AWS CLI asks for the MFA code if the profile needs it. For an SSO profile, run `aws sso login` first. The recipe prints the expiry time.
-2. Check it, in the sandbox:
-   - `aws sts get-caller-identity` shows `assumed-role/<role>/...`.
-   - Without the file, the same command gets `502` with `credential_unavailable`.
-   - `curl -sS -o /dev/null -w '%{http_code}\n' https://sts.amazonaws.com/` prints `400`. The proxy rejects a request with no signature.
-   - In Claude Code, `/mcp` shows `aws-mcp` as connected. Ask the agent to run `sts get_caller_identity` with `aws___run_script`. It shows the same role.
+- `aws sts get-caller-identity` shows `assumed-role/sandbox-readonly/...`.
+- `aws s3api put-object --bucket gpu-inference-tfstate --key readonly-test` gets `AccessDenied`.
+- `curl -sS -o /dev/null -w '%{http_code}\n' https://sts.amazonaws.com/` prints `400`. The proxy rejects a request with no signature.
+- In Claude Code, `/mcp` shows `aws-mcp` as connected. Ask the agent to run `sts get_caller_identity` with `aws___run_script`. It shows the same role.
+
+If the check fails, run `journalctl --user -u sandbox-aws-creds.service` on the host.
 
 `docker compose -p sandbox stop` deletes the file with the other secrets. To see a rejected AWS call, run `docker logs sandbox-proxy-1 2>&1 | grep aws_auth`.
 
@@ -133,7 +135,7 @@ Do these steps after each sandbox start, and when the role session expires:
 - `../policy/agent.yaml`: `tunnel_listen`, the address of the tunnel, the k3s rules and the transform `aws_auth`.
 - `../configs/kubeconfig`: the kubeconfig with the placeholder token.
 - `../policy/aws-config`: the AWS config of the proxy, with `credential_process`.
-- `../../justfile`: the recipe `aws-creds`.
+- `../aws-creds.sh` and `../init.sh`: the credentials file and its timer.
 
 ## What comes next
 
