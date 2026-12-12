@@ -7,6 +7,7 @@ Source: the MCP authorization specification (read on GitHub), the Envoy credenti
 Related: [agentgateway-spiffe-authz](agentgateway-spiffe-authz.md): confirms that agentgateway has the CEL field `source.spiffeId`. It does not check a rule that compares it with a JWT claim.
 Related: [microvm-workload-attestation-spire](microvm-workload-attestation-spire.md): Describes a way for a trusted host component to ask SPIRE for the SVID, so that the key stays on the host (the Delegated Identity API). This note puts the SVID key in Envoy in the microVM.
 Related: [podman-sandbox-runtimes](podman-sandbox-runtimes.md): Calls the Envoy design the old design and says that Caddy replaces Envoy in that role. Its spike used a root-owned relay for the mTLS with the SVID.
+Related: [agent-sandbox-container-workload-identity](agent-sandbox-container-workload-identity.md): says where the SVID key lives in the Compose sandbox: a ghostunnel helper container, not Envoy and not iron-proxy.
 
 Evidence tags: **[mcp]** is the MCP authorization spec, `modelcontextprotocol/modelcontextprotocol` on GitHub. **[envoy]** is `credential_injector.proto` in `envoyproxy/envoy`. **[spiffe]** is the SPIFFE Workload Endpoint spec. **[search]** is a paraphrase from a search result for a page I could not open. **[repo]** is a file in this repo. **[inference]** is my own conclusion.
 
