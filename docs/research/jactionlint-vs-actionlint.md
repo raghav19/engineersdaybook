@@ -2,6 +2,7 @@
 
 Question: which linter checks `.github/workflows` in the prek hook: actionlint or its fork jactionlint?
 Source: read on 2026-12-10. The releases of https://github.com/rhysd/actionlint and https://github.com/jdx/jactionlint . The README of jactionlint at commit `cab3776`: https://github.com/jdx/jactionlint/blob/main/README.md . The output of `mise registry` and `mise exec actionlint@1.7.12` (mise 2026.12.3).
+Related: [agent-harness-controls](agent-harness-controls.md): rank 6 measures 10 findings of the `default` profile on the workflows of this repo.
 
 ## Answer
 

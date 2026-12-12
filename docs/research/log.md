@@ -394,3 +394,11 @@ The pin job of PR #630 now commits with a GitHub App token. The run of each bot 
 - `agent-github-app-identity.md`: new note, with the outcome of PR #648 and a live test.
 - `iron-proxy-secret-sources.md`: added a `Related:` line.
 - `github-actions-bot-commits-on-pull-requests.md`: added a `Related:` line.
+
+## [2026-12-12] ingest | trivy for the Terraform of gpu-inference, and the next harness controls
+
+- `trivy-terraform-prek-hook.md`: new note.
+- `agent-harness-controls.md`: new note, with a status line for the work after it.
+- `claude-code-hooks-for-checks.md`: added a `Related:` line.
+- `jactionlint-vs-actionlint.md`: added a `Related:` line.
+- `agentic-aiops-k3s.md`: added a `Related:` line.

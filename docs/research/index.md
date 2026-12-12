@@ -8,6 +8,7 @@ Search the notes with the commands in the Search section of that guide.
 
 - [agent-benchmark-low-memory](agent-benchmark-low-memory.md): Variant C has the largest fixed overhead, about 1.78 GiB of requests. k3s itself needs about 1.6 GB.
 - [claude-code-hooks-for-checks](claude-code-hooks-for-checks.md): only managed hooks run in the sandbox. A Stop hook runs prek and blocks with exit 2. `stop_hook_active` stops a loop.
+- [agent-harness-controls](agent-harness-controls.md): 16 harness controls ranked for this repo. First: a required `prek` check on `main` (done), a read-only AWS role for the sandbox, and a guard on edits of `prek.toml` and tests.
 - [agent-sandbox-claude-process-sandbox](agent-sandbox-claude-process-sandbox.md): Claude alone can run in `bwrap` on `runc`, but the container then needs weaker Docker profiles. Landlock cannot block Unix sockets by path on kernel 6.12. gVisor makes process starts about 13 times slower here.
 - [agent-sandbox-nono-for-claude](agent-sandbox-nono-for-claude.md): nono can sandbox Claude alone on `runc` with the default Docker profiles. Turn on Unix socket mediation. Keep iron-proxy for egress. A spike on `runc` blocked outer sockets, signals and files.
 - [herdr-with-nono](herdr-with-nono.md): Herdr detection and socket safety for agents in nono.
@@ -97,6 +98,7 @@ Search the notes with the commands in the Search section of that guide.
 - [python-conventions](python-conventions.md): The repo already follows the Python rules. Only the rule text and three small gaps were missing.
 - [terminal-mermaid-rendering](terminal-mermaid-rendering.md): Use the Claude Code plugin `ejklock/claude-mermaid-render` in `unicode` mode. Herdr shows only images in the Kitty graphics format.
 - [mermaid-parse-check](mermaid-parse-check.md): `mmdc` needs Chrome. `mermaid.parse()` runs in Node only with jsdom. `@mermaid-js/parser` has no flowchart or sequence grammar. Use `@mermaid-lint/cli` 0.53.1 from mise as a `system` hook, after a check.
+- [trivy-terraform-prek-hook](trivy-terraform-prek-hook.md): Use the upstream hook `terraform_trivy` with `--misconfig-scanners=terraform --skip-check-update --skip-version-check --disable-telemetry`, so it needs no network. Expect `AWS-0132` and `AWS-0089` on the state bucket. Not run yet.
 - [typer-ty-tools](typer-ty-tools.md): All four build tools use typer and type hints. The build fails on a missing or wrong hint.
 - [zed-dev-containers](zed-dev-containers.md): On the machine that runs Docker, Zed `v1.32.0` parses the sandbox `devcontainer.json`. `customizations.zed` takes only extensions. Zed has no activity bar. It cannot open a dev container on an SSH host (#59500).
 - [vscode-git-worktrees](vscode-git-worktrees.md): VS Code lists every worktree from `.git/worktrees/`, at any path, but a path inside `.git/` breaks the list. The Worktrees section is off by default. VS Code puts its own worktrees in `<repo>.worktrees`.
