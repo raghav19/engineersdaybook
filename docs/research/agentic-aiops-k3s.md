@@ -1,6 +1,7 @@
 # Agentic AI ops on a local k3s cluster
 
 Question: What is "pi durable"? Which agent tools run against a local k3s cluster? Which durable workflow engines give an agent a human approval step? Which ops use cases make a good demo for a DevOps engineer with light external services only?
+Related: [trivy-terraform-prek-hook](trivy-terraform-prek-hook.md): pins trivy 0.77 from mise with the aqua checksum and cosign check, after the advisory.
 
 Research date: 2026-11-28. Local repo state: `main` at `d0c1c53`.
 
