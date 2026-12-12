@@ -98,7 +98,20 @@ always_run = true
 repo = "https://github.com/antonbabenko/pre-commit-terraform"
 rev = "b9e409b0fee34ee0eee7e6f6a407061f15032926"  # v1.109.5
 hooks = [
-  { id = "terraform_fmt", files = '^code/gpu-inference/.*\.tf$' },
+  { id = "terraform_fmt", files = '^code/gpu-inference/.*\.(tf|tftest\.hcl)$' },
   { id = "terraform_validate", files = '^code/gpu-inference/.*\.(tf|terraform\.lock\.hcl)$' },
   { id = "terraform_tflint", files = '^code/gpu-inference/.*\.tf$', args = ["--args=--config=__GIT_WORKING_DIR__/code/gpu-inference/.tflint.hcl"] },
 ]
+
+# Runs the tests/ of each component. pre-commit-terraform has no test hook.
+# Docs: https://developer.hashicorp.com/terraform/language/tests
+[[repos]]
+repo = "local"
+
+[[repos.hooks]]
+id = "terraform-test"
+name = "terraform test"
+language = "system"
+entry = "code/gpu-inference/lib/hooks/terraform-test.sh"
+files = '^code/gpu-inference/components/.*\.(tf|tftest\.hcl)$'
+pass_filenames = false
