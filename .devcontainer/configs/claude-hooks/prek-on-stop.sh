@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stop hook: runs prek on the changed files before Claude ends its turn.
+# Stop and SubagentStop hook: runs prek on the changed files before Claude or a subagent ends its turn.
 # Docs: https://code.claude.com/docs/en/hooks
 set -uo pipefail
 
