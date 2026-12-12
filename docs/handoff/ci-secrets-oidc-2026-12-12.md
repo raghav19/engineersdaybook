@@ -7,7 +7,7 @@ This continues [`harness-trivy-2026-12-12.md`](harness-trivy-2026-12-12.md).
 
 ## Goal
 
-No long-lived secret in GitHub. A job on a branch gets nothing that the agent does not already have. A job on `main` gets short-lived credentials through workload identity federation: GitHub OIDC gives the job a signed ID card, and a broker (AWS STS, or octo-sts) checks it and gives a short-lived credential.
+No long-lived secret in GitHub. A job on a branch gets nothing that the agent does not already have. A job on `main` gets short-lived credentials through workload identity federation. GitHub OIDC gives the job a signed ID card. A broker (AWS STS, or octo-sts) checks the card and gives a short-lived credential.
 
 ## State of the work
 
@@ -26,13 +26,13 @@ Open: #658, the read-only AWS role `sandbox-readonly` with a host timer (`.devco
 ## The problem
 
 1. The agent app has Workflows read and write, so the agent can push a workflow file to any branch.
-2. That workflow runs on the push. The agent writes its `on:` trigger, so it can run on every branch. No PR is needed.
+2. That workflow runs on the push. The agent writes its `on:` trigger, so it can run on every branch. The attack needs no PR.
 3. A repo-level secret is available to every run on every branch. The `permissions:` block does not control secrets. So the run can read `BWS_ACCESS_TOKEN`.
 4. With that token, the run reads every CI secret in Bitwarden: the GHCR token, both app keys and `PIN_PR_TOKEN`.
 
 Review and prek do not stop this. The run starts on the push, before any review.
 
-The `permissions:` block of a pushed workflow is a second, smaller risk. GitHub gives the `GITHUB_TOKEN` what the file asks for, and no setting caps it for a branch of the same repo. With it, a run can push to branches other than `main`, delete them, turn off a workflow, set a check, and push to a GHCR package that gives the repo Write. It cannot push to `main` (the ruleset) and cannot approve a PR. Most of this power the agent app already has.
+The `permissions:` block of a pushed workflow is a second, smaller risk. GitHub gives the `GITHUB_TOKEN` what the file asks for, and no setting caps it for a branch of the same repo. With it, a run can push to and delete branches other than `main`. It can also turn off a workflow, set a check, and push to a GHCR package that gives the repo Write. It cannot push to `main` (the ruleset) and cannot approve a PR. Most of this power the agent app already has.
 
 ## The model
 
@@ -47,9 +47,9 @@ The `permissions:` block of a pushed workflow is a second, smaller risk. GitHub 
 Rules:
 
 - Something that a PR job makes is agent output. `main` builds the deploy images again and makes the pins. `main` plans again before it applies. The PR plan is for review only.
-- A broker trusts a card only for a claim that a branch job cannot get: `ref:refs/heads/main`, an environment with a `main` branch rule, or the exact workflow file on `main` (`job_workflow_ref`).
+- A broker trusts a card only for a claim that a branch job cannot get. Examples: `ref:refs/heads/main`, an environment with a `main` branch rule, or the exact workflow file on `main` (`job_workflow_ref`).
 - A role that trusts `pull_request` or a branch gets no more power than `sandbox-readonly`.
-- The environment is needed only where the owner wants an approval click (`lab-apply`).
+- Use an environment only where the owner wants an approval click (`lab-apply`).
 
 ### Open choice: Path A or Path B for the GitHub token on `main`
 
@@ -62,7 +62,7 @@ Rules:
 
 For Path A, the owner asked for a free store. SSM Parameter Store (standard `SecureString`, `aws/ssm` key) is free but has no resource policy. So each role that must not read it needs a deny. The other choices: Secrets Manager with a resource policy (about $0.40 a month), or an own KMS key (about $1 a month). The owner then asked about free providers and leaned to Path B. Not decided.
 
-Before Path B: read the octo-sts README and the `octo-sts/action` inputs at a pinned version, check the permissions that the Octo STS app asks for on install, and write a research note. The facts on octo-sts in this document come from memory.
+Before Path B, do these steps. Read the octo-sts README and the `octo-sts/action` inputs at a pinned version. Check the permissions that the Octo STS app asks for on install. Write a research note. The facts on octo-sts in this document come from memory.
 
 ## Decisions of the owner
 
@@ -81,10 +81,10 @@ Before Path B: read the octo-sts README and the `octo-sts/action` inputs at a pi
 
 1. **Owner: revoke `PIN_PR_TOKEN`.** No workflow uses it after #656. Delete the token on GitHub, then the Bitwarden secret.
 2. **Owner: give the GHCR packages Actions access.** Package settings → Manage Actions access → add `raghav19/engineersdaybook`. Write for `engineersdaybook/sandbox-dev`, `gpu-inference/tools/config-builder` and the 7 `mcp-guardrails/*` packages. Read for `platform-pipeline`. Compare this list with the Packages page first.
-3. **PR: GHCR with `GITHUB_TOKEN`** in `manifest-diff`, `gpu-inference-tools-publisher` and `publish-sandbox-image`. → verify: each job pushes or pulls with no `sm-action` step for the GHCR token.
-4. **PR: `tools-publisher` pins on `main`.** The PR job builds only. A `main` job builds again and opens the pin PR. → verify: a tool PR merges, and the bot opens a pin PR that changes only `pins.json`.
-5. **Owner: choose Path A or Path B.** Then one PR for it. → verify: the pin PRs and skills PRs open with no Bitwarden step.
-6. **Owner: delete the repo-level `BWS_ACCESS_TOKEN`.** Remove the GHCR token `a50e4877` and the `mcp-gh-local` secrets `fcf23478` and `cc8699e1` from the CI Bitwarden project. Keep the app `mcp-gh-local`: the local GitHub MCP of part 2 uses it. → verify: Settings → Secrets and variables → Actions → Repository secrets is empty.
+3. **PR: GHCR with `GITHUB_TOKEN`** in `manifest-diff`, `gpu-inference-tools-publisher` and `publish-sandbox-image`. → check: each job pushes or pulls with no `sm-action` step for the GHCR token.
+4. **PR: `tools-publisher` pins on `main`.** The PR job builds only. A `main` job builds again and opens the pin PR. → check: a tool PR merges, and the bot opens a pin PR that changes only `pins.json`.
+5. **Owner: choose Path A or Path B.** Then one PR for it. → check: the pin PRs and skills PRs open with no Bitwarden step.
+6. **Owner: delete the repo-level `BWS_ACCESS_TOKEN`.** Delete the GHCR token `a50e4877` and the `mcp-gh-local` secrets `fcf23478` and `cc8699e1` from the CI Bitwarden project. Keep the app `mcp-gh-local`: the local GitHub MCP of part 2 uses it. → check: Settings → Secrets and variables → Actions → Repository secrets is empty.
 7. **Later:** narrow the token of `gh-app-token.sh` with a `permissions` body. Compare it with the app settings first.
 
 Steps 3 and 4 change workflow files. The agent app needs Workflows when the agent pushes them. Until step 6, a pushed workflow can still read `BWS_ACCESS_TOKEN`. The owner chose to keep Workflows on and do steps 3 to 6 next. The other choice: turn Workflows off, and the owner pushes the workflow branches from the host.
@@ -101,7 +101,7 @@ Steps 3 and 4 change workflow files. The agent app needs Workflows when the agen
 
 ## Traps
 
-- **The same bot name.** The agent and the CI bot are both `engineersdaybook-agent[bot]`. The agent can push to the bot's pin branch, and its commit looks like the bot's. A pin PR must have one commit that changes only `pins.json`. Path B or a second app removes this.
+- **The same bot name.** The agent and the CI bot are both `engineersdaybook-agent[bot]`. The agent can push to the bot's pin branch, and its commit looks like the bot's. A pin PR must have one commit that changes only `pins.json`. Path B or a second app stops this.
 - **The revert trick.** A pushed workflow can build a bad image and pin it, and a second commit can undo the workflow change. The final diff then shows only a digest. That is why `main` builds the deploy images and plans again.
 - **`pull_request_target` and `workflow_run`.** They run the workflow of `main` and pass a `main` branch rule. jactionlint `dangerous-triggers` finds them.
 - **`SKIP=` in a command.** It starts the owner's skip prompt. In a worktree, run plain `prek run`.
