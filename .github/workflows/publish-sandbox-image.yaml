@@ -76,26 +76,37 @@ jobs:
             --output "type=image,push=true,compression=zstd,compression-level=9,force-compression=true,oci-mediatypes=true" \
             .devcontainer
 
-      # The token is not the GITHUB_TOKEN: a PR from the GITHUB_TOKEN does not start CI.
-      # It needs contents and pull-requests write on this repository only.
-      # set_env false keeps the token out of the job environment. Only the step that names the output gets it.
-      # A run on another branch pins nothing: the pin step runs on main only.
-      - name: "Set up: read the pin PR token from Bitwarden"
-        id: pin_token
+      # set_env false keeps the App key out of the job environment. Only the token step names the output.
+      - name: "Set up: read the key of the GitHub App engineersdaybook-agent from Bitwarden"
+        id: app_key
         if: github.ref == 'refs/heads/main'
         uses: bitwarden/sm-action@1238aae8fc64b212641190a9227c8a734ab1a793 # v3.0.1
         with:
           access_token: ${{ secrets.BWS_ACCESS_TOKEN }}
           set_env: false
           secrets: |
-            597b5709-301a-463a-b048-b512013e570e > PIN_PR_TOKEN
+            8208cac6-b7e1-4127-b971-b51e0117b8e9 > APP_PRIVATE_KEY
+
+      # v3.4.0. The PR author is the app bot, so the owner can approve the PR. A PR from the GITHUB_TOKEN does not start CI.
+      # The permission inputs limit the token. Without them, it gets all permissions of the app, also workflows and issues.
+      # The action revokes the token when the job ends.
+      # A run on another branch pins nothing: the pin step runs on main only.
+      - name: "Set up: get a GitHub App token"
+        id: app_token
+        if: github.ref == 'refs/heads/main'
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc
+        with:
+          client-id: Iv23liSEPdTeCpwbX0TD
+          private-key: ${{ steps.app_key.outputs.APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
 
       # Writes the digest into compose.yaml like the README command, on the branch pin-sandbox-image. One PR stays open: a new run updates it.
       # The step stops when compose.yaml pins this digest already. The push uses the helper of gh, so the token does not enter the URL.
       - name: Open the pin PR
         if: github.ref == 'refs/heads/main'
         env:
-          GH_TOKEN: ${{ steps.pin_token.outputs.PIN_PR_TOKEN }}
+          GH_TOKEN: ${{ steps.app_token.outputs.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           tag=$(git rev-parse HEAD:.devcontainer/agent HEAD:.devcontainer/devcontainer.json | sha1sum | cut -c1-40)
@@ -108,8 +119,8 @@ jobs:
             echo "compose.yaml pins this image already."
             exit 0
           fi
-          git config user.name "$(gh api user --jq .login)"
-          git config user.email "$(gh api user --jq '"\(.id)+\(.login)@users.noreply.github.com"')"
+          git config user.name "engineersdaybook-agent[bot]"
+          git config user.email "368294065+engineersdaybook-agent[bot]@users.noreply.github.com"
           PIN="$pin" yq -i '.services.agent.image = strenv(PIN)' .devcontainer/compose.yaml
           title="sandbox: pin the agent image ${tag:0:12}"
           body="The workflow publish-sandbox-image pushed this image: \`$pin\`.
