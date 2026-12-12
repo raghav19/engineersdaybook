@@ -143,7 +143,13 @@ jobs:
         run: |
           for file in "$RUNNER_TEMP"/digests/*; do
             tool=$(basename "$file")
-            jq --arg key "tools/$tool" --arg ref "$REGISTRY/$tool@$(cat "$file")" '.[$key] = $ref' pins.json > "$RUNNER_TEMP/pins.json"
+            # Sets the key tools/<tool> to <registry>/<tool>@<digest>.
+            # jq cannot edit in place, so it writes a temp file first.
+            jq \
+              --arg key "tools/$tool" \
+              --arg ref "$REGISTRY/$tool@$(cat "$file")" \
+              '.[$key] = $ref' \
+              pins.json > "$RUNNER_TEMP/pins.json"
             mv "$RUNNER_TEMP/pins.json" pins.json
           done
 
