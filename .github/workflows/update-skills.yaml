@@ -52,27 +52,39 @@ jobs:
             git diff --cached --stat >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      # Same token as publish-sandbox-image.yaml. A GITHUB_TOKEN PR starts no CI.
-      - name: "Set up: read the PR token from Bitwarden"
-        id: pr_token
+      # set_env false keeps the App key out of the job environment. Only the token step names the output.
+      - name: "Set up: read the key of the GitHub App engineersdaybook-agent from Bitwarden"
+        id: app_key
         if: github.ref == 'refs/heads/main' && steps.update.outputs.changed == 'true'
         uses: bitwarden/sm-action@1238aae8fc64b212641190a9227c8a734ab1a793 # v3.0.1
         with:
           access_token: ${{ secrets.BWS_ACCESS_TOKEN }}
           set_env: false
           secrets: |
-            597b5709-301a-463a-b048-b512013e570e > PIN_PR_TOKEN
+            8208cac6-b7e1-4127-b971-b51e0117b8e9 > APP_PRIVATE_KEY
+
+      # v3.4.0. Same app as publish-sandbox-image.yaml: the owner can approve the PR, and the PR starts CI.
+      - name: "Set up: get a GitHub App token"
+        id: app_token
+        if: github.ref == 'refs/heads/main' && steps.update.outputs.changed == 'true'
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc
+        with:
+          client-id: Iv23liSEPdTeCpwbX0TD
+          private-key: ${{ steps.app_key.outputs.APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
 
       # One PR stays open. A new run overwrites its branch.
       - name: Open the update PR
         if: github.ref == 'refs/heads/main' && steps.update.outputs.changed == 'true'
         env:
-          GH_TOKEN: ${{ steps.pr_token.outputs.PIN_PR_TOKEN }}
+          GH_TOKEN: ${{ steps.app_token.outputs.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          git config user.name "$(gh api user --jq .login)"
-          git config user.email "$(gh api user --jq '"\(.id)+\(.login)@users.noreply.github.com"')"
+          git config user.name "engineersdaybook-agent[bot]"
+          git config user.email "368294065+engineersdaybook-agent[bot]@users.noreply.github.com"
           git switch -C update-skills
+          # shellcheck disable=SC2016 # The backticks are Markdown in the PR body, not a command.
           skills=$(git diff --cached --name-only -- .agents/skills .claude/skills | cut -d/ -f3 | sort -u | sed 's/.*/- `&`/')
           title="chore(skills): update the vendored agent skills"
           body="The workflow update-skills ran \`just skills-update\`.
