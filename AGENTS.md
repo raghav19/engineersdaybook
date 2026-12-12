@@ -58,7 +58,7 @@
 
 Issues and specs live as GitHub issues on `raghav19/engineersdaybook`, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
 
-In the agent sandbox (`.devcontainer/README.md`), `GH_TOKEN` is a placeholder that the proxy replaces, so `git push` and the GitHub MCP tools work there as on the host. The sandbox has no `gh`.
+In the agent sandbox (`.devcontainer/README.md`), `GH_TOKEN` is a placeholder. The proxy replaces it with a token of the GitHub App `engineersdaybook-agent`. So `git push` and the GitHub MCP tools work as `engineersdaybook-agent[bot]`, and the owner reviews each PR. The sandbox has no `gh`.
 
 ### Triage labels
 

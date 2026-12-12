@@ -67,7 +67,8 @@ fi
 
 # The Bitwarden access token stays in this script and in bws.
 # Must equal the file sources in policy/agent.yaml.
-names=(GH_TOKEN CLAUDE_CODE_OAUTH_TOKEN QWEN_API_KEY GITHUB_TOKEN KUBE_TOKEN)
+# GH_TOKEN is not here: gh-app-token.sh writes it below.
+names=(CLAUDE_CODE_OAUTH_TOKEN QWEN_API_KEY GITHUB_TOKEN KUBE_TOKEN)
 if ! json=$(BWS_ACCESS_TOKEN=$token bws --config-file configs/bws.toml secret list --output json); then
     fail "bws cannot read the secrets (step: token)"
 fi
@@ -83,3 +84,18 @@ done
 
 # The key of the reload API. Compose gives it to the proxy only.
 printf 'IRON_MANAGEMENT_API_KEY=%s\n' "$(openssl rand -hex 32)" >"$secrets/proxy.env"
+
+# The GitHub token of the agent: a token of the GitHub App engineersdaybook-agent. It lives 1 hour.
+./gh-app-token.sh || fail "cannot make the GitHub App token (step: gh-app-token)"
+
+# A transient systemd timer runs the script every 30 minutes. It needs no unit file.
+# Docs: https://www.freedesktop.org/software/systemd/man/latest/systemd-run.html
+# A new transient unit needs a free name. These 2 lines remove the units of the last start.
+systemctl --user stop sandbox-gh-app-token.timer 2>/dev/null || true
+systemctl --user reset-failed sandbox-gh-app-token.service 2>/dev/null || true
+systemd-run --user --unit=sandbox-gh-app-token --on-calendar='*:0/30' --setenv=PATH "$PWD/gh-app-token.sh" >/dev/null ||
+    fail "cannot start the timer sandbox-gh-app-token (step: timer)"
+# Without linger, systemd stops the timer when you log out. Then GitHub stops working after 1 hour.
+if [ "$(loginctl show-user "$USER" -p Linger --value 2>/dev/null)" != "yes" ]; then
+    echo "sandbox: the GitHub token timer stops when you log out. To keep it, run once: loginctl enable-linger" >&2
+fi

@@ -2,10 +2,10 @@
 
 Open a PR with the GitHub MCP tool `mcp__github__create_pull_request`. The sandbox has no `gh`. Do these steps in this order. If a step fails, stop and report the exact error text. Do not go on to the next step.
 
-Claude Code defers the GitHub MCP tools. Before step 1, load them with ToolSearch: `select:mcp__github__get_me,mcp__github__list_pull_requests,mcp__github__create_pull_request,mcp__github__update_pull_request`.
+Claude Code defers the GitHub MCP tools. Before step 1, load them with ToolSearch: `select:mcp__github__list_pull_requests,mcp__github__create_pull_request,mcp__github__update_pull_request`.
 
-1. Git identity. Run `git config user.name` and `git config user.email`. If either prints nothing, call `mcp__github__get_me` and read `login`, `id` and `email`. Then run `git config user.name "<name>"` and `git config user.email "<email>"`. If `email` is null, use `<id>+<login>@users.noreply.github.com`. Never use `--global`. Never invent a value.
-2. GitHub identity. Call `mcp__github__get_me`. If it returns an error, or `login` is not `raghav19`, stop. Tell the user that the GitHub MCP server has no GitHub authorization.
+1. Git identity. Run `git var GIT_AUTHOR_IDENT`. In the sandbox it starts with `engineersdaybook-agent[bot]`, the bot of the agent's GitHub App. `compose.yaml` sets it. Keep it: never set `user.name` or `user.email` with `git config`.
+2. GitHub access. Call `mcp__github__list_pull_requests` with `owner` `raghav19`, `repo` `engineersdaybook`, `state` `open` and `perPage` 1. If it returns an error, stop. Tell the user that the proxy has no valid GitHub token. The fix on the host is `systemctl --user start sandbox-gh-app-token.service`.
 3. Branch. `git branch --show-current` must not print `main`. If it does, run `git checkout -b <branch>` before you commit.
 4. Update. Commit all changes first. Run `git fetch origin main`. If `git merge-base --is-ancestor origin/main <branch>` exits 0, go to step 5. Otherwise run `git merge origin/main`. Do this step again before each later push to an open PR.
    - If the merge has no conflict, go to step 5.
