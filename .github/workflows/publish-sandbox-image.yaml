@@ -88,7 +88,8 @@ jobs:
             8208cac6-b7e1-4127-b971-b51e0117b8e9 > APP_PRIVATE_KEY
 
       # v3.4.0. The PR author is the app bot, so the owner can approve the PR. A PR from the GITHUB_TOKEN does not start CI.
-      # The token can write only contents and pull requests of this repo, and the action revokes it when the job ends.
+      # The permission inputs limit the token. Without them, it gets all permissions of the app, also workflows and issues.
+      # The action revokes the token when the job ends.
       # A run on another branch pins nothing: the pin step runs on main only.
       - name: "Set up: get a GitHub App token"
         id: app_token
