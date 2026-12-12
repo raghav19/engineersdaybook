@@ -1,0 +1,3 @@
+{
+  "tools/config-builder": "ghcr.io/raghav19/gpu-inference/tools/config-builder@sha256:b48ff390c871264ef30e7929db0b7fe41930ac0568ea34026258ffe8f651c990"
+}
