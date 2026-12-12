@@ -31,6 +31,14 @@
     "blockWritesOutsideWorkingDirectories": true
   },
   "allowManagedHooksOnly": true,
+  "hooks": {
+    "Stop": [
+      { "hooks": [{ "type": "command", "command": "/run/sandbox/configs/claude-hooks/prek-on-stop.sh" }] }
+    ],
+    "PreToolUse": [
+      { "matcher": "Bash", "hooks": [{ "type": "command", "command": "/run/sandbox/configs/claude-hooks/ask-before-skip.sh" }] }
+    ]
+  },
   "allowManagedPermissionRulesOnly": true,
   "allowManagedMcpServersOnly": true,
   "enabledPlugins": {

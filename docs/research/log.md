@@ -381,3 +381,10 @@ The pin job of PR #630 now commits with a GitHub App token. The run of each bot 
 - `mermaid-parse-check.md`: new note.
 - `terminal-mermaid-rendering.md`: added a `Related:` line.
 - `index.md`: added one line.
+
+## [2026-12-12] ingest | Claude Code hooks that run the repo checks in the sandbox
+
+- `claude-code-hooks-for-checks.md`: new note.
+- `agent-sandbox-nono-for-claude.md`: added a `Related:` line.
+- `terminal-mermaid-rendering.md`: added a `Related:` line.
+- `index.md`: added one line.
