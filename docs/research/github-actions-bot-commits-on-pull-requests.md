@@ -2,6 +2,7 @@
 
 Question: The workflow `gpu-inference/tools-publisher` builds the tool images on a pull request and commits the new digest pins back to the pull request branch. Why did each bot commit start a new run, and why does GitHub ask for approval of that run? How do you remove the prompt? How can the commit be signed with no third-party action? Can workflow files go in subfolders of `.github/workflows/`?
 Source: `github/docs` at `e101f4f9e34b`: `content/actions/reference/workflows-and-actions/events-that-trigger-workflows.md`, `content/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow.md`, `content/actions/how-tos/reuse-automations/reuse-workflows.md`. `actions/checkout` `README.md` at `3d3c42e5aac5` (v7.0.1). `actions/create-github-app-token` `action.yml` at `f418cff399f7` (v3.4.0). `stefanzweifel/git-auto-commit-action` `action.yml` at `d0b01107b5db` (v7.2.1). The GitHub Advisory Database, through the GitHub MCP tool `check_dependency_vulnerabilities`. Runs of PR #630 of this repo. All on 2026-12-11.
+Related: [agent-github-app-identity](agent-github-app-identity.md): a second GitHub App, for the sandbox agent. Its bot opens the agent PRs, so the owner can approve them.
 
 Evidence tags: [doc] a docs file that I read from its source repo. [src] a repo file that I read. [measured] an event that I saw in this repo. [inference] my conclusion from the facts above it.
 
