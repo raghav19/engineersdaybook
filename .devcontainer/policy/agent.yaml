@@ -152,6 +152,8 @@ transforms:
         # VS Code downloads the extension files from here.
         - {host: "*.gallerycdn.vsassets.io", methods: [CONNECT, GET, HEAD]}
         - {host: www.githubstatus.com, methods: [CONNECT, GET, HEAD]}
+        # tflint --init checks the signature of a ruleset plugin with the sigstore trust root.
+        - {host: tuf-repo-cdn.sigstore.dev, methods: [CONNECT, GET, HEAD]}
         # The AWS APIs: all methods. The transform aws_auth below signs each request with the role of `just aws-creds`.
         # Trap: an injected agent can write to any bucket or queue that the role can write to,
         # also in another account. The permission set of the role is the limit. docs/networking.md#the-aws-api
