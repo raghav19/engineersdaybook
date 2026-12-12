@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Stop hook: runs prek on the changed files before Claude ends its turn.
+# Docs: https://code.claude.com/docs/en/hooks
+set -uo pipefail
+
+# Claude Code sends JSON on stdin, with cwd and stop_hook_active.
+input=$(cat)
+
+# One fix round only: a failure that Claude cannot fix must not loop.
+if [ "$(jq -r .stop_hook_active <<<"$input")" = "true" ]; then
+  exit 0
+fi
+
+# The hook starts in the session folder. Go to the repo where Claude works.
+cd "$(jq -r .cwd <<<"$input")" || exit 0
+root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+cd "$root" || exit 0
+[ -f prek.toml ] || exit 0
+
+# prek alone checks only staged files. Give it all changes since main, and new files.
+base=$(git merge-base origin/main HEAD) || exit 0
+mapfile -t files < <(git diff --name-only "$base"; git ls-files --others --exclude-standard)
+[ "${#files[@]}" -gt 0 ] || exit 0
+
+# Not a commit, so the branch check does not apply.
+if ! output=$(SKIP=no-commit-to-branch prek run --files "${files[@]}" 2>&1); then
+  # prek exits 1, but only exit 2 blocks the stop. Claude gets stderr.
+  echo "$output" >&2
+  echo "prek failed. Fix the cause. Do not skip a hook without the user's yes." >&2
+  exit 2
+fi

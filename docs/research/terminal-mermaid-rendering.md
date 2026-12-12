@@ -4,6 +4,7 @@ Question: How does a terminal user see the Mermaid `sequenceDiagram` blocks that
 
 Source: Herdr 0.9.5, Claude Code 2.1.332, `claude-mermaid-render` v0.4.0. Research date: 2026-11-28. Checked in a live session: 2026-11-29.
 Related: [mermaid-parse-check](mermaid-parse-check.md): `mmdc` needs a Chrome binary, so it cannot check the fences in the sandbox. `mermaid.parse()` in jsdom can.
+Related: [claude-code-hooks-for-checks](claude-code-hooks-for-checks.md): the settings reference agrees that a force-enabled plugin is exempt from `allowManagedHooksOnly`.
 
 Evidence tags: **[repo]** means a check in this repo or in the agent sandbox. **[primary]** means the docs, README, source or release page of the project. **[secondary]** means a third-party report that we did not check.
 

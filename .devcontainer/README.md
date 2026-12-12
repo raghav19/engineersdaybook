@@ -106,7 +106,8 @@ A file in `agent/` goes into the agent image. Every other file stays in your che
 ├── configs/             # tool and agent settings, a read-only mount in the agent
 │   ├── bws.toml         # init.sh, on the host: bws saves no login state
 │   ├── nono-agent.json  # nono profile of the agents
-│   └── git-hooks/       # read-only git hooks: core.hooksPath
+│   ├── git-hooks/       # read-only git hooks: core.hooksPath
+│   └── claude-hooks/    # Claude Code hooks of managed-settings.json: prek on Stop, ask before a hook skip
 └── agent/               # the agent image. Its git tree sha and the blob sha of devcontainer.json make the image tag.
     ├── Dockerfile
     └── tools/*.toml         # the tools that mise installs
