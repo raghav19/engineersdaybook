@@ -101,6 +101,16 @@ hooks = [
   { id = "terraform_fmt", files = '^code/gpu-inference/.*\.(tf|tftest\.hcl)$' },
   { id = "terraform_validate", files = '^code/gpu-inference/.*\.(tf|terraform\.lock\.hcl)$' },
   { id = "terraform_tflint", files = '^code/gpu-inference/.*\.tf$', args = ["--args=--config=__GIT_WORKING_DIR__/code/gpu-inference/.tflint.hcl"] },
+  # Scans the Terraform for security gaps. The checks come from the binary: no network.
+  # A change to .trivyignore scans all of code/gpu-inference.
+  # Docs: https://github.com/aquasecurity/trivy/blob/v0.77.0/docs/guide/scanner/misconfiguration/index.md
+  { id = "terraform_trivy", files = '^code/gpu-inference/(.*\.tf|\.trivyignore)$', args = [
+    "--args=--misconfig-scanners=terraform",
+    "--args=--skip-check-update",
+    "--args=--skip-version-check",
+    "--args=--disable-telemetry",
+    "--args=--ignorefile=__GIT_WORKING_DIR__/code/gpu-inference/.trivyignore",
+  ] },
 ]
 
 # Runs the tests/ of each component. pre-commit-terraform has no test hook.
