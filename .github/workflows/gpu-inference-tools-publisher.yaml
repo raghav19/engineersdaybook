@@ -138,13 +138,13 @@ jobs:
           private-key: ${{ steps.app_key.outputs.APP_PRIVATE_KEY }}
           permission-contents: write
 
-      # Each tool key has the prefix tools/. Other artifacts of the project use other prefixes.
+      # Sets the key tools/<tool> to <registry>/<tool>@<digest>, for each tool.
+      # The prefix tools/ keeps tool keys apart from other artifacts of the project.
+      # jq cannot edit in place, so it writes a temp file first.
       - name: Pin the digests in pins.json
         run: |
           for file in "$RUNNER_TEMP"/digests/*; do
             tool=$(basename "$file")
-            # Sets the key tools/<tool> to <registry>/<tool>@<digest>.
-            # jq cannot edit in place, so it writes a temp file first.
             jq \
               --arg key "tools/$tool" \
               --arg ref "$REGISTRY/$tool@$(cat "$file")" \
