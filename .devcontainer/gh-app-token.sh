@@ -14,11 +14,37 @@ bws_token=$(systemd-creds --user decrypt --name=bws-token "$HOME/.config/credsto
 key=$(BWS_ACCESS_TOKEN=$bws_token bws --config-file configs/bws.toml secret list --output json |
     jq -r '.[] | select(.key == "GH_APP_AGENT_PRIVATE_KEY") | .value')
 
-# A JWT of the app: iss is the client ID. GitHub accepts it for at most 10 minutes.
-b64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
+# A JWT of the app: header.payload.signature. GitHub accepts it for at most 10 minutes.
+# Docs: https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-json-web-token-jwt-for-a-github-app
 now=$(date +%s)
-claims=$(printf '{"alg":"RS256","typ":"JWT"}' | b64url).$(printf '{"iat":%d,"exp":%d,"iss":"Iv23liSEPdTeCpwbX0TD"}' "$((now - 60))" "$((now + 540))" | b64url)
-jwt=$claims.$(printf '%s' "$claims" | openssl dgst -sha256 -sign <(printf '%s\n' "$key") | b64url)
+header=$(
+    cat <<'EOF'
+{
+  "alg": "RS256",
+  "typ": "JWT"
+}
+EOF
+)
+# iat is 60 s in the past, against clock drift. iss is the client ID of the app.
+payload=$(
+    cat <<EOF
+{
+  "iat": $((now - 60)),
+  "exp": $((now + 540)),
+  "iss": "Iv23liSEPdTeCpwbX0TD"
+}
+EOF
+)
+
+# Each part of a JWT is base64url: base64 on one line, + becomes -, / becomes _, and no = at the end.
+b64url() {
+    openssl base64 -A | tr '+/' '-_' | tr -d '='
+}
+header64=$(printf '%s' "$header" | b64url)
+payload64=$(printf '%s' "$payload" | b64url)
+# The private key signs "header.payload".
+signature64=$(printf '%s.%s' "$header64" "$payload64" | openssl dgst -sha256 -sign <(printf '%s\n' "$key") | b64url)
+jwt="$header64.$payload64.$signature64"
 
 github() { curl -fsS -H "Authorization: Bearer $jwt" "https://api.github.com/$1" "${@:2}"; }
 installation=$(github repos/raghav19/engineersdaybook/installation | jq -r .id)
