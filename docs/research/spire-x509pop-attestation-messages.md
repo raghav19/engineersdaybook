@@ -2,7 +2,7 @@
 
 Question: What does the SPIRE agent send to the SPIRE server in an `x509pop` node attestation? What must the server hold before the first attestation? Is the connection mTLS? Which settings does a host server and a host agent need?
 
-Source: read on 2026-12-13. SPIRE `v1.16.0`: `pkg/common/plugin/x509pop/x509pop.go`, `pkg/common/cliprinter/internal/protojson/protojson.go`, `cmd/spire-server/cli/agent/list.go`, `doc/plugin_server_nodeattestor_x509pop.md`, `doc/spire_server.md`, `doc/spire_agent.md`. `spiffe/spire-api-sdk` `main`: `proto/spire/api/server/agent/v1/agent.proto` and `proto/spire/api/types/agent.proto`. Local repo state: `main` at `93ea2b3`.
+Source: read on 2026-12-13. SPIRE `v1.16.0`: `pkg/common/plugin/x509pop/x509pop.go`, `pkg/common/cliprinter/internal/protojson/protojson.go`, `cmd/spire-server/cli/agent/list.go`, `doc/plugin_server_nodeattestor_x509pop.md`, `doc/spire_server.md`, `doc/spire_agent.md`. `spiffe/spire-api-sdk` `main`: `proto/spire/api/server/agent/v1/agent.proto`. `spiffe/spire-api-sdk` `v1.16.0`: `proto/spire/api/types/agent.proto`. SPIRE `v1.16.0`: `pkg/agent/manager/manager.go`, `pkg/agent/client/client.go`, `pkg/server/api/agent/v1/service.go`. Local repo state: `main` at `93ea2b3`.
 Related: [agent-sandbox-container-workload-identity](agent-sandbox-container-workload-identity.md): plans the host agent and the `docker` attestor. This note covers only the node step before it.
 
 Evidence tags: **[src]** is `x509pop.go` at `v1.16.0`. **[doc]** is a doc in `spiffe/spire` at `v1.16.0`. **[proto]** is `agent.proto` in `spire-api-sdk`. **[inference]** is my own conclusion.
@@ -24,7 +24,8 @@ The repo guide `code/mcp-sandbox/part-3-mcp-guardrails/docs/zero-trust-node-atte
 | Selectors: `x509pop:subject:cn`, `x509pop:ca:fingerprint` (each chain certificate after the leaf), `x509pop:serialnumber`, `x509pop:san:<key>:<value>` from a URI SAN `x509pop://<td>/<key>/<value>`. Also `group` and `ext` when configured. | [doc] server x509pop |
 | Server defaults: `bind_address` `0.0.0.0`, `bind_port` `8081`, `ca_ttl` `24h`, `default_x509_svid_ttl` `1h`, `socket_path` `/tmp/spire-server/private/api.sock`. | [doc] `spire_server.md` |
 | `spire-server agent list` and the `entry` and `bundle` commands have `-output` with the values `pretty` (default) and `json`. | [doc] `spire_server.md` |
-| The `Agent` type has `id` (`trust_domain`, `path`), `attestation_type`, `x509svid_serial_number`, `x509svid_expires_at`, `selectors`, `banned`, `can_reattest` and `agent_version`. | `spire-api-sdk` `main`: `proto/spire/api/types/agent.proto` |
+| The `Agent` type has `id` (`trust_domain`, `path`), `attestation_type`, `x509svid_serial_number`, `x509svid_expires_at`, `selectors`, `banned`, `can_reattest` and `agent_version`. | `spire-api-sdk` `v1.16.0`: `proto/spire/api/types/agent.proto`. The same fields on `main`. |
+| `agent_version` is "Output only. Optional." The agent sends `version.Version()` with `PostStatus` after it starts. The server stores it, and `agent list` returns it. | SPIRE `v1.16.0`: `pkg/agent/manager/manager.go`, `pkg/server/api/agent/v1/service.go` |
 | The CLI prints `-output json` with `protojson` and `UseProtoNames: true`, `EmitUnpopulated: true`, then removes nulls. So each JSON key is the proto field name (snake_case), not camelCase. | `spiffe/spire` `v1.16.0`: `pkg/common/cliprinter/internal/protojson/protojson.go` |
 | `spire-api-sdk` has a tag for each SPIRE release, for example `v1.16.0`. | GitHub API, tags of `spiffe/spire-api-sdk` |
 | `spire-server agent list` reads all pages (page size 1000) and prints one `ListAgentsResponse`. | `spiffe/spire` `v1.16.0`: `cmd/spire-server/cli/agent/list.go` |
@@ -40,6 +41,7 @@ All items are [inference].
 - With `agent_path_template = "/{{ .PluginName }}/cn/{{ .Subject.CommonName }}"`, the agent ID stays the same after a certificate renewal. A node entry is then optional. Part 3 used the fingerprint ID plus a node entry instead.
 - Set `bind_address` to `127.0.0.1` for a server and an agent on one host. The default listens on all interfaces.
 - `lib/hooks/check-spec/spiffe.py` reads the output of `agent list -output json`, so a spec uses the proto field names.
+- A spec can pin `agent_version` for each agent. The server version is not in `agent list`. An owner step checks it with `spire-server --version`.
 
 ## Gaps
 
