@@ -422,3 +422,7 @@ The pin job of PR #630 now commits with a GitHub App token. The run of each bot 
 
 - `hashicorp-terraform-agent-skills.md`: new note.
 - `tfctl-cli-agent-harness.md`: added a `Related:` line.
+
+## [2026-12-13] ingest | mock_provider with command = apply, and what a mock test cannot show
+
+- `hashicorp-terraform-agent-skills.md`: added two rows to the terraform-test table.
