@@ -71,6 +71,22 @@ jobs:
             code/gpu-inference/lib/hooks
           code/gpu-inference/lib/hooks/terraform-test.sh
 
+      # A change of an approved test or spec goes in its own pull request, with no Terraform change. A new test file is free.
+      # Flow: first relax the test or spec, then change the code and add the new expectation.
+      # In a git pathspec, * also matches /, so each pattern covers all folders.
+      - name: test and spec changes in their own pull request
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          tests=$(git diff --name-only --diff-filter=MDR "$BASE" HEAD -- \
+            'code/gpu-inference/*.tftest.hcl' \
+            'code/gpu-inference/*/spec.yaml')
+          if [ -n "$tests" ] && ! git diff --quiet "$BASE" HEAD -- 'code/gpu-inference/*.tf'; then
+            echo "Open a pull request with only these test and spec changes first:"
+            echo "$tests"
+            exit 1
+          fi
+
       # The gitleaks hook of prek scans only the staged files, so it scans nothing in CI. This step scans the commits of the pull request.
       # It runs also when a prek hook fails.
       - name: gitleaks
