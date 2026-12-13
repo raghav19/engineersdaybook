@@ -417,3 +417,8 @@ The pin job of PR #630 now commits with a GitHub App token. The run of each bot 
 - `agent-harness-controls.md`: added a `Related:` line.
 - `terraform-saved-plan-oci-artifact.md`: added a `Related:` line.
 - `claude-code-hooks-for-checks.md`: added a `Related:` line.
+
+## [2026-12-13] ingest | The Terraform skills of hashicorp/agent-skills, for the HCL of gpu-inference
+
+- `hashicorp-terraform-agent-skills.md`: new note.
+- `tfctl-cli-agent-harness.md`: added a `Related:` line.

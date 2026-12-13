@@ -7,6 +7,7 @@ Source: read on 2026-12-13. `hashicorp/tfctl-cli` branch `main` at commit `93e65
 Related: [agent-harness-controls](agent-harness-controls.md): the ranked controls of this repo. Ranks 2, 7, 8 and 16 are the local equivalents of the tfctl delete gate, the plan checks and the evals.
 Related: [terraform-saved-plan-oci-artifact](terraform-saved-plan-oci-artifact.md): the HCP Terraform run model, and the saved plan with sensitive values in plain text.
 Related: [claude-code-hooks-for-checks](claude-code-hooks-for-checks.md): the managed hooks that a local delete gate can use.
+Related: [hashicorp-terraform-agent-skills](hashicorp-terraform-agent-skills.md): the HashiCorp skills for the HCL, and where they do not agree with this repo.
 
 Evidence tags: **[src]** means a file of `hashicorp/tfctl-cli` at the commit above. **[doc]** means a page of `hashicorp/web-unified-docs` at the commit above. **[repo]** means a file in this repo on 2026-12-13. **[inference]** means my conclusion from the facts. It is not in a source. **unverified** means that I read no primary source.
 
