@@ -156,7 +156,7 @@ transforms:
         - {host: www.githubstatus.com, methods: [CONNECT, GET, HEAD]}
         # tflint --init checks the signature of a ruleset plugin with the sigstore trust root.
         - {host: tuf-repo-cdn.sigstore.dev, methods: [CONNECT, GET, HEAD]}
-        # The AWS APIs: all methods. The transform aws_auth below signs each request with the role of `just aws-creds`.
+        # The AWS APIs: all methods. The transform aws_auth below signs each request with the role of aws-creds.sh.
         # Trap: an injected agent can write to any bucket or queue that the role can write to,
         # also in another account. The permission set of the role is the limit. docs/networking.md#the-aws-api
         - {host: "*.amazonaws.com"}
@@ -221,7 +221,7 @@ transforms:
   # The AWS APIs and the AWS MCP server.
   # The AWS CLI and the MCP proxy sign with placeholder keys (compose.yaml).
   # This transform removes that signature and signs again with the real role credentials.
-  # The credentials: credential_process in aws-config, which reads the file of `just aws-creds`.
+  # The credentials: credential_process in aws-config, which reads the file of aws-creds.sh.
   # Trap: a request with no SigV4 signature gets 400 missing_sigv4, for example a plain GET or a pre-signed URL.
   # docs/networking.md#the-aws-api
   - name: aws_auth
