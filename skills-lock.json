@@ -319,6 +319,18 @@
       "skillPath": "skills/productivity/teach/SKILL.md",
       "computedHash": "1a1eb31f50d06613c9679febad7778597fac64976bc7307af4679a38c34460d3"
     },
+    "terraform-style-guide": {
+      "source": "hashicorp/agent-skills",
+      "sourceType": "github",
+      "skillPath": "plugins/terraform/skills/terraform-style-guide/SKILL.md",
+      "computedHash": "3b914c5ae01a7101d45b5222fbc38e0be6eb7412deba5f54d471905f22af70c6"
+    },
+    "terraform-test": {
+      "source": "hashicorp/agent-skills",
+      "sourceType": "github",
+      "skillPath": "plugins/terraform/skills/terraform-test/SKILL.md",
+      "computedHash": "2d69da79a8e714dbdfee4c9a6b323cf33cef89e6b6dcee154d6b3009814c7240"
+    },
     "terragrunt-skill": {
       "source": "jfr992/terragrunt-skill",
       "sourceType": "github",
