@@ -3,7 +3,7 @@
 # requires-python = ">=3.13"
 # dependencies = []
 # ///
-"""Tests check-spec.py with the terraform adapter, sample plans and sample specs. prek runs it when the check changes."""
+"""Tests check-spec/terraform.py with sample plans and sample specs. prek runs it when the check changes."""
 
 import json
 import subprocess
@@ -11,11 +11,12 @@ import sys
 import tempfile
 from pathlib import Path
 
-script = Path(__file__).parent.parent / "check-spec.py"
+script = Path(__file__).parent.parent / "check-spec" / "terraform.py"
+# One folder for each case of the keys that only the .tf files have: a spec.yaml and a main.tf.
+FIXTURES = Path(__file__).parent / "check-spec-terraform"
 
 POLICY = {"Statement": [{"Effect": "Deny", "Condition": {"Bool": {"aws:SecureTransport": "false"}}}]}
 SPEC = {
-    "adapter": "terraform",
     "resources": {
         "aws_s3_bucket.state": {},
         "aws_s3_bucket_versioning.state": {"versioning_configuration": [{"status": "Enabled"}]},
@@ -46,21 +47,28 @@ def changed(address: str, after: dict | None) -> list[dict]:
     return [resource(address, after) if r["address"] == address else r for r in good()]
 
 
-def check(*plans: list[dict], spec: dict = SPEC) -> tuple[str, str]:
-    """Run check-spec.py on the spec and the plans. Return pass or fail, and the message."""
-    # Step 1: write each plan as one test_plan line, as terraform test prints it.
+def run(spec_file: Path, plans: tuple[list[dict], ...]) -> tuple[str, str]:
+    """Run check-spec/terraform.py on a spec file and the plans. Return pass or fail, and the message."""
+    # Write each plan as one test_plan line, as terraform test prints it.
     lines = [json.dumps({"type": "test_plan", "test_plan": {"resource_changes": plan}}) for plan in plans]
-    # A test result line has no plan. The adapter must skip it.
+    # A test result line has no plan. The check must skip it.
     lines.append(json.dumps({"type": "test_run", "test_run": {"status": "pass"}}))
-
-    # Step 2: write the spec to a file. JSON is also valid YAML.
-    with tempfile.NamedTemporaryFile("w", suffix=".yaml", delete=False) as file:
-        json.dump(spec, file)
-
-    # Step 3: run the check, then delete the spec file.
-    result = subprocess.run([str(script), file.name], input="\n".join(lines), capture_output=True, text=True, check=False)
-    Path(file.name).unlink()
+    result = subprocess.run([str(script), str(spec_file)], input="\n".join(lines), capture_output=True, text=True, check=False)
     return ("pass" if result.returncode == 0 else "fail"), result.stderr
+
+
+def check(*plans: list[dict], spec: dict = SPEC) -> tuple[str, str]:
+    """Run the check on a spec from this file, in an empty folder with no .tf file."""
+    # JSON is also valid YAML. The folder goes away after the run.
+    with tempfile.TemporaryDirectory() as folder:
+        spec_file = Path(folder) / "spec.yaml"
+        spec_file.write_text(json.dumps(spec))
+        return run(spec_file, plans)
+
+
+def check_fixture(case: str, *plans: list[dict]) -> tuple[str, str]:
+    """Run the check on the spec.yaml and main.tf of one folder in FIXTURES."""
+    return run(FIXTURES / case / "spec.yaml", plans)
 
 
 def main() -> None:
@@ -80,20 +88,42 @@ def main() -> None:
         ("fail", "a boolean is not a number", [changed("aws_s3_bucket_public_access_block.state", {"block_public_acls": 1})], SPEC),
         ("fail", "a resource is not in the spec", [[*plan, resource("aws_s3_bucket_acl.state", {"acl": "public-read"})]], SPEC),
         ("fail", "a resource of the spec is in no plan", [plan[:3]], SPEC),
-        ("fail", "the spec has no adapter", [plan], {"resources": SPEC["resources"]}),
-        ("fail", "the adapter has no file", [plan], {**SPEC, "adapter": "nothing"}),
+        ("fail", "the spec has a key other than resources", [plan], {**SPEC, "adapter": "terraform"}),
+        ("fail", "the spec has no resources", [plan], {}),
         ("fail", "resources is not a map", [plan], {**SPEC, "resources": []}),
     ]
 
     # Step 2: run each case, and keep the cases with a wrong result.
     failed = [f"{case}: want {want}" for want, case, plans, spec in cases if check(*plans, spec=spec)[0] != want]
 
-    # Step 3: the message must name the path and both values.
+    # Step 3: the keys that only the .tf files have. One row for each case: (expected result, case, plans, spec, tf).
+    # The folder name is the case. Each fixture plans one bucket.
+    bucket = [resource("aws_s3_bucket.state", {"bucket": "b"})]
+    indexed = [resource('aws_s3_bucket.state["a"]', {"bucket": "b"})]
+    source_cases = [
+        ("pass", "prevent-destroy-true", bucket),
+        ("fail", "prevent-destroy-false", bucket),
+        ("fail", "no-lifecycle-block", bucket),
+        ("fail", "no-resource-block", bucket),
+        ("pass", "address-with-index", indexed),
+        ("pass", "use-lockfile-true", bucket),
+        ("fail", "use-lockfile-false", bucket),
+        ("fail", "no-backend", bucket),
+        ("fail", "terraform-not-a-map", bucket),
+    ]
+    for want, case, plan_of_case in source_cases:
+        if check_fixture(case, plan_of_case)[0] != want:
+            failed.append(f"{case}: want {want}")
+
+    # Step 4: the message must name the path and both values.
     _, message = check(changed(VERSIONING, {"versioning_configuration": [{"status": "Suspended"}]}))
     if 'versioning_configuration[0].status: want "Enabled", got "Suspended"' not in message:
         failed.append(f"message of a value that differs: {message.strip()}")
+    _, message = check_fixture("prevent-destroy-false", bucket)
+    if "aws_s3_bucket.state.lifecycle.prevent_destroy: want true, got false" not in message:
+        failed.append(f"message of a lifecycle value: {message.strip()}")
 
-    # Step 4: print each failed case, then exit 1 so that prek stops.
+    # Step 5: print each failed case, then exit 1 so that prek stops.
     for item in failed:
         print(f"FAIL: {item}", file=sys.stderr)
     sys.exit(1 if failed else 0)

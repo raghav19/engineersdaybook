@@ -1,0 +1,6 @@
+resources:
+  aws_s3_bucket.state: {}
+terraform:
+  backend:
+    s3:
+      use_lockfile: true
