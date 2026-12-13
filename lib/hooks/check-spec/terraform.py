@@ -3,28 +3,40 @@
 # requires-python = ">=3.13"
 # dependencies = ["pyyaml==6.0.3"]
 # ///
-"""check-spec: compare the result that a tool builds with the spec that the owner approves.
+"""check-spec/terraform: compare the plans of terraform test with the spec that the owner approves.
 
-usage: <tool output> | check-spec.py <spec.yaml>
-Test: tests/check-spec-test.py
+usage: terraform test -json -verbose | terraform.py <spec.yaml>
+Test: ../tests/check-spec-terraform-test.py
 
-The spec has two keys. The owner approves it, and the agent does not change it.
-  adapter:   the tool that builds the result, for example terraform. Its reader is adapters/<adapter>.py.
-  resources: the end state, as {address: values}.
+The spec has one key. The owner approves it, and the agent does not change it.
+  resources: the end state, as {address: values}. Each key is an argument of the registry page of the resource.
 
 The rules:
-  - The output has each resource of the spec, and no other resource.
-  - Each value of the spec is in the values of its resource. Other keys can have any value.
+  - The plans have each resource of the spec, and no other managed resource.
+  - Each value of the spec is in the planned values of its resource. Other keys can have any value.
   - A list item matches the item at the same place. A JSON string, for example a policy, is compared as data.
 Prints each difference with its path, and exits 1.
 """
 
-import importlib
 import json
 import sys
-from pathlib import Path
+from collections.abc import Iterator
+from typing import TextIO
 
 import yaml  # ty: ignore[import-not-found]  # a PEP 723 dependency: ty in prek sees only the image Python
+
+
+def planned(stream: TextIO) -> Iterator[tuple[str, dict | None]]:
+    """Yield (address, planned values) for each managed resource. A planned delete has no values."""
+    # terraform test prints one JSON message on each line. Only a test_plan message has a plan.
+    for line in stream:
+        message = json.loads(line)
+        if message.get("type") != "test_plan":
+            continue
+        for change in message["test_plan"].get("resource_changes", []):
+            # Skip data sources: they read AWS and make nothing.
+            if change["mode"] == "managed":
+                yield change["address"], change["change"].get("after")
 
 
 def diff(want: object, got: object, path: str) -> str | None:
@@ -75,18 +87,15 @@ def main() -> None:
     with open(spec_file) as file:
         spec = yaml.safe_load(file)
 
-    # Step 2: find the reader of the tool in adapters/, next to this script.
-    adapter = spec.get("adapter") if isinstance(spec, dict) else None
-    if not isinstance(adapter, str) or not (Path(__file__).parent / "adapters" / f"{adapter}.py").is_file():
-        sys.exit(f"{spec_file}: set adapter to the name of a file in lib/hooks/adapters/")
-    if not isinstance(spec.get("resources"), dict):
-        sys.exit(f"{spec_file}: resources must be a map of address to values")
-    reader, wanted = importlib.import_module(f"adapters.{adapter}"), spec["resources"]
+    # Step 2: check the shape of the spec. A typo in a key must fail.
+    wanted = spec.get("resources") if isinstance(spec, dict) and list(spec) == ["resources"] else None
+    if not isinstance(wanted, dict):
+        sys.exit(f"{spec_file}: the spec must be resources, a map of address to values")
 
-    # Step 3: compare each resource of the output with the spec.
+    # Step 3: compare each resource of the plans with the spec.
     # A set keeps each difference once. Many test runs plan the same resource.
     seen, bad = set(), set()
-    for address, values in reader.read(sys.stdin):
+    for address, values in planned(sys.stdin):
         seen.add(address)
         if address not in wanted:
             bad.add(f"{address}: not in the spec")
@@ -98,9 +107,9 @@ def main() -> None:
             if found:
                 bad.add(found)
 
-    # Step 4: each resource of the spec must be in the output.
-    # One test run can build only a part of the result.
-    bad |= {f"{address}: in the spec, but in no output" for address in wanted.keys() - seen}
+    # Step 4: each resource of the spec must be in a plan.
+    # One test run can plan only a part of the component.
+    bad |= {f"{address}: in the spec, but in no plan" for address in wanted.keys() - seen}
 
     # Step 5: print each difference, then exit 1 so that prek stops.
     for item in sorted(bad):
