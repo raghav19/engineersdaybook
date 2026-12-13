@@ -1,0 +1,19 @@
+# The end state of the SPIRE node attestation on the host: ADR 0003.
+# The owner approves each change of this file. The agent does not change it.
+# lib/hooks/check-spec/spiffe.py compares this file with the output of spire-server agent list -output json:
+#   - SPIRE has each agent of this file, and no other agent.
+#   - Each field below has the same value in SPIRE. A field that is not here can have any value.
+#   - Each selector below is a selector of the agent. The agent can have more.
+# The serial number, the expiry time and the fingerprint selectors change with each certificate, so they are not here.
+# The checks that agent list cannot show are in ADR 0003, section "Checks of the owner".
+# Drafted from spiffe/spire-api-sdk v1.16.0, proto/spire/api/types/agent.proto (docs/agents/specs.md).
+node-attestation:
+  agents:
+    spiffe://mcp.local/spire/agent/x509pop/cn/omarchy:
+      attestation_type: x509pop
+      agent_version: "1.16.0"
+      banned: false
+      can_reattest: true
+      selectors:
+        - x509pop:subject:cn:omarchy
+        - x509pop:san:github-id:raghav19
