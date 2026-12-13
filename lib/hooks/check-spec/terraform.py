@@ -1,15 +1,18 @@
 #!/usr/bin/env -S uv run --script
 # /// script
 # requires-python = ">=3.13"
-# dependencies = ["pyyaml==6.0.3"]
+# dependencies = ["pyyaml==6.0.3", "python-hcl2==8.2.0"]
 # ///
 """check-spec/terraform: compare the plans of terraform test with the spec that the owner approves.
 
 usage: terraform test -json -verbose | terraform.py <spec.yaml>
 Test: ../tests/check-spec-terraform-test.py
 
-The spec has one key. The owner approves it, and the agent does not change it.
+The spec sits in the folder of the component. The owner approves it, and the agent does not change it.
   resources: the end state, as {address: values}. Each key is an argument of the registry page of the resource.
+             A resource can also have lifecycle, for example {prevent_destroy: true}. It comes from the .tf files.
+  terraform: optional. The terraform block of the .tf files, for example {backend: {s3: {use_lockfile: true}}}.
+A plan does not show lifecycle or the terraform block, so the check reads them from the .tf files of the folder.
 
 The rules:
   - The plans have each resource of the spec, and no other managed resource.
@@ -21,9 +24,36 @@ Prints each difference with its path, and exits 1.
 import json
 import sys
 from collections.abc import Iterator
+from pathlib import Path
 from typing import TextIO
 
-import yaml  # ty: ignore[import-not-found]  # a PEP 723 dependency: ty in prek sees only the image Python
+import hcl2  # ty: ignore[import-not-found]  # a PEP 723 dependency: ty in prek sees only the image Python
+import yaml  # ty: ignore[import-not-found]
+from hcl2.utils import SerializationOptions  # ty: ignore[import-not-found]
+
+# Block names without quotes, with no comments, and each block as a list of maps.
+HCL = SerializationOptions(with_comments=False, explicit_blocks=False, strip_string_quotes=True)
+
+
+def source(folder: Path) -> tuple[dict[str, dict], dict]:
+    """Return the lifecycle block of each resource, as {type.name: lifecycle}, and the terraform block."""
+    lifecycles, terraform = {}, {}
+    for tf in sorted(folder.glob("*.tf")):
+        with open(tf) as file:
+            parsed = hcl2.load(file, serialization_options=HCL)
+        for block in parsed.get("resource", []):
+            for kind, names in block.items():
+                for name, body in names.items():
+                    # hcl2 gives each block as a list. A resource has one lifecycle block at most.
+                    if "lifecycle" in body:
+                        lifecycles[f"{kind}.{name}"] = body["lifecycle"][0]
+        for block in parsed.get("terraform", []):
+            for key, value in block.items():
+                # A backend block occurs once. Give it as a map, not as a list of one map.
+                if key == "backend":
+                    value = value[0]
+                terraform[key] = value
+    return lifecycles, terraform
 
 
 def planned(stream: TextIO) -> Iterator[tuple[str, dict | None]]:
@@ -88,11 +118,22 @@ def main() -> None:
         spec = yaml.safe_load(file)
 
     # Step 2: check the shape of the spec. A typo in a key must fail.
-    wanted = spec.get("resources") if isinstance(spec, dict) and list(spec) == ["resources"] else None
+    if not isinstance(spec, dict):
+        sys.exit(f"{spec_file}: the spec must be a map")
+    for key in spec:
+        if key not in ("resources", "terraform"):
+            sys.exit(f"{spec_file}: unknown key {key}. The spec has resources and an optional terraform")
+    wanted = spec.get("resources")
     if not isinstance(wanted, dict):
-        sys.exit(f"{spec_file}: the spec must be resources, a map of address to values")
+        sys.exit(f"{spec_file}: resources must be a map of address to values")
+    wanted_terraform = spec.get("terraform", {})
+    if not isinstance(wanted_terraform, dict):
+        sys.exit(f"{spec_file}: terraform must be a map")
 
-    # Step 3: compare each resource of the plans with the spec.
+    # Step 3: read the lifecycle blocks and the terraform block from the .tf files next to the spec.
+    lifecycles, terraform = source(Path(spec_file).parent)
+
+    # Step 4: compare each resource of the plans with the spec.
     # A set keeps each difference once. Many test runs plan the same resource.
     seen, bad = set(), set()
     for address, values in planned(sys.stdin):
@@ -103,15 +144,27 @@ def main() -> None:
         elif values is None:
             bad.add(f"{address}: planned delete")
         else:
+            # aws_subnet.private["az1"] has the block of aws_subnet.private, so remove the index.
+            # shortcut: a resource in a module gets no lifecycle, add module paths when a component uses a module.
+            resource = address.split("[")[0]
+            values = dict(values)
+            values["lifecycle"] = lifecycles.get(resource)
             found = diff(wanted[address], values, address)
             if found:
                 bad.add(found)
 
-    # Step 4: each resource of the spec must be in a plan.
+    # Step 5: each resource of the spec must be in a plan.
     # One test run can plan only a part of the component.
-    bad |= {f"{address}: in the spec, but in no plan" for address in wanted.keys() - seen}
+    for address in wanted:
+        if address not in seen:
+            bad.add(f"{address}: in the spec, but in no plan")
 
-    # Step 5: print each difference, then exit 1 so that prek stops.
+    # Step 6: compare the terraform block, when the spec has one.
+    found = diff(wanted_terraform, terraform, "terraform")
+    if found:
+        bad.add(found)
+
+    # Step 7: print each difference, then exit 1 so that prek stops.
     for item in sorted(bad):
         print(f"{spec_file}: {item}", file=sys.stderr)
     sys.exit(1 if bad else 0)

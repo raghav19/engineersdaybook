@@ -137,13 +137,13 @@ entry = "code/gpu-inference/lib/hooks/tests/check-names-test.py"
 files = '^code/gpu-inference/lib/hooks/(tests/)?check-names'
 pass_filenames = false
 
-# Tests check-spec/terraform.py with sample plans and specs (docs/agents/specs.md).
+# Tests check-spec/terraform.py with sample plans and specs, and the fixture folders in tests/check-spec-terraform/.
 [[repos.hooks]]
 id = "check-spec-terraform-test"
 name = "check-spec terraform test"
 language = "system"
 entry = "lib/hooks/tests/check-spec-terraform-test.py"
-files = '^lib/hooks/(check-spec/terraform|tests/check-spec-terraform-test)\.py$'
+files = '^lib/hooks/(check-spec/terraform\.py|tests/check-spec-terraform-test\.py|tests/check-spec-terraform/)'
 pass_filenames = false
 
 # Tests check-spec/spiffe.py with sample SPIRE output and specs.
