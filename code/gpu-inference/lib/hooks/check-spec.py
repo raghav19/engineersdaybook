@@ -12,7 +12,7 @@ The spec is components/<name>/spec.yaml. The owner approves it.
   - The plans have each resource of the spec, and no other managed resource.
   - Each value of the spec is in the planned values of its resource. Other keys can have any value.
   - A list item matches the item at the same place. A JSON string, for example a policy, is compared as data.
-Prints each difference and exits 1.
+Prints the first difference of each resource, with its path, and exits 1.
 """
 
 import json
@@ -21,20 +21,30 @@ import sys
 import yaml  # ty: ignore[import-not-found]  # a PEP 723 dependency: ty in prek sees only the image Python
 
 
-def matches(want: object, got: object) -> bool:
-    """Return True when each value of want is in got."""
+def diff(want: object, got: object, path: str = "") -> str | None:
+    """Return the first value of want that is not in got, as 'path: want X, planned Y'. None when all match."""
+    mismatch = f"{path or 'value'}: want {json.dumps(want)}, planned {json.dumps(got)}"
     # A policy is a JSON string in the plan. The spec has it as data.
     if isinstance(want, dict | list) and isinstance(got, str):
         try:
             got = json.loads(got)
         except json.JSONDecodeError:
-            return False
+            return mismatch
     if isinstance(want, dict):
-        return isinstance(got, dict) and all(key in got and matches(value, got[key]) for key, value in want.items())
+        if not isinstance(got, dict):
+            return mismatch
+        for key, value in want.items():
+            where = f"{path}.{key}" if path else key
+            found = diff(value, got[key], where) if key in got else f"{where}: want {json.dumps(value)}, planned nothing"
+            if found:
+                return found
+        return None
     if isinstance(want, list):
-        return isinstance(got, list) and len(got) >= len(want) and all(map(matches, want, got))
+        if not isinstance(got, list) or len(got) < len(want):
+            return mismatch
+        return next((found for i, (w, g) in enumerate(zip(want, got)) if (found := diff(w, g, f"{path}[{i}]"))), None)
     # The type check stops a match of true with 1.
-    return type(want) is type(got) and want == got
+    return None if type(want) is type(got) and want == got else mismatch
 
 
 def main() -> None:
@@ -59,9 +69,11 @@ def main() -> None:
             seen.add(address)
             if address not in spec:
                 bad.add(f"{address}: not in the spec")
-            # A delete has no values after, so it never matches.
-            elif after is None or not matches(spec[address], after):
-                bad.add(f"{address}: the planned values do not match the spec")
+            # A delete has no values after.
+            elif after is None:
+                bad.add(f"{address}: planned delete")
+            elif found := diff(spec[address], after):
+                bad.add(f"{address}: {found}")
 
     # Step 3: each resource of the spec must be in a plan.
     # A run can plan a part of the component, so one plan can miss a resource.
