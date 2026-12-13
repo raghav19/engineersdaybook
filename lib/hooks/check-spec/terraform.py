@@ -44,10 +44,15 @@ def source(folder: Path) -> tuple[dict[str, dict], dict]:
         for block in parsed.get("resource", []):
             for kind, names in block.items():
                 for name, body in names.items():
-                    lifecycles[f"{kind}.{name}"] = body.get("lifecycle", [{}])[0]
+                    # hcl2 gives each block as a list. A resource has one lifecycle block at most.
+                    if "lifecycle" in body:
+                        lifecycles[f"{kind}.{name}"] = body["lifecycle"][0]
         for block in parsed.get("terraform", []):
-            # A backend block occurs once. Give it as a map, not as a list of one map.
-            terraform |= {key: value[0] if key == "backend" else value for key, value in block.items()}
+            for key, value in block.items():
+                # A backend block occurs once. Give it as a map, not as a list of one map.
+                if key == "backend":
+                    value = value[0]
+                terraform[key] = value
     return lifecycles, terraform
 
 
@@ -113,10 +118,17 @@ def main() -> None:
         spec = yaml.safe_load(file)
 
     # Step 2: check the shape of the spec. A typo in a key must fail.
-    shape_ok = isinstance(spec, dict) and set(spec) <= {"resources", "terraform"}
-    wanted = spec.get("resources") if shape_ok else None
-    if not isinstance(wanted, dict) or not isinstance(spec.get("terraform", {}), dict):
-        sys.exit(f"{spec_file}: the spec must be resources (a map of address to values) and an optional terraform map")
+    if not isinstance(spec, dict):
+        sys.exit(f"{spec_file}: the spec must be a map")
+    for key in spec:
+        if key not in ("resources", "terraform"):
+            sys.exit(f"{spec_file}: unknown key {key}. The spec has resources and an optional terraform")
+    wanted = spec.get("resources")
+    if not isinstance(wanted, dict):
+        sys.exit(f"{spec_file}: resources must be a map of address to values")
+    wanted_terraform = spec.get("terraform", {})
+    if not isinstance(wanted_terraform, dict):
+        sys.exit(f"{spec_file}: terraform must be a map")
 
     # Step 3: read the lifecycle blocks and the terraform block from the .tf files next to the spec.
     lifecycles, terraform = source(Path(spec_file).parent)
@@ -132,19 +144,23 @@ def main() -> None:
         elif values is None:
             bad.add(f"{address}: planned delete")
         else:
-            # aws_subnet.private["az1"] has the block of aws_subnet.private.
+            # aws_subnet.private["az1"] has the block of aws_subnet.private, so remove the index.
             # shortcut: a resource in a module gets no lifecycle, add module paths when a component uses a module.
-            values = {**values, "lifecycle": lifecycles.get(address.split("[")[0])}
+            resource = address.split("[")[0]
+            values = dict(values)
+            values["lifecycle"] = lifecycles.get(resource)
             found = diff(wanted[address], values, address)
             if found:
                 bad.add(found)
 
     # Step 5: each resource of the spec must be in a plan.
     # One test run can plan only a part of the component.
-    bad |= {f"{address}: in the spec, but in no plan" for address in wanted.keys() - seen}
+    for address in wanted:
+        if address not in seen:
+            bad.add(f"{address}: in the spec, but in no plan")
 
     # Step 6: compare the terraform block, when the spec has one.
-    found = diff(spec.get("terraform", {}), terraform, "terraform")
+    found = diff(wanted_terraform, terraform, "terraform")
     if found:
         bad.add(found)
 

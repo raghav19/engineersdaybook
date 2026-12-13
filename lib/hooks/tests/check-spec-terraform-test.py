@@ -12,6 +12,8 @@ import tempfile
 from pathlib import Path
 
 script = Path(__file__).parent.parent / "check-spec" / "terraform.py"
+# One folder for each case of the keys that only the .tf files have: a spec.yaml and a main.tf.
+FIXTURES = Path(__file__).parent / "check-spec-terraform"
 
 POLICY = {"Statement": [{"Effect": "Deny", "Condition": {"Bool": {"aws:SecureTransport": "false"}}}]}
 SPEC = {
@@ -45,22 +47,28 @@ def changed(address: str, after: dict | None) -> list[dict]:
     return [resource(address, after) if r["address"] == address else r for r in good()]
 
 
-def check(*plans: list[dict], spec: dict = SPEC, tf: str = "") -> tuple[str, str]:
-    """Run check-spec/terraform.py on the spec, the plans and one .tf file. Return pass or fail, and the message."""
-    # Step 1: write each plan as one test_plan line, as terraform test prints it.
+def run(spec_file: Path, plans: tuple[list[dict], ...]) -> tuple[str, str]:
+    """Run check-spec/terraform.py on a spec file and the plans. Return pass or fail, and the message."""
+    # Write each plan as one test_plan line, as terraform test prints it.
     lines = [json.dumps({"type": "test_plan", "test_plan": {"resource_changes": plan}}) for plan in plans]
     # A test result line has no plan. The check must skip it.
     lines.append(json.dumps({"type": "test_run", "test_run": {"status": "pass"}}))
-
-    # Step 2: write the spec and the .tf file to one folder, as in a component. JSON is also valid YAML.
-    with tempfile.TemporaryDirectory() as folder:
-        (Path(folder) / "spec.yaml").write_text(json.dumps(spec))
-        (Path(folder) / "main.tf").write_text(tf)
-
-        # Step 3: run the check. The folder goes away after the run.
-        command = [str(script), str(Path(folder) / "spec.yaml")]
-        result = subprocess.run(command, input="\n".join(lines), capture_output=True, text=True, check=False)
+    result = subprocess.run([str(script), str(spec_file)], input="\n".join(lines), capture_output=True, text=True, check=False)
     return ("pass" if result.returncode == 0 else "fail"), result.stderr
+
+
+def check(*plans: list[dict], spec: dict = SPEC) -> tuple[str, str]:
+    """Run the check on a spec from this file, in an empty folder with no .tf file."""
+    # JSON is also valid YAML. The folder goes away after the run.
+    with tempfile.TemporaryDirectory() as folder:
+        spec_file = Path(folder) / "spec.yaml"
+        spec_file.write_text(json.dumps(spec))
+        return run(spec_file, plans)
+
+
+def check_fixture(case: str, *plans: list[dict]) -> tuple[str, str]:
+    """Run the check on the spec.yaml and main.tf of one folder in FIXTURES."""
+    return run(FIXTURES / case / "spec.yaml", plans)
 
 
 def main() -> None:
@@ -89,40 +97,29 @@ def main() -> None:
     failed = [f"{case}: want {want}" for want, case, plans, spec in cases if check(*plans, spec=spec)[0] != want]
 
     # Step 3: the keys that only the .tf files have. One row for each case: (expected result, case, plans, spec, tf).
-    kept = {"resources": {**SPEC["resources"], "aws_s3_bucket.state": {"lifecycle": {"prevent_destroy": True}}}}
-    locked = {**SPEC, "terraform": {"backend": {"s3": {"use_lockfile": True}}}}
-    bucket = 'resource "aws_s3_bucket" "state" {\n  bucket = "b"\n  lifecycle {\n    prevent_destroy = %s\n  }\n}\n'
-    backend = 'terraform {\n  backend "s3" {\n    use_lockfile = %s\n  }\n}\n'
-    indexed = [resource('aws_s3_bucket.state["a"]', {"bucket": "b"}), *plan[1:]]
+    # The folder name is the case. Each fixture plans one bucket.
+    bucket = [resource("aws_s3_bucket.state", {"bucket": "b"})]
+    indexed = [resource('aws_s3_bucket.state["a"]', {"bucket": "b"})]
     source_cases = [
-        ("pass", "the bucket has prevent_destroy", [plan], kept, bucket % "true"),
-        ("fail", "prevent_destroy is false", [plan], kept, bucket % "false"),
-        ("fail", "the bucket has no lifecycle block", [plan], kept, 'resource "aws_s3_bucket" "state" {\n  bucket = "b"\n}\n'),
-        ("fail", "the bucket is in no .tf file", [plan], kept, ""),
-        (
-            "pass",
-            "an address with an index has the block of its resource",
-            [indexed],
-            {
-                "resources": {
-                    'aws_s3_bucket.state["a"]': kept["resources"]["aws_s3_bucket.state"],
-                    **{k: v for k, v in SPEC["resources"].items() if k != "aws_s3_bucket.state"},
-                }
-            },
-            bucket % "true",
-        ),
-        ("pass", "the backend has use_lockfile", [plan], locked, backend % "true"),
-        ("fail", "use_lockfile is false", [plan], locked, backend % "false"),
-        ("fail", "the .tf files have no backend", [plan], locked, ""),
-        ("fail", "terraform is not a map", [plan], {**SPEC, "terraform": []}, ""),
+        ("pass", "prevent-destroy-true", bucket),
+        ("fail", "prevent-destroy-false", bucket),
+        ("fail", "no-lifecycle-block", bucket),
+        ("fail", "no-resource-block", bucket),
+        ("pass", "address-with-index", indexed),
+        ("pass", "use-lockfile-true", bucket),
+        ("fail", "use-lockfile-false", bucket),
+        ("fail", "no-backend", bucket),
+        ("fail", "terraform-not-a-map", bucket),
     ]
-    failed += [f"{case}: want {want}" for want, case, plans, spec, tf in source_cases if check(*plans, spec=spec, tf=tf)[0] != want]
+    for want, case, plan_of_case in source_cases:
+        if check_fixture(case, plan_of_case)[0] != want:
+            failed.append(f"{case}: want {want}")
 
     # Step 4: the message must name the path and both values.
     _, message = check(changed(VERSIONING, {"versioning_configuration": [{"status": "Suspended"}]}))
     if 'versioning_configuration[0].status: want "Enabled", got "Suspended"' not in message:
         failed.append(f"message of a value that differs: {message.strip()}")
-    _, message = check(plan, spec=kept, tf=bucket % "false")
+    _, message = check_fixture("prevent-destroy-false", bucket)
     if "aws_s3_bucket.state.lifecycle.prevent_destroy: want true, got false" not in message:
         failed.append(f"message of a lifecycle value: {message.strip()}")
 
