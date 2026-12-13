@@ -47,14 +47,15 @@ Use the first row that fits the value. Add a guard only where nothing else stops
 
 | The value | The guard |
 |---|---|
-| comes from the host (`TF_VAR_*`), or becomes part of an AWS name | `validation` in `variables.tf`: the characters, the length, the format |
+| comes from the host (`TF_VAR_*`), or becomes part of an AWS name | `validation` in `variables.tf`: the naming convention (ADR 0017), the AWS limits (length, characters), and each expected key of a map or list |
 | is a literal in a `.tf` file, or a `default` | an `assert` in the mock test |
 | is the result of a list data source, for example `aws_subnets` | `postcondition` on the data source: the count or the content. An empty list is not an error. |
 | must match the resource that uses it: the AMI architecture and the instance type, an AZ and the instance types that it offers | `precondition` on that resource |
 | is outside Terraform and changes by itself, for example a quota | `check` block. It only warns. |
 | already stops the plan with a clear error: a single-object data source with no match, a bad CIDR in `cidrsubnet()` | nothing |
 
-- Give each `validation`, `precondition` and `postcondition` one test `run` with a bad value, `command = plan` and `expect_failures`.
+- Give each `validation`, `precondition` and `postcondition` one test `run` with a bad value, `command = plan` and `expect_failures`. Make each bad value break one rule only.
+- Test a length limit at its edges: one value past each limit fails, and the longest good value passes.
 - A mock provider gives random values. Give each data source with a condition `override_data` with good values in each test file.
 - Example: `components/account/variables.tf` and `components/account/tests/inputs.tftest.hcl`.
 
