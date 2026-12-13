@@ -6,8 +6,9 @@ set -euo pipefail
 command=$(jq -r .tool_input.command)
 
 # shortcut: a text match only. `git commit -n` and wrapper scripts pass.
+# An empty SKIP= (a space or the end follows) skips no hook. A quote after SKIP= still asks.
 case "$command" in
-  *SKIP=* | *--no-verify*)
+  *SKIP=[![:space:]]* | *--no-verify*)
     jq -n '{hookSpecificOutput: {
       hookEventName: "PreToolUse",
       permissionDecision: "ask",

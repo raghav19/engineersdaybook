@@ -155,6 +155,15 @@ entry = ".devcontainer/configs/claude-hooks/tests/deny-delete-test.sh"
 files = '^\.devcontainer/configs/claude-hooks/(tests/)?deny-delete'
 pass_filenames = false
 
+# Tests the Claude Code skip hook.
+[[repos.hooks]]
+id = "ask-before-skip-test"
+name = "ask-before-skip hook test"
+language = "system"
+entry = ".devcontainer/configs/claude-hooks/tests/ask-before-skip-test.sh"
+files = '^\.devcontainer/configs/claude-hooks/(tests/)?ask-before-skip'
+pass_filenames = false
+
 # Tests the retry limit of the Claude Code Stop hook.
 [[repos.hooks]]
 id = "prek-on-stop-test"
