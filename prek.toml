@@ -163,3 +163,12 @@ language = "system"
 entry = ".devcontainer/configs/claude-hooks/tests/prek-on-stop-test.sh"
 files = '^\.devcontainer/configs/claude-hooks/(tests/)?prek-on-stop'
 pass_filenames = false
+
+# Tests the Claude Code edit hook.
+[[repos.hooks]]
+id = "prek-on-edit-test"
+name = "prek-on-edit hook test"
+language = "system"
+entry = ".devcontainer/configs/claude-hooks/tests/prek-on-edit-test.sh"
+files = '^\.devcontainer/configs/claude-hooks/(tests/)?prek-on-edit'
+pass_filenames = false

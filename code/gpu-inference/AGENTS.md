@@ -71,6 +71,6 @@ Use the first row that fits the value. Add a guard only where nothing else stops
 Hooks enforce these rules. A skill or this file only explains them.
 
 - **Delete gate.** The hook `deny-delete.sh` denies `terraform destroy`, `apply -destroy`, `state rm|push|pull`, `output|show -json|-raw`, `just down`, `just tf-destroy`, and the AWS, `kubectl` and `flux` deletes. When it denies a command, stop. Give the user the exact command to run on the host.
-- **Edit gate.** After each edit of a `.tf` or `.tftest.hcl` file, the hook `prek-on-edit.sh` runs prek: `fmt`, `validate`, `tflint`, `trivy` and `test`. Fix each error before your next step.
+- **Edit gate.** After each edit, the hook `prek-on-edit.sh` runs prek on the uncommitted files. For Terraform, that is `fmt`, `validate`, `tflint`, `trivy` and `test`. Fix each error before your next step.
 - **Names gate.** The `test` step also runs `check-names.py` on the plans of the mock tests. It stops on each name that does not follow ADR 0017, and on a component with no mock test.
 - **Spec gate.** The `test` step also runs `check-spec.py`. It compares the plans of the mock tests with `components/<name>/spec.yaml`, the end state that the owner approves. When a plan does not match, change the Terraform to meet the spec. A new resource gets its spec entry from the owner first, then its code.
