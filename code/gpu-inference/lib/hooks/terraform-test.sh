@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs terraform test and the names check in each component. Run it from the repo root.
+# Runs terraform test, the names check and the spec check in each component. Run it from the repo root.
 # Needs no AWS access. Keeps the backend of an earlier tf-init.
 set -euo pipefail
 shopt -s nullglob
@@ -13,6 +13,10 @@ region_code=""
 if [ -f "$region_file" ]; then
   region_code=$(yq .region_code "$region_file")
 fi
+
+# The plans and the spec of each component, as JSON files for the checks.
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
 
 # Step 2: test each component folder, one after the other.
 # The first failure stops the hook.
@@ -41,7 +45,15 @@ for component in code/gpu-inference/components/*/; do
   terraform -chdir="$component" init -backend=false -input=false >/dev/null
   terraform -chdir="$component" test -no-color
 
-  # Step 2d: run the tests again as JSON. check-names.py reads the plan of each run.
-  terraform -chdir="$component" test -json -verbose |
-    python3 -I code/gpu-inference/lib/hooks/check-names.py "$(basename "$component")" "$project" "$region_code"
+  # Step 2d: run the tests again as JSON. The two checks read the plan of each run.
+  terraform -chdir="$component" test -json -verbose >"$work/plans.json"
+  python3 -I code/gpu-inference/lib/hooks/check-names.py "$(basename "$component")" "$project" "$region_code" <"$work/plans.json"
+
+  # Step 2e: each component needs a spec, the end state that the owner approves.
+  if [ ! -f "$component/spec.yaml" ]; then
+    echo "$component has no spec.yaml. Each component needs a spec." >&2
+    exit 1
+  fi
+  yq -o json "$component/spec.yaml" >"$work/spec.json"
+  python3 -I code/gpu-inference/lib/hooks/check-spec.py "$(basename "$component")" "$work/spec.json" <"$work/plans.json"
 done

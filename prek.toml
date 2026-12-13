@@ -123,9 +123,9 @@ id = "terraform-test"
 name = "terraform test"
 language = "system"
 entry = "code/gpu-inference/lib/hooks/terraform-test.sh"
-# The hook also runs check-names.py on the names of each component.
-# So a change of the check, or of config/, runs the hook too.
-files = '^code/gpu-inference/(components/.*\.(tf|tftest\.hcl)|config/.*\.yaml|lib/hooks/(terraform-test\.sh|check-names\.py))$'
+# The hook also runs check-names.py and check-spec.py on the plans of each component.
+# So a change of a check, of a spec or of config/ runs the hook too.
+files = '^code/gpu-inference/(components/.*\.(tf|tftest\.hcl)|components/[^/]+/spec\.yaml|config/.*\.yaml|lib/hooks/(terraform-test\.sh|check-names\.py|check-spec\.py))$'
 pass_filenames = false
 
 # Tests check-names.py with sample plans (ADR 0017).
@@ -135,6 +135,15 @@ name = "check-names test"
 language = "system"
 entry = "python3 -I code/gpu-inference/lib/hooks/tests/check-names-test.py"
 files = '^code/gpu-inference/lib/hooks/(tests/)?check-names'
+pass_filenames = false
+
+# Tests check-spec.py with sample plans and specs.
+[[repos.hooks]]
+id = "check-spec-test"
+name = "check-spec test"
+language = "system"
+entry = "python3 -I code/gpu-inference/lib/hooks/tests/check-spec-test.py"
+files = '^code/gpu-inference/lib/hooks/(tests/)?check-spec'
 pass_filenames = false
 
 # Tests the delete gate of Claude Code with sample commands.
