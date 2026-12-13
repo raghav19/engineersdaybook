@@ -45,20 +45,21 @@ def changed(address: str, after: dict | None) -> list[dict]:
     return [resource(address, after) if r["address"] == address else r for r in good()]
 
 
-def check(*plans: list[dict], spec: dict = SPEC) -> tuple[str, str]:
-    """Run check-spec/terraform.py on the spec and the plans. Return pass or fail, and the message."""
+def check(*plans: list[dict], spec: dict = SPEC, tf: str = "") -> tuple[str, str]:
+    """Run check-spec/terraform.py on the spec, the plans and one .tf file. Return pass or fail, and the message."""
     # Step 1: write each plan as one test_plan line, as terraform test prints it.
     lines = [json.dumps({"type": "test_plan", "test_plan": {"resource_changes": plan}}) for plan in plans]
     # A test result line has no plan. The check must skip it.
     lines.append(json.dumps({"type": "test_run", "test_run": {"status": "pass"}}))
 
-    # Step 2: write the spec to a file. JSON is also valid YAML.
-    with tempfile.NamedTemporaryFile("w", suffix=".yaml", delete=False) as file:
-        json.dump(spec, file)
+    # Step 2: write the spec and the .tf file to one folder, as in a component. JSON is also valid YAML.
+    with tempfile.TemporaryDirectory() as folder:
+        (Path(folder) / "spec.yaml").write_text(json.dumps(spec))
+        (Path(folder) / "main.tf").write_text(tf)
 
-    # Step 3: run the check, then delete the spec file.
-    result = subprocess.run([str(script), file.name], input="\n".join(lines), capture_output=True, text=True, check=False)
-    Path(file.name).unlink()
+        # Step 3: run the check. The folder goes away after the run.
+        command = [str(script), str(Path(folder) / "spec.yaml")]
+        result = subprocess.run(command, input="\n".join(lines), capture_output=True, text=True, check=False)
     return ("pass" if result.returncode == 0 else "fail"), result.stderr
 
 
@@ -87,12 +88,45 @@ def main() -> None:
     # Step 2: run each case, and keep the cases with a wrong result.
     failed = [f"{case}: want {want}" for want, case, plans, spec in cases if check(*plans, spec=spec)[0] != want]
 
-    # Step 3: the message must name the path and both values.
+    # Step 3: the keys that only the .tf files have. One row for each case: (expected result, case, plans, spec, tf).
+    kept = {"resources": {**SPEC["resources"], "aws_s3_bucket.state": {"lifecycle": {"prevent_destroy": True}}}}
+    locked = {**SPEC, "terraform": {"backend": {"s3": {"use_lockfile": True}}}}
+    bucket = 'resource "aws_s3_bucket" "state" {\n  bucket = "b"\n  lifecycle {\n    prevent_destroy = %s\n  }\n}\n'
+    backend = 'terraform {\n  backend "s3" {\n    use_lockfile = %s\n  }\n}\n'
+    indexed = [resource('aws_s3_bucket.state["a"]', {"bucket": "b"}), *plan[1:]]
+    source_cases = [
+        ("pass", "the bucket has prevent_destroy", [plan], kept, bucket % "true"),
+        ("fail", "prevent_destroy is false", [plan], kept, bucket % "false"),
+        ("fail", "the bucket has no lifecycle block", [plan], kept, 'resource "aws_s3_bucket" "state" {\n  bucket = "b"\n}\n'),
+        ("fail", "the bucket is in no .tf file", [plan], kept, ""),
+        (
+            "pass",
+            "an address with an index has the block of its resource",
+            [indexed],
+            {
+                "resources": {
+                    'aws_s3_bucket.state["a"]': kept["resources"]["aws_s3_bucket.state"],
+                    **{k: v for k, v in SPEC["resources"].items() if k != "aws_s3_bucket.state"},
+                }
+            },
+            bucket % "true",
+        ),
+        ("pass", "the backend has use_lockfile", [plan], locked, backend % "true"),
+        ("fail", "use_lockfile is false", [plan], locked, backend % "false"),
+        ("fail", "the .tf files have no backend", [plan], locked, ""),
+        ("fail", "terraform is not a map", [plan], {**SPEC, "terraform": []}, ""),
+    ]
+    failed += [f"{case}: want {want}" for want, case, plans, spec, tf in source_cases if check(*plans, spec=spec, tf=tf)[0] != want]
+
+    # Step 4: the message must name the path and both values.
     _, message = check(changed(VERSIONING, {"versioning_configuration": [{"status": "Suspended"}]}))
     if 'versioning_configuration[0].status: want "Enabled", got "Suspended"' not in message:
         failed.append(f"message of a value that differs: {message.strip()}")
+    _, message = check(plan, spec=kept, tf=bucket % "false")
+    if "aws_s3_bucket.state.lifecycle.prevent_destroy: want true, got false" not in message:
+        failed.append(f"message of a lifecycle value: {message.strip()}")
 
-    # Step 4: print each failed case, then exit 1 so that prek stops.
+    # Step 5: print each failed case, then exit 1 so that prek stops.
     for item in failed:
         print(f"FAIL: {item}", file=sys.stderr)
     sys.exit(1 if failed else 0)

@@ -4,10 +4,14 @@
 #   - The plans have each resource of this file, and no other managed resource.
 #   - Each value below is in the planned values of its resource. A key that is not here can have any value.
 #   - A list item matches the item at the same place. A JSON string, for example a policy, is compared as data.
+#   - lifecycle and terraform are not in a plan. The check reads them from the .tf files of this folder.
 # The budget, the GitHub OIDC provider and the CI roles come with their own work: first the spec, then the code.
 # Drafted from the registry docs of hashicorp/aws 6.75.0 (docs/agents/specs.md).
 resources:
-  aws_s3_bucket.state: {}
+  # ADR 0015: the state bucket is kept data.
+  aws_s3_bucket.state:
+    lifecycle:
+      prevent_destroy: true
 
   aws_s3_bucket_versioning.state:
     versioning_configuration:
@@ -44,3 +48,9 @@ resources:
           Condition:
             Bool:
               aws:SecureTransport: "false"
+
+# ADR 0015: each component locks its state with a lock file in the bucket.
+terraform:
+  backend:
+    s3:
+      use_lockfile: true
