@@ -431,3 +431,9 @@ The pin job of PR #630 now commits with a GitHub App token. The run of each bot 
 
 - `terraform-mcp-server.md`: new note.
 - `tfctl-cli-agent-harness.md`: added a `Related:` line.
+
+## [2026-12-13] ingest | Terraform custom conditions for the gpu-inference components
+
+- `terraform-custom-conditions.md`: new note.
+- `hashicorp-terraform-agent-skills.md`: added a `Related:` line.
+- `agent-harness-controls.md`: added a `Related:` line.
