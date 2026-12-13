@@ -8,12 +8,25 @@ Guidance for agents working in `code/gpu-inference/`. Use the terms of `CONTEXT.
 |---|---|---|
 | `config/` | all values, as flat YAML | The only place for a value. A file has the name of the component that reads it (ADR 0015). |
 | `clusters/<region>/cluster.yaml` | the config levels of one region | `just config <region>` merges `config/` into `build/<region>/config.json`. `config-builder` writes `build/`, and git ignores it. |
-| `components/<name>/` | one Terraform root, one state `<region>/<name>.tfstate` | The justfile is one `import` line. The recipes are in `lib/workflow/terraform.just`. |
+| `components/<name>/` | one Terraform root, one state `<region>/<name>.tfstate` | `account` exists. `storage`, `network` and `cluster` follow (ADR 0015). The justfile is one `import` line. The recipes are in `lib/workflow/terraform.just`. |
+| `addons/<name>/`, `apps/<name>/` | Kustomize components that Flux applies: Karpenter, KEDA, Envoy, vLLM. A rung is `apps/vllm/overlays/rung-N`. | Planned (ADR 0015). Each component ships as its own OCI artifact. |
+| `sync/<region>/` | the tag and digest of each artifact that Flux pulls | Planned (ADR 0015). `stack-composer` writes it. |
 | `lib/hooks/` | scripts that prek runs | |
 | `tools/` | `config-builder`, pinned by digest in `pins.json` | The workflow `gpu-inference/tools-publisher` writes `pins.json`. |
-| `docs/` | `design.md`, `plan.md`, `adr/`, `handoff/` | |
 
 The **kept components** (`account`, `storage`) stay. The **daily components** (`network`, `cluster`) go at each `down` (ADR 0003).
+
+## Docs to read
+
+| When you | Read |
+|---|---|
+| start a day of the build, or decide the next task | `docs/plan.md` |
+| add or change a component, or need the reason for a part | `docs/design.md` |
+| change the VPC, the subnets, the NAT gateways, the endpoints or the access node | `docs/network.md` |
+| change the NLB, the gateway or the WAF | `docs/front-door.md` |
+| change a vLLM setting or a rung | `docs/concepts.md`, then `docs/glossary.md` for the math |
+| size the nodes or estimate the load | `docs/capacity-model.md` |
+| continue the work of an earlier session | the newest file in `docs/handoff/` |
 
 ## Write Terraform
 
