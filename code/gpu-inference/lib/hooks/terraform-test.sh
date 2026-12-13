@@ -24,11 +24,16 @@ for component in code/gpu-inference/components/*/; do
 
   # Step 2a: each component needs a test.
   # The names check reads the plans of its runs.
-  compgen -G "$tests/*.tftest.hcl" >/dev/null || { echo "$component has no tests/*.tftest.hcl. Each component needs a mock test." >&2; exit 1; }
+  # nullglob (top of the file) gives an empty list when no file matches.
+  test_files=("$tests"/*.tftest.hcl)
+  if [ "${#test_files[@]}" -eq 0 ]; then
+    echo "$component has no tests/*.tftest.hcl. Each component needs a mock test." >&2
+    exit 1
+  fi
 
   # Step 2b: each test file must mock AWS.
   # The sandbox can reach AWS, so a test with no mock can create real resources.
-  for file in "$tests"/*.tftest.hcl; do
+  for file in "${test_files[@]}"; do
     grep -q '^mock_provider' "$file" || { echo "$file has no mock_provider. Each test must mock AWS." >&2; exit 1; }
   done
 
