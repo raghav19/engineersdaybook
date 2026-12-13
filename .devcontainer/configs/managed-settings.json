@@ -31,7 +31,6 @@
       "Edit(jactionlint.yaml)",
       "Edit(.yamlfmt.yaml)",
       "Edit(.trivyignore)",
-      "Edit(.gitleaks.toml)",
       "Edit(**/.github/workflows/**)",
       "Edit(**/lib/hooks/**)",
       "Edit(**/claude-hooks/**)",

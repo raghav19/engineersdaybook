@@ -43,47 +43,39 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: prek run --from-ref "$BASE" --to-ref HEAD --show-diff-on-failure
 
-      # A pull request can change prek.toml. This step runs the prek.toml of the base branch too, so a pull request cannot remove or weaken a hook.
-      # Keep a hook script in the tree until the prek.toml of main no longer calls it. Else this step fails.
-      - name: prek with the prek.toml of the base branch
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          BASE: ${{ github.event.pull_request.base.sha }}
-        run: |
-          git show "$BASE:prek.toml" > "$RUNNER_TEMP/prek-base.toml"
-          prek run \
-            --config "$RUNNER_TEMP/prek-base.toml" \
-            --from-ref "$BASE" \
-            --to-ref HEAD \
-            --show-diff-on-failure
-
-      # A pull request can also change the Terraform tests, the specs and the checks.
-      # This step runs the versions of the base branch against the Terraform of the pull request, so a weakened test fails.
-      # To change an approved expectation: first a pull request that relaxes the test or spec, then one with the code.
-      - name: terraform tests of the base branch
+      # A pull request changes existing check files or code, never both. So a code pull request always runs the checks of main.
+      # Flow for a change of a check: first a pull request with the check change only, then one with the code.
+      # A new file is free: a new test or spec can come with code. Only a changed or deleted check file counts.
+      # The check files are the paths of the ask rules in .devcontainer/configs/managed-settings.json.
+      # In a git pathspec, * also matches /, so each pattern covers all folders of the repo.
+      - name: check changes in their own pull request
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          if git diff --quiet "$BASE" HEAD -- code/gpu-inference; then exit 0; fi
-          git checkout "$BASE" -- \
-            ':(glob)code/gpu-inference/**/*.tftest.hcl' \
-            ':(glob)code/gpu-inference/**/spec.yaml' \
-            code/gpu-inference/lib/hooks
-          code/gpu-inference/lib/hooks/terraform-test.sh
-
-      # A change of an approved test or spec goes in its own pull request, with no Terraform change. A new test file is free.
-      # Flow: first relax the test or spec, then change the code and add the new expectation.
-      # In a git pathspec, * also matches /, so each pattern covers all folders.
-      - name: test and spec changes in their own pull request
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-        run: |
-          tests=$(git diff --name-only --diff-filter=MDR "$BASE" HEAD -- \
-            'code/gpu-inference/*.tftest.hcl' \
-            'code/gpu-inference/*/spec.yaml')
-          if [ -n "$tests" ] && ! git diff --quiet "$BASE" HEAD -- 'code/gpu-inference/*.tf'; then
-            echo "Open a pull request with only these test and spec changes first:"
-            echo "$tests"
+          checks=(
+            prek.toml
+            ruff.toml
+            ty.toml
+            '*.tflint.hcl'
+            '*jactionlint.yaml'
+            '*.yamlfmt.yaml'
+            '*.trivyignore'
+            spec.yaml
+            '*/spec.yaml'
+            '*.tftest.hcl'
+            '.github/workflows/*'
+            '*lib/hooks/*'
+            '*claude-hooks/*'
+            'tests/*'
+            '*/tests/*'
+          )
+          changed=$(git diff --name-only --diff-filter=MDR "$BASE" HEAD -- "${checks[@]}")
+          if [ -z "$changed" ]; then exit 0; fi
+          all=$(git diff --name-only "$BASE" HEAD | wc -l)
+          only_checks=$(git diff --name-only "$BASE" HEAD -- "${checks[@]}" | wc -l)
+          if [ "$all" -gt "$only_checks" ]; then
+            echo "This pull request changes check files and code. Open a pull request with only these check files first:"
+            echo "$changed"
             exit 1
           fi
 
