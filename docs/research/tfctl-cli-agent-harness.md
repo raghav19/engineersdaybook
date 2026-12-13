@@ -4,6 +4,7 @@ Question: How does the agent harness in `hashicorp/tfctl-cli` (branch `main`) wo
 
 Source: read on 2026-12-13. `hashicorp/tfctl-cli` branch `main` at commit `93e650d0ff435b1de042911b00e68b55ad102f52` (2026-11-04, "Bump actions/checkout from 6.0.2 to 7.0.1 (#121)"). The latest tag is `v0.4.0`. I read `README.md`, `AGENTS.md`, `skills/`, `internal/commands/harness/`, `internal/pkg/execsession/`, `internal/pkg/redact/`, `internal/pkg/inputguard/`, `internal/commands/api/api.go`, `internal/pkg/client/run_summary.go`, `internal/pkg/cmd/command_internal.go`, `evals/tfctl-evals/`, `.github/workflows/eval.yml` and `.changes/unreleased/`. The HashiCorp docs source `hashicorp/web-unified-docs` at `45641ae02939`: `content/terraform/v1.17.x/docs/internals/machine-readable-ui.mdx`, `content/terraform/v1.17.x/docs/cli/commands/plan.mdx` and `content/terraform-mcp-server/v1.x/docs/mcp-server/{index,reference}.mdx`.
 
+Related: [terraform-mcp-server](terraform-mcp-server.md): confirms the `registry` toolset with no `TFE_TOKEN`, and lists its 9 tools at v1.4.1.
 Related: [agent-harness-controls](agent-harness-controls.md): the ranked controls of this repo. Ranks 2, 7, 8 and 16 are the local equivalents of the tfctl delete gate, the plan checks and the evals.
 Related: [terraform-saved-plan-oci-artifact](terraform-saved-plan-oci-artifact.md): the HCP Terraform run model, and the saved plan with sensitive values in plain text.
 Related: [claude-code-hooks-for-checks](claude-code-hooks-for-checks.md): the managed hooks that a local delete gate can use.

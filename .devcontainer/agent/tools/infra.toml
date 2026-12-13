@@ -23,6 +23,16 @@ crane = "0.22"
 # The AWS CLI v2. It signs with placeholder keys. The agent proxy signs again: docs/networking.md#the-aws-api
 aws-cli = "2"
 
+# The Terraform MCP server: provider and module docs from the public registry. configs/managed-mcp.json starts it.
+# No GitHub release asset and no aqua package, so mise gets the zip from releases.hashicorp.com.
+[tools."http:terraform-mcp-server"]
+version = "1.4.1"
+
+# The checksums come from terraform-mcp-server_<version>_SHA256SUMS on the same host. Update them with the version.
+[tools."http:terraform-mcp-server".platforms]
+linux-x64 = { url = "https://releases.hashicorp.com/terraform-mcp-server/{{version}}/terraform-mcp-server_{{version}}_linux_amd64.zip", checksum = "sha256:8b2526451162e16d803ab014f7070f0f412962cdffffdcf446e70a846362481b" }
+linux-arm64 = { url = "https://releases.hashicorp.com/terraform-mcp-server/{{version}}/terraform-mcp-server_{{version}}_linux_arm64.zip", checksum = "sha256:02bd809e7225be9cac7d81be610e1082f63de0b134096f1119ef2d2e1524e662" }
+
 [shell_alias]
 k = "kubectl"
 
@@ -45,4 +55,5 @@ trivy completion bash > "$dir/trivy"
 echo complete -C terraform terraform > "$dir/terraform"
 echo complete -C terragrunt terragrunt > "$dir/terragrunt"
 echo complete -C aws_completer aws > "$dir/aws"
+terraform-mcp-server completion bash > "$dir/terraform-mcp-server"
 """
