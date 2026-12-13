@@ -57,6 +57,20 @@ jobs:
             --to-ref HEAD \
             --show-diff-on-failure
 
+      # A pull request can also change the Terraform tests, the specs and the checks.
+      # This step runs the versions of the base branch against the Terraform of the pull request, so a weakened test fails.
+      # To change an approved expectation: first a pull request that relaxes the test or spec, then one with the code.
+      - name: terraform tests of the base branch
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if git diff --quiet "$BASE" HEAD -- code/gpu-inference; then exit 0; fi
+          git checkout "$BASE" -- \
+            ':(glob)code/gpu-inference/**/*.tftest.hcl' \
+            ':(glob)code/gpu-inference/**/spec.yaml' \
+            code/gpu-inference/lib/hooks
+          code/gpu-inference/lib/hooks/terraform-test.sh
+
       # A change of an approved test or spec goes in its own pull request, with no Terraform change. A new test file is free.
       # Flow: first relax the test or spec, then change the code and add the new expectation.
       # In a git pathspec, * also matches /, so each pattern covers all folders.
