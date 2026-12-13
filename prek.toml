@@ -146,6 +146,15 @@ entry = "lib/hooks/tests/check-spec-test.py"
 files = '^lib/hooks/((tests/)?check-spec|adapters/)'
 pass_filenames = false
 
+# Tests check-spec/spiffe.py with sample SPIRE output and specs.
+[[repos.hooks]]
+id = "check-spec-spiffe-test"
+name = "check-spec spiffe test"
+language = "system"
+entry = "lib/hooks/tests/check-spec-spiffe-test.py"
+files = '^lib/hooks/(check-spec/spiffe|tests/check-spec-spiffe-test)\.py$'
+pass_filenames = false
+
 # Tests the delete gate of Claude Code with sample commands.
 [[repos.hooks]]
 id = "deny-delete-test"
