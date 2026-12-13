@@ -49,8 +49,7 @@ check 0 true 1
 check 2 false 1
 check 2 true 1
 
-# prek passes: the hook lets Claude stop, and the count starts again.
+# prek passes: the hook lets Claude stop.
 check 0 true 0
-check 2 true 1
 
 exit "$fail"

@@ -6,14 +6,11 @@ set -uo pipefail
 # Claude Code sends JSON on stdin, with cwd and stop_hook_active.
 input=$(cat)
 
-# Up to 3 fix rounds: a failure that Claude cannot fix must not loop.
-# The count is outside the repo, because prek checks each new file in the repo.
-max_rounds=3
-count_file="${TMPDIR:-/tmp}/prek-on-stop-$(jq -r .session_id <<<"$input")"
-# A new message from the user starts a new count.
-if [ "$(jq -r .stop_hook_active <<<"$input")" != "true" ]; then
-  rm -f "$count_file"
-fi
+# Up to 3 fix rounds. The file has one line for each round.
+# A new user message clears the file.
+# The file is outside the repo, because prek checks each new file in the repo.
+rounds="${TMPDIR:-/tmp}/prek-on-stop-$(jq -r .session_id <<<"$input")"
+[ "$(jq -r .stop_hook_active <<<"$input")" = "true" ] || rm -f "$rounds"
 
 # The hook starts in the session folder. Go to the repo where Claude works.
 cd "$(jq -r .cwd <<<"$input")" || exit 0
@@ -31,16 +28,10 @@ export TMPDIR="${PLUGIN_UNIX_SOCKET_DIR:-${TMPDIR:-/tmp}}"
 
 # Not a commit, so the branch check does not apply.
 if ! output=$(SKIP=no-commit-to-branch prek run --files "${files[@]}" 2>&1); then
-  rounds=$(($(cat "$count_file" 2>/dev/null || echo 0) + 1))
-  if [ "$rounds" -gt "$max_rounds" ]; then
-    rm -f "$count_file"
-    echo "prek still fails after $max_rounds fix rounds." >&2
-    exit 0
-  fi
-  echo "$rounds" >"$count_file"
+  echo round >>"$rounds"
+  [ "$(wc -l <"$rounds")" -le 3 ] || exit 0
   # prek exits 1, but only exit 2 blocks the stop. Claude gets stderr.
   echo "$output" >&2
   echo "prek failed. Fix the cause. Do not skip a hook without the user's yes." >&2
   exit 2
 fi
-rm -f "$count_file"
