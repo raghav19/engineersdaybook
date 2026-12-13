@@ -145,3 +145,12 @@ language = "system"
 entry = ".devcontainer/configs/claude-hooks/tests/deny-delete-test.sh"
 files = '^\.devcontainer/configs/claude-hooks/(tests/)?deny-delete'
 pass_filenames = false
+
+# Tests the retry limit of the Claude Code Stop hook.
+[[repos.hooks]]
+id = "prek-on-stop-test"
+name = "prek-on-stop hook test"
+language = "system"
+entry = ".devcontainer/configs/claude-hooks/tests/prek-on-stop-test.sh"
+files = '^\.devcontainer/configs/claude-hooks/(tests/)?prek-on-stop'
+pass_filenames = false
