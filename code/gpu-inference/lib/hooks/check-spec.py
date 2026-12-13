@@ -1,14 +1,14 @@
 #!/usr/bin/env -S uv run --script
 # /// script
 # requires-python = ">=3.13"
-# dependencies = []
+# dependencies = ["pyyaml==6.0.3"]
 # ///
 """check-spec: compare the plans of `terraform test` with the spec of the component.
 
-usage: terraform test -json -verbose | check-spec.py <component> <spec.json>
+usage: terraform test -json -verbose | check-spec.py <component> <spec.yaml>
 Test: tests/check-spec-test.py
 
-The spec is components/<name>/spec.yaml as JSON (yq -o json). The owner approves it.
+The spec is components/<name>/spec.yaml. The owner approves it.
   - The plans have each resource of the spec, and no other managed resource.
   - Each value of the spec is in the planned values of its resource. Other keys can have any value.
   - A list item matches the item at the same place. A JSON string, for example a policy, is compared as data.
@@ -17,6 +17,8 @@ Prints each difference and exits 1.
 
 import json
 import sys
+
+import yaml  # ty: ignore[import-not-found]  # a PEP 723 dependency: ty in prek sees only the image Python
 
 
 def matches(want: object, got: object) -> bool:
@@ -39,7 +41,7 @@ def main() -> None:
     # Step 1: read the arguments from terraform-test.sh.
     component, spec_file = sys.argv[1], sys.argv[2]
     with open(spec_file) as file:
-        spec = json.load(file)["resources"]
+        spec = yaml.safe_load(file)["resources"]
 
     # Step 2: read the output of terraform test, one JSON message on each line.
     # A set keeps each difference once. Many runs plan the same resource.

@@ -133,7 +133,7 @@ pass_filenames = false
 id = "check-names-test"
 name = "check-names test"
 language = "system"
-entry = "python3 -I code/gpu-inference/lib/hooks/tests/check-names-test.py"
+entry = "code/gpu-inference/lib/hooks/tests/check-names-test.py"
 files = '^code/gpu-inference/lib/hooks/(tests/)?check-names'
 pass_filenames = false
 
@@ -142,7 +142,7 @@ pass_filenames = false
 id = "check-spec-test"
 name = "check-spec test"
 language = "system"
-entry = "python3 -I code/gpu-inference/lib/hooks/tests/check-spec-test.py"
+entry = "code/gpu-inference/lib/hooks/tests/check-spec-test.py"
 files = '^code/gpu-inference/lib/hooks/(tests/)?check-spec'
 pass_filenames = false
 

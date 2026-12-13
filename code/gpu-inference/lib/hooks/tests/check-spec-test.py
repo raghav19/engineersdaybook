@@ -49,10 +49,10 @@ def run(*plans: list[dict]) -> str:
     lines = [json.dumps({"type": "test_plan", "test_plan": {"resource_changes": plan}}) for plan in plans]
     # A test result message has no plan. The check must skip it.
     lines.append(json.dumps({"type": "test_run", "test_run": {"status": "pass"}}))
-    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as spec:
+    with tempfile.NamedTemporaryFile("w", suffix=".yaml", delete=False) as spec:
         json.dump(SPEC, spec)
     result = subprocess.run(
-        [sys.executable, "-I", str(script), "account", spec.name],
+        [str(script), "account", spec.name],
         input="\n".join(lines),
         capture_output=True,
         text=True,

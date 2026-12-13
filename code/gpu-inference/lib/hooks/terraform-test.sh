@@ -24,8 +24,7 @@ for dir in code/gpu-inference/components/*; do
   terraform -chdir="$dir" init -backend=false -input=false >/dev/null
   terraform -chdir="$dir" test -no-color
   terraform -chdir="$dir" test -json -verbose >"$work/plans.json"
-  yq -o json . "$dir/spec.yaml" >"$work/spec.json"
 
-  python3 -I "$hooks/check-names.py" "$name" "$project" "$region_code" <"$work/plans.json"
-  python3 -I "$hooks/check-spec.py" "$name" "$work/spec.json" <"$work/plans.json"
+  "$hooks/check-names.py" "$name" "$project" "$region_code" <"$work/plans.json"
+  "$hooks/check-spec.py" "$name" "$dir/spec.yaml" <"$work/plans.json"
 done
