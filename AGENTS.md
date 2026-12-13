@@ -50,6 +50,7 @@
 | write or edit a README | invoke `/writing-for-agents`, then `/asd-ste100`. Use short words. Link to `docs/` for the detail. |
 | research a topic, get an outside source (`WebFetch`, `WebSearch`), answer a question about an outside tool, add or edit a note in `docs/research/`, or lint the notes | `docs/agents/research-wiki.md` |
 | add or remove a tool in `.devcontainer/agent/` | `.devcontainer/AGENTS.md` |
+| write, plan or test Terraform, or change `config/`, in `code/gpu-inference/` | `code/gpu-inference/AGENTS.md` |
 | create or edit a skill, `AGENTS.md`, or a doc that `AGENTS.md` points to | invoke `/writing-for-agents` |
 
 ## Agent skills
