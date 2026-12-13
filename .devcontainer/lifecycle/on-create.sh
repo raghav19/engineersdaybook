@@ -31,8 +31,20 @@ if [ ! -d "$ws/.git" ]; then
     git -C "$ws" remote set-url origin "$REPO_URL" || fail "could not set origin to $REPO_URL"
 fi
 
-# nono can allow only a folder that exists when the agent starts. tflint --init writes here.
-mkdir -p "$HOME/.sigstore" || fail "could not make $HOME/.sigstore"
+# nono can allow only a folder that exists when the agent starts.
+# So make each folder that the nono profile allows. The profile is the one list.
+profile=/run/sandbox/configs/nono-agent.json
+
+# Step 1: read the folders of the profile, one on each line.
+folders=$(jq -r '.filesystem.allow[], .filesystem.unix_socket_dir_bind[]' "$profile")
+
+# Step 2: make each folder.
+# shortcut: each entry is a folder. A file entry needs its own line here.
+while read -r dir; do
+    # The profile has the text $HOME. Put the real home folder in its place.
+    dir=${dir/\$HOME/$HOME}
+    mkdir -p "$dir" || fail "could not make $dir"
+done <<<"$folders"
 
 # The config holds the ghcr.io placeholder that crane sends. The proxy swaps in the real token.
 # DOCKER_CONFIG is in the home volume (../compose.yaml), so a restart keeps it and the buildx state.
