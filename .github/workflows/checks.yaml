@@ -57,6 +57,23 @@ jobs:
             --to-ref HEAD \
             --show-diff-on-failure
 
+      # A change of an approved test or spec goes in its own pull request, with no Terraform change. A new test file is free.
+      # Flow: first relax the test or spec, then change the code and add the new expectation.
+      - name: test and spec changes in their own pull request
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          tests=$(git diff --name-only --diff-filter=MDR "$BASE" HEAD -- \
+            ':(glob)code/gpu-inference/**/*.tftest.hcl' \
+            ':(glob)code/gpu-inference/**/spec.yaml')
+          terraform=$(git diff --name-only "$BASE" HEAD -- ':(glob)code/gpu-inference/**/*.tf')
+          if [ -n "$tests" ] && [ -n "$terraform" ]; then
+            echo "This pull request changes approved tests or specs and Terraform together:"
+            echo "$tests"
+            echo "Open a pull request with only the test and spec changes first."
+            exit 1
+          fi
+
       # The gitleaks hook of prek scans only the staged files, so it scans nothing in CI. This step scans the commits of the pull request.
       # It runs also when a prek hook fails.
       - name: gitleaks
