@@ -59,18 +59,17 @@ jobs:
 
       # A change of an approved test or spec goes in its own pull request, with no Terraform change. A new test file is free.
       # Flow: first relax the test or spec, then change the code and add the new expectation.
+      # In a git pathspec, * also matches /, so each pattern covers all folders.
       - name: test and spec changes in their own pull request
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           tests=$(git diff --name-only --diff-filter=MDR "$BASE" HEAD -- \
-            ':(glob)code/gpu-inference/**/*.tftest.hcl' \
-            ':(glob)code/gpu-inference/**/spec.yaml')
-          terraform=$(git diff --name-only "$BASE" HEAD -- ':(glob)code/gpu-inference/**/*.tf')
-          if [ -n "$tests" ] && [ -n "$terraform" ]; then
-            echo "This pull request changes approved tests or specs and Terraform together:"
+            'code/gpu-inference/*.tftest.hcl' \
+            'code/gpu-inference/*/spec.yaml')
+          if [ -n "$tests" ] && ! git diff --quiet "$BASE" HEAD -- 'code/gpu-inference/*.tf'; then
+            echo "Open a pull request with only these test and spec changes first:"
             echo "$tests"
-            echo "Open a pull request with only the test and spec changes first."
             exit 1
           fi
 
