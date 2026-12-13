@@ -14,6 +14,7 @@
 
 - Reference a secret by name (`$GH_TOKEN`). Never print its value. Never commit its value. This includes config files, `.env` and CLI auth files.
 - Write `<REDACTED>` for a credential in output.
+- Keep each AWS account ID out of the repo, PRs and CI logs. All of them are public. In Terraform, get an ARN from a reference (`aws_iam_role.ci.arn`) or from `data.aws_caller_identity`. In tests, specs and docs, use the dummy `123456789012`. In a workflow, read an ARN from a repo secret, so that GitHub masks it in the log. The gitleaks rule `aws-account-id` in `.gitleaks.toml` stops a real ID at each commit.
 - If a secret is missing, stop. Ask the user to supply it outside the chat.
 - The user authenticates before the session starts (`gh auth login`). `gh` and `git` use the stored credentials.
 

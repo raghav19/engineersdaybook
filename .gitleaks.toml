@@ -1,0 +1,18 @@
+# The gitleaks rules of prek and CI: the default rules, and one rule for AWS account IDs.
+# gitleaks reads this file from the repo root. The prek hook and the CI step need no flag.
+[extend]
+useDefault = true
+
+# The repo and its CI logs are public, so only the dummy 123456789012 can appear (AGENTS.md, Secrets).
+# The rule checks an ARN, an ECR host, an account_id value and the Account field of `aws sts get-caller-identity`.
+# It does not check a bare 12-digit number: most of them in the repo are not account IDs.
+[[rules]]
+id = "aws-account-id"
+description = "AWS account ID in an ARN, an ECR host, or an account_id or Account value"
+regex = '''arn:aws[a-z-]*:[a-z0-9-]*:[a-z0-9-]*:[0-9]{12}|[0-9]{12}\.dkr\.ecr\.|(?i)account_?id["' ]*[:=]["' ]*[0-9]{12}|"Account": "[0-9]{12}"'''
+keywords = ["arn:aws", "dkr.ecr", "account"]
+
+[[rules.allowlists]]
+regexes = ['''123456789012''']
+# The vendored skills and the old site have the account IDs of the AWS doc examples. prek skips these folders too.
+paths = ['''^\.(claude|agents)/skills/''', '''^_archive/''']
