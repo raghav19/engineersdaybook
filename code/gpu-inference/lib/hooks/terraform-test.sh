@@ -7,6 +7,10 @@ shopt -s nullglob
 for tests in code/gpu-inference/components/*/tests; do
   component=$(dirname "$tests")
   echo "== $component"
+  # The sandbox can reach AWS. A test with no mock provider can create real resources.
+  for file in "$tests"/*.tftest.hcl; do
+    grep -q '^mock_provider' "$file" || { echo "$file has no mock_provider. Each test must mock AWS." >&2; exit 1; }
+  done
   terraform -chdir="$component" init -backend=false -input=false >/dev/null
   terraform -chdir="$component" test -no-color
 done

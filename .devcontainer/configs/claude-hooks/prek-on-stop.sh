@@ -22,6 +22,9 @@ cd "$root" || exit 0
 mapfile -t files < <(git diff --name-only HEAD; git ls-files --others --exclude-standard)
 [ "${#files[@]}" -gt 0 ] || exit 0
 
+# nono lets the agent bind a socket only in PLUGIN_UNIX_SOCKET_DIR. The tflint AWS plugin binds in TMPDIR.
+export TMPDIR="${PLUGIN_UNIX_SOCKET_DIR:-${TMPDIR:-/tmp}}"
+
 # Not a commit, so the branch check does not apply.
 if ! output=$(SKIP=no-commit-to-branch prek run --files "${files[@]}" 2>&1); then
   # prek exits 1, but only exit 2 blocks the stop. Claude gets stderr.
