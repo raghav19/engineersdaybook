@@ -218,6 +218,7 @@ Each pool has its own pods and its own GPU type. KEDA scales each pool on its ow
 - **The load test from your laptop**: it measures what a user feels, on the path of OpenCode ([ADR 0012](adr/0012-the-load-client-runs-on-your-laptop-through-the-nlb.md)).
 - **Thin Terraform, then Flux and ACK**: you learn GitOps for the AWS resources too ([ADR 0005](adr/0005-thin-terraform-then-flux-and-ack.md)).
 - **API keys in Secrets Manager, your IP only in Terraform**: the repo is public ([ADR 0016](adr/0016-api-keys-in-secrets-manager-and-your-ip-only-in-terraform.md)).
+- **Names from the project and the region code**: one form of the region, and a check finds each wrong name ([ADR 0017](adr/0017-names-from-the-project-and-the-region-code.md)).
 - **Config as flat data, one folder for each component**: a new region is data, not a copy of code ([ADR 0015](adr/0015-config-as-flat-data-and-one-folder-for-each-component.md), proposed).
 - **One commit for each rung**: each row of the ladder has its own Git state ([ADR 0006](adr/0006-one-commit-for-each-rung.md)).
 - **Prometheus and Grafana in the cluster**: no extra service charge ([ADR 0007](adr/0007-prometheus-and-grafana-in-the-cluster.md)).

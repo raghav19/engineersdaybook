@@ -34,7 +34,7 @@ jobs:
       - name: "Set up: tools"
         uses: jdx/mise-action@fc42bcc7ddbf51124c30f95a877a0c5168a3bfde
         with:
-          install_args: prek gitleaks yamlfmt jactionlint shellcheck ruff ty jq terraform tflint trivy
+          install_args: prek gitleaks yamlfmt jactionlint shellcheck ruff ty jq terraform tflint trivy yq
 
       # GITHUB_TOKEN lifts the GitHub API limit of tflint --init (60 requests an hour without a token).
       - name: prek
@@ -42,6 +42,20 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           BASE: ${{ github.event.pull_request.base.sha }}
         run: prek run --from-ref "$BASE" --to-ref HEAD --show-diff-on-failure
+
+      # A pull request can change prek.toml. This step runs the prek.toml of the base branch too, so a pull request cannot remove or weaken a hook.
+      # Keep a hook script in the tree until the prek.toml of main no longer calls it. Else this step fails.
+      - name: prek with the prek.toml of the base branch
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git show "$BASE:prek.toml" > "$RUNNER_TEMP/prek-base.toml"
+          prek run \
+            --config "$RUNNER_TEMP/prek-base.toml" \
+            --from-ref "$BASE" \
+            --to-ref HEAD \
+            --show-diff-on-failure
 
       # The gitleaks hook of prek scans only the staged files, so it scans nothing in CI. This step scans the commits of the pull request.
       # It runs also when a prek hook fails.

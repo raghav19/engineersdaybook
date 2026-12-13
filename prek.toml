@@ -123,7 +123,18 @@ id = "terraform-test"
 name = "terraform test"
 language = "system"
 entry = "code/gpu-inference/lib/hooks/terraform-test.sh"
-files = '^code/gpu-inference/components/.*\.(tf|tftest\.hcl)$'
+# The hook also runs check-names.py on the names of each component.
+# So a change of the check, or of config/, runs the hook too.
+files = '^code/gpu-inference/(components/.*\.(tf|tftest\.hcl)|config/.*\.yaml|lib/hooks/(terraform-test\.sh|check-names\.py))$'
+pass_filenames = false
+
+# Tests check-names.py with sample plans (ADR 0017).
+[[repos.hooks]]
+id = "check-names-test"
+name = "check-names test"
+language = "system"
+entry = "python3 -I code/gpu-inference/lib/hooks/tests/check-names-test.py"
+files = '^code/gpu-inference/lib/hooks/(tests/)?check-names'
 pass_filenames = false
 
 # Tests the delete gate of Claude Code with sample commands.
@@ -133,4 +144,13 @@ name = "deny-delete hook test"
 language = "system"
 entry = ".devcontainer/configs/claude-hooks/tests/deny-delete-test.sh"
 files = '^\.devcontainer/configs/claude-hooks/(tests/)?deny-delete'
+pass_filenames = false
+
+# Tests the retry limit of the Claude Code Stop hook.
+[[repos.hooks]]
+id = "prek-on-stop-test"
+name = "prek-on-stop hook test"
+language = "system"
+entry = ".devcontainer/configs/claude-hooks/tests/prek-on-stop-test.sh"
+files = '^\.devcontainer/configs/claude-hooks/(tests/)?prek-on-stop'
 pass_filenames = false
