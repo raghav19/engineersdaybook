@@ -3,7 +3,7 @@
 # requires-python = ">=3.13"
 # dependencies = []
 # ///
-"""Tests check-spec.py with the terraform adapter, sample plans and sample specs. prek runs it when the check changes."""
+"""Tests check-spec/terraform.py with sample plans and sample specs. prek runs it when the check changes."""
 
 import json
 import subprocess
@@ -11,11 +11,10 @@ import sys
 import tempfile
 from pathlib import Path
 
-script = Path(__file__).parent.parent / "check-spec.py"
+script = Path(__file__).parent.parent / "check-spec" / "terraform.py"
 
 POLICY = {"Statement": [{"Effect": "Deny", "Condition": {"Bool": {"aws:SecureTransport": "false"}}}]}
 SPEC = {
-    "adapter": "terraform",
     "resources": {
         "aws_s3_bucket.state": {},
         "aws_s3_bucket_versioning.state": {"versioning_configuration": [{"status": "Enabled"}]},
@@ -47,10 +46,10 @@ def changed(address: str, after: dict | None) -> list[dict]:
 
 
 def check(*plans: list[dict], spec: dict = SPEC) -> tuple[str, str]:
-    """Run check-spec.py on the spec and the plans. Return pass or fail, and the message."""
+    """Run check-spec/terraform.py on the spec and the plans. Return pass or fail, and the message."""
     # Step 1: write each plan as one test_plan line, as terraform test prints it.
     lines = [json.dumps({"type": "test_plan", "test_plan": {"resource_changes": plan}}) for plan in plans]
-    # A test result line has no plan. The adapter must skip it.
+    # A test result line has no plan. The check must skip it.
     lines.append(json.dumps({"type": "test_run", "test_run": {"status": "pass"}}))
 
     # Step 2: write the spec to a file. JSON is also valid YAML.
@@ -80,8 +79,8 @@ def main() -> None:
         ("fail", "a boolean is not a number", [changed("aws_s3_bucket_public_access_block.state", {"block_public_acls": 1})], SPEC),
         ("fail", "a resource is not in the spec", [[*plan, resource("aws_s3_bucket_acl.state", {"acl": "public-read"})]], SPEC),
         ("fail", "a resource of the spec is in no plan", [plan[:3]], SPEC),
-        ("fail", "the spec has no adapter", [plan], {"resources": SPEC["resources"]}),
-        ("fail", "the adapter has no file", [plan], {**SPEC, "adapter": "nothing"}),
+        ("fail", "the spec has a key other than resources", [plan], {**SPEC, "adapter": "terraform"}),
+        ("fail", "the spec has no resources", [plan], {}),
         ("fail", "resources is not a map", [plan], {**SPEC, "resources": []}),
     ]
 

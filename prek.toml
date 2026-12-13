@@ -123,9 +123,9 @@ id = "terraform-test"
 name = "terraform test"
 language = "system"
 entry = "code/gpu-inference/lib/hooks/terraform-test.sh"
-# The hook also runs check-names.py and the repo-wide lib/hooks/check-spec.py on the plans of each component.
+# The hook also runs check-names.py and lib/hooks/check-spec/terraform.py on the plans of each component.
 # So a change of a check, of a spec or of config/ runs the hook too.
-files = '^(code/gpu-inference/(components/.*\.(tf|tftest\.hcl)|components/[^/]+/spec\.yaml|config/.*\.yaml|lib/hooks/(terraform-test\.sh|check-names\.py))|lib/hooks/(check-spec\.py|adapters/terraform\.py))$'
+files = '^(code/gpu-inference/(components/.*\.(tf|tftest\.hcl)|components/[^/]+/spec\.yaml|config/.*\.yaml|lib/hooks/(terraform-test\.sh|check-names\.py))|lib/hooks/check-spec/terraform\.py)$'
 pass_filenames = false
 
 # Tests check-names.py with sample plans (ADR 0017).
@@ -137,13 +137,13 @@ entry = "code/gpu-inference/lib/hooks/tests/check-names-test.py"
 files = '^code/gpu-inference/lib/hooks/(tests/)?check-names'
 pass_filenames = false
 
-# Tests the repo-wide check-spec.py and its adapters with sample plans and specs (docs/agents/specs.md).
+# Tests check-spec/terraform.py with sample plans and specs (docs/agents/specs.md).
 [[repos.hooks]]
-id = "check-spec-test"
-name = "check-spec test"
+id = "check-spec-terraform-test"
+name = "check-spec terraform test"
 language = "system"
-entry = "lib/hooks/tests/check-spec-test.py"
-files = '^lib/hooks/((tests/)?check-spec|adapters/)'
+entry = "lib/hooks/tests/check-spec-terraform-test.py"
+files = '^lib/hooks/(check-spec/terraform|tests/check-spec-terraform-test)\.py$'
 pass_filenames = false
 
 # Tests check-spec/spiffe.py with sample SPIRE output and specs.
