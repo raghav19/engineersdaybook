@@ -14,7 +14,7 @@ override_resource {
 variables {
   state_bucket = "gpu-inference-tfstate"
   state_region = "us-east-1"
-  tags         = { Project = "gpu-inference" }
+  tags         = { Project = "gpu-inference", ManagedBy = "terraform", Repo = "raghav19/engineersdaybook" }
 }
 
 run "state_bucket_keeps_old_versions" {
