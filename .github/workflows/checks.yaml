@@ -57,6 +57,20 @@ jobs:
             --to-ref HEAD \
             --show-diff-on-failure
 
+      # A pull request can also change the Terraform tests, the specs and the checks.
+      # This step runs the versions of the base branch against the Terraform of the pull request, so a weakened test fails.
+      # A new behavior needs its new test or spec on main first.
+      - name: terraform tests of the base branch
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if git diff --quiet "$BASE" HEAD -- code/gpu-inference; then exit 0; fi
+          git checkout "$BASE" -- \
+            ':(glob)code/gpu-inference/**/*.tftest.hcl' \
+            ':(glob)code/gpu-inference/**/spec.yaml' \
+            code/gpu-inference/lib/hooks
+          code/gpu-inference/lib/hooks/terraform-test.sh
+
       # The gitleaks hook of prek scans only the staged files, so it scans nothing in CI. This step scans the commits of the pull request.
       # It runs also when a prek hook fails.
       - name: gitleaks
