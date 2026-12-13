@@ -4,9 +4,6 @@
 set -euo pipefail
 shopt -s nullglob
 
-# Step 0: test the rules of the names check. Sample bad names must fail.
-python3 -I code/gpu-inference/lib/hooks/check-names.py --selftest
-
 # Step 1: read the parts of each name from config/ (ADR 0017).
 config=code/gpu-inference/config
 project=$(yq .tags.Project "$config/tags.yaml")

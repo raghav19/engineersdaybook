@@ -6,7 +6,7 @@
 """check-names: check each AWS name in the plans of `terraform test` (ADR 0017).
 
 usage: terraform test -json -verbose | check-names.py <component> <project> [<region code>]
-       check-names.py --selftest
+Test: tests/check-names-test.py
 
 Reads the plan of each `run` from stdin. A plan of a mock test has the real names, with no AWS call.
 Checks the `name`, `bucket` and `tags.Name` of each managed resource:
@@ -48,43 +48,7 @@ def wrong(name: str, prefix: str, region_code: str) -> bool:
     return bool(region_code) and region_code in name[len(prefix) :]
 
 
-def selftest() -> None:
-    # (wrong?, prefix, region code, name)
-    cases = [
-        (False, "gpu-inference", "", "gpu-inference-tfstate"),
-        (False, "gpu-inference", "", "gpu-inference-account-monthly"),
-        (True, "gpu-inference", "", "tfstate"),
-        (True, "gpu-inference", "", "gpu-inferencex-tfstate"),
-        (False, "gpu-inference-use1", "use1", "gpu-inference-use1"),
-        (False, "gpu-inference-use1", "use1", "gpu-inference-use1-weights"),
-        (False, "gpu-inference-use1", "use1", "gpu-inference-use1-nat-az1"),
-        (False, "gpu-inference-use1", "use1", "gpu-inference-use1/vllm"),
-        (True, "gpu-inference-use1", "use1", "gpu-inference-weights"),
-        (True, "gpu-inference-use1", "use1", "gpu-inference-us-east-1-weights"),
-        (True, "gpu-inference-use1", "use1", "gpu-inference-use1-private-use1-az1"),
-        (True, "gpu-inference-use1", "use1", "gpu-inference-use1x"),
-    ]
-    # Each case must give the expected result. A failed assert names the case.
-    for want, prefix, region_code, name in cases:
-        assert wrong(name, prefix, region_code) == want, f"{name}: want wrong={want}"
-    plan = {
-        "resource_changes": [
-            {"address": "aws_vpc.main", "mode": "managed", "change": {"after": {"tags": {"Name": "vpc"}}}},
-            {"address": "data.aws_region.x", "mode": "data", "change": {"after": {"name": "us-east-1"}}},
-            {"address": "aws_s3_bucket.old", "mode": "managed", "change": {"after": None}},
-        ]
-    }
-    # Only tags.Name counts: a data source and a deleted resource have no name to check.
-    assert names(plan) == [("aws_vpc.main", "vpc")], names(plan)
-    print("selftest: ok")
-
-
 def main() -> None:
-    # terraform-test.sh runs the selftest first, before it checks the components.
-    if sys.argv[1:] == ["--selftest"]:
-        selftest()
-        return
-
     # Step 1: read the arguments from terraform-test.sh. The region code can be empty.
     component, project = sys.argv[1], sys.argv[2]
     region_code = sys.argv[3] if len(sys.argv) > 3 else ""
