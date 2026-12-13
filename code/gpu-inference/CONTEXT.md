@@ -28,6 +28,10 @@ _Avoid_: bench Job (the lab has no load Job in the cluster)
 The TTFT of a 1-token prompt with `max_tokens: 1`. It is the part of TTFT that the internet and the gateway add. Each run records it.
 _Avoid_: baseline (rung 1 is the baseline)
 
+**Region code**:
+The short form of a region that starts its AZ IDs: `use1` for `us-east-1`. Each regional name has it ([ADR 0017](docs/adr/0017-names-from-the-project-and-the-region-code.md)).
+_Avoid_: region short name, region prefix
+
 **Cold TTFT**:
 The TTFT of a request to a pool with zero pods. It holds the full bring-up.
 _Avoid_: cold start
