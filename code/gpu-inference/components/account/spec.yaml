@@ -1,0 +1,45 @@
+# The end state of the account component: docs/plan.md, Day 1, step 1.
+# The owner approves each change of this file. The agent does not change it.
+# lib/hooks/check-spec.py compares this file with the plan of each mock test:
+#   - The plans have each resource of this file, and no other managed resource.
+#   - Each value below is in the planned values of its resource. A key that is not here can have any value.
+#   - A list item matches the item at the same place. A JSON string, for example a policy, is compared as data.
+# The budget, the GitHub OIDC provider and the CI roles come with their own work: first the spec, then the code.
+resources:
+  aws_s3_bucket.state: {}
+
+  aws_s3_bucket_versioning.state:
+    versioning_configuration:
+      - status: Enabled
+
+  aws_s3_bucket_lifecycle_configuration.state:
+    rule:
+      - status: Enabled
+        noncurrent_version_expiration:
+          - noncurrent_days: 90
+
+  aws_s3_bucket_server_side_encryption_configuration.state:
+    rule:
+      - apply_server_side_encryption_by_default:
+          - sse_algorithm: AES256
+
+  aws_s3_bucket_public_access_block.state:
+    block_public_acls: true
+    block_public_policy: true
+    ignore_public_acls: true
+    restrict_public_buckets: true
+
+  aws_s3_bucket_ownership_controls.state:
+    rule:
+      - object_ownership: BucketOwnerEnforced
+
+  aws_s3_bucket_policy.state:
+    policy:
+      Statement:
+        - Sid: DenyWithoutTLS
+          Effect: Deny
+          Principal: "*"
+          Action: "s3:*"
+          Condition:
+            Bool:
+              aws:SecureTransport: "false"
