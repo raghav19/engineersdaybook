@@ -2,11 +2,11 @@
 
 Question: Which agent skills does HashiCorp supply for Terraform? Which skills help the agent write the HCL of `code/gpu-inference/`, with a local Terraform CLI and no HCP Terraform account? Where does a skill not agree with the conventions of this repo?
 
-Source: read on 2026-12-13. `hashicorp/agent-skills` at commit `5e30fa5c867ba6777c37e4206babfd08049c396f`, through the GitHub MCP tool: `SKILLS.md`, `plugins/terraform/skills/terraform-style-guide/SKILL.md`, `plugins/terraform/skills/terraform-test/SKILL.md` and `plugins/terraform/skills/terraform-policy/SKILL.md`. The reference files of the skills (`references/*.md`, `SECURITY.md`) were not read.
+Source: read on 2026-12-13. `hashicorp/agent-skills` at commit `5e30fa5c867ba6777c37e4206babfd08049c396f`, through the GitHub MCP tool: `SKILLS.md`, `plugins/terraform/skills/terraform-style-guide/SKILL.md`, `plugins/terraform/skills/terraform-test/SKILL.md` and `plugins/terraform/skills/terraform-policy/SKILL.md`. On 2026-12-13, `terraform-test/references/MOCK_PROVIDERS.md` as installed by #664. The other reference files and `SECURITY.md` were not read in full.
 
 Related: [tfctl-cli-agent-harness](tfctl-cli-agent-harness.md): the tfctl skill is for the HCP Terraform API. These skills are for the HCL.
 
-Evidence tags: **[src]** means a file of `hashicorp/agent-skills` at the commit above. **[repo]** means a file in this repo on 2026-12-13. **[inference]** means my conclusion from the facts.
+Evidence tags: **[src]** means a file of `hashicorp/agent-skills` at the commit above. **[repo]** means a file in this repo on 2026-12-13. **[measured]** means a command run in the agent sandbox. **[inference]** means my conclusion from the facts.
 
 ## Answer
 
@@ -37,6 +37,8 @@ Evidence tags: **[src]** means a file of `hashicorp/agent-skills` at the commit 
 | File names `*_unit_test.tftest.hcl` (plan) and `*_integration_test.tftest.hcl` (apply). | [src] "File Structure" | Not the same: `state_bucket.tftest.hcl`. [repo] |
 | Mock providers need Terraform 1.7.0 or later. | [src] "Reference Files" | The sandbox has Terraform v1.17.3 ([terraform-saved-plan-oci-artifact](terraform-saved-plan-oci-artifact.md)). |
 | `expect_failures` for negative tests of a `validation` block. | [src] "Validation rules" | No conflict. |
+| `references/MOCK_PROVIDERS.md`, "Limitations": "mocks don't work with `command = apply`". | [src] `terraform-test/references/MOCK_PROVIDERS.md` | Not true here. `run "policy_denies_requests_without_tls"` in `state_bucket.tftest.hcl` uses `command = apply` with `mock_provider "aws"`. It passes with no network (`HTTPS_PROXY=http://127.0.0.1:9`) and fake AWS keys, Terraform v1.17.3, 2026-12-13. [measured] |
+| Mocks are "not a good fit" for real provider API behavior and real resource dependencies. | [src] `MOCK_PROVIDERS.md`, "When to Use Mocks" | A mock test does not show AWS errors at apply, or changes to existing resources. `just tf-plan` shows the diff against the state. Only a real apply shows the AWS errors. [inference] |
 
 ## For this repo
 
