@@ -1,0 +1,95 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.13"
+# dependencies = []
+# ///
+"""check-names: check each AWS name in the plans of `terraform test` (ADR 0017).
+
+usage: terraform test -json -verbose | check-names.py <component> <project> [<region code>]
+       check-names.py --selftest
+
+Reads the plan of each `run` from stdin. A plan of a mock test has the real names, with no AWS call.
+Checks the `name`, `bucket` and `tags.Name` of each managed resource:
+  - account has global names: <project>-<what>
+  - the other components have regional names: <project>-<region code>-<what>
+  - a name has the region code only once: az1, not use1-az1
+Prints each wrong name and exits 1.
+"""
+
+import json
+import sys
+
+
+def names(plan: dict) -> list[tuple[str, str]]:
+    """Return (resource address, name) for each name in one plan."""
+    found = []
+    for change in plan.get("resource_changes", []):
+        after = change["change"].get("after")
+        if change["mode"] != "managed" or not after:
+            continue
+        for value in (after.get("name"), after.get("bucket"), (after.get("tags") or {}).get("Name")):
+            if isinstance(value, str):
+                found.append((change["address"], value))
+    return found
+
+
+def wrong(name: str, prefix: str, region_code: str) -> bool:
+    if name != prefix and not name.startswith((prefix + "-", prefix + "/")):
+        return True
+    return bool(region_code) and region_code in name[len(prefix) :]
+
+
+def selftest() -> None:
+    # (wrong?, prefix, region code, name)
+    cases = [
+        (False, "gpu-inference", "", "gpu-inference-tfstate"),
+        (False, "gpu-inference", "", "gpu-inference-account-monthly"),
+        (True, "gpu-inference", "", "tfstate"),
+        (True, "gpu-inference", "", "gpu-inferencex-tfstate"),
+        (False, "gpu-inference-use1", "use1", "gpu-inference-use1"),
+        (False, "gpu-inference-use1", "use1", "gpu-inference-use1-weights"),
+        (False, "gpu-inference-use1", "use1", "gpu-inference-use1-nat-az1"),
+        (False, "gpu-inference-use1", "use1", "gpu-inference-use1/vllm"),
+        (True, "gpu-inference-use1", "use1", "gpu-inference-weights"),
+        (True, "gpu-inference-use1", "use1", "gpu-inference-us-east-1-weights"),
+        (True, "gpu-inference-use1", "use1", "gpu-inference-use1-private-use1-az1"),
+        (True, "gpu-inference-use1", "use1", "gpu-inference-use1x"),
+    ]
+    for want, prefix, region_code, name in cases:
+        assert wrong(name, prefix, region_code) == want, f"{name}: want wrong={want}"
+    plan = {
+        "resource_changes": [
+            {"address": "aws_vpc.main", "mode": "managed", "change": {"after": {"tags": {"Name": "vpc"}}}},
+            {"address": "data.aws_region.x", "mode": "data", "change": {"after": {"name": "us-east-1"}}},
+            {"address": "aws_s3_bucket.old", "mode": "managed", "change": {"after": None}},
+        ]
+    }
+    # Only tags.Name counts: a data source and a deleted resource have no name to check.
+    assert names(plan) == [("aws_vpc.main", "vpc")], names(plan)
+    print("selftest: ok")
+
+
+def main() -> None:
+    if sys.argv[1:] == ["--selftest"]:
+        selftest()
+        return
+    component, project = sys.argv[1], sys.argv[2]
+    region_code = sys.argv[3] if len(sys.argv) > 3 else ""
+    if component == "account":
+        prefix, region_code = project, ""
+    elif region_code:
+        prefix = f"{project}-{region_code}"
+    else:
+        sys.exit(f"{component} has regional names, but config/regions/<region>/region.yaml has no region_code (ADR 0017).")
+    bad = set()
+    for line in sys.stdin:
+        message = json.loads(line)
+        if message.get("type") == "test_plan":
+            bad.update(f"{address}: {name}" for address, name in names(message["test_plan"]) if wrong(name, prefix, region_code))
+    for item in sorted(bad):
+        print(f"{component}: wrong name, want {prefix}-<what> (ADR 0017): {item}", file=sys.stderr)
+    sys.exit(1 if bad else 0)
+
+
+if __name__ == "__main__":
+    main()

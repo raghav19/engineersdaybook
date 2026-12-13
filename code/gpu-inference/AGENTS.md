@@ -34,6 +34,7 @@ The skills `terraform-style-guide` and `terraform-test` apply. Where a skill and
 
 - Put the `terraform` block, the `backend "s3"` block and the `provider` block in `versions.tf`. Use `main.tf` and `variables.tf` for the rest.
 - A new input touches three files in one commit: `variables.tf`, `setters.yaml` of the component, and the YAML file in `config/`. In `variables.tf`, give it a `type` and a `description`. Give a required input no default. `config-builder` stops on a name that `setters.yaml` does not list.
+- Names follow ADR 0017: build the prefix once in `local.name`, then add only `<what>`. `account` has global names. The other components have regional names with the region code.
 - Tags come from `var.tags` (`config/tags.yaml`) through `default_tags`, merged with `{ Component = "<name>" }`.
 - The API keys and the client IP stay out of `config/` (ADR 0016). For a secret, use an `ephemeral` resource or a write-only argument, so the value stays out of the state and the plan.
 - Give each resource of a kept component that holds data (a bucket, an ECR repository, a secret) `lifecycle { prevent_destroy = true }`. Terraform then stops a plan that deletes it.
@@ -53,3 +54,4 @@ Hooks enforce these rules. A skill or this file only explains them.
 
 - **Delete gate.** The hook `deny-delete.sh` denies `terraform destroy`, `apply -destroy`, `state rm|push|pull`, `output|show -json|-raw`, `just down`, `just tf-destroy`, and the AWS, `kubectl` and `flux` deletes. When it denies a command, stop. Give the user the exact command to run on the host.
 - **Edit gate.** After each edit of a `.tf` or `.tftest.hcl` file, the hook `prek-on-edit.sh` runs prek: `fmt`, `validate`, `tflint`, `trivy` and `test`. Fix each error before your next step.
+- **Names gate.** The `test` step also runs `check-names.py` on the plans of the mock tests. It stops on each name that does not follow ADR 0017, and on a component with no mock test.

@@ -123,7 +123,17 @@ id = "terraform-test"
 name = "terraform test"
 language = "system"
 entry = "code/gpu-inference/lib/hooks/terraform-test.sh"
-files = '^code/gpu-inference/components/.*\.(tf|tftest\.hcl)$'
+# It runs check-names.py too, so a change of the names check or of a prefix value runs it.
+files = '^code/gpu-inference/(components/.*\.(tf|tftest\.hcl)|config/.*\.yaml|lib/hooks/(terraform-test\.sh|check-names\.py))$'
+pass_filenames = false
+
+# Tests the names check with sample names (ADR 0017).
+[[repos.hooks]]
+id = "check-names-selftest"
+name = "check-names selftest"
+language = "system"
+entry = "python3 -I code/gpu-inference/lib/hooks/check-names.py --selftest"
+files = '^code/gpu-inference/lib/hooks/check-names\.py$'
 pass_filenames = false
 
 # Tests the delete gate of Claude Code with sample commands.
