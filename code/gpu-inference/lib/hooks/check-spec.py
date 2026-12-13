@@ -1,0 +1,77 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.13"
+# dependencies = ["pyyaml==6.0.3"]
+# ///
+"""check-spec: compare the plans of `terraform test` with the spec of the component.
+
+usage: terraform test -json -verbose | check-spec.py <component> <spec.yaml>
+Test: tests/check-spec-test.py
+
+The spec is components/<name>/spec.yaml. The owner approves it.
+  - The plans have each resource of the spec, and no other managed resource.
+  - Each value of the spec is in the planned values of its resource. Other keys can have any value.
+  - A list item matches the item at the same place. A JSON string, for example a policy, is compared as data.
+Prints each difference and exits 1.
+"""
+
+import json
+import sys
+
+import yaml  # ty: ignore[import-not-found]  # a PEP 723 dependency: ty in prek sees only the image Python
+
+
+def matches(want: object, got: object) -> bool:
+    """Return True when each value of want is in got."""
+    # A policy is a JSON string in the plan. The spec has it as data.
+    if isinstance(want, dict | list) and isinstance(got, str):
+        try:
+            got = json.loads(got)
+        except json.JSONDecodeError:
+            return False
+    if isinstance(want, dict):
+        return isinstance(got, dict) and all(key in got and matches(value, got[key]) for key, value in want.items())
+    if isinstance(want, list):
+        return isinstance(got, list) and len(got) >= len(want) and all(map(matches, want, got))
+    # The type check stops a match of true with 1.
+    return type(want) is type(got) and want == got
+
+
+def main() -> None:
+    # Step 1: read the arguments from terraform-test.sh.
+    component, spec_file = sys.argv[1], sys.argv[2]
+    with open(spec_file) as file:
+        spec = yaml.safe_load(file)["resources"]
+
+    # Step 2: read the output of terraform test, one JSON message on each line.
+    # A set keeps each difference once. Many runs plan the same resource.
+    seen, bad = set(), set()
+    for line in sys.stdin:
+        message = json.loads(line)
+        # Only a test_plan message has a plan. Skip the test results and the other messages.
+        if message.get("type") != "test_plan":
+            continue
+        for change in message["test_plan"].get("resource_changes", []):
+            # Skip data sources: they read AWS and make nothing.
+            if change["mode"] != "managed":
+                continue
+            address, after = change["address"], change["change"].get("after")
+            seen.add(address)
+            if address not in spec:
+                bad.add(f"{address}: not in the spec")
+            # A delete has no values after, so it never matches.
+            elif after is None or not matches(spec[address], after):
+                bad.add(f"{address}: the planned values do not match the spec")
+
+    # Step 3: each resource of the spec must be in a plan.
+    # A run can plan a part of the component, so one plan can miss a resource.
+    bad |= {f"{address}: in the spec, but in no plan" for address in spec.keys() - seen}
+
+    # Step 4: print each difference, then exit 1 so that prek stops.
+    for item in sorted(bad):
+        print(f"{component}: {item} (components/{component}/spec.yaml)", file=sys.stderr)
+    sys.exit(1 if bad else 0)
+
+
+if __name__ == "__main__":
+    main()

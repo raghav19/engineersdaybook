@@ -35,7 +35,7 @@ def run(component: str, region_code: str, *resources: dict) -> str:
     # The same JSON line that terraform test -json -verbose prints for one run.
     line = json.dumps({"type": "test_plan", "test_plan": {"resource_changes": list(resources)}})
     result = subprocess.run(
-        [sys.executable, "-I", str(script), component, "gpu-inference", region_code],
+        [str(script), component, "gpu-inference", region_code],
         input=line,
         capture_output=True,
         text=True,

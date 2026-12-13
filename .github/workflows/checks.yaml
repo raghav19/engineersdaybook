@@ -28,13 +28,13 @@ jobs:
       - name: "Set up: the tool lists of the sandbox"
         run: |
           mkdir -p ~/.config/mise/conf.d
-          cp .devcontainer/agent/tools/dev.toml .devcontainer/agent/tools/infra.toml ~/.config/mise/conf.d/
+          cp .devcontainer/agent/tools/dev.toml .devcontainer/agent/tools/infra.toml .devcontainer/agent/tools/runtimes.toml ~/.config/mise/conf.d/
 
       # v5.2.1. Only the tools that the prek hooks run.
       - name: "Set up: tools"
         uses: jdx/mise-action@fc42bcc7ddbf51124c30f95a877a0c5168a3bfde
         with:
-          install_args: prek gitleaks yamlfmt jactionlint shellcheck ruff ty jq terraform tflint trivy yq
+          install_args: prek gitleaks yamlfmt jactionlint shellcheck ruff ty jq terraform tflint trivy yq uv python
 
       # GITHUB_TOKEN lifts the GitHub API limit of tflint --init (60 requests an hour without a token).
       - name: prek
