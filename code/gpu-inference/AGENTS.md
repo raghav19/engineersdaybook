@@ -41,6 +41,23 @@ The skills `terraform-style-guide` and `terraform-test` apply. Where a skill and
 - A test is `components/<name>/tests/<topic>.tftest.hcl` with `mock_provider "aws"` and `command = plan` in each `run`. `lib/hooks/terraform-test.sh` stops on a test file with no `mock_provider`, because the sandbox can reach AWS.
 - A trivy finding that you accept goes in `.trivyignore`, with its reason on the line above.
 
+## Guards in the Terraform
+
+Use the first row that fits the value. Add a guard only where nothing else stops a mistake early.
+
+| The value | The guard |
+|---|---|
+| comes from the host (`TF_VAR_*`), or becomes part of an AWS name | `validation` in `variables.tf`: the characters, the length, the format |
+| is a literal in a `.tf` file, or a `default` | an `assert` in the mock test |
+| is the result of a list data source, for example `aws_subnets` | `postcondition` on the data source: the count or the content. An empty list is not an error. |
+| must match the resource that uses it: the AMI architecture and the instance type, an AZ and the instance types that it offers | `precondition` on that resource |
+| is outside Terraform and changes by itself, for example a quota | `check` block. It only warns. |
+| already stops the plan with a clear error: a single-object data source with no match, a bad CIDR in `cidrsubnet()` | nothing |
+
+- Give each `validation`, `precondition` and `postcondition` one test `run` with a bad value, `command = plan` and `expect_failures`.
+- A mock provider gives random values. Give each data source with a condition `override_data` with good values in each test file.
+- Example: `components/account/variables.tf` and `components/account/tests/inputs.tftest.hcl`.
+
 ## Run Terraform
 
 1. `just config <region>` → verify: `build/<region>/config.json` exists.
