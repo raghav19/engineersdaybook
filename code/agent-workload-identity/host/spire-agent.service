@@ -1,0 +1,20 @@
+# The SPIRE agent on the host (ADR 0003). Install it in /etc/systemd/system/.
+[Unit]
+Description=SPIRE agent
+Requires=spire-server.service
+After=spire-server.service
+
+[Service]
+User=spire-agent
+ExecStart=/usr/local/bin/spire-agent run -config /etc/spire/agent/agent.conf
+StateDirectory=spire-agent
+StateDirectoryMode=0700
+RuntimeDirectory=spire-agent
+# Step 2 mounts this folder into a container. A new folder after a restart breaks that mount.
+RuntimeDirectoryPreserve=yes
+# The first attestation fails until the server is ready. The agent then starts again.
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=multi-user.target

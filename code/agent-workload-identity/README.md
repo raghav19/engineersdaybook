@@ -31,6 +31,7 @@ Read the docs in this order. Then run the tests of each part, as the README of t
 
 ## Where the parts are
 
+- [`host/`](host/README.md): the SPIRE server and agent on the host, with the node attestation (ADR 0003).
 - [`plugin/`](plugin/README.md): the `msbvm` workload attestor, in Go.
 - [`delegate/`](delegate/README.md): the delegate, in Go.
 - `agent/` (not yet): the config of the host SPIRE agent.
