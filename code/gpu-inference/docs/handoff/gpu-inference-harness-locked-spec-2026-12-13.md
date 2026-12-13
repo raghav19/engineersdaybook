@@ -11,7 +11,7 @@ A long-running agent implements the Terraform until all checks pass. The checks 
 
 ## State of the work
 
-All PRs are merged.
+The owner merged all PRs.
 
 | PR | What |
 |---|---|
@@ -52,7 +52,7 @@ Also merged in this session: #672 (research note on custom conditions) and #673 
 | Sandbox, an edit of a check | `permissions.ask` | The owner says yes or no |
 | Sandbox, a hook skip | `ask-before-skip.sh` (PreToolUse) | Asks for a non-empty `SKIP=` or `--no-verify` |
 | CI, job `prek` | step `prek` | The hooks of the PR's `prek.toml` |
-| CI, job `prek` | base `prek.toml` | The hooks of `main`, so a PR cannot remove a hook |
+| CI, job `prek` | base `prek.toml` | The hooks of `main`, so a PR cannot delete a hook |
 | CI, job `prek` | base Terraform tests | The `*.tftest.hcl`, `spec.yaml` and `lib/hooks` of `main` against the PR's Terraform |
 | CI, job `prek` | split rule | Fails when a PR changes an existing test or spec and a `.tf` file |
 | GitHub | ruleset of `main` | Required check `prek`, 1 approval of the code owner |
@@ -63,11 +63,11 @@ The `terraform test` step runs `terraform-test.sh`. For each component it runs `
 
 | # | Work | Check |
 |---|---|---|
-| 1 | Run one real task through the harness: the agent drafts the spec and the tests of the next component in PR 1, then writes the Terraform in PR 2 | The two PRs are green. Note each point where the harness blocks the work or leaks |
+| 1 | Run one real task through the harness. In PR 1 the agent drafts the spec and the tests of the next component. In PR 2 it writes the Terraform | The two PRs are green. Note each point where the harness blocks the work or leaks |
 | 2 | Prove the split rule in CI: a test PR that changes a test and a `.tf` file | The step "test and spec changes in their own pull request" is red. Close the PR |
 | 3 | The CI plan job: a real `terraform plan` with a read-only OIDC role. `check-spec.py` reads `terraform show -json`. No delete in a plan. See [`gpu-inference-ci-plan-apply-2026-12-12.md`](gpu-inference-ci-plan-apply-2026-12-12.md) | A plan with a spec difference fails the job |
 | 4 | A PreToolUse hook that asks when a Bash command writes to a locked path | `sed -i` on a `.tftest.hcl` file asks the owner |
-| 5 | The `checks.yaml` gap: a PR can remove a CI step from its own copy. Options: `pull_request_target` for the `git diff` steps only, or a ruleset that requires a workflow (not checked for a personal account) | A PR that deletes the split step still fails |
+| 5 | The `checks.yaml` gap: a PR can delete a CI step from its own copy. Options: `pull_request_target` for the `git diff` steps only, or a ruleset that requires a workflow (not checked for a personal account) | A PR that deletes the split step still fails |
 | 6 | For `storage`: an `inputs` list in `spec.yaml` and a hook that checks an `expect_failures` run for each validation | A validation with no run fails |
 | 7 | For `network`: `check-spec.py` compares some lists as sets, not by index | A list in a new order passes |
 
