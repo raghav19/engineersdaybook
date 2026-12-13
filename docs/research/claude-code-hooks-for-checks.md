@@ -7,6 +7,7 @@ Related: [agent-harness-controls](agent-harness-controls.md): more Claude Code h
 
 Related: [agent-sandbox-nono-for-claude](agent-sandbox-nono-for-claude.md): hooks are child processes of Claude, so they run in nono.
 Related: [terminal-mermaid-rendering](terminal-mermaid-rendering.md): a force-enabled plugin is exempt from `allowManagedHooksOnly`.
+Related: [tfctl-cli-agent-harness](tfctl-cli-agent-harness.md): a `PreToolUse` hook with the shape of `ask-before-skip.sh` is the local equivalent of the tfctl delete gate.
 
 Evidence tags: **[primary]** means a WebFetch summary of the Claude Code docs. Check the exact words on the page before you quote them. **[spike]** means a test in the agent sandbox on 2026-12-12. **[repo]** means a file in this repo.
 
