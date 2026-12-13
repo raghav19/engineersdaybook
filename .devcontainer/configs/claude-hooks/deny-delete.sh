@@ -4,30 +4,35 @@
 set -euo pipefail
 
 input=$(cat)
-# Bash sends .command. The AWS MCP run_script tool sends Python in .code.
-text=$(jq -r '.tool_input.command // .tool_input.code // empty' <<<"$input")
+command=$(jq -r '.tool_input.command // empty' <<<"$input")
+# The AWS MCP run_script tool sends Python in .code.
+code=$(jq -r '.tool_input.code // empty' <<<"$input")
 
-# shortcut: a text match only. A wrapper script or a variable passes. The IAM role is the boundary.
-# Trap: a commit message with these words is denied too. Write the message in other words.
-# No pipe or semicolon between the tool name and the verb, so the match stays in one command.
-rules=(
-  '(^|[[:space:];&|(])terraform[^|;&]*[[:space:]](destroy|apply[^|;&]*-destroy)\b'
-  '(^|[[:space:];&|(])terraform[^|;&]*[[:space:]]state[[:space:]]+(rm|push|pull)\b'
-  '(^|[[:space:];&|(])terraform[^|;&]*[[:space:]](output|show)[^|;&]*-(json|raw)\b'
-  '(^|[[:space:];&|(])just[^|;&]*[[:space:]](down|tf-destroy)\b'
-  '(^|[[:space:];&|(])aws[^|;&]*[[:space:]](delete-|terminate-|s3[[:space:]]+r[mb]\b)'
-  '(^|[[:space:];&|(])(kubectl|flux)[^|;&]*[[:space:]]delete\b'
-  # boto3 operation names in run_script, for example operation_name="DeleteBucket".
-  "[\"'](Delete|Terminate)[A-Z][A-Za-z]*[\"']"
-)
+deny() {
+  jq -n '{hookSpecificOutput: {
+    hookEventName: "PreToolUse",
+    permissionDecision: "deny",
+    permissionDecisionReason: "This deletes resources or prints secrets from the state. The agent must not run it. Stop, and give the user the exact command to run on the host."
+  }}'
+  exit 0
+}
 
-for rule in "${rules[@]}"; do
-  if grep -qE -- "$rule" <<<"$text"; then
-    jq -n '{hookSpecificOutput: {
-      hookEventName: "PreToolUse",
-      permissionDecision: "deny",
-      permissionDecisionReason: "This deletes resources or prints secrets from the state. The agent must not run it. Stop, and give the user the exact command to run on the host."
-    }}'
-    exit 0
-  fi
-done
+# shortcut: a text match only. A wrapper script passes. The IAM role is the boundary.
+# Trap: a search or a commit message with these words is denied too. Use other words.
+case "$command" in
+  *"terraform destroy"* | *"terraform -chdir="*" destroy"* | *"apply"*" -destroy"* | \
+  *"terraform state rm"* | *"terraform state push"* | *"terraform state pull"* | \
+  *"terraform output -json"* | *"terraform output -raw"* | *"terraform show -json"* | \
+  *"just down"* | *"tf-destroy"* | \
+  *"aws "*" delete-"* | *"aws "*" terminate-"* | *"aws s3 rm "* | *"aws s3 rb "* | \
+  *"kubectl delete"* | *"kubectl "*" delete "* | *"flux delete"*)
+    deny
+    ;;
+esac
+
+# boto3 operation names, for example operation_name="DeleteBucket".
+case "$code" in
+  *'"Delete'* | *"'Delete"* | *'"Terminate'* | *"'Terminate"*)
+    deny
+    ;;
+esac

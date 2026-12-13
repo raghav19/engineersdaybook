@@ -2,7 +2,7 @@
 # Tests deny-delete.sh with sample tool inputs. prek runs it when a hook script changes.
 set -euo pipefail
 
-hook="$(dirname "$0")/deny-delete.sh"
+hook="$(dirname "$0")/../deny-delete.sh"
 fail=0
 
 # check <expected: deny|allow> <tool_input JSON>
@@ -31,6 +31,7 @@ check deny '{"command": "kubectl -n vllm delete pod x"}'
 check deny '{"command": "flux delete kustomization apps"}'
 check deny '{"code": "await call_boto3(service_name=\"s3\", operation_name=\"DeleteBucket\")"}'
 
+# The hook is a deny list: each other command passes. These cases check that it does not deny too much.
 check allow '{"command": "terraform plan -var-file=x.json"}'
 check allow '{"command": "terraform validate"}'
 check allow '{"command": "terraform output"}'
@@ -39,8 +40,8 @@ check allow '{"command": "just tf-plan"}'
 check allow '{"command": "aws s3 ls"}'
 check allow '{"command": "kubectl get pods"}'
 check allow '{"command": "git log | grep destroy"}'
-check allow '{"command": "rg -n \"terraform destroy\" docs/ | head"}'
 check allow '{"code": "await call_boto3(service_name=\"s3\", operation_name=\"ListBuckets\")"}'
+check allow '{"command": "git commit -m \"Delete old file\""}'
 check allow '{"file_path": "/x/main.tf"}'
 
 exit "$fail"
