@@ -437,9 +437,3 @@ The pin job of PR #630 now commits with a GitHub App token. The run of each bot 
 - `terraform-custom-conditions.md`: new note.
 - `hashicorp-terraform-agent-skills.md`: added a `Related:` line.
 - `agent-harness-controls.md`: added a `Related:` line.
-
-## [2026-12-13] ingest | SPIRE x509pop: the messages of one node attestation
-
-- `spire-x509pop-attestation-messages.md`: new note.
-- `agent-sandbox-container-workload-identity.md`: added a `Related:` line.
-- `index.md`: added a line.
