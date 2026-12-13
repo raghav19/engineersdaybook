@@ -1,0 +1,21 @@
+# Specs
+
+A spec (`spec.yaml`) is the end state of one component, as data. The owner approves it before the code exists. Then `lib/hooks/check-spec.py` compares each plan with it, and the agent changes the code until they match.
+
+## Draft a spec
+
+Draft each name from the registry docs of the pinned provider, as an infra developer writes code from the docs.
+
+1. Read the decisions for the component: its ADRs and the tables in the `docs/` of the project. → done: you can name each resource and each value that a decision sets.
+2. Read the provider source and version from the `.terraform.lock.hcl` of the component, for example `hashicorp/aws 6.75.0`. A new component gets its `versions.tf` and lock file in the spec pull request. → done: you have one exact version.
+3. For each resource type, get its registry page at that version from the Terraform MCP server: `search_provider_docs`, then `get_provider_details`. → done: each resource type of the spec has its page.
+4. Write `spec.yaml`:
+   - `adapter: terraform`, and a top comment with the provider and version of step 2.
+   - Under `resources`, each address, for example `aws_subnet.private["az1"]`, with the values that the decisions set.
+   - Use the names from the argument list of the page. AWS sets the attributes of the attribute reference (`arn`, `id`), so a spec has none of them.
+   → done: each key of the spec is an argument on its registry page, and each value comes from a decision of step 1.
+5. Open a pull request with the spec only. The owner reviews it. The code comes in the next pull request.
+
+## Change a spec
+
+The agent does not change an approved spec in a code pull request. Follow the relax-then-change flow of `code/gpu-inference/AGENTS.md` ("Base test gate").
