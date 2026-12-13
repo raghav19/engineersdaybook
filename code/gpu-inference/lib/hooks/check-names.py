@@ -80,7 +80,7 @@ def selftest() -> None:
 
 
 def main() -> None:
-    # prek runs the selftest when this file changes.
+    # terraform-test.sh runs the selftest first, before it checks the components.
     if sys.argv[1:] == ["--selftest"]:
         selftest()
         return
@@ -89,11 +89,15 @@ def main() -> None:
     component, project = sys.argv[1], sys.argv[2]
     region_code = sys.argv[3] if len(sys.argv) > 3 else ""
 
-    # Step 2: select the prefix. account has global names, the other components regional names.
+    # Step 2: select the prefix that each name of this component must start with.
+    # account has global names: the prefix is the project only, and rule 2 is off.
     if component == "account":
         prefix, region_code = project, ""
+    # Each other component has regional names: the prefix is the project and the region code.
     elif region_code:
         prefix = f"{project}-{region_code}"
+    # terraform-test.sh reads region_code from config/. Stop if it is not there yet.
+    # Without it, the regional names of this component cannot be checked.
     else:
         sys.exit(f"{component} has regional names, but config/regions/<region>/region.yaml has no region_code (ADR 0017).")
 
@@ -102,9 +106,14 @@ def main() -> None:
     bad = set()
     for line in sys.stdin:
         message = json.loads(line)
-        # Only a test_plan message has a plan. The other messages are test results.
-        if message.get("type") == "test_plan":
-            bad.update(f"{address}: {name}" for address, name in names(message["test_plan"]) if wrong(name, prefix, region_code))
+        # Only a test_plan message has a plan. Skip the test results and the other messages.
+        if message.get("type") != "test_plan":
+            continue
+        # Get each name of this plan, with the address of its resource.
+        for address, name in names(message["test_plan"]):
+            # Keep the names that break rule 1 or rule 2 of wrong().
+            if wrong(name, prefix, region_code):
+                bad.add(f"{address}: {name}")
 
     # Step 4: print each wrong name, then exit 1 so that prek stops.
     for item in sorted(bad):
