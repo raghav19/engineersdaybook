@@ -4,7 +4,7 @@ status: accepted
 
 # The host runs its own SPIRE server
 
-The sandbox identity starts with a proof of the node. A SPIRE server and a SPIRE agent run on the host as systemd system units. The agent proves the host to the server with `x509pop`. [`host/spec.yaml`](../../host/spec.yaml) says which agent record must exist. This ADR says how the parts are set up.
+The sandbox identity starts with a proof of the node. A SPIRE server and a SPIRE agent run on the host as systemd system units. The agent proves the host to the server with `x509pop`. [`host/spec.yaml`](../../host/spec.yaml) says which agent record must exist. This ADR says how the owner sets up the parts.
 
 ## Decision
 
@@ -21,7 +21,7 @@ The sandbox identity starts with a proof of the node. A SPIRE server and a SPIRE
 ## Considered options
 
 - **The SPIRE server of part 3 in k3s.** It did not answer from the sandbox. The identity of the host would also need the cluster to run.
-- **systemd user units.** A user unit can stop at logout unless `loginctl enable-linger` is set. A system unit starts at boot.
+- **systemd user units.** A user unit can stop at logout, unless the owner sets `loginctl enable-linger`. A system unit starts at boot.
 - **One system user `spire` for both units.** In step 2 the agent reads the Docker socket for the `docker` attestor. The server must not get that access.
 - **The default agent ID with a node entry.** The default ID has the fingerprint of the node certificate. Each new certificate then adds an agent record, and the rule "this agent and no other" of the spec fails.
 - **Delete the node CA key after setup.** A new node certificate would then need a new CA and a new `ca_bundle_path` on the server.
