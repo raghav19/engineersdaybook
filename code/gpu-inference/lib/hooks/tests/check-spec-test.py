@@ -46,6 +46,11 @@ def changed(address: str, after: dict | None) -> list[dict]:
 
 def run(*plans: list[dict]) -> str:
     """Run check-spec.py on SPEC and these plans, one test_plan message each. Return pass or fail."""
+    return output(*plans)[0]
+
+
+def output(*plans: list[dict]) -> tuple[str, str]:
+    """Run check-spec.py on SPEC and these plans. Return pass or fail, and stderr."""
     lines = [json.dumps({"type": "test_plan", "test_plan": {"resource_changes": plan}}) for plan in plans]
     # A test result message has no plan. The check must skip it.
     lines.append(json.dumps({"type": "test_run", "test_run": {"status": "pass"}}))
@@ -59,7 +64,7 @@ def run(*plans: list[dict]) -> str:
         check=False,
     )
     Path(spec.name).unlink()
-    return "pass" if result.returncode == 0 else "fail"
+    return ("pass" if result.returncode == 0 else "fail"), result.stderr
 
 
 def main() -> None:
@@ -81,6 +86,11 @@ def main() -> None:
         ("fail", "a resource of the spec is in no plan", [plan[:3]]),
     ]
     failed = [f"{case}: want {want}" for want, case, plans in cases if run(*plans) != want]
+
+    # The message names the path, the wanted value and the planned value, so the agent can fix the code.
+    _, err = output(changed(versioning, {"versioning_configuration": [{"status": "Suspended"}]}))
+    if 'versioning_configuration[0].status: want "Enabled", planned "Suspended"' not in err:
+        failed.append(f"message of a value that differs: {err.strip()}")
 
     # Print each failed case, then exit 1 so that prek stops.
     for item in failed:
