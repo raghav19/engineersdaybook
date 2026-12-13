@@ -125,3 +125,12 @@ language = "system"
 entry = "code/gpu-inference/lib/hooks/terraform-test.sh"
 files = '^code/gpu-inference/components/.*\.(tf|tftest\.hcl)$'
 pass_filenames = false
+
+# Tests the delete gate of Claude Code with sample commands.
+[[repos.hooks]]
+id = "deny-delete-test"
+name = "deny-delete hook test"
+language = "system"
+entry = ".devcontainer/configs/claude-hooks/tests/deny-delete-test.sh"
+files = '^\.devcontainer/configs/claude-hooks/(tests/)?deny-delete'
+pass_filenames = false
