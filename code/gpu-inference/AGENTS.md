@@ -1,0 +1,42 @@
+# GPU inference lab
+
+Guidance for agents working in `code/gpu-inference/`. Use the terms of `CONTEXT.md`. Read the ADRs in `docs/adr/` that touch your change. Tell the user when your change goes against an ADR.
+
+## Map
+
+| Path | Holds | Rule |
+|---|---|---|
+| `config/` | all values, as flat YAML | The only place for a value. A file has the name of the component that reads it (ADR 0015). |
+| `clusters/<region>/cluster.yaml` | the config levels of one region | `just config <region>` merges `config/` into `build/<region>/config.json`. `config-builder` writes `build/`, and git ignores it. |
+| `components/<name>/` | one Terraform root, one state `<region>/<name>.tfstate` | The justfile is one `import` line. The recipes are in `lib/workflow/terraform.just`. |
+| `lib/hooks/` | scripts that prek runs | |
+| `tools/` | `config-builder`, pinned by digest in `pins.json` | The workflow `gpu-inference/tools-publisher` writes `pins.json`. |
+| `docs/` | `design.md`, `plan.md`, `adr/`, `handoff/` | |
+
+The **kept components** (`account`, `storage`) stay. The **daily components** (`network`, `cluster`) go at each `down` (ADR 0003).
+
+## Write Terraform
+
+The skills `terraform-style-guide` and `terraform-test` apply. Where a skill and this file differ, this file wins.
+
+- Put the `terraform` block, the `backend "s3"` block and the `provider` block in `versions.tf`. Use `main.tf` and `variables.tf` for the rest.
+- A new input touches three files in one commit: `variables.tf`, `setters.yaml` of the component, and the YAML file in `config/`. In `variables.tf`, give it a `type` and a `description`. Give a required input no default. `config-builder` stops on a name that `setters.yaml` does not list.
+- Tags come from `var.tags` (`config/tags.yaml`) through `default_tags`, merged with `{ Component = "<name>" }`.
+- The API keys and the client IP stay out of `config/` (ADR 0016). For a secret, use an `ephemeral` resource or a write-only argument, so the value stays out of the state and the plan.
+- Give each resource of a kept component that holds data (a bucket, an ECR repository, a secret) `lifecycle { prevent_destroy = true }`. Terraform then stops a plan that deletes it.
+- A test is `components/<name>/tests/<topic>.tftest.hcl` with `mock_provider "aws"` and `command = plan` in each `run`. `lib/hooks/terraform-test.sh` stops on a test file with no `mock_provider`, because the sandbox can reach AWS.
+- A trivy finding that you accept goes in `.trivyignore`, with its reason on the line above.
+
+## Run Terraform
+
+1. `just config <region>` → verify: `build/<region>/config.json` exists.
+2. `just components/<name>/tf-validate` → verify: exit 0. It needs no AWS access.
+3. `just components/<name>/tf-plan` → verify: the plan shows only the changes that you expect. Count each `destroy` and each `replace`, and name them to the user.
+4. Open a PR. Your part ends here. The user applies `account` from the host. The `up` and `down` workflows apply the other components after the user approves the `lab-up` environment (ADR 0015).
+
+## Controls
+
+Hooks enforce these rules. A skill or this file only explains them.
+
+- **Delete gate.** The hook `deny-delete.sh` denies `terraform destroy`, `apply -destroy`, `state rm|push|pull`, `output|show -json|-raw`, `just down`, `just tf-destroy`, and the AWS, `kubectl` and `flux` deletes. When it denies a command, stop. Give the user the exact command to run on the host.
+- **Edit gate.** After each edit of a `.tf` or `.tftest.hcl` file, the hook `prek-on-edit.sh` runs prek: `fmt`, `validate`, `tflint`, `trivy` and `test`. Fix each error before your next step.
