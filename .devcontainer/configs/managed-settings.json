@@ -22,6 +22,20 @@
       "Bash(git push --force:*)",
       "Bash(git push -f:*)"
     ],
+    "ask": [
+      "Edit(prek.toml)",
+      "Edit(ruff.toml)",
+      "Edit(ty.toml)",
+      "Edit(.tflint.hcl)",
+      "Edit(jactionlint.yaml)",
+      "Edit(.yamlfmt.yaml)",
+      "Edit(.trivyignore)",
+      "Edit(**/.github/workflows/**)",
+      "Edit(**/lib/hooks/**)",
+      "Edit(**/claude-hooks/**)",
+      "Edit(**/tests/**)",
+      "Edit(**/*.tftest.hcl)"
+    ],
     "additionalDirectories": [
       "/home/agent/.claude",
       "/home/agent/engineersdaybook.worktrees"
