@@ -410,3 +410,10 @@ The pin job of PR #630 now commits with a GitHub App token. The run of each bot 
 - `agentgateway-spiffe-authz.md`: added a `Related:` line.
 - `podman-sandbox-runtimes.md`: added a `Related:` line.
 - `mcp-client-workload-identity.md`: added a `Related:` line.
+
+## [2026-12-13] ingest | The agent harness of tfctl-cli, and what a local Terraform harness can take from it
+
+- `tfctl-cli-agent-harness.md`: new note.
+- `agent-harness-controls.md`: added a `Related:` line.
+- `terraform-saved-plan-oci-artifact.md`: added a `Related:` line.
+- `claude-code-hooks-for-checks.md`: added a `Related:` line.
