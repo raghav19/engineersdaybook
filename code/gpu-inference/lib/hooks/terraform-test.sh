@@ -26,5 +26,5 @@ for dir in code/gpu-inference/components/*; do
   terraform -chdir="$dir" test -json -verbose >"$work/plans.json"
 
   "$hooks/check-names.py" "$name" "$project" "$region_code" <"$work/plans.json"
-  "$hooks/check-spec.py" "$name" "$dir/spec.yaml" <"$work/plans.json"
+  lib/hooks/check-spec.py "$dir/spec.yaml" <"$work/plans.json"
 done

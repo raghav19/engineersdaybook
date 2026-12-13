@@ -42,6 +42,7 @@
 | commit, push, or create or update a pull request | `docs/agents/pull-requests.md`. Follow its steps in order. |
 | ask the user to run a command on the host | `docs/agents/host-handoff.md` |
 | write or edit a Kubernetes, Flux, Gateway API or other CRD manifest | `docs/agents/kubernetes.md` |
+| draft or change a `spec.yaml` | `docs/agents/specs.md` |
 | get a `403`, a tunnel error or a TLS error for a public host inside the sandbox | `docs/agents/sandbox-network.md`. Stop. Ask the user to approve the host. |
 | draw a flow or a system, or create or edit a diagram | `docs/agents/diagrams.md` |
 | write or edit Python | `docs/agents/python.md` |

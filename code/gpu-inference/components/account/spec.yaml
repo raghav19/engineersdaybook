@@ -5,6 +5,8 @@
 #   - Each value below is in the planned values of its resource. A key that is not here can have any value.
 #   - A list item matches the item at the same place. A JSON string, for example a policy, is compared as data.
 # The budget, the GitHub OIDC provider and the CI roles come with their own work: first the spec, then the code.
+# Drafted from the registry docs of hashicorp/aws 6.75.0 (docs/agents/specs.md).
+adapter: terraform
 resources:
   aws_s3_bucket.state: {}
 
