@@ -59,7 +59,7 @@ jobs:
 
       # A pull request can also change the Terraform tests, the specs and the checks.
       # This step runs the versions of the base branch against the Terraform of the pull request, so a weakened test fails.
-      # A new behavior needs its new test or spec on main first.
+      # A real change of behavior fails here. After review, the owner merges it with the ruleset bypass.
       - name: terraform tests of the base branch
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
