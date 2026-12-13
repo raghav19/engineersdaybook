@@ -6,6 +6,11 @@ hook="$(cd "$(dirname "$0")/.." && pwd)/prek-on-edit.sh"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
+# A commit in a worktree sets GIT_DIR. With it, git init changes the real clone.
+# Docs: https://git-scm.com/docs/githooks
+mapfile -t git_vars < <(git rev-parse --local-env-vars)
+unset "${git_vars[@]}"
+
 # A repo with two new files. Its one hook exits with the code in the file prek-exit, next to the repo.
 git init -q "$tmp/repo"
 touch "$tmp/repo/notes.txt" "$tmp/repo/main.tf"
