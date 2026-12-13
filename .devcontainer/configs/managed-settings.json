@@ -24,6 +24,7 @@
     ],
     "ask": [
       "Edit(prek.toml)",
+      "Edit(spec.yaml)",
       "Edit(ruff.toml)",
       "Edit(ty.toml)",
       "Edit(.tflint.hcl)",
