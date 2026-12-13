@@ -29,7 +29,8 @@ Terraform and Kustomize need the same values (region, cluster name, versions), a
 
   - `account` makes the state bucket. So `just bootstrap` makes the empty bucket with the AWS CLI first. Then `account` adopts the bucket with an `import` block, and its state is in S3 from the first apply.
   - The weights bucket is in each region, because the S3 gateway endpoint works only in its own region.
-- **The bucket rules.** Both buckets: all four Block Public Access settings, "bucket owner enforced", SSE-S3 encryption at rest, a bucket policy that denies requests with `aws:SecureTransport = false`. The state bucket also has versioning. Each component sets `use_lockfile = true` in its `backend "s3"` block. The state key is `<region>/<component>.tfstate`.
+  - Each resource of a kept component that holds data (a bucket, an ECR repository, a secret) has `lifecycle { prevent_destroy = true }`. So Terraform stops a plan that deletes it.
+- **The bucket rules.** Both buckets: all four Block Public Access settings, "bucket owner enforced", SSE-S3 encryption at rest, a bucket policy that denies requests with `aws:SecureTransport = false`. The state bucket also has versioning. A lifecycle rule deletes each noncurrent version of a state file 90 days after a newer write. The current version never expires. Each component sets `use_lockfile = true` in its `backend "s3"` block. The state key is `<region>/<component>.tfstate`.
 - **One justfile line for each component.** A Terraform component imports `lib/workflow/terraform.just`. A Kustomize component imports `lib/workflow/workflow.just`. The recipes are in `lib/workflow/`, not in the component.
 - **How a component gets its values.**
   - Terraform: `terraform apply -var-file=build/<region>/config.json`. A `variable` with no default is required.
