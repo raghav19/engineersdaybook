@@ -11,16 +11,17 @@ Draft each name from the registry docs of the pinned provider, as an infra devel
 1. Read the decisions for the component: its ADRs and the tables in the `docs/` of the project. → done: you can name each resource and each value that a decision sets.
 2. Get the provider source and version. All components of a project use the same provider version.
    - If a component of the project pins the provider in its `versions.tf`, use the same pin. Read the exact version from the `.terraform.lock.hcl` of that component, for example `hashicorp/aws 6.75.0`.
-   - If no component pins it, get the latest version with the Terraform MCP tool `get_latest_provider_version`.
-   → done: you have one exact version.
+   - If no component pins it, get the latest version with the Terraform MCP tool `get_latest_provider_version`. The pin is `~> <major>.0` of that version, for example `~> 6.0`.
+   → done: you have one pin and one exact version.
 3. For each resource type, get its registry page at that version from the Terraform MCP server: `search_provider_docs`, then `get_provider_details`. → done: each resource type of the spec has its page.
 4. Write `spec.yaml`:
-   - A top comment with the ADRs of step 1, and the provider and version of step 2.
+   - A top comment with the ADRs of step 1, and the exact version of step 2.
+   - Under `terraform`, the provider pin of step 2: `required_providers: [{aws: {source: hashicorp/aws, version: "~> 6.0"}}]`. The checker compares it with `versions.tf`. So a change of the pin is a change of the spec.
    - Under `resources`, each address, for example `aws_subnet.private["az1"]`, with the values that the decisions set.
    - Use the names from the argument list of the page. AWS sets the attributes of the attribute reference (`arn`, `id`), so a spec has none of them.
    - For a decision that only the `.tf` files show, use the Terraform block names: `lifecycle` under a resource (`prevent_destroy: true`), or a top-level `terraform` map (`backend: {s3: {use_lockfile: true}}`).
    → done: each key of the spec is an argument on its registry page, or a key of a `lifecycle` or `terraform` block. Each value comes from a decision of step 1.
-5. Open one pull request with the spec and its ADR only. The spec is the contract. The ADR gives the reason and the decision. The owner reviews each spec entry against its ADR. The code comes in the next pull request. For a new component, that pull request writes `versions.tf` and the lock file with the version of the top comment.
+5. Open one pull request with the spec and its ADR only. The spec is the contract. The ADR gives the reason and the decision. The owner reviews each spec entry against its ADR. The code comes in the next pull request. For a new component, that pull request writes `versions.tf` with the pin of the spec, and the lock file.
 
 ## Draft a SPIFFE spec
 
