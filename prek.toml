@@ -125,7 +125,15 @@ language = "system"
 entry = "code/gpu-inference/lib/hooks/terraform-test.sh"
 # The hook also checks spec.yaml (loop A) and the code against spec.yaml (loop B), and runs check-names.py.
 # The changed files select the steps of each component. So a change of a check, of a spec or of config/ runs the hook too.
-files = '^(code/gpu-inference/(components/.*\.(tf|tftest\.hcl)|components/[^/]+/spec\.yaml|config/.*\.yaml|lib/hooks/(terraform-test\.sh|check-names\.py))|lib/hooks/check-spec/spec-vs-code\.tftest\.hcl)$'
+files = { glob = [
+  "code/gpu-inference/components/**/*.tf",
+  "code/gpu-inference/components/**/*.tftest.hcl",
+  "code/gpu-inference/components/*/spec.yaml",
+  "code/gpu-inference/config/**/*.yaml",
+  "code/gpu-inference/lib/hooks/terraform-test.sh",
+  "code/gpu-inference/lib/hooks/check-names.py",
+  "lib/hooks/check-spec/spec-vs-code.tftest.hcl",
+] }
 # Each run makes components/<name>/.spec-check/ again, so two runs must not overlap.
 require_serial = true
 
