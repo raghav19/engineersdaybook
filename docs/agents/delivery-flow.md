@@ -1,13 +1,14 @@
 # Delivery flow
 
-Each piece of work in a project under `code/` goes through these four phases, in order. Start a phase only after the pull request of the phase before it merges.
+Each piece of work in a project under `code/` goes through these three phases, in order. Start a phase only after the pull request of the phase before it merges.
 
 | Phase | The agent does | Output | Pull request | Check |
 |---|---|---|---|---|
 | 1. Design | Works in plan mode with the owner. | `code/<project>/docs/design.md` | Design only | Owner review |
 | 2. Decision | Writes the ADR with the skill `domain-modeling`, in `code/<project>/docs/adr/`. Writes `spec.yaml` from the ADR, as `docs/agents/specs.md` says. | ADR and spec | ADR and spec together | The owner reviews each spec entry against its ADR |
 | 3. Build | Writes the code from the spec, as the `AGENTS.md` of the project says. | Code and tests | Code only | The hooks, CI, and the owner review of the plan |
-| 4. Apply | Nothing. The owner applies, or CI applies after the merge. | Real infrastructure | None | `terraform plan` shows no changes |
+
+The part of the agent ends when the pull request of phase 3 merges. The `AGENTS.md` of the project tells how the change goes live and how to check it.
 
 ## Tracking issue
 
@@ -22,7 +23,7 @@ Create each branch from `origin/main`. When a PR needs the change of an earlier 
 
 Do not stack PRs. When the first PR of a stack merges, the second PR gets `main` as its base. Its diff then has the check files and the code together, and the CI step "check changes in their own pull request" in `.github/workflows/checks.yaml` fails it.
 
-Merge a PR that changes a check file before the PR that needs it. This is relax-then-change. See "Base test gate" in `code/gpu-inference/AGENTS.md`.
+Merge a PR that changes a check file before the PR that needs it. The CI step "check changes in their own pull request" keeps the two apart.
 
 ## End of a session
 
