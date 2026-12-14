@@ -443,3 +443,10 @@ The pin job of PR #630 now commits with a GitHub App token. The run of each bot 
 - `spire-x509pop-attestation-messages.md`: new note.
 - `agent-sandbox-container-workload-identity.md`: added a `Related:` line.
 - `index.md`: added a line.
+
+## [2026-12-14] ingest | Long-running agent work: stop before compaction, then hand off
+
+- `long-running-agent-handoff.md`: new note.
+- `claude-code-hooks-for-checks.md`: added a `Related:` line.
+- `agent-harness-controls.md`: added a `Related:` line.
+- `index.md`: added a line.
