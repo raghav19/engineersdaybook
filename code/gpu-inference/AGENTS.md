@@ -1,6 +1,6 @@
 # GPU inference lab
 
-Guidance for agents working in `code/gpu-inference/`. Use the terms of `CONTEXT.md`. Read the ADRs in `docs/adr/` that touch your change. Tell the user when your change goes against an ADR.
+Guidance for agents working in `code/gpu-inference/`. Use the terms of `CONTEXT.md`. `components/<name>/spec.yaml` is the contract: the end state that the owner approves. The ADRs give the reasons. Read the ADRs that the spec names. Tell the user when a task needs a change to the spec. That change follows the two PRs of the **Base test gate**.
 
 ## Map
 
@@ -29,6 +29,8 @@ The **kept components** (`account`, `storage`) stay. The **daily components** (`
 | continue the work of an earlier session | the newest file in `docs/handoff/` |
 
 ## Write Terraform
+
+Before you write a resource of the spec, get its registry page from the Terraform MCP server: `search_provider_docs`, then `get_provider_details`. Use the provider version in the `.terraform.lock.hcl` of the component. Write each argument from that page. This stops old or wrong syntax before `terraform validate` finds it.
 
 The skills `terraform-style-guide` and `terraform-test` apply. Where a skill and this file differ, this file wins.
 
