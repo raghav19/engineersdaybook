@@ -12,8 +12,7 @@ Draft each name from the registry docs of the pinned provider, as an infra devel
 2. Get the provider source and version. All components of a project use the same provider version.
    - If a component of the project pins the provider in its `versions.tf`, use the same pin. Read the exact version from the `.terraform.lock.hcl` of that component, for example `hashicorp/aws 6.75.0`.
    - If no component pins it, get the latest version with the Terraform MCP tool `get_latest_provider_version`.
-   - For a new component, write its `versions.tf` with this pin. Then make its lock file with `terraform init -backend=false`.
-   → done: you have one exact version. A new component has its `versions.tf` and lock file.
+   → done: you have one exact version.
 3. For each resource type, get its registry page at that version from the Terraform MCP server: `search_provider_docs`, then `get_provider_details`. → done: each resource type of the spec has its page.
 4. Write `spec.yaml`:
    - A top comment with the ADRs of step 1, and the provider and version of step 2.
@@ -21,7 +20,7 @@ Draft each name from the registry docs of the pinned provider, as an infra devel
    - Use the names from the argument list of the page. AWS sets the attributes of the attribute reference (`arn`, `id`), so a spec has none of them.
    - For a decision that only the `.tf` files show, use the Terraform block names: `lifecycle` under a resource (`prevent_destroy: true`), or a top-level `terraform` map (`backend: {s3: {use_lockfile: true}}`).
    → done: each key of the spec is an argument on its registry page, or a key of a `lifecycle` or `terraform` block. Each value comes from a decision of step 1.
-5. Open one pull request with the spec and its ADR. For a new component, add the `versions.tf` and lock file of step 2. The spec is the contract. The ADR gives the reason and the decision. The owner reviews each spec entry against its ADR. The code comes in the next pull request.
+5. Open one pull request with the spec and its ADR only. The spec is the contract. The ADR gives the reason and the decision. The owner reviews each spec entry against its ADR. The code comes in the next pull request. For a new component, that pull request writes `versions.tf` and the lock file with the version of the top comment.
 
 ## Draft a SPIFFE spec
 
@@ -40,4 +39,4 @@ Draft each name from the registry docs of the pinned provider, as an infra devel
 
 ## Change a spec
 
-The agent does not change an approved spec in a code pull request. Put the spec change and its ADR change in one pull request, with no code. Follow the relax-then-change flow of `code/gpu-inference/AGENTS.md` ("Base test gate").
+The agent does not change an approved spec in a code pull request. Put the spec change and its ADR change in one pull request, with no code. The code comes in the next pull request, after this one merges. The CI step "check changes in their own pull request" in `.github/workflows/checks.yaml` fails a pull request that changes a spec and code together.
