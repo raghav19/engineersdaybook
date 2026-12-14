@@ -6,7 +6,7 @@ Each piece of work in a project under `code/` goes through these three phases, i
 |---|---|---|---|---|
 | 1. Design | Works in plan mode with the owner. | `code/<project>/docs/design.md` | Design only | Owner review |
 | 2. Decision | Writes the ADR with the skill `domain-modeling`, in `code/<project>/docs/adr/`. Writes `spec.yaml` from the ADR, as `docs/agents/specs.md` says. | ADR and spec | ADR and spec together | The owner reviews each spec entry against its ADR |
-| 3. Build | Writes the code from the spec, as the `AGENTS.md` of the project says. | Code and tests | Code only | The hooks, CI, and the owner review of the plan |
+| 3. Build | Writes the code from the spec, as the `AGENTS.md` of the project says. | Code and tests | Code only | The hooks, CI, and owner review |
 
 The part of the agent ends when the last pull request of phase 3 merges. The `AGENTS.md` of the project tells how the change goes live and how to check it.
 
@@ -28,6 +28,8 @@ Merge a PR that changes a check file before the PR that needs it. The CI step "c
 ## Sessions
 
 One session does one PR of the tracking issue. So the session ends far from the compaction point, and the next session starts with a fresh context.
+
+When the task list has PRs that do not need each other, start one subagent for each of them. Give each subagent its own worktree and the link to the tracking issue. Each subagent does step 2 for its PR, with a fresh context. The session keeps only the reports, and writes one handoff in step 3. A PR that needs an earlier PR waits for that merge.
 
 1. Start. The owner starts the session with "continue #<issue>". Read the tracking issue, the newest handoff doc and the open PRs. → done: you can name the next PR of the task list.
 2. Work. Keep the state on disk all the time. Commit and push each finished step. When you open the PR, add its number to the task list of the tracking issue. → done: a new session can continue from git and the issue alone.
