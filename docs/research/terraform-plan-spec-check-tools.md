@@ -6,6 +6,7 @@ Source: read on 2026-12-14 by three agents in parallel, each with one approach. 
 Related: [agent-harness-controls](agent-harness-controls.md): rank 7 (conftest on the plan) and the conftest basics. This note answers its open item on trivy and Rego.
 Related: [tfctl-cli-agent-harness](tfctl-cli-agent-harness.md): conftest on `terraform show -json` in the CI plan job.
 Related: [terraform-custom-conditions](terraform-custom-conditions.md): a `check` block only warns, so it cannot carry a spec rule.
+Related: [opentofu-and-hcl-contract-tools](opentofu-and-hcl-contract-tools.md): a Chainsaw assertion tree and `yq -p hcl` keep rules 1 to 5 with no Rego. OpenTofu, Kyverno CLI, KICS, tflint and terratest do not do better.
 
 Evidence tags: **[doc]** a docs page. **[src]** source code at the named tag. **[spike]** a local test in the agent sandbox on 2026-12-14. **[inference]** a conclusion that no source states.
 
