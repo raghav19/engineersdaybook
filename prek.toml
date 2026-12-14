@@ -124,8 +124,9 @@ name = "terraform test"
 language = "system"
 entry = "code/gpu-inference/lib/hooks/terraform-test.sh"
 # The hook also runs check-names.py and lib/hooks/check-spec/terraform.py on the plans of each component.
-# So a change of a check, of a spec or of config/ runs the hook too.
-files = '^(code/gpu-inference/(components/.*\.(tf|tftest\.hcl)|components/[^/]+/spec\.yaml|config/.*\.yaml|lib/hooks/(terraform-test\.sh|check-names\.py))|lib/hooks/check-spec/terraform\.py)$'
+# The spec check gets the config values from config-builder.
+# A change of a check, the rulebook, a spec, config/ or config-builder runs it.
+files = '^(code/gpu-inference/(components/.*\.(tf|tftest\.hcl)|components/[^/]+/spec\.yaml|config/.*\.yaml|tools/config-builder/.*|lib/hooks/(terraform-test\.sh|check-names\.py))|lib/hooks/check-spec/terraform(\.py|-rules\.yaml))$'
 pass_filenames = false
 
 # Tests check-names.py with sample plans (ADR 0017).
@@ -143,7 +144,7 @@ id = "check-spec-terraform-test"
 name = "check-spec terraform test"
 language = "system"
 entry = "lib/hooks/tests/check-spec-terraform-test.py"
-files = '^lib/hooks/(check-spec/terraform\.py|tests/check-spec-terraform-test\.py|tests/check-spec-terraform/)'
+files = '^lib/hooks/(check-spec/terraform(\.py|-rules\.yaml)|tests/check-spec-terraform-test\.py|tests/check-spec-terraform/)'
 pass_filenames = false
 
 # Tests check-spec/spiffe.py with sample SPIRE output and specs.

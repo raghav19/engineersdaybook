@@ -26,6 +26,43 @@ SPEC = {
 }
 VERSIONING, POLICY_ADDRESS = "aws_s3_bucket_versioning.state", "aws_s3_bucket_policy.state"
 
+# A part of the output of terraform providers schema -json: the flags that the rules read.
+SCHEMA = {
+    "provider_schemas": {
+        "registry.terraform.io/hashicorp/aws": {
+            "resource_schemas": {
+                "aws_s3_bucket": {"block": {"attributes": {"bucket": {"optional": True, "computed": True}, "arn": {"computed": True}}}},
+                "aws_s3_bucket_versioning": {
+                    "block": {
+                        "attributes": {"bucket": {"required": True}},
+                        "block_types": {"versioning_configuration": {"block": {"attributes": {"status": {"required": True}}}}},
+                    }
+                },
+                "aws_s3_bucket_policy": {"block": {"attributes": {"bucket": {"required": True}, "policy": {"required": True}}}},
+                "aws_s3_bucket_public_access_block": {"block": {"attributes": {"block_public_acls": {"optional": True}}}},
+                "aws_db_instance": {
+                    "block": {
+                        "attributes": {
+                            "password": {"optional": True, "sensitive": True},
+                            "password_wo": {"optional": True, "sensitive": True, "write_only": True},
+                        }
+                    }
+                },
+            }
+        }
+    }
+}
+# The config values, as config-builder writes them.
+VALUES = {"state_bucket": "b", "tags": {"Project": "p"}}
+# Specs with ${...} values, one for each of the rules shared, name and reference.
+SHARED = {"state_bucket": "shared"}
+NAME = {
+    **SPEC,
+    "resources": {**SPEC["resources"], "aws_s3_bucket.state": {"bucket": "${var.tags.Project}-b"}},
+    "inputs": {"tags": "all-components"},
+}
+REFERENCE = {**SPEC, "resources": {**SPEC["resources"], VERSIONING: {"bucket": "${aws_s3_bucket.state.bucket}"}}}
+
 
 def resource(address: str, after: dict | None, mode: str = "managed") -> dict:
     """Return one resource of a plan."""
@@ -47,23 +84,46 @@ def changed(address: str, after: dict | None) -> list[dict]:
     return [resource(address, after) if r["address"] == address else r for r in good()]
 
 
-def run(spec_file: Path, plans: tuple[list[dict], ...]) -> tuple[str, str]:
-    """Run check-spec/terraform.py on a spec file and the plans. Return pass or fail, and the message."""
-    # Write each plan as one test_plan line, as terraform test prints it.
-    lines = [json.dumps({"type": "test_plan", "test_plan": {"resource_changes": plan}}) for plan in plans]
-    # A test result line has no plan. The check must skip it.
-    lines.append(json.dumps({"type": "test_run", "test_run": {"status": "pass"}}))
-    result = subprocess.run([str(script), str(spec_file)], input="\n".join(lines), capture_output=True, text=True, check=False)
+def run(spec_file: Path, plans: tuple[list[dict], ...] | None) -> tuple[str, str]:
+    """Run check-spec/terraform.py on a spec file and the plans. Return pass or fail, and the message.
+
+    With no plans, run the spec mode. With plans, run the full mode.
+    """
+    with tempfile.TemporaryDirectory() as folder:
+        schema_file, values_file = Path(folder) / "schema.json", Path(folder) / "values.yaml"
+        schema_file.write_text(json.dumps(SCHEMA))
+        values_file.write_text(json.dumps(VALUES))
+        command, lines = [str(script), str(spec_file), str(schema_file)], []
+        if plans is not None:
+            command.append(str(values_file))
+            # Write each plan as one test_plan line, as terraform test prints it.
+            lines = [json.dumps({"type": "test_plan", "test_plan": {"resource_changes": plan}}) for plan in plans]
+            # A test result line has no plan. The check must skip it.
+            lines.append(json.dumps({"type": "test_run", "test_run": {"status": "pass"}}))
+        result = subprocess.run(command, input="\n".join(lines), capture_output=True, text=True, check=False)
     return ("pass" if result.returncode == 0 else "fail"), result.stderr
 
 
 def check(*plans: list[dict], spec: dict = SPEC) -> tuple[str, str]:
-    """Run the check on a spec from this file, in an empty folder with no .tf file."""
+    """Run the full mode on a spec from this file, in an empty folder with no .tf file."""
     # JSON is also valid YAML. The folder goes away after the run.
     with tempfile.TemporaryDirectory() as folder:
         spec_file = Path(folder) / "spec.yaml"
         spec_file.write_text(json.dumps(spec))
         return run(spec_file, plans)
+
+
+def check_spec(spec: dict) -> tuple[str, str]:
+    """Run the spec mode on a spec from this file. The spec mode reads no plan."""
+    with tempfile.TemporaryDirectory() as folder:
+        spec_file = Path(folder) / "spec.yaml"
+        spec_file.write_text(json.dumps(spec))
+        return run(spec_file, None)
+
+
+def with_resource(address: str, values: dict, **keys: object) -> dict:
+    """Return SPEC with one more resource, or new values for one resource, and other top-level keys."""
+    return {**SPEC, "resources": {**SPEC["resources"], address: values}, **keys}
 
 
 def check_fixture(case: str, *plans: list[dict]) -> tuple[str, str]:
@@ -91,10 +151,47 @@ def main() -> None:
         ("fail", "the spec has a key other than resources", [plan], {**SPEC, "adapter": "terraform"}),
         ("fail", "the spec has no resources", [plan], {}),
         ("fail", "resources is not a map", [plan], {**SPEC, "resources": []}),
+        # The ${...} values: a config value from config-builder, or a value of the same plan.
+        (
+            "pass",
+            "a whole value from the config",
+            [plan],
+            with_resource("aws_s3_bucket.state", {"bucket": "${var.state_bucket}"}, inputs=SHARED),
+        ),
+        ("pass", "a name from the config", [changed("aws_s3_bucket.state", {"bucket": "p-b"})], NAME),
+        ("fail", "a name differs from the config", [plan], NAME),
+        ("pass", "a reference in the same plan", [plan], REFERENCE),
+        ("fail", "a reference differs", [changed(VERSIONING, {"bucket": "c"})], REFERENCE),
+        ("fail", "a reference is not known", [plan], with_resource(VERSIONING, {"bucket": "${aws_s3_bucket.state.id}"})),
+        ("fail", "the full mode also checks the spec", [plan], {**SPEC, "open": ["x"]}),
     ]
 
     # Step 2: run each case, and keep the cases with a wrong result.
     failed = [f"{case}: want {want}" for want, case, plans, spec in cases if check(*plans, spec=spec)[0] != want]
+
+    # Step 2a: the spec mode reads no plan. One row for each case: (result, case, spec).
+    spec_cases = [
+        ("pass", "the spec matches the schema", SPEC),
+        ("pass", "open is empty", {**SPEC, "open": []}),
+        ("fail", "open has an entry", {**SPEC, "open": ["the size of the disk"]}),
+        ("fail", "open is not a list", {**SPEC, "open": "x"}),
+        ("pass", "an input has a rule", with_resource("aws_s3_bucket.state", {"bucket": "${var.state_bucket}"}, inputs=SHARED)),
+        ("fail", "an input has an unknown rule", {**SPEC, "inputs": {"state_bucket": "fixed"}}),
+        ("fail", "inputs is not a map", {**SPEC, "inputs": []}),
+        ("fail", "a config value has no input", with_resource("aws_s3_bucket.state", {"bucket": "${var.state_bucket}"})),
+        ("fail", "a value from another component", with_resource("aws_s3_bucket.state", {"bucket": "${data.aws_s3_bucket.x.bucket}"})),
+        ("pass", "a reference to a resource of the spec", REFERENCE),
+        ("fail", "a reference to a resource not in the spec", with_resource(VERSIONING, {"bucket": "${aws_s3_bucket.x.bucket}"})),
+        ("fail", "a key is not an argument", with_resource("aws_s3_bucket.state", {"buckets": "b"})),
+        ("fail", "a key that AWS sets", with_resource("aws_s3_bucket.state", {"arn": "x"})),
+        ("pass", "a key that AWS sets when the spec does not", with_resource("aws_s3_bucket.state", {"bucket": "b"})),
+        ("fail", "a secret", with_resource("aws_db_instance.x", {"password": "x"})),
+        ("pass", "a write-only secret", with_resource("aws_db_instance.x", {"password_wo": "x"})),
+        ("fail", "a resource type is not in the schema", with_resource("aws_s3_buckets.x", {})),
+        ("fail", "a key of a block is not an argument", with_resource(VERSIONING, {"versioning_configuration": [{"state": "Enabled"}]})),
+        ("pass", "lifecycle is not in the schema", with_resource("aws_s3_bucket.state", {"lifecycle": {"prevent_destroy": True}})),
+    ]
+    failed += [f"spec mode, {case}: want {want}" for want, case, spec in spec_cases if check_spec(spec)[0] != want]
 
     # Step 3: the keys that only the .tf files have. One row for each case: (expected result, case, plans, spec, tf).
     # The folder name is the case. Each fixture plans one bucket.
@@ -122,6 +219,14 @@ def main() -> None:
     _, message = check_fixture("prevent-destroy-false", bucket)
     if "aws_s3_bucket.state.lifecycle.prevent_destroy: want true, got false" not in message:
         failed.append(f"message of a lifecycle value: {message.strip()}")
+
+    # Step 4a: the message of a rule names its id, its ask and its place.
+    _, message = check_spec({**SPEC, "open": ["the size of the disk"]})
+    if "open: the size of the disk: rule no-rule: All other values. Only the owner knows the value. Place: none" not in message:
+        failed.append(f"message of an open entry: {message.strip()}")
+    _, message = check_spec(with_resource("aws_s3_bucket.state", {"arn": "x"}))
+    if "aws_s3_bucket.state.arn: rule aws-sets: Does AWS set it" not in message:
+        failed.append(f"message of a key that AWS sets: {message.strip()}")
 
     # Step 5: print each failed case, then exit 1 so that prek stops.
     for item in failed:
