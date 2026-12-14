@@ -113,29 +113,37 @@ hooks = [
   ] },
 ]
 
-# Runs the tests/ of each component. pre-commit-terraform has no test hook.
-# Docs: https://developer.hashicorp.com/terraform/language/tests
+# Phase 2: terraform validate on the spec.yaml of each component (loop A, #708).
 [[repos]]
 repo = "local"
 
+[[repos.hooks]]
+id = "spec-validate"
+name = "spec validate"
+language = "system"
+entry = "code/gpu-inference/lib/hooks/spec-validate.sh"
+files = { glob = [
+  "code/gpu-inference/components/*/spec.yaml",
+  "code/gpu-inference/lib/hooks/spec-validate.sh",
+] }
+pass_filenames = false
+
+# Phase 3: the tests/ of each component, check-names.py, and the code against spec.yaml (loop B, #708).
+# pre-commit-terraform has no test hook. Docs: https://developer.hashicorp.com/terraform/language/tests
 [[repos.hooks]]
 id = "terraform-test"
 name = "terraform test"
 language = "system"
 entry = "code/gpu-inference/lib/hooks/terraform-test.sh"
-# The hook also checks spec.yaml (loop A) and the code against spec.yaml (loop B), and runs check-names.py.
-# The changed files select the steps of each component. So a change of a check, of a spec or of config/ runs the hook too.
 files = { glob = [
   "code/gpu-inference/components/**/*.tf",
   "code/gpu-inference/components/**/*.tftest.hcl",
-  "code/gpu-inference/components/*/spec.yaml",
   "code/gpu-inference/config/**/*.yaml",
   "code/gpu-inference/lib/hooks/terraform-test.sh",
   "code/gpu-inference/lib/hooks/check-names.py",
   "lib/hooks/check-spec/spec-vs-code.tftest.hcl",
 ] }
-# Each run makes components/<name>/.spec-check/ again, so two runs must not overlap.
-require_serial = true
+pass_filenames = false
 
 # Tests check-names.py with sample plans (ADR 0017).
 [[repos.hooks]]
