@@ -6,6 +6,7 @@ Source: read on 2026-12-13. `hashicorp/agent-skills` at commit `5e30fa5c867ba677
 
 Related: [terraform-custom-conditions](terraform-custom-conditions.md): a condition on a data source needs `override_data` in these mock tests, and `expect_failures` works best with `command = plan`.
 Related: [tfctl-cli-agent-harness](tfctl-cli-agent-harness.md): the tfctl skill is for the HCP Terraform API. These skills are for the HCL.
+Related: [terraform-native-policy-tools](terraform-native-policy-tools.md): the `tfpolicy` CLI of the `terraform-policy` skill ships under a HashiCorp EULA, and `tfpolicy test` reads only mock resources.
 
 Evidence tags: **[src]** means a file of `hashicorp/agent-skills` at the commit above. **[repo]** means a file in this repo on 2026-12-13. **[measured]** means a command run in the agent sandbox. **[inference]** means my conclusion from the facts.
 
