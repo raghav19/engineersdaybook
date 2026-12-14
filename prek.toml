@@ -190,3 +190,12 @@ language = "system"
 entry = ".devcontainer/configs/claude-hooks/tests/prek-on-edit-test.sh"
 files = '^\.devcontainer/configs/claude-hooks/(tests/)?prek-on-edit'
 pass_filenames = false
+
+# Tests the Claude Code spec context hook with a sample rulebook.
+[[repos.hooks]]
+id = "spec-rules-context-test"
+name = "spec-rules-context hook test"
+language = "system"
+entry = ".devcontainer/configs/claude-hooks/tests/spec-rules-context-test.sh"
+files = '^\.devcontainer/configs/claude-hooks/(tests/)?spec-rules-context'
+pass_filenames = false

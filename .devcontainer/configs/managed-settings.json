@@ -58,7 +58,8 @@
       { "matcher": "Bash|mcp__aws-mcp__aws___run_script", "hooks": [{ "type": "command", "command": "/run/sandbox/configs/claude-hooks/deny-delete.sh" }] }
     ],
     "PostToolUse": [
-      { "matcher": "Edit|Write", "hooks": [{ "type": "command", "command": "/run/sandbox/configs/claude-hooks/prek-on-edit.sh" }] }
+      { "matcher": "Edit|Write", "hooks": [{ "type": "command", "command": "/run/sandbox/configs/claude-hooks/prek-on-edit.sh" }] },
+      { "matcher": "Edit|Write", "hooks": [{ "type": "command", "command": "/run/sandbox/configs/claude-hooks/spec-rules-context.sh" }] }
     ]
   },
   "allowManagedPermissionRulesOnly": true,
