@@ -30,7 +30,7 @@ The **kept components** (`account`, `storage`) stay. The **daily components** (`
 
 ## Write Terraform
 
-Before you write a resource of the spec, get its registry page from the Terraform MCP server: `search_provider_docs`, then `get_provider_details`. Use the provider version in the `.terraform.lock.hcl` of the component. Write each argument from that page. This stops old or wrong syntax before `terraform validate` finds it.
+Before you write a resource of the spec, get its registry page from the Terraform MCP server. Call `search_provider_docs` with the provider version in the `.terraform.lock.hcl` of the component, then `get_provider_details`. Use the resource type, the argument names and the block names as that page gives them for that version. The spec uses the same names (`docs/agents/specs.md`).
 
 The skills `terraform-style-guide` and `terraform-test` apply. Where a skill and this file differ, this file wins.
 
