@@ -41,6 +41,7 @@
 | When you | Read |
 |---|---|
 | commit, push, or create or update a pull request | `docs/agents/pull-requests.md`. Follow its steps in order. |
+| start a piece of work, or end a session | `docs/agents/delivery-flow.md` |
 | ask the user to run a command on the host | `docs/agents/host-handoff.md` |
 | write or edit a Kubernetes, Flux, Gateway API or other CRD manifest | `docs/agents/kubernetes.md` |
 | draft or change a `spec.yaml` | `docs/agents/specs.md` |
