@@ -25,12 +25,18 @@ Do not stack PRs. When the first PR of a stack merges, the second PR gets `main`
 
 Merge a PR that changes a check file before the PR that needs it. The CI step "check changes in their own pull request" keeps the two apart.
 
-## End of a session
+## Sessions
 
-At the end of each session, write a handoff doc and open its PR.
+One session does one PR of the tracking issue. So the session ends far from the compaction point, and the next session starts with a fresh context.
 
-1. Write the content as `.claude/skills/handoff/SKILL.md` says. Save it in the repo, not in `$TMPDIR`: `code/<project>/docs/handoff/<topic>-<YYYY-MM-DD>.md`. For work outside `code/`, use `docs/handoff/`.
-2. Link the tracking issue and the research notes. Do not copy them.
-3. Add one entry to the top of the list in `docs/handoff.md`, as its section "How to add one" says.
+1. Start. The owner starts the session with "continue #<issue>". Read the tracking issue, the newest handoff doc and the open PRs. → done: you can name the next PR of the task list.
+2. Work. Keep the state on disk all the time. Commit and push each finished step. When you open the PR, add its number to the task list of the tracking issue. → done: a new session can continue from git and the issue alone.
+3. End. When the PR is open, write a handoff doc and open its PR. Then end the session.
+   - Write the content as `.claude/skills/handoff/SKILL.md` says. Save it in the repo, not in `$TMPDIR`: `code/<project>/docs/handoff/<topic>-<YYYY-MM-DD>.md`. For work outside `code/`, use `docs/handoff/`.
+   - Link the tracking issue and the research notes. Do not copy them.
+   - Add one entry to the top of the list in `docs/handoff.md`, as its section "How to add one" says.
+   → done: the handoff PR is open, and the issue shows the PR of this session.
 
-No hook makes this step. A `Stop` hook runs at the end of each turn, not only at the end of a session.
+After a compaction, read the tracking issue and the newest handoff doc again before the next step.
+
+No hook makes these steps. A `Stop` hook runs at the end of each turn, not only at the end of a session.
