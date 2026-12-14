@@ -1,6 +1,6 @@
 # Delivery flow
 
-Each piece of work in a project under `code/` goes through these three phases, in order. Start a phase only after the pull request of the phase before it merges.
+Each piece of work in a project under `code/` goes through these three phases, in order. Each phase can have more than one pull request. The tracking issue lists all of them in merge order (see "Tracking issue"). Start a phase only after each pull request of the phase before it merges.
 
 | Phase | The agent does | Output | Pull request | Check |
 |---|---|---|---|---|
@@ -8,7 +8,7 @@ Each piece of work in a project under `code/` goes through these three phases, i
 | 2. Decision | Writes the ADR with the skill `domain-modeling`, in `code/<project>/docs/adr/`. Writes `spec.yaml` from the ADR, as `docs/agents/specs.md` says. | ADR and spec | ADR and spec together | The owner reviews each spec entry against its ADR |
 | 3. Build | Writes the code from the spec, as the `AGENTS.md` of the project says. | Code and tests | Code only | The hooks, CI, and the owner review of the plan |
 
-The part of the agent ends when the pull request of phase 3 merges. The `AGENTS.md` of the project tells how the change goes live and how to check it.
+The part of the agent ends when the last pull request of phase 3 merges. The `AGENTS.md` of the project tells how the change goes live and how to check it.
 
 ## Tracking issue
 
