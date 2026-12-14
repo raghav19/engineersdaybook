@@ -10,13 +10,14 @@ Draft each name from the registry docs of the pinned provider, as an infra devel
 
 1. Read the decisions for the component: its ADRs and the tables in the `docs/` of the project. → done: you can name each resource and each value that a decision sets.
 2. Get the provider source and version. All components of a project use the same provider version.
-   - If a component of the project pins the provider in its `versions.tf`, use the same pin. Read the exact version from the `.terraform.lock.hcl` of that component, for example `hashicorp/aws 6.75.0`.
-   - If no component pins it, get the latest version with the Terraform MCP tool `get_latest_provider_version`. The pin is `~> <major>.0` of that version, for example `~> 6.0`.
+   - If a component of the project uses the provider, read the exact version from its `.terraform.lock.hcl`, for example `hashicorp/aws 6.75.0`.
+   - If no component uses it, get the latest version with the Terraform MCP tool `get_latest_provider_version`.
+   - The pin is `~> <major>.<minor>.0` of that version, for example `~> 6.75.0`. It allows a new patch version, but not a new minor version. So each minor upgrade is a spec change.
    → done: you have one pin and one exact version.
 3. For each resource type, get its registry page at that version from the Terraform MCP server: `search_provider_docs`, then `get_provider_details`. → done: each resource type of the spec has its page.
 4. Write `spec.yaml`:
    - A top comment with the ADRs of step 1, and the exact version of step 2.
-   - Under `terraform`, the provider pin of step 2: `required_providers: [{aws: {source: hashicorp/aws, version: "~> 6.0"}}]`. The checker compares it with `versions.tf`. So a change of the pin is a change of the spec.
+   - Under `terraform`, the provider pin of step 2: `required_providers: [{aws: {source: hashicorp/aws, version: "~> 6.75.0"}}]`. The checker compares it with `versions.tf`. So a change of the pin is a change of the spec.
    - Under `resources`, each address, for example `aws_subnet.private["az1"]`, with the values that the decisions set.
    - Use the names from the argument list of the page. AWS sets the attributes of the attribute reference (`arn`, `id`), so a spec has none of them.
    - For a decision that only the `.tf` files show, use the Terraform block names: `lifecycle` under a resource (`prevent_destroy: true`), or a top-level `terraform` map (`backend: {s3: {use_lockfile: true}}`).
