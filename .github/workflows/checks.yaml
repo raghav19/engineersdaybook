@@ -46,6 +46,7 @@ jobs:
       # A pull request changes existing check files or code, never both. So a code pull request always runs the checks of main.
       # Flow for a change of a check: first a pull request with the check change only, then one with the code.
       # A new file is free: a new test or spec can come with code. Only a changed or deleted check file counts.
+      # An ADR is not code. An ADR in docs/adr/ can come with the check change.
       # The check files are the paths of the ask rules in .devcontainer/configs/managed-settings.json.
       # In a git pathspec, * also matches /, so each pattern covers all folders of the repo.
       - name: check changes in their own pull request
@@ -72,7 +73,7 @@ jobs:
           changed=$(git diff --name-only --diff-filter=MDR "$BASE" HEAD -- "${checks[@]}")
           if [ -z "$changed" ]; then exit 0; fi
           all=$(git diff --name-only "$BASE" HEAD | wc -l)
-          only_checks=$(git diff --name-only "$BASE" HEAD -- "${checks[@]}" | wc -l)
+          only_checks=$(git diff --name-only "$BASE" HEAD -- "${checks[@]}" '*docs/adr/*.md' | wc -l)
           if [ "$all" -gt "$only_checks" ]; then
             echo "This pull request changes check files and code. Open a pull request with only these check files first:"
             echo "$changed"
