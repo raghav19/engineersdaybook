@@ -31,14 +31,15 @@ One session does one PR of the tracking issue. So the session ends far from the 
 
 When the task list has PRs that do not need each other, start one subagent for each of them. Give each subagent its own worktree and the link to the tracking issue. Each subagent does step 2 for its PR, with a fresh context. The session keeps only the reports, and writes one handoff in step 3. A PR that needs an earlier PR waits for that merge.
 
-1. Start. The owner starts the session with "continue #<issue>". Read the tracking issue with its comments (`mcp__github__issue_read`), and the open PRs with their review threads. The newest handoff is the last handoff comment on the issue. → done: you can name the next step: an open review thread, or the next PR of the task list.
+1. Start. The owner starts the session with "continue #<issue>". Read the tracking issue with its comments (`mcp__github__issue_read`), and the open PRs with their review threads. The newest handoff is the newest comment that starts with `Handoff`. → done: you can name the next step: an open review thread, or the next PR of the task list.
 2. Work. Keep the state on disk all the time. Commit and push each finished step. When you open the PR, add its number to the task list of the tracking issue. → done: a new session can continue from git and the issue alone.
-3. End. When the PR is open, add the handoff as one comment on the tracking issue with `mcp__github__add_issue_comment`. Then end the session.
-   - Write the content as `.claude/skills/handoff/SKILL.md` says.
+3. End. Each session ends with one handoff comment on the tracking issue. This includes a session with no new PR, for example a design session or a review session. Add the comment with `mcp__github__add_issue_comment`, then end the session.
+   - Start the comment with `Handoff <YYYY-MM-DD HH:MM UTC>`.
+   - Write the content as `.claude/skills/handoff/SKILL.md` says. Give what this session did, the decisions of the owner, and the next step.
    - Name each PR that is still in review, and its open review threads.
    - Link the PRs and the research notes. Do not copy them.
-   → done: the issue has the handoff comment, and its task list shows the PR of this session.
+   → done: the issue has the handoff comment of this session.
 
-After a compaction, read the tracking issue and its newest handoff comment again before the next step.
+After a compaction, read the tracking issue and its newest `Handoff` comment again before the next step.
 
 No hook makes these steps. A `Stop` hook runs at the end of each turn, not only at the end of a session.
