@@ -123,10 +123,10 @@ id = "terraform-test"
 name = "terraform test"
 language = "system"
 entry = "code/gpu-inference/lib/hooks/terraform-test.sh"
-# The hook also runs check-names.py and lib/hooks/check-spec/terraform.py on the plans of each component.
-# The spec check gets the config values from config-builder.
+# The hook also runs the checks in lib/hooks/check-spec/terraform-*.py and check-names.py on each component.
+# The plan check gets the config values from config-builder.
 # A change of a check, the rulebook, a spec, config/ or config-builder runs it.
-files = '^(code/gpu-inference/(components/.*\.(tf|tftest\.hcl)|components/[^/]+/spec\.yaml|config/.*\.yaml|tools/config-builder/.*|lib/hooks/(terraform-test\.sh|check-names\.py))|lib/hooks/check-spec/terraform(\.py|-rules\.yaml))$'
+files = '^(code/gpu-inference/(components/.*\.(tf|tftest\.hcl)|components/[^/]+/spec\.yaml|config/.*\.yaml|tools/config-builder/.*|lib/hooks/(terraform-test\.sh|check-names\.py))|lib/hooks/check-spec/terraform-.*)$'
 pass_filenames = false
 
 # Tests check-names.py with sample plans (ADR 0017).
@@ -138,13 +138,22 @@ entry = "code/gpu-inference/lib/hooks/tests/check-names-test.py"
 files = '^code/gpu-inference/lib/hooks/(tests/)?check-names'
 pass_filenames = false
 
-# Tests check-spec/terraform.py with sample plans and specs, and the fixture folders in tests/check-spec-terraform/.
+# Tests check-spec/terraform-schema.py with sample specs and a sample schema. The messages quote the rulebook.
 [[repos.hooks]]
-id = "check-spec-terraform-test"
-name = "check-spec terraform test"
+id = "check-spec-terraform-schema-test"
+name = "check-spec terraform-schema test"
 language = "system"
-entry = "lib/hooks/tests/check-spec-terraform-test.py"
-files = '^lib/hooks/(check-spec/terraform(\.py|-rules\.yaml)|tests/check-spec-terraform-test\.py|tests/check-spec-terraform/)'
+entry = "lib/hooks/tests/check-spec-terraform-schema-test.py"
+files = '^lib/hooks/(check-spec/terraform-(schema\.py|rules\.yaml)|tests/check-spec-terraform-schema-test\.py)$'
+pass_filenames = false
+
+# Tests check-spec/terraform-plan.py with sample plans and specs, and the fixture folders in tests/check-spec-terraform-plan/.
+[[repos.hooks]]
+id = "check-spec-terraform-plan-test"
+name = "check-spec terraform-plan test"
+language = "system"
+entry = "lib/hooks/tests/check-spec-terraform-plan-test.py"
+files = '^lib/hooks/(check-spec/terraform-plan\.py|tests/check-spec-terraform-plan-test\.py|tests/check-spec-terraform-plan/)'
 pass_filenames = false
 
 # Tests check-spec/spiffe.py with sample SPIRE output and specs.

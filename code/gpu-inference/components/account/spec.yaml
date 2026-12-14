@@ -1,6 +1,6 @@
 # The end state of the account component: docs/plan.md, Day 1, step 1.
 # The owner approves each change of this file. The agent does not change it.
-# lib/hooks/check-spec/terraform.py compares this file with the plan of each mock test:
+# lib/hooks/check-spec/terraform-plan.py compares this file with the plan of each mock test:
 #   - The plans have each resource of this file, and no other managed resource.
 #   - Each value below is in the planned values of its resource. A key that is not here can have any value.
 #   - A list item matches the item at the same place. A JSON string, for example a policy, is compared as data.

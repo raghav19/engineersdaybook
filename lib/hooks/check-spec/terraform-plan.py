@@ -3,31 +3,19 @@
 # requires-python = ">=3.13"
 # dependencies = ["pyyaml==6.0.3", "python-hcl2==8.2.0"]
 # ///
-"""check-spec/terraform: compare the spec that the owner approves with the provider schema and the plans of terraform test.
+"""check-spec/terraform-plan: compare the plans of terraform test and the .tf files with a Terraform spec.
 
-usage: terraform.py <spec.yaml> <schema.json>                                          spec mode
-       terraform test -json -verbose | terraform.py <spec.yaml> <schema.json> <values.yaml>   full mode
-  schema.json: the output of terraform providers schema -json.
+usage: terraform test -json -verbose | terraform-plan.py <spec.yaml> <values.yaml>
   values.yaml: the config values that config-builder writes.
-Test: ../tests/check-spec-terraform-test.py
+Test: ../tests/check-spec-terraform-plan-test.py
+Run terraform-schema.py first. It checks the shape of the spec, and its docstring gives the keys.
 
-The spec sits in the folder of the component. The owner approves it, and the agent does not change it.
-  resources: the end state, as {address: values}. Each key is an argument of the registry page of the resource.
-             A resource can also have lifecycle, for example {prevent_destroy: true}. It comes from the .tf files.
-             A value can be ${var.<name>} for a config value, or ${<address>.<attribute>} for a reference.
-  terraform: optional. The terraform block of the .tf files, for example {backend: {s3: {use_lockfile: true}}}.
-  inputs:    optional. The rule of each config value, as {<name>: <rule id>}. The rules are in terraform-rules.yaml.
-  open:      optional. The values that only the owner can give. The check fails while the list has an entry.
-A plan does not show lifecycle or the terraform block, so the check reads them from the .tf files of the folder.
-
-The spec mode, before the code exists:
-  - Each key of a resource is an argument of the provider schema. The rules secret and aws-sets stop a key.
-  - Each ${var.<name>} has its rule in inputs. Each ${<address>.<attribute>} names a resource of the spec.
-The full mode does the spec mode, then compares the plans:
+The check:
   - The plans have each resource of the spec, and no other managed resource.
   - Each value of the spec is in the planned values of its resource. Other keys can have any value.
   - ${var.<name>} gets the config value. ${<address>.<attribute>} gets the value of the same plan.
   - A list item matches the item at the same place. A JSON string, for example a policy, is compared as data.
+  - A plan does not show lifecycle or the terraform block, so the check reads them from the .tf files.
 Prints each difference with its path, and exits 1.
 """
 
@@ -44,7 +32,6 @@ from hcl2.utils import SerializationOptions  # ty: ignore[import-not-found]
 
 # Block names without quotes, with no comments, and each block as a list of maps.
 HCL = SerializationOptions(with_comments=False, explicit_blocks=False, strip_string_quotes=True)
-RULES = Path(__file__).parent / "terraform-rules.yaml"
 # ${...} in a spec value, and an address with an optional index, then the attribute.
 REFERENCE = re.compile(r"\$\{([^}]+)\}")
 ADDRESS = re.compile(r"([a-z0-9_]+\.[A-Za-z0-9_-]+(?:\[[^\]]+\])?)\.(.+)")
@@ -78,81 +65,13 @@ def planned(stream: TextIO) -> Iterator[tuple[str, dict | None, dict[str, dict]]
         message = json.loads(line)
         if message.get("type") != "test_plan":
             continue
-        # Skip data sources: they read AWS and make nothing. A planned delete has no values.
-        changes = [c for c in message["test_plan"].get("resource_changes", []) if c["mode"] == "managed"]
-        plan = {c["address"]: c["change"].get("after") for c in changes}
+        plan = {}
+        for change in message["test_plan"].get("resource_changes", []):
+            # Skip data sources: they read AWS and make nothing. A planned delete has no values.
+            if change["mode"] == "managed":
+                plan[change["address"]] = change["change"].get("after")
         for address, values in plan.items():
             yield address, values, plan
-
-
-def broken(path: str, rule: dict) -> str:
-    """Return the error of one rule, with its ask and its place."""
-    return f"{path}: rule {rule['id']}: {rule['ask']} Place: {rule['place']}"
-
-
-def strings(value: object, path: str) -> Iterator[tuple[str, str]]:
-    """Yield (path, text) for each string in a spec value."""
-    if isinstance(value, dict):
-        for key, item in value.items():
-            yield from strings(item, f"{path}.{key}")
-    elif isinstance(value, list):
-        for index, item in enumerate(value):
-            yield from strings(item, f"{path}[{index}]")
-    elif isinstance(value, str):
-        yield path, value
-
-
-def arguments(values: dict, block: dict, path: str, rules: dict[str, dict]) -> set[str]:
-    """Return each key of values that is not an argument of the schema block, or that a rule stops."""
-    bad = set()
-    for key, value in values.items():
-        here = f"{path}.{key}"
-        attribute = block.get("attributes", {}).get(key)
-        nested = block.get("block_types", {}).get(key)
-        # The rules come in order: secret before aws-sets.
-        if attribute and attribute.get("sensitive") and not attribute.get("write_only"):
-            bad.add(broken(here, rules["secret"]))
-        elif attribute and attribute.get("computed") and not attribute.get("optional"):
-            bad.add(broken(here, rules["aws-sets"]))
-        elif nested:
-            # A block is a list of maps in the spec.
-            for index, item in enumerate(value if isinstance(value, list) else [value]):
-                if isinstance(item, dict):
-                    bad |= arguments(item, nested["block"], f"{here}[{index}]", rules)
-        elif not attribute:
-            bad.add(f"{here}: not an argument in the provider schema")
-    return bad
-
-
-def check_spec(spec: dict, schema: dict, rules: dict[str, dict]) -> set[str]:
-    """Return each difference of the spec from the rulebook and the provider schema."""
-    bad = {broken(f"open: {entry}", rules["no-rule"]) for entry in spec.get("open", [])}
-    inputs = spec.get("inputs", {})
-    for name, rule in inputs.items():
-        if rule not in rules:
-            bad.add(f"inputs.{name}: {rule} is not a rule id in {RULES}")
-
-    blocks = {kind: s["block"] for p in schema["provider_schemas"].values() for kind, s in p.get("resource_schemas", {}).items()}
-    resources = spec["resources"]
-    for address, values in resources.items():
-        kind = address.split(".")[0]
-        if kind not in blocks:
-            bad.add(f"{address}: {kind} is not a resource type in the provider schema")
-            continue
-        # lifecycle comes from the .tf files, not from the schema.
-        values = {key: value for key, value in values.items() if key != "lifecycle"}
-        bad |= arguments(values, blocks[kind], address, rules)
-        for path, text in strings(values, address):
-            for reference in REFERENCE.findall(text):
-                match = ADDRESS.fullmatch(reference)
-                if reference.startswith("data."):
-                    bad.add(broken(path, rules["other-component"]))
-                elif reference.startswith("var."):
-                    if reference.split(".")[1] not in inputs:
-                        bad.add(f"{path}: ${{{reference}}} has no rule in inputs")
-                elif not match or match[1] not in resources:
-                    bad.add(f"{path}: ${{{reference}}} names no resource of the spec")
-    return bad
 
 
 def lookup(reference: str, config: dict, plan: dict[str, dict]) -> object:
@@ -165,7 +84,9 @@ def lookup(reference: str, config: dict, plan: dict[str, dict]) -> object:
             return None
         value, keys = plan.get(match[1]), match[2].split(".")
     for key in keys:
-        value = value.get(key) if isinstance(value, dict) else None
+        if not isinstance(value, dict):
+            return None
+        value = value.get(key)
     return value
 
 
@@ -177,13 +98,23 @@ def resolve(want: object, config: dict, plan: dict[str, dict]) -> object:
         return [resolve(value, config, plan) for value in want]
     if not isinstance(want, str):
         return want
+
     # A whole value keeps its type, for example a map.
-    # A part of a string becomes text.
     whole = REFERENCE.fullmatch(want)
     if whole:
         value = lookup(whole[1], config, plan)
-        return want if value is None else value
-    return REFERENCE.sub(lambda m: m[0] if (value := lookup(m[1], config, plan)) is None else str(value), want)
+        if value is None:
+            return want
+        return value
+
+    # A part of a string becomes text.
+    def text(match: re.Match) -> str:
+        value = lookup(match[1], config, plan)
+        if value is None:
+            return match[0]
+        return str(value)
+
+    return REFERENCE.sub(text, want)
 
 
 def diff(want: object, got: object, path: str) -> str | None:
@@ -266,37 +197,19 @@ def check_plans(spec: dict, folder: Path, config: dict, stream: TextIO) -> set[s
 
 
 def main() -> None:
-    # Step 1: read the spec.
-    if len(sys.argv) not in (3, 4):
+    # Step 1: read the spec and the config values.
+    if len(sys.argv) != 3:
         sys.exit(__doc__)
-    spec_file, schema_file = sys.argv[1:3]
+    spec_file, values_file = sys.argv[1:]
     with open(spec_file) as file:
         spec = yaml.safe_load(file)
+    with open(values_file) as file:
+        config = yaml.safe_load(file) or {}
 
-    # Step 2: check the shape of the spec. A typo in a key must fail.
-    if not isinstance(spec, dict):
-        sys.exit(f"{spec_file}: the spec must be a map")
-    for key in spec:
-        if key not in ("resources", "terraform", "inputs", "open"):
-            sys.exit(f"{spec_file}: unknown key {key}. The spec has resources, and optional terraform, inputs and open")
-    if not isinstance(spec.get("resources"), dict):
-        sys.exit(f"{spec_file}: resources must be a map of address to values")
-    for key, kind in (("terraform", dict), ("inputs", dict), ("open", list)):
-        if not isinstance(spec.get(key, kind()), kind):
-            sys.exit(f"{spec_file}: {key} must be a {'map' if kind is dict else 'list'}")
+    # Step 2: compare the plans and the .tf files with the spec.
+    bad = check_plans(spec, Path(spec_file).parent, config, sys.stdin)
 
-    # Step 3: the spec mode. Compare the spec with the rulebook and the provider schema.
-    rules = {rule["id"]: rule for rule in yaml.safe_load(RULES.read_text())}
-    with open(schema_file) as file:
-        bad = check_spec(spec, json.load(file), rules)
-
-    # Step 4: the full mode. Also compare the plans and the .tf files with the spec.
-    if len(sys.argv) == 4:
-        with open(sys.argv[3]) as file:
-            config = yaml.safe_load(file) or {}
-        bad |= check_plans(spec, Path(spec_file).parent, config, sys.stdin)
-
-    # Step 5: print each difference, then exit 1 so that prek stops.
+    # Step 3: print each difference, then exit 1 so that prek stops.
     for item in sorted(bad):
         print(f"{spec_file}: {item}", file=sys.stderr)
     sys.exit(1 if bad else 0)
