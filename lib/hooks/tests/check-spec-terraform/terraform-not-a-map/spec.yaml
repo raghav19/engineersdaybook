@@ -1,3 +1,0 @@
-resources:
-  aws_s3_bucket.state: {}
-terraform: []

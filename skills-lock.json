@@ -17,7 +17,7 @@
       "source": "mattpocock/skills",
       "sourceType": "github",
       "skillPath": "skills/engineering/ask-matt/SKILL.md",
-      "computedHash": "14d888962e36de6f97738662031beaee147462c9187bb7612b1b8780ac2a15ec"
+      "computedHash": "f633df4744b3ae7c1d27515b812bdd953ef25058a27ee220bac2599b30014e13"
     },
     "aws-ai-ml": {
       "source": "aws/agent-toolkit-for-aws",
@@ -173,7 +173,7 @@
       "source": "mattpocock/skills",
       "sourceType": "github",
       "skillPath": "skills/engineering/code-review/SKILL.md",
-      "computedHash": "e32ce26a240e92feab8e5fd84df0f8f332a56edeba3b501cc7118ecf63d127bc"
+      "computedHash": "c3e83462eaa7b07c67bf96a26fa29a2cbe33a918e37e94044aa08d7990de1a9b"
     },
     "codebase-design": {
       "source": "mattpocock/skills",
@@ -209,13 +209,13 @@
       "source": "fluxcd/agent-skills",
       "sourceType": "github",
       "skillPath": "skills/gitops-knowledge/SKILL.md",
-      "computedHash": "e5e226c155142daccb75d457e26dd28669592c95115bab48885625c098e9fa77"
+      "computedHash": "7c663d49e43f6ca7ce9859e8a89b1870130a267ea95b31b53a588eb38fcb5ead"
     },
     "gitops-repo-audit": {
       "source": "fluxcd/agent-skills",
       "sourceType": "github",
       "skillPath": "skills/gitops-repo-audit/SKILL.md",
-      "computedHash": "5e6ac96eefea2c317f70ebd11c6406f5a8d84a699fd7c80b34acbf92f3f27b0e"
+      "computedHash": "bfbc38864f233b778403934a03a37924a5fbae36acd9d74d6ddbd782fdb2de08"
     },
     "grill-me": {
       "source": "mattpocock/skills",
@@ -233,7 +233,7 @@
       "source": "mattpocock/skills",
       "sourceType": "github",
       "skillPath": "skills/productivity/grilling/SKILL.md",
-      "computedHash": "d6b584d4998a7590aca198ba97076fc2a196743625c522c67b5155fff64e4173"
+      "computedHash": "b65708da8429a4861e3468eb3ac333342fc7de305e57a5525a7c459c89539036"
     },
     "handoff": {
       "source": "mattpocock/skills",
@@ -257,7 +257,7 @@
       "source": "mattpocock/skills",
       "sourceType": "github",
       "skillPath": "skills/engineering/improve-codebase-architecture/SKILL.md",
-      "computedHash": "bca6ea129419dc2c27afb72d290ed392517d84c6820cb6667367725f81d68111"
+      "computedHash": "1ac5b135905bc07e321c91befe1067a7bf258627c4b446c366a2c456d1de236f"
     },
     "kami": {
       "source": "tw93/kami",
@@ -305,19 +305,19 @@
       "source": "mattpocock/skills",
       "sourceType": "github",
       "skillPath": "skills/engineering/setup-matt-pocock-skills/SKILL.md",
-      "computedHash": "91c6cce2b0a481d09097d5cbad69eb292e1b7d5c481553bd2160ac32eca6f64d"
+      "computedHash": "8ad4262fc2d5339199f37496af07d9601987104ac72027a2d6e418ce57dc5aac"
     },
     "tdd": {
       "source": "mattpocock/skills",
       "sourceType": "github",
       "skillPath": "skills/engineering/tdd/SKILL.md",
-      "computedHash": "daf55026f456af104a72fa43247f7bcec89e5127316dc5b1b8d675d6a9d8ce94"
+      "computedHash": "de6ab1bedebbce718cb2754bba37d570dfe990b2d24dc8216b5c7a810fb7c60c"
     },
     "teach": {
       "source": "mattpocock/skills",
       "sourceType": "github",
       "skillPath": "skills/productivity/teach/SKILL.md",
-      "computedHash": "1a1eb31f50d06613c9679febad7778597fac64976bc7307af4679a38c34460d3"
+      "computedHash": "774b521d2dc45922cbf3fcdfac068048917ae31e9ec776b33547103bf2493b3e"
     },
     "terraform-style-guide": {
       "source": "hashicorp/agent-skills",
@@ -371,7 +371,7 @@
       "source": "mattpocock/skills",
       "sourceType": "github",
       "skillPath": "skills/engineering/wayfinder/SKILL.md",
-      "computedHash": "b8e76f95c5ecd63002eb627bf4d27c2884f42b0d54cf089088fd8a7a6b76442d"
+      "computedHash": "f8e043a4366de5c9449630bc932d255e9e9fec87a79c14b815e45066b19a9bf7"
     },
     "wizard": {
       "source": "mattpocock/skills",
