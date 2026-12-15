@@ -8,6 +8,7 @@ Related: [hashicorp-terraform-agent-skills](hashicorp-terraform-agent-skills.md)
 Related: [agent-harness-controls](agent-harness-controls.md): its `check` row agrees: a failed `check` assert is a warning only, and a `postcondition` blocks.
 Related: [terraform-plan-spec-check-tools](terraform-plan-spec-check-tools.md): a `postcondition` can carry a spec value, but the spec then moves into the `.tf` files that the agent edits.
 Related: [terraform-native-policy-tools](terraform-native-policy-tools.md): a test assert cannot read `lifecycle` or the backend block either.
+Related: [opentofu-and-hcl-contract-tools](opentofu-and-hcl-contract-tools.md): OpenTofu has the same custom conditions and no policy engine of its own.
 
 Evidence tags: **[doc]** means one of the two pages above. **[repo]** means a file in this repo on 2026-12-13. **[inference]** means my conclusion from the facts.
 
