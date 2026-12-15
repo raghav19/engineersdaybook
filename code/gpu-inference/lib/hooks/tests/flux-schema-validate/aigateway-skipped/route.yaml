@@ -1,0 +1,8 @@
+apiVersion: aigateway.envoyproxy.io/v1beta1
+kind: AIGatewayRoute
+metadata:
+  name: vllm
+  namespace: demo
+spec:
+  parentRefs:
+    - name: gateway

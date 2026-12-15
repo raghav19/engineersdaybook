@@ -154,6 +154,36 @@ entry = "code/gpu-inference/lib/hooks/tests/check-names-test.py"
 files = '^code/gpu-inference/lib/hooks/(tests/)?check-names'
 pass_filenames = false
 
+# flux-schema validate on the Kubernetes and Flux manifests of gpu-inference (#724).
+# It gets the schemas from the catalog, so it needs the network. Docs: https://github.com/fluxcd/flux-schema
+[[repos.hooks]]
+id = "flux-schema-validate"
+name = "flux-schema validate"
+language = "system"
+entry = "code/gpu-inference/lib/hooks/flux-schema-validate.sh"
+files = { glob = [
+  "code/gpu-inference/addons/**",
+  "code/gpu-inference/apps/**",
+  "code/gpu-inference/sync/**",
+  "code/gpu-inference/lib/hooks/.fluxschema.yml",
+  "code/gpu-inference/lib/hooks/flux-schema-validate.sh",
+] }
+pass_filenames = false
+
+# Tests flux-schema-validate.sh and .fluxschema.yml with sample manifests.
+[[repos.hooks]]
+id = "flux-schema-validate-test"
+name = "flux-schema validate test"
+language = "system"
+entry = "code/gpu-inference/lib/hooks/tests/flux-schema-validate-test.py"
+files = { glob = [
+  "code/gpu-inference/lib/hooks/.fluxschema.yml",
+  "code/gpu-inference/lib/hooks/flux-schema-validate.sh",
+  "code/gpu-inference/lib/hooks/tests/flux-schema-validate-test.py",
+  "code/gpu-inference/lib/hooks/tests/flux-schema-validate/**",
+] }
+pass_filenames = false
+
 # Tests check-spec/spiffe.py with sample SPIRE output and specs.
 [[repos.hooks]]
 id = "check-spec-spiffe-test"

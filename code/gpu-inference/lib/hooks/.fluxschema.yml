@@ -1,0 +1,23 @@
+# The flags of flux-schema validate for the manifests of addons/, apps/ and sync/ (#724).
+# Docs: https://github.com/fluxcd/flux-schema/blob/main/docs/manifests-validation.md#config-file
+apiVersion: schema.plugin.fluxcd.io/v1beta1
+kind: Config
+validate:
+  # flux-schema uses the first location that has the kind.
+  # A kind with no schema fails. So a misspelled kind fails.
+  schemaLocation:
+    # Must equal the Kubernetes minor of the EKS cluster. The snapshot serves the latest patch.
+    - https://schemas.fluxoperator.dev/catalog/versions/kubernetes/v1.37
+    # Must equal the Flux minor of flux2 in .devcontainer/agent/tools/infra.toml.
+    - https://schemas.fluxoperator.dev/catalog/versions/flux/v2.10
+    # The CRDs of Karpenter, KEDA, Gateway API and more, from the newest upstream release.
+    - ecosystem
+  # No catalog has Envoy AI Gateway. The CI kind workflow checks these kinds.
+  # Each entry names the storage version. An old version or a misspelled kind still fails.
+  skipKind:
+    - aigateway.envoyproxy.io/v1beta1/AIGatewayRoute
+    - aigateway.envoyproxy.io/v1beta1/AIServiceBackend
+    - aigateway.envoyproxy.io/v1beta1/BackendSecurityPolicy
+    - aigateway.envoyproxy.io/v1beta1/GatewayConfig
+    - aigateway.envoyproxy.io/v1beta1/MCPRoute
+    - aigateway.envoyproxy.io/v1alpha1/QuotaPolicy

@@ -1,0 +1,17 @@
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: gpu
+spec:
+  template:
+    spec:
+      nodeClassRef:
+        group: karpenter.k8s.aws
+        kind: EC2NodeClass
+        name: gpu
+      requirements:
+        # Karpenter sets this label itself. A CEL rule of the CRD rejects it.
+        - key: karpenter.sh/nodepool
+          operator: In
+          values:
+            - gpu
