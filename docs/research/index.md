@@ -116,6 +116,7 @@ Search the notes with the commands in the Search section of that guide.
 - [drawio-cli-export](drawio-cli-export.md): `drawio -x` exports one page in each call, numbered from 1, and puts a random ID in each SVG. drawio-exporter, the rlespinasse Docker image, the HKUDS skill `cli-anything-drawio` and the official draw.io plugin wrap draw.io desktop. Each tool found needs a browser engine.
 
 - [github-actions-bot-commits-on-pull-requests](github-actions-bot-commits-on-pull-requests.md): A `GITHUB_TOKEN` commit to a pull request makes a `pull_request` run that waits for approval. A GitHub App token removes the prompt. A guard on `github.actor` stops a pin loop. `gh api` contents commits are signed. No subfolders in `.github/workflows/`.
+- [github-merge-union-driver](github-merge-union-driver.md): GitHub ignores `merge=union` on its server, so a PR with a conflict only in `index.md` or `log.md` stays conflicting. A local `git merge` uses it. In `log.md`, the earlier entry loses its shared closing line and the blank line before the next heading.
 
 ## Repo docs
 
