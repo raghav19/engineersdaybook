@@ -1,0 +1,8 @@
+# The good Deployment with an image from Docker Hub. Only the .trivyignore of this case accepts it.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../good-deployment
+images:
+  - name: 123456789012.dkr.ecr.us-east-1.amazonaws.com/web
+    newName: docker.io/library/web

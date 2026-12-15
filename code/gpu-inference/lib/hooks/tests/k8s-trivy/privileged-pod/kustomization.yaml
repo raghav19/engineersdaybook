@@ -1,0 +1,7 @@
+# The good Deployment with a privileged container: trivy must fail.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../good-deployment
+patches:
+  - path: privileged.yaml
