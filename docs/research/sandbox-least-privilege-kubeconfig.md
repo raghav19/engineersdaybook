@@ -11,6 +11,8 @@ Source: Research date 2026-11-05. Versions and commits:
 - GitHub docs: `github/docs` at `main`. The packages page last changed on 2026-07-09 (`4250a7b9dc`).
 - Repo: `8cd1073`.
 
+Related: [kubernetes-manifest-harness](kubernetes-manifest-harness.md): agrees with verdict 3. The agent deploys by GitOps: it pushes a preview artifact, and Flux on a disposable kind cluster applies it, so the sandbox needs no write. It adds that kind and k3d nodes are privileged containers, so cluster-admin there can reach the host.
+
 Evidence tags: **documented** means an official doc page says it. **source** means the code says it. **inferred** means we derived it and no source states it. **observed** means we saw it on the live cluster or in this repo. Paths in the Source column are in the repo named in this list. `k8s-web` is `kubernetes/website` `content/en/`. `k3s-docs` is `k3s-io/docs` `docs/`. `msb` is `superradcompany/microsandbox` at `v0.7.10`.
 
 Cluster check: the live k3s cluster answered. `kubectl auth whoami` showed the user `system:admin` in the groups `system:masters` and `system:authenticated`. The cluster has no `flux-system` namespace and no Flux CRDs. Part 3 is not applied yet. No secret value or kubeconfig body was printed.
