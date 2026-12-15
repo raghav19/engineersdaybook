@@ -480,3 +480,8 @@ The pin job of PR #630 now commits with a GitHub App token. The run of each bot 
 - `github-merge-union-driver.md`: new note.
 - `github-actions-bot-commits-on-pull-requests.md`: added a `Related:` line.
 - `index.md`: added a line.
+
+## [2026-12-15] ingest | sofka in place of k9s in the agent sandbox
+
+- `agent-sandbox-memory-footprint.md`: added a `Related:` line.
+- `sofka-kubernetes-tui.md`: new note.
