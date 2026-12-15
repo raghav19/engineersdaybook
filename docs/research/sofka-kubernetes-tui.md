@@ -10,7 +10,7 @@ Evidence tags: [doc] the docs say it. [measured] I ran a read-only command in th
 ## Answer
 
 1. **sofka is a Kubernetes TUI in Rust, inspired by k9s.** It uses kube-rs and ratatui. The license is MIT or Apache-2.0. [doc] https://github.com/nklmilojevic/sofka
-2. **mise can install it with the `github:` backend.** Each release has Linux tarballs for `x86_64` and `aarch64`, gnu and musl, for example `sofka-v0.44.1-x86_64-unknown-linux-gnu.tar.gz`, plus `SHA256SUMS`. [doc] https://api.github.com/repos/nklmilojevic/sofka/releases/latest. I did not run the install in the sandbox. The image build is the check. UNVERIFIED.
+2. **mise has sofka in its registry.** `mise registry sofka` prints `aqua:nklmilojevic/sofka` in mise `2026.12.6`. [measured] Each release has Linux tarballs for `x86_64` and `aarch64`, gnu and musl, for example `sofka-v0.44.1-x86_64-unknown-linux-gnu.tar.gz`, plus `SHA256SUMS`. [doc] https://api.github.com/repos/nklmilojevic/sofka/releases/latest. I did not run the install in the sandbox. The image build is the check. UNVERIFIED.
 3. **Bash completion:** `sofka completion bash`. [doc] `README.md`
 4. **The skins of k9s are not necessary.** sofka has `catppuccin-mocha` and `tokyo-night` built in. With no `[skin] name`, it "auto-detects dark/light and picks catppuccin-mocha/-latte". `:skin <name>` changes the skin live. sofka has no env var for the skin, unlike `K9S_SKIN`. [doc] `docs/configuration.md`
 5. **Config folder:** `$SOFKA_CONFIG_DIR`, else `$XDG_CONFIG_HOME/sofka`, else `~/.config/sofka`. `sofka import k9s` converts a k9s config. [doc] `docs/configuration.md`, `README.md`
