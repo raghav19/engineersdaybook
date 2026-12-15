@@ -113,7 +113,7 @@ hooks = [
   ] },
 ]
 
-# Phase 2: terraform validate on the spec.yaml of each component (loop A, #708).
+# Phase 2: terraform validate on the spec.yaml of each component (#708).
 [[repos]]
 repo = "local"
 
@@ -128,7 +128,7 @@ files = { glob = [
 ] }
 pass_filenames = false
 
-# Phase 3: the tests/ of each component, check-names.py, and the code against spec.yaml (loop B, #708).
+# Phase 3: the tests/ of each component, check-names.py, and the code against spec.yaml (#708).
 # pre-commit-terraform has no test hook. Docs: https://developer.hashicorp.com/terraform/language/tests
 [[repos.hooks]]
 id = "terraform-test"

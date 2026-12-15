@@ -16,7 +16,7 @@
 
 - id: json-document
   ask: Is it a JSON document in an argument of type string, for example a policy?
-  why: terraform validate refuses YAML data in a string argument. jsonencode() makes the string, and loop B compares the two documents.
+  why: terraform validate refuses YAML data in a string argument. jsonencode() makes the string, and the spec-vs-code test compares the two documents.
   detect: "schema: type string, and the value is a JSON document"
   spec: ${jsonencode({...})}. Each value inside the document follows these rules too.
   place: jsonencode() in the .tf file
@@ -79,7 +79,7 @@
 
 - id: default
   ask: Is the provider default the decision?
-  why: Loop B compares each argument. An argument that is in neither the spec nor the code gets the provider default, and the spec stays short.
+  why: The spec-vs-code test compares each argument. An argument that is in neither the spec nor the code gets the provider default, and the spec stays short.
   detect: the key is not in the spec
   spec: no key
   place: no argument in the .tf file
