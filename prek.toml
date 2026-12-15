@@ -93,7 +93,7 @@ always_run = true
 
 # The Terraform hooks of pre-commit-terraform. Each hook runs in the folder of each changed file.
 # terraform_validate runs `terraform init -backend=false` first, so it needs no AWS access.
-# tflint runs in spec-validate.sh and terraform-test.sh, with the config values. The hook terraform_tflint gives no values.
+# tflint runs in spec-tflint.sh and code-tflint.sh, with the config values. The hook terraform_tflint gives no values.
 # Docs: https://github.com/antonbabenko/pre-commit-terraform
 [[repos]]
 repo = "https://github.com/antonbabenko/pre-commit-terraform"
@@ -113,43 +113,78 @@ hooks = [
   ] },
 ]
 
-# Phase 2: terraform validate, a plan-only run and tflint on the spec.yaml of each component (#708).
+# The Terraform checks of gpu-inference (#708). One script for each check, in code/gpu-inference/lib/hooks/.
+# Each script checks the component folders of the changed files. prek skips a hook when no changed file matches its files.
+# require_serial: one process for each hook. Two processes can get files of the same component.
+# pre-commit-terraform has no test hook and no tflint hook with the config values. Docs: https://developer.hashicorp.com/terraform/language/tests
 [[repos]]
 repo = "local"
 
+# Phase 2: the spec.yaml of each changed component.
 [[repos.hooks]]
 id = "spec-validate"
-name = "spec validate"
+name = "spec: terraform validate"
 language = "system"
 entry = "code/gpu-inference/lib/hooks/spec-validate.sh"
-files = { glob = [
-  "code/gpu-inference/components/*/spec.yaml",
-  "code/gpu-inference/config/**/*.yaml",
-  "code/gpu-inference/.tflint.hcl",
-  "code/gpu-inference/lib/hooks/spec-validate.sh",
-  "lib/hooks/check-spec/spec-plan.tftest.hcl",
-] }
-# The script selects the components of the changed files. One process at a time, because each run makes and removes .spec-check/.
+files = { glob = ["code/gpu-inference/components/*/spec.yaml"] }
 require_serial = true
 
-# Phase 3: the tests/ of each component, check-names.py, the code against spec.yaml, and tflint (#708).
-# pre-commit-terraform has no test hook. Docs: https://developer.hashicorp.com/terraform/language/tests
 [[repos.hooks]]
-id = "terraform-test"
-name = "terraform test"
+id = "spec-plan"
+name = "spec: plan with the config values"
 language = "system"
-entry = "code/gpu-inference/lib/hooks/terraform-test.sh"
+entry = "code/gpu-inference/lib/hooks/spec-plan.sh"
+files = { glob = ["code/gpu-inference/components/*/spec.yaml"] }
+require_serial = true
+
+[[repos.hooks]]
+id = "spec-tflint"
+name = "spec: tflint"
+language = "system"
+entry = "code/gpu-inference/lib/hooks/spec-tflint.sh"
+files = { glob = ["code/gpu-inference/components/*/spec.yaml"] }
+require_serial = true
+
+# Phase 3: the code of each changed component.
+[[repos.hooks]]
+id = "code-test"
+name = "code: terraform test and names"
+language = "system"
+entry = "code/gpu-inference/lib/hooks/code-test.sh"
+files = { glob = ["code/gpu-inference/components/**/*.tf", "code/gpu-inference/components/**/*.tftest.hcl"] }
+require_serial = true
+
+[[repos.hooks]]
+id = "spec-vs-code"
+name = "code: spec-vs-code"
+language = "system"
+entry = "code/gpu-inference/lib/hooks/spec-vs-code.sh"
+files = { glob = ["code/gpu-inference/components/**/*.tf"] }
+require_serial = true
+
+[[repos.hooks]]
+id = "code-tflint"
+name = "code: tflint"
+language = "system"
+entry = "code/gpu-inference/lib/hooks/code-tflint.sh"
+files = { glob = ["code/gpu-inference/components/**/*.tf"] }
+require_serial = true
+
+# A change to config/ or to a check can change the result of each component, so this hook runs each check on each component.
+[[repos.hooks]]
+id = "all-components"
+name = "all checks on all components"
+language = "system"
+entry = "code/gpu-inference/lib/hooks/all-components.sh"
 files = { glob = [
-  "code/gpu-inference/components/**/*.tf",
-  "code/gpu-inference/components/**/*.tftest.hcl",
   "code/gpu-inference/config/**/*.yaml",
   "code/gpu-inference/.tflint.hcl",
-  "code/gpu-inference/lib/hooks/terraform-test.sh",
+  "code/gpu-inference/lib/hooks/*.sh",
+  "code/gpu-inference/lib/hooks/common/*.sh",
   "code/gpu-inference/lib/hooks/check-names.py",
-  "lib/hooks/check-spec/spec-vs-code.tftest.hcl",
+  "lib/hooks/check-spec/*.tftest.hcl",
 ] }
-# The script selects the components of the changed files. One process at a time, because each run makes and removes .spec-check/.
-require_serial = true
+pass_filenames = false
 
 # Tests check-names.py with sample plans (ADR 0017).
 [[repos.hooks]]

@@ -49,7 +49,7 @@ def wrong(name: str, prefix: str, region_code: str) -> bool:
 
 
 def main() -> None:
-    # Step 1: read the arguments from terraform-test.sh. The region code can be empty.
+    # Step 1: read the arguments from code-test.sh. The region code can be empty.
     component, project = sys.argv[1], sys.argv[2]
     region_code = sys.argv[3] if len(sys.argv) > 3 else ""
 
@@ -60,7 +60,7 @@ def main() -> None:
     # Each other component has regional names: the prefix is the project and the region code.
     elif region_code:
         prefix = f"{project}-{region_code}"
-    # terraform-test.sh reads region_code from config/. Stop if it is not there yet.
+    # code-test.sh reads region_code from config/. Stop if it is not there yet.
     # Without it, the regional names of this component cannot be checked.
     else:
         sys.exit(f"{component} has regional names, but config/regions/<region>/region.yaml has no region_code (ADR 0017).")
