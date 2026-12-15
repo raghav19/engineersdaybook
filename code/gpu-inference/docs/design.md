@@ -37,7 +37,7 @@ Outside AWS:
 In the AWS region, outside the VPC:
 
 - **EKS control plane**: the Kubernetes API. AWS runs it. The endpoint is private only. Your laptop reaches it through a Session Manager tunnel.
-- **S3 buckets**: the model weights (`storage`, one in each region) and the Terraform state (`account`). They stay.
+- **S3 buckets**: the model weights (`storage`, one in each region) and the Terraform state (`bootstrap`, one in each account). They stay.
 - **ECR**: the vLLM image, the model image and the Coraza Wasm filter. It stays.
 - **Budget**: sends an email at $50 and $80. It stays.
 - **IAM roles, SQS queue, EventBridge rules**: ACK creates them each day for Karpenter and vLLM.
@@ -95,18 +95,35 @@ sequenceDiagram
 
 A broken manifest stops at the CI check. It never reaches the cluster.
 
-### Each value: from config to the cluster
+### Each value: from a root or an overlay to the cluster
 
 ```mermaid
 flowchart LR
-  c["config/ and config/regions/us-east-1/<br>flat YAML"] -->|"config-builder, yq"| j["build/us-east-1/config.json"]
-  j -->|"-var-file"| tf["components/: Terraform"]
-  j -->|"value-injector, setters.yaml"| k["addons/, apps/: Kustomize"]
-  k -->|"publish-artifact"| oci["GHCR: one artifact for each component"]
-  oci -->|"stack-composer pins the digest"| f["Flux"]
+  m["modules/: the code and the defaults of all environments"] --> r["env/dev/us-east-1/cluster/: a module block with the values"]
+  r -->|"terraform apply"| aws["AWS"]
+  b["kubernetes/addons/karpenter/base/"] --> e["envs/dev/: the versions of dev"]
+  e --> o["envs/dev/us-east-1/: the values of the region"]
+  o -->|"publish-artifact, stack-composer"| f["Flux"]
 ```
 
-All values are flat YAML in `config/`: the global files first, then the files of the region. One merge makes one JSON file for each region, and Terraform and Kustomize both read it. Code has no region folders and no templates ([ADR 0015](adr/0015-config-as-flat-data-and-one-folder-for-each-component.md), proposed).
+The values are in the files that use them. No tool merges them ([#736](https://github.com/raghav19/engineersdaybook/issues/736)).
+
+- **A Terraform root holds the values.** Each environment, region and component has a root: `env/<env>/<region>/<component>/`. Its module block gives the values as literals.
+- **A module default holds a value that is the same in all environments.** Examples: the subnet sizes and the bucket rules.
+- **A version has no default.** Each root names its Kubernetes, chart, image and AMI versions. So an upgrade is one PR for each environment: `dev`, then `preprod`, then `prod`.
+- **A module finds the facts of the account and the region.** Data sources give the region code (from the AZ IDs, [ADR 0017](adr/0017-names-from-the-project-and-the-region-code.md)), the account ID and the AZs. A root does not give them.
+- **One backend file for each environment.** `env/<env>/backend.s3.tfbackend` names the state bucket of its account. A root names only its state key, `<env>/<region>/<component>.tfstate`.
+- **Kustomize stacks the overlays.** `base/` holds what all environments share. `envs/<env>/` holds the versions of the environment. `envs/<env>/<region>/` holds the values of the region.
+- **Some values are in two places.** The cluster name is in the Terraform root and in the overlay. These values change almost never, so the lab accepts the copy.
+- **The roots use local paths to `modules/`.** A change to a module goes to each environment by commit. With a second environment, CI applies the same commit of `main` to `dev`, then `preprod`, then `prod`, with an approval before each one.
+
+### Environments and accounts
+
+- **One account can hold more than one environment.** `dev` and `preprod` are in the `nonprod` account. `prod` has its own account.
+- **`bootstrap` is one for each account.** It holds the state bucket of the account. Later it also holds the CI identity, the budgets and the AMI bot role.
+- **Your credentials select the account.** On the host, `AWS_PROFILE` selects it. In CI, the OIDC role of the account selects it. No account ID is in Git.
+- **Each name has the environment.** The cluster of `dev` in `us-east-1` is `gpu-inference-dev-use1`. A bucket name is global, so the state bucket has the account: `gpu-inference-nonprod-tfstate`.
+- **The lab today is `dev`** in the `nonprod` account, in `us-east-1`.
 
 ### Each request: the front door
 
@@ -219,7 +236,8 @@ Each pool has its own pods and its own GPU type. KEDA scales each pool on its ow
 - **Thin Terraform, then Flux and ACK**: you learn GitOps for the AWS resources too ([ADR 0005](adr/0005-thin-terraform-then-flux-and-ack.md)).
 - **API keys in Secrets Manager, your IP only in Terraform**: the repo is public ([ADR 0016](adr/0016-api-keys-in-secrets-manager-and-your-ip-only-in-terraform.md)).
 - **Names from the project and the region code**: one form of the region, and a check finds each wrong name ([ADR 0017](adr/0017-names-from-the-project-and-the-region-code.md)).
-- **Config as flat data, one folder for each component**: a new region is data, not a copy of code ([ADR 0015](adr/0015-config-as-flat-data-and-one-folder-for-each-component.md), proposed).
+- **The values in Terraform roots and Kustomize overlays**: the standard workflow of both tools. A PR diff shows the real values ([#736](https://github.com/raghav19/engineersdaybook/issues/736)).
+- **Local paths to the modules, promotion by commit**: the monorepo model of the HashiCorp docs, with no tags to keep ([#736](https://github.com/raghav19/engineersdaybook/issues/736)).
 - **One commit for each rung**: each row of the ladder has its own Git state ([ADR 0006](adr/0006-one-commit-for-each-rung.md)).
 - **Prometheus and Grafana in the cluster**: no extra service charge ([ADR 0007](adr/0007-prometheus-and-grafana-in-the-cluster.md)).
 - **A second model after the ladder**: proves one URL for many models, without a change to the ladder ([ADR 0008](adr/0008-a-second-model-after-the-ladder.md)).
@@ -233,19 +251,25 @@ The project words are in [`CONTEXT.md`](../CONTEXT.md). The inference terms and 
 
 ## Where each part is in the repo
 
-Planned paths, from [ADR 0015](adr/0015-config-as-flat-data-and-one-folder-for-each-component.md) (proposed). The folder name is the component name.
+Planned paths ([#736](https://github.com/raghav19/engineersdaybook/issues/736)). The folder name is the component name.
 
 ```text
 code/gpu-inference/
-├── justfile               config, up, down
-├── config/                values only: global files, then regions/<region>/
-├── clusters/<region>/     cluster.yaml (placement), the FluxInstance
-├── components/            Terraform: account, storage, network, cluster
-├── addons/                Kustomize: ack, karpenter-aws, karpenter, keda, envoy-gateway, …
-├── apps/                  Kustomize: vllm (each rung is an overlay)
-├── sync/<region>/         the stacks that stack-composer writes: tag and digest of each artifact
-├── lib/workflow/          the shared recipes that each component justfile imports
-└── tools/                 config-builder, value-injector, stack-composer, platform-pipeline (from part 3)
+├── justfile                         up, down
+├── modules/                         Terraform code and the defaults of all environments
+│   └── bootstrap, storage, network, cluster
+├── bootstrap/<account>/             one root for each account: the state bucket
+├── env/<env>/
+│   ├── backend.s3.tfbackend         the state bucket of the account of the environment
+│   └── <region>/<component>/        one root: a module block with the values
+├── kubernetes/
+│   ├── addons/<name>/               Kustomize: ack, karpenter-aws, karpenter, keda, envoy-gateway, …
+│   │   └── base/, envs/<env>/<region>/
+│   └── apps/vllm/                   Kustomize: each rung is an overlay
+├── clusters/<env>-<region>/         the FluxInstance, path ./envs/<env>/<region>
+├── sync/<env>-<region>/             the stacks that stack-composer writes: tag and digest of each artifact
+├── lib/workflow/                    the shared recipes that each root justfile imports
+└── tools/                           stack-composer, platform-pipeline (from part 3)
 ```
 
 - `.github/workflows/`: build the tools, build and publish the changed components, `up` and `down`.
