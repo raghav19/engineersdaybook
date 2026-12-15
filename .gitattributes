@@ -1,0 +1,4 @@
+# Two docs PRs add lines at the same place in these files. On a local merge, git keeps the lines of both sides (#717).
+# GitHub ignores this on its server (docs/research/github-merge-union-driver.md).
+docs/research/index.md merge=union
+docs/research/log.md merge=union
