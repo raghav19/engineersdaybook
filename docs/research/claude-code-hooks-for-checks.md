@@ -4,6 +4,7 @@ Question: How can Claude Code run the prek checks before the agent ends its turn
 
 Source: read on 2026-12-12 through a docs agent (WebFetch summaries, not the raw pages). The Claude Code hooks reference https://code.claude.com/docs/en/hooks, the settings reference https://code.claude.com/docs/en/settings-reference.md and https://code.claude.com/docs/en/settings. A test of the two hook scripts in the agent sandbox.
 Related: [agent-harness-controls](agent-harness-controls.md): more Claude Code hook events (`SubagentStop`, `PostToolUse`, `SessionStart`) and other controls, ranked.
+Related: [long-running-agent-handoff](long-running-agent-handoff.md): `PreCompact` exit 2 blocks a compaction, `SessionStart` has a `compact` matcher, and only the status line gets the context usage. A loop design that uses the Stop hook to end a session before compaction.
 
 Related: [agent-sandbox-nono-for-claude](agent-sandbox-nono-for-claude.md): hooks are child processes of Claude, so they run in nono.
 Related: [terminal-mermaid-rendering](terminal-mermaid-rendering.md): a force-enabled plugin is exempt from `allowManagedHooksOnly`.
