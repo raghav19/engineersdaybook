@@ -6,6 +6,8 @@ Research date: 2026-11-29. Local repo state: branch `main` at `d0c1c53` (2026-11
 
 Related: [agent-sandbox-prompt-and-finder](agent-sandbox-prompt-and-finder.md): replaces `starship init` and `fzf --bash` with prmt and skim, and measures the cost of each start.
 
+Related: [sofka-kubernetes-tui](sofka-kubernetes-tui.md): replaces k9s in `infra.toml` with sofka, and gives the upstream RSS benchmark of the two TUIs.
+
 Related: [zed-dev-containers](zed-dev-containers.md): Zed as the editor in place of VS Code. The VS Code server processes are not in this note.
 
 Versions read (all primary sources):

@@ -212,8 +212,6 @@ services:
       # tflint --init puts the rule plugins here. configs/nono-agent.json lets the agent write it.
       TFLINT_PLUGIN_DIR: /home/agent/.cache/tflint-plugins
       CHECKPOINT_DISABLE: "1"
-      # catppuccin-mocha or tokyo-night (configs/k9s-skins/*.yaml)
-      K9S_SKIN: catppuccin-mocha
       # Holds the ghcr.io placeholder for crane and the buildx state. In the home volume, so a restart keeps them.
       # Not ~/.docker: VS Code rewrites a credential helper there at each attach.
       # on-create.sh makes the folder. nono denies it to the agents.
@@ -253,8 +251,6 @@ services:
       - sandbox-cache:/home/agent/.cache
       - ./lifecycle:/run/sandbox/lifecycle:ro
       - ./configs:/run/sandbox/configs:ro
-      # The image makes this folder, so Docker does not make ~/.config as root.
-      - ./configs/k9s-skins:/home/agent/.config/k9s/skins:ro
       - ./configs/managed-settings.json:/etc/claude-code/managed-settings.json:ro
       - ./configs/managed-mcp.json:/etc/claude-code/managed-mcp.json:ro
       - ./configs/qwen-settings.json:/etc/qwen-code/settings.json:ro

@@ -121,7 +121,7 @@ RUN mkdir -p /usr/local/lib/docker/cli-plugins \
 # Without them, Docker makes the parent folders as root, and VS Code Server cannot write there.
 RUN mkdir -p /usr/share/sandbox \
  && mv /home/agent /usr/share/sandbox/home \
- && mkdir -p /home/agent/engineersdaybook /home/agent/.herdr/worktrees /home/agent/.vscode-server /home/agent/.docker /home/agent/.cache /home/agent/.config/k9s/skins \
+ && mkdir -p /home/agent/engineersdaybook /home/agent/.herdr/worktrees /home/agent/.vscode-server /home/agent/.docker /home/agent/.cache \
  && echo '{}' > /home/agent/.docker/config.json \
  && chown -R agent:agent /home/agent
 
