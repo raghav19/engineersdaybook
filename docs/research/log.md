@@ -485,3 +485,14 @@ The pin job of PR #630 now commits with a GitHub App token. The run of each bot 
 
 - `agent-sandbox-memory-footprint.md`: added a `Related:` line.
 - `sofka-kubernetes-tui.md`: new note.
+
+## [2026-12-15] ingest | A deterministic harness for the Kubernetes manifests of gpu-inference
+
+- `sandbox-least-privilege-kubeconfig.md`: added a `Related:` line.
+- `ephemeral-env-platform-gaps.md`: added a `Related:` line.
+- `manifest-diff-ci.md`: added a `Related:` line.
+- `karpenter-kwok-k3s.md`: added a `Related:` line.
+- `agent-harness-controls.md`: added a `Related:` line.
+- `opentofu-and-hcl-contract-tools.md`: added a `Related:` line.
+- `claude-code-hooks-for-checks.md`: added a `Related:` line.
+- `kubernetes-manifest-harness.md`: new note.

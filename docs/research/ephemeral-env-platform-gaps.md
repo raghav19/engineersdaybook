@@ -4,6 +4,7 @@ Question: Which parts of the platform in `code/ephemeral-env` did a command chec
 
 Source: the files in `code/ephemeral-env`, the Flux docs for the controller options (fetched), the `flux-schema` catalog, and the commands that I ran in the sandbox. No command ran against a cluster. Research date: 2026-11-05.
 
+Related: [kubernetes-manifest-harness](kubernetes-manifest-harness.md): agrees that `flux-schema validate` is the schema check. It adds the CEL rules, the floating `default` and `ecosystem` catalogs, and `--envsubst-file` for Flux variables.
 Related: [config-layering-terraform-flux](config-layering-terraform-flux.md): it compares setters and config levels in Atmos, Terragrunt, Kapitan, kpt and part 3. This answers part of the "Central config" item.
 
 ## Verdict
