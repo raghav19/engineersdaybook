@@ -6,6 +6,7 @@ Source: read on 2026-12-12. The Claude Code docs as raw Markdown: https://code.c
 Related: [terraform-custom-conditions](terraform-custom-conditions.md): agrees that a failed `check` assert only warns, and maps preconditions, postconditions and `check` blocks to the gpu-inference components.
 Related: [tfctl-cli-agent-harness](tfctl-cli-agent-harness.md): the HCP Terraform CLI gates API deletes with a session grant and calls the gate "a safety rail, not a security boundary". This agrees with rank 2: the IAM role is the boundary. Its Waza evals are a model for rank 16.
 Related: [terraform-plan-spec-check-tools](terraform-plan-spec-check-tools.md): answers the open item of rank 7. A trivy custom check on a plan sees only the `input.aws.*` schema, so conftest is the tool for a plan policy. It also tests one generic Rego file that compares a plan with `spec.yaml`.
+Related: [long-running-agent-handoff](long-running-agent-handoff.md): agrees that `SessionStart` stdout goes into the context. Adds the `compact` source, the `PreCompact` block and the auto-compact keys.
 
 Status on 2026-12-12 at 17:55 UTC, after this note: rank 1 is done. PR #647 added `CODEOWNERS`, and the owner set a ruleset on `main` with the required check `prek`, no force push and 1 approval with code owner review. PR #648 gave the agent its own GitHub App, so the owner can approve agent PRs. The owner rejected rank 12: no `pre-push` hook. Handoff: `docs/handoff/harness-trivy-2026-12-12.md`.
 
