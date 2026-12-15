@@ -444,6 +444,14 @@ The pin job of PR #630 now commits with a GitHub App token. The run of each bot 
 - `agent-sandbox-container-workload-identity.md`: added a `Related:` line.
 - `index.md`: added a line.
 
+## [2026-12-14] ingest | Upstream tools that compare a Terraform plan with a spec
+
+- `terraform-plan-spec-check-tools.md`: new note.
+- `agent-harness-controls.md`: added a `Related:` line.
+- `tfctl-cli-agent-harness.md`: added a `Related:` line.
+- `terraform-custom-conditions.md`: added a `Related:` line.
+- `index.md`: added a line.
+
 ## [2026-12-14] ingest | Long-running agent work: stop before compaction, then hand off
 
 - `long-running-agent-handoff.md`: new note.

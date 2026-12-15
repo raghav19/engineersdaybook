@@ -9,6 +9,7 @@ Related: [agent-harness-controls](agent-harness-controls.md): the ranked control
 Related: [terraform-saved-plan-oci-artifact](terraform-saved-plan-oci-artifact.md): the HCP Terraform run model, and the saved plan with sensitive values in plain text.
 Related: [claude-code-hooks-for-checks](claude-code-hooks-for-checks.md): the managed hooks that a local delete gate can use.
 Related: [hashicorp-terraform-agent-skills](hashicorp-terraform-agent-skills.md): the HashiCorp skills for the HCL, and where they do not agree with this repo.
+Related: [terraform-plan-spec-check-tools](terraform-plan-spec-check-tools.md): a conftest policy on the plan needs a `jq` step, because `terraform test -json -verbose` writes JSON lines.
 
 Evidence tags: **[src]** means a file of `hashicorp/tfctl-cli` at the commit above. **[doc]** means a page of `hashicorp/web-unified-docs` at the commit above. **[repo]** means a file in this repo on 2026-12-13. **[inference]** means my conclusion from the facts. It is not in a source. **unverified** means that I read no primary source.
 

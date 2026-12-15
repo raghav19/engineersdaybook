@@ -1,6 +1,6 @@
 # GPU inference lab
 
-Guidance for agents working in `code/gpu-inference/`. Use the terms of `CONTEXT.md`. Read the ADRs in `docs/adr/` that touch your change. Tell the user when your change goes against an ADR.
+Guidance for agents working in `code/gpu-inference/`. Use the terms of `CONTEXT.md`. `components/<name>/spec.yaml` is the contract: the end state that the owner approves. The ADRs give the reasons. Read the ADRs that the spec names. Tell the user when a task needs a change to the spec. That change follows the two PRs of the **Base test gate**.
 
 ## Map
 
@@ -29,6 +29,8 @@ The **kept components** (`account`, `storage`) stay. The **daily components** (`
 | continue the work of an earlier session | the newest file in `docs/handoff/` |
 
 ## Write Terraform
+
+Before you write a resource of the spec, get its registry page from the Terraform MCP server. Call `search_provider_docs` with the provider version in the `.terraform.lock.hcl` of the component, then `get_provider_details`. Use the resource type, the argument names and the block names as that page gives them for that version. The spec uses the same names (`docs/agents/specs.md`).
 
 The skills `terraform-style-guide` and `terraform-test` apply. Where a skill and this file differ, this file wins.
 
@@ -73,5 +75,8 @@ Hooks enforce these rules. A skill or this file only explains them.
 - **Delete gate.** The hook `deny-delete.sh` denies `terraform destroy`, `apply -destroy`, `state rm|push|pull`, `output|show -json|-raw`, `just down`, `just tf-destroy`, and the AWS, `kubectl` and `flux` deletes. When it denies a command, stop. Give the user the exact command to run on the host.
 - **Edit gate.** After each edit, the hook `prek-on-edit.sh` runs prek on the uncommitted files. For Terraform, that is `fmt`, `validate`, `tflint`, `trivy` and `test`. Fix each error before your next step.
 - **Names gate.** The `test` step also runs `check-names.py` on the plans of the mock tests. It stops on each name that does not follow ADR 0017, and on a component with no mock test.
-- **Spec gate.** The `test` step also runs `lib/hooks/check-spec/terraform.py`. It compares the plans of the mock tests with `components/<name>/spec.yaml`, the end state that the owner approves. It also compares the `lifecycle` and `terraform` blocks of the `.tf` files. When a plan does not match, change the Terraform to meet the spec. A new resource gets its spec entry from the owner first, then its code.
+- **Spec gate.** Two hooks compare `components/<name>/spec.yaml`, the end state that the owner approves, with Terraform itself.
+  - `lib/hooks/spec-validate.sh` runs when a `spec.yaml` changes. It runs `terraform validate` on the spec of each component.
+  - The `test` step (`lib/hooks/terraform-test.sh`) also runs the spec-vs-code test. The test run `spec` applies the spec into a mock state, and the test run `code` plans the code against that state. Each change in the plan of the test run `code` is a difference, for example `~ noncurrent_days = 90 -> 30`. The step prints the plan. Change the Terraform to meet the spec. A new resource gets its spec entry from the owner first, then its code.
+  - No check reads `lifecycle` or the backend yet (#708).
 - **Base test gate.** CI runs the tests, specs and checks of `main` against your Terraform. It also fails a PR that changes an existing test or spec together with a `.tf` file. To change an approved expectation, open two PRs: first one that relaxes the test or spec, then, after its merge, one with the new code and the new expectation.

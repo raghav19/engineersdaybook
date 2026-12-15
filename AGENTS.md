@@ -41,6 +41,7 @@
 | When you | Read |
 |---|---|
 | commit, push, or create or update a pull request | `docs/agents/pull-requests.md`. Follow its steps in order. |
+| start or end a session, or start a piece of work | `docs/agents/delivery-flow.md` |
 | ask the user to run a command on the host | `docs/agents/host-handoff.md` |
 | write or edit a Kubernetes, Flux, Gateway API or other CRD manifest | `docs/agents/kubernetes.md` |
 | draft or change a `spec.yaml` | `docs/agents/specs.md` |
@@ -52,7 +53,7 @@
 | write or edit a README | invoke `/writing-for-agents`, then `/asd-ste100`. Use short words. Link to `docs/` for the detail. |
 | research a topic, get an outside source (`WebFetch`, `WebSearch`), answer a question about an outside tool, add or edit a note in `docs/research/`, or lint the notes | `docs/agents/research-wiki.md` |
 | add or remove a tool in `.devcontainer/agent/` | `.devcontainer/AGENTS.md` |
-| write, plan or test Terraform, or change `config/`, in `code/gpu-inference/` | `code/gpu-inference/AGENTS.md` |
+| work in a project under `code/` | `code/<project>/AGENTS.md`, if it exists |
 | create or edit a skill, `AGENTS.md`, or a doc that `AGENTS.md` points to | invoke `/writing-for-agents` |
 
 ## Agent skills

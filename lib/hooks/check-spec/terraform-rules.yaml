@@ -1,0 +1,99 @@
+# The rules for each value of a Terraform spec in code/. Ask them in order. The first "yes" wins.
+# The agent reads them to draft a spec (docs/agents/specs.md). terraform-test.sh checks the spec and the code, not these rules.
+- id: secret
+  ask: Is it a secret or your IP?
+  why: A value in the spec goes into git. A value in the plan goes into the state.
+  detect: "schema: sensitive, no write_only"
+  spec: none
+  place: write-only argument (<argument>_wo) or ephemeral resource
+
+- id: aws-sets
+  ask: Does AWS set it, for example arn or id?
+  why: AWS gives the value after the apply. The plan does not know it, so the check cannot compare it.
+  detect: "schema: computed, no optional"
+  spec: not a key
+  place: none
+
+- id: json-document
+  ask: Is it a JSON document in an argument of type string, for example a policy?
+  why: terraform validate refuses YAML data in a string argument. jsonencode() makes the string, and the spec-vs-code test compares the two documents.
+  detect: "schema: type string, and the value is a JSON document"
+  spec: ${jsonencode({...})}. Each value inside the document follows these rules too.
+  place: jsonencode() in the .tf file
+
+- id: for-each
+  ask: Does the ADR say "one X for each Y", with Y from a config list or map?
+  why: One block with for_each follows the config. A copy of the block for each item does not change when the config changes.
+  detect: the ADR
+  spec: "for_each: ${var.<name>}, then each.key or each.value in the arguments"
+  place: for_each in the .tf file
+
+- id: reference
+  ask: Does it come from another resource in this component?
+  why: A reference gives Terraform the order of the apply. A copy of the value does not change when the other resource changes.
+  detect: form ${<address>.<attribute>}
+  spec: ${<address>.<attribute>}
+  place: reference in the .tf file
+
+- id: other-component
+  ask: Does it come from another component?
+  why: Each component has its own state. The method to read a value of another component is not agreed. The owner decides it.
+  detect: form ${data.<type>.<name>.<attribute>}
+  spec: open
+  place: "candidate: a data source that filters on the name of rule name"
+
+- id: name
+  ask: Is it part of an AWS name (name, bucket, tags.Name)?
+  why: One pattern makes each name unique in the account or in the region. One prefix in local.name keeps the pattern in one place.
+  detect: the key
+  spec: "${var.tags.Project}-${var.region_code}-<what>. One name in each account: ${var.tags.Project}-<what>"
+  place: local.name, then a literal <what>
+
+- id: region
+  ask: Does a second region need another value?
+  why: The folder of a region holds the values of that region only. The code stays the same for each region.
+  detect: inputs
+  spec: ${var.<name>}
+  place: config/regions/<region>/region.yaml
+
+- id: version
+  ask: Is it a version of software, an AMI or a chart?
+  why: One file holds all versions. An upgrade is a change of one line in that file.
+  detect: inputs
+  spec: ${var.<name>}
+  place: config/versions.yaml
+
+- id: all-components
+  ask: Does each component read it, for example tags?
+  why: One file holds the value for all components. So two components cannot have different values.
+  detect: inputs
+  spec: ${var.<name>}
+  place: config/<name of the value>.yaml
+
+- id: shared
+  ask: Does a just recipe, a workflow or Kustomize read it too?
+  why: One file holds the value for Terraform and for the other tools. So two tools cannot have different values.
+  detect: inputs
+  spec: ${var.<name>}
+  place: config/<component>.yaml
+
+- id: default
+  ask: Is the provider default the decision?
+  why: The spec-vs-code test compares each argument. An argument that is in neither the spec nor the code gets the provider default, and the spec stays short.
+  detect: the key is not in the spec
+  spec: no key
+  place: no argument in the .tf file
+
+- id: literal
+  ask: Can you choose one fixed value, with a reason, from the provider docs or the project docs?
+  why: The reason comment shows the decision in the spec, so the owner can review it.
+  detect: all other values
+  spec: the literal, with a reason comment
+  place: literal in the .tf file
+
+- id: no-rule
+  ask: All other values. Only the owner knows the value.
+  why: Only the owner can make this decision. The open list stops the check until the owner gives the value.
+  detect: the open list
+  spec: an entry in open
+  place: none, until the owner decides

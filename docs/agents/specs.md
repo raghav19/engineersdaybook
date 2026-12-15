@@ -4,20 +4,31 @@ A spec (`spec.yaml`) is the end state of one component, as data. The owner appro
 
 ## Draft a Terraform spec
 
-`lib/hooks/check-spec/terraform.py` compares each plan with the spec. It needs no adapter. A plan does not show the `lifecycle` blocks or the `terraform` block, so the checker reads them from the `.tf` files next to the spec.
+A Terraform spec is a Terraform module in the shape of Terraform JSON syntax, written in YAML. Terraform itself checks it, in two prek hooks. The `AGENTS.md` of the project tells what each hook does.
 
-Draft each name from the registry docs of the pinned provider, as an infra developer writes code from the docs.
+- `spec validate` (phase 2): `terraform validate` checks each key, each type and each reference of the spec.
+- `terraform test` (phase 3): the spec-vs-code test. The code must make exactly the end state of the spec.
+
+So the spec is complete. It has each argument that the code sets, and each required argument. An argument in the code that the spec does not have is a difference.
+
+Draft each name from the registry docs of the pinned provider, as an infra developer writes code from the docs. Example: `code/gpu-inference/components/account/spec.yaml`.
 
 1. Read the decisions for the component: its ADRs and the tables in the `docs/` of the project. → done: you can name each resource and each value that a decision sets.
-2. Read the provider source and version from the `.terraform.lock.hcl` of the component, for example `hashicorp/aws 6.75.0`. A new component gets its `versions.tf` and lock file in the spec pull request. → done: you have one exact version.
+2. Get the provider source and version. All components of a project use the same provider version.
+   - If a component of the project uses the provider, read the exact version from its `.terraform.lock.hcl`, for example `hashicorp/aws 6.75.0`.
+   - If no component uses it, get the latest version with the Terraform MCP tool `get_latest_provider_version`.
+   → done: you have one exact version.
 3. For each resource type, get its registry page at that version from the Terraform MCP server: `search_provider_docs`, then `get_provider_details`. → done: each resource type of the spec has its page.
-4. Write `spec.yaml`:
-   - A top comment with the provider and version of step 2.
-   - Under `resources`, each address, for example `aws_subnet.private["az1"]`, with the values that the decisions set.
-   - Use the names from the argument list of the page. AWS sets the attributes of the attribute reference (`arn`, `id`), so a spec has none of them.
-   - For a decision that only the `.tf` files show, use the Terraform block names: `lifecycle` under a resource (`prevent_destroy: true`), or a top-level `terraform` map (`backend: {s3: {use_lockfile: true}}`).
-   → done: each key of the spec is an argument on its registry page, or a key of a `lifecycle` or `terraform` block. Each value comes from a decision of step 1.
-5. Open a pull request with the spec only. The owner reviews it. The code comes in the next pull request.
+4. For each value, ask the rules of `lib/hooks/check-spec/terraform-rules.yaml` in order. The first "yes" gives the form of the value in the spec, and its place in the code. → done: each value has one rule.
+5. Write `spec.yaml`:
+   - A top comment with the ADRs of step 1, and the exact version of step 2.
+   - `terraform: required_providers: aws: {source: hashicorp/aws, version: 6.75.0}`, with the exact version of step 2. A spec with no code has no lock file, so a range is not stable.
+   - `variable: <name>: {}` for each `${var.<name>}` of the spec.
+   - `resource: <type>: <name>: <arguments>`, with the values of step 4. Use the names from the argument list of the page.
+   - `lifecycle` and the backend: write the decision in the top comment. No check reads them yet (#708).
+   → done: each key of the spec is an argument on its registry page. Each value has its rule from step 4, and comes from a decision of step 1.
+6. From the repo root, run `prek run spec-validate --files <path of spec.yaml>`. `terraform validate` reports some errors only after you fix the first errors, so run it again after each fix. → done: exit 0.
+7. Open one pull request with the spec and its ADR only. The spec is the contract. The ADR gives the reason and the decision. The owner reviews each spec entry against its ADR. The code comes in the next pull request. For a new component, that pull request writes `versions.tf` and the lock file.
 
 ## Draft a SPIFFE spec
 
@@ -36,4 +47,4 @@ Draft each name from the registry docs of the pinned provider, as an infra devel
 
 ## Change a spec
 
-The agent does not change an approved spec in a code pull request. Follow the relax-then-change flow of `code/gpu-inference/AGENTS.md` ("Base test gate").
+The agent does not change an approved spec in a code pull request. Put the spec change and its ADR change in one pull request, with no code. The code comes in the next pull request, after this one merges. The CI step "check changes in their own pull request" in `.github/workflows/checks.yaml` fails a pull request that changes a spec and code together.
