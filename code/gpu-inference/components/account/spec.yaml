@@ -14,8 +14,15 @@ terraform:
       # An exact version: a spec without code has no lock file.
       version: 6.75.0
 
+# Each variable of the code, with its type. tflint checks the AWS rules of each value, check-names.py the names (ADR 0017).
 variable:
-  state_bucket: {}
+  state_bucket:
+    type: string
+  state_region:
+    type: string
+  # The tags of every resource (default_tags), from config/tags.yaml.
+  tags:
+    type: map(string)
 
 resource:
   # ADR 0015: the state bucket is kept data.
