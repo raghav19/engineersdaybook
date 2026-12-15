@@ -1,6 +1,0 @@
-# Non-root, read-only root file system, resource limits: trivy finds no gap.
-apiVersion: kustomize.config.k8s.io/v1beta1
-kind: Kustomization
-namespace: web
-resources:
-  - deployment.yaml

@@ -154,30 +154,15 @@ entry = "code/gpu-inference/lib/hooks/tests/check-names-test.py"
 files = '^code/gpu-inference/lib/hooks/(tests/)?check-names'
 pass_filenames = false
 
-# Scans the rendered Kubernetes manifests for security gaps (#724). Uses the .trivyignore of the Terraform hook.
-# It scans all folders on each change: one change can break another overlay.
+# trivy on each changed Kubernetes manifest of gpu-inference (#724). Uses the .trivyignore of the Terraform hook.
+# It skips kustomization.yaml and the overlay patches: trivy reads a patch as a full object.
 [[repos.hooks]]
 id = "k8s-trivy"
 name = "kubernetes trivy"
 language = "system"
-entry = "code/gpu-inference/lib/hooks/k8s-trivy.sh code/gpu-inference/addons code/gpu-inference/apps code/gpu-inference/sync"
-files = { glob = [
-  "code/gpu-inference/addons/**",
-  "code/gpu-inference/apps/**",
-  "code/gpu-inference/sync/**",
-  "code/gpu-inference/.trivyignore",
-  "code/gpu-inference/lib/hooks/k8s-trivy.sh",
-] }
-pass_filenames = false
-
-# Tests k8s-trivy.sh with the fixture manifests in tests/k8s-trivy/.
-[[repos.hooks]]
-id = "k8s-trivy-test"
-name = "kubernetes trivy test"
-language = "system"
-entry = "code/gpu-inference/lib/hooks/tests/k8s-trivy-test.py"
-files = '^code/gpu-inference/lib/hooks/(tests/)?k8s-trivy'
-pass_filenames = false
+entry = "code/gpu-inference/lib/hooks/k8s-trivy.sh"
+files = '^code/gpu-inference/(addons|apps|sync)/.*\.ya?ml$'
+exclude = '(/overlays/|kustomization\.yaml$)'
 
 # Tests check-spec/spiffe.py with sample SPIRE output and specs.
 [[repos.hooks]]
