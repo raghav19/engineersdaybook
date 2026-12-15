@@ -1,12 +1,18 @@
-# Merges main into each open PR branch that GitHub shows as conflicting. GitHub ignores merge=union, git does not (#717).
-# A conflict outside docs/research/index.md and log.md fails the merge, and the branch stays as it is.
+# Keeps each open research PR on top of main (#717).
+# When main changes docs/research/index.md or log.md, this workflow merges main into each open PR branch that
+# changes one of the two files, and pushes the merge.
+# Why a workflow: .gitattributes sets merge=union for the two files, so a git merge keeps the lines of both sides.
+# GitHub ignores merge=union on its server, so a PR still shows a conflict until a git merge is pushed
+# (docs/research/github-merge-union-driver.md).
 name: research/merge-main
 
 on:
+  # Only a change of the two files on main can give a research PR this conflict.
   push:
     branches: [main]
     paths: [docs/research/index.md, docs/research/log.md]
 
+# One run at a time, so two runs never push to the same branch.
 concurrency: research-merge-main
 
 permissions:
@@ -17,6 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      # set_env false keeps the App key out of the job environment. Only the token step reads the output.
       - name: "Set up: read the key of the GitHub App engineersdaybook-agent from Bitwarden"
         id: app_key
         uses: bitwarden/sm-action@1238aae8fc64b212641190a9227c8a734ab1a793 # v3.0.1
@@ -26,7 +33,8 @@ jobs:
           secrets: |
             8208cac6-b7e1-4127-b971-b51e0117b8e9 > APP_PRIVATE_KEY
 
-      # v3.4.0. A push with the App token starts the PR checks with no approval prompt.
+      # v3.4.0. Same app as update-skills.yaml.
+      # A push with GITHUB_TOKEN starts PR checks that wait for approval. A push with the App token starts them with no prompt.
       - name: "Set up: get a GitHub App token"
         id: app_token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc
@@ -36,25 +44,39 @@ jobs:
           permission-contents: write
           permission-pull-requests: read
 
-      # v7.0.1
+      # v7.0.1. The full history, because a merge needs the merge base. The App token lets git push.
       - name: "Set up: checkout"
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
           token: ${{ steps.app_token.outputs.token }}
 
-      # merge-tree with no attributes sees the conflicts as GitHub does. merge reads the attributes of main.
-      - name: Merge main into each conflicting PR branch
+      # A conflict in any other file stops the merge of that branch. The branch then stays as it is,
+      # for a person or an agent to fix.
+      - name: Merge main into each research PR branch
         env:
           GH_TOKEN: ${{ steps.app_token.outputs.token }}
         run: |
+          # The merge commits come from the App bot.
           git config user.name "engineersdaybook-agent[bot]"
           git config user.email "368294065+engineersdaybook-agent[bot]@users.noreply.github.com"
-          no_attributes=$(git hash-object -t tree /dev/null)
-          for branch in $(gh pr list --json headRefName,isCrossRepository --jq '.[] | select(.isCrossRepository | not) | .headRefName'); do
-            git -c attr.tree="$no_attributes" merge-tree --write-tree origin/main "origin/$branch" >/dev/null && continue
+
+          # The branches of the open PRs in this repo. A PR from a fork is out: the App cannot push to it.
+          branches=$(gh pr list \
+            --limit 100 \
+            --json headRefName,isCrossRepository \
+            --jq '.[] | select(.isCrossRepository | not) | .headRefName')
+
+          for branch in $branches; do
+            # Skip a branch that does not change the two files. It cannot get this conflict.
+            if git diff --quiet "origin/main...origin/$branch" -- docs/research/index.md docs/research/log.md; then
+              continue
+            fi
+
             git switch -C "$branch" "origin/$branch"
-            if git -c attr.tree=origin/main merge --no-edit origin/main; then
+
+            # merge=union fixes a conflict in the two files. A conflict in another file fails the merge.
+            if git merge --no-edit origin/main; then
               git push origin "$branch"
             else
               git merge --abort
