@@ -129,7 +129,8 @@ files = { glob = [
   "code/gpu-inference/lib/hooks/spec-validate.sh",
   "lib/hooks/check-spec/spec-plan.tftest.hcl",
 ] }
-pass_filenames = false
+# The script selects the components of the changed files. One process at a time, because each run makes and removes .spec-check/.
+require_serial = true
 
 # Phase 3: the tests/ of each component, check-names.py, the code against spec.yaml, and tflint (#708).
 # pre-commit-terraform has no test hook. Docs: https://developer.hashicorp.com/terraform/language/tests
@@ -147,7 +148,8 @@ files = { glob = [
   "code/gpu-inference/lib/hooks/check-names.py",
   "lib/hooks/check-spec/spec-vs-code.tftest.hcl",
 ] }
-pass_filenames = false
+# The script selects the components of the changed files. One process at a time, because each run makes and removes .spec-check/.
+require_serial = true
 
 # Tests check-names.py with sample plans (ADR 0017).
 [[repos.hooks]]

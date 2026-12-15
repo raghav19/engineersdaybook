@@ -2,7 +2,8 @@
 # Checks that the spec of each component is valid Terraform (#708, phase 2).
 # terraform validate checks each key, type and reference of the spec, in the shape of Terraform JSON syntax.
 # A plan-only run with the config values checks each variable value. tflint checks the AWS rules for each value.
-# prek runs it when a spec.yaml changes. Run it from the repo root. Needs no AWS access.
+# prek runs it when a spec.yaml changes, and gives the changed files. Run it from the repo root. Needs no AWS access.
+# With no file, it checks each component.
 set -euo pipefail
 
 # --- Variables ---
@@ -18,6 +19,24 @@ region=${REGION:-us-east-1}
 # A temporary folder for the config values. The trap also removes the .spec-check folder of each component.
 work=$(mktemp -d)
 trap 'rm -rf "$work" "$gpu"/components/*/.spec-check' EXIT
+# The components of the changed files. A file in components/<name>/ selects that component.
+# Each other file (config/, a hook script, .tflint.hcl, a fixed test file) can change each component, so it selects all.
+# The keys of the array are the component folders, so each component runs once.
+declare -A selected
+for file in "$@"; do
+  case "$file" in
+    "$gpu"/components/*/*)
+      name=${file#"$gpu"/components/}
+      selected["$gpu/components/${name%%/*}"]=1
+      ;;
+    *)
+      for dir in "$gpu"/components/*; do selected["$dir"]=1; done
+      ;;
+  esac
+done
+if [ "$#" -eq 0 ]; then
+  for dir in "$gpu"/components/*; do selected["$dir"]=1; done
+fi
 
 # --- Steps ---
 
@@ -39,7 +58,7 @@ yq -o json "$work/values.yaml" >"$work/config.json"
 # Step 2: tflint --init gets the AWS rules plugin of .tflint.hcl.
 tflint --init --config="$tflint_config"
 
-for dir in "$gpu"/components/*; do
+for dir in "${!selected[@]}"; do
   echo "== $(basename "$dir")"
 
   # Step 3: the spec becomes a module in .spec-check/spec/.

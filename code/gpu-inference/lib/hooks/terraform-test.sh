@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Runs terraform test, the names check, the spec-vs-code test and tflint in each component with code (#708, phase 3).
 # The spec-vs-code test: the code makes exactly the end state of spec.yaml. spec-validate.sh checks the spec itself.
-# prek runs it when the code, config/ or a check changes. Run it from the repo root. Needs no AWS access.
+# prek runs it when the code, config/ or a check changes, and gives the changed files. Run it from the repo root. Needs no AWS access.
+# With no file, it checks each component.
 set -euo pipefail
 
 # --- Variables ---
@@ -20,6 +21,24 @@ region_code=$(yq .region_code "$gpu/config/regions/$region/region.yaml" 2>/dev/n
 # A temporary folder for the config values and the plan actions. The trap also removes the .spec-check folder of each component.
 work=$(mktemp -d)
 trap 'rm -rf "$work" "$gpu"/components/*/.spec-check' EXIT
+# The components of the changed files. A file in components/<name>/ selects that component.
+# Each other file (config/, a hook script, .tflint.hcl, a fixed test file) can change each component, so it selects all.
+# The keys of the array are the component folders, so each component runs once.
+declare -A selected
+for file in "$@"; do
+  case "$file" in
+    "$gpu"/components/*/*)
+      name=${file#"$gpu"/components/}
+      selected["$gpu/components/${name%%/*}"]=1
+      ;;
+    *)
+      for dir in "$gpu"/components/*; do selected["$dir"]=1; done
+      ;;
+  esac
+done
+if [ "$#" -eq 0 ]; then
+  for dir in "$gpu"/components/*; do selected["$dir"]=1; done
+fi
 
 # --- Steps ---
 
@@ -41,7 +60,7 @@ yq -o json "$work/values.yaml" >"$work/config.json"
 # tflint --init gets the AWS rules plugin of .tflint.hcl. Step 8 uses it.
 tflint --init --config="$tflint_config"
 
-for dir in "$gpu"/components/*; do
+for dir in "${!selected[@]}"; do
   # Step 2: skip a component with no code yet. It has only its spec (phase 2).
   if ! ls "$dir"/*.tf >/dev/null 2>&1; then
     continue
