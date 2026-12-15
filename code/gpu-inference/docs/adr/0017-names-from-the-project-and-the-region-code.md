@@ -24,6 +24,7 @@ Each AWS resource of the lab needs a name. The names of 2026-12-11 had the regio
   - `region_code` is in `config/regions/<region>/region.yaml`. The first regional component (`storage`) adds the file and lists the name in its `setters.yaml`.
   - Each AZ is a value such as `az_1: az1`. Terraform makes the AZ ID: `"${var.region_code}-${var.az_1}"`.
 - **Each component builds the prefix once**, in `local.name`. Each resource adds only its `<what>`: `bucket = "${local.name}-weights"`.
+- **A variable with a name or a part of a name has `validation` blocks**: the AWS rule of the name, and the pattern above. Example: `state_bucket` in `components/account/variables.tf`. The spec of the component holds each variable with its `type` and the same `validation` blocks. The owner reviews them in the spec, and the code copies them.
 - **A check finds each wrong name.** `lib/hooks/terraform-test.sh` runs the mock tests of each component with `terraform test -json -verbose`. `lib/hooks/check-names.py` reads the plan of each `run` and checks the `name`, the `bucket` and the `Name` tag of each resource. The check needs no AWS access. Each component must have a mock test, so the check has a plan to read.
 - **The check runs by default.** prek runs it after each edit of a `.tf` file (the Claude Code hook `prek-on-edit.sh`), at each commit, and in CI for each PR.
 
