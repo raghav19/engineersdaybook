@@ -454,11 +454,12 @@ The pin job of PR #630 now commits with a GitHub App token. The run of each bot 
 
 ## [2026-12-14] ingest | OpenTofu, and open-source tools that check a Terraform plan or HCL against a contract
 
-- `opentofu-and-hcl-contract-tools.md`: new note.
 - `terraform-plan-spec-check-tools.md`: added a `Related:` line.
 - `terraform-custom-conditions.md`: added a `Related:` line.
 - `hashicorp-terraform-agent-skills.md`: added a `Related:` line.
 - `terraform-saved-plan-oci-artifact.md`: added a `Related:` line.
+- `opentofu-and-hcl-contract-tools.md`: new note.
+
 ## [2026-12-14] ingest | Long-running agent work: stop before compaction, then hand off
 
 - `long-running-agent-handoff.md`: new note.
