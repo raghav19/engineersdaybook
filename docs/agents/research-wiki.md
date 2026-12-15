@@ -69,7 +69,7 @@ Run these steps after you add or edit a note in `docs/research/`.
 1. Run the Search section for the topic of the new note. List each note on the same topic or with shared facts. You finish this step when each related note is on your list, or you state that none exists.
 2. Compare the new note with each related note. Take each claim of a related note that the new note agrees with, corrects or replaces. Add this line under the `Source:` line (or the `Question:` line) of the related note: `Related: [<new-note>](<new-note>.md): <how it relates>`. You finish this step when each such claim has a `Related:` line.
 3. Add one line to `docs/research/index.md`, in the theme section that fits. Create a section only when no theme fits. You finish this step when command 11 prints nothing.
-4. Append an entry to `docs/research/log.md`: `## [YYYY-MM-DD] ingest | <title>`. Under it, list the notes that you changed.
+4. Append an entry to `docs/research/log.md`: `## [YYYY-MM-DD] ingest | <title>`. Under it, list the notes that you changed, but not `index.md`. Put the line of the new note last: ``- `<new-note>.md`: new note.`` Two entries then end on different lines, so the union merge of `.gitattributes` keeps each entry complete (`docs/research/github-merge-union-driver.md`).
 
 ## Lint
 

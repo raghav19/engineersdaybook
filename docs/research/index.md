@@ -106,6 +106,7 @@ Search the notes with the commands in the Search section of that guide.
 - [terraform-mcp-server](terraform-mcp-server.md): `terraform-mcp-server stdio --toolsets=registry` gives 9 read-only registry tools with no token. The write and delete tools need HCP Terraform and `ENABLE_TF_OPERATIONS`. mise installs it with `http:` and a checksum.
 - [terraform-custom-conditions](terraform-custom-conditions.md): A precondition checks an assumption, a postcondition a guarantee, a `check` block only warns. The note maps each kind to the gpu-inference components, and tests each condition with `expect_failures` and `command = plan`.
 - [terraform-plan-spec-check-tools](terraform-plan-spec-check-tools.md): No upstream tool removes all of `check-spec/terraform.py`, because no Terraform output shows `lifecycle` or the backend. conftest with one generic Rego file covers the five rules. Asserts in a `.tftest.hcl` file cover three. CUE is a medium fit, and JSON Schema, jq, trivy and checkov are poor fits.
+- [terraform-native-policy-tools](terraform-native-policy-tools.md): Terraform policy (`tfpolicy`) and Sentinel ship under a HashiCorp EULA, so they are out. Test asserts keep rules 2, 3 and 4, and give clear errors for rules 1 and 5 and for an undeclared resource. The Kyverno CLI, KICS and Steampipe are poor fits.
 - [hashicorp-terraform-agent-skills](hashicorp-terraform-agent-skills.md): Of the 16 Terraform skills in `hashicorp/agent-skills`, `terraform-style-guide` and `terraform-test` fit the HCL of gpu-inference. They do not agree with the repo on `versions.tf`, the test file names, and the default `apply` mode of a test.
 - [typer-ty-tools](typer-ty-tools.md): All four build tools use typer and type hints. The build fails on a missing or wrong hint.
 - [zed-dev-containers](zed-dev-containers.md): On the machine that runs Docker, Zed `v1.32.0` parses the sandbox `devcontainer.json`. `customizations.zed` takes only extensions. Zed has no activity bar. It cannot open a dev container on an SSH host (#59500).
@@ -116,6 +117,7 @@ Search the notes with the commands in the Search section of that guide.
 - [drawio-cli-export](drawio-cli-export.md): `drawio -x` exports one page in each call, numbered from 1, and puts a random ID in each SVG. drawio-exporter, the rlespinasse Docker image, the HKUDS skill `cli-anything-drawio` and the official draw.io plugin wrap draw.io desktop. Each tool found needs a browser engine.
 
 - [github-actions-bot-commits-on-pull-requests](github-actions-bot-commits-on-pull-requests.md): A `GITHUB_TOKEN` commit to a pull request makes a `pull_request` run that waits for approval. A GitHub App token removes the prompt. A guard on `github.actor` stops a pin loop. `gh api` contents commits are signed. No subfolders in `.github/workflows/`.
+- [github-merge-union-driver](github-merge-union-driver.md): GitHub ignores `merge=union` on its server, so a PR with a conflict only in `index.md` or `log.md` stays conflicting. A local `git merge` uses it. In `log.md`, the earlier entry loses its shared closing line and the blank line before the next heading.
 
 ## Repo docs
 

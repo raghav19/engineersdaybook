@@ -457,4 +457,16 @@ The pin job of PR #630 now commits with a GitHub App token. The run of each bot 
 - `long-running-agent-handoff.md`: new note.
 - `claude-code-hooks-for-checks.md`: added a `Related:` line.
 - `agent-harness-controls.md`: added a `Related:` line.
+## [2026-12-14] ingest | Terraform policy, Sentinel and test asserts for a Terraform spec check
+
+- `terraform-native-policy-tools.md`: new note.
+- `terraform-plan-spec-check-tools.md`: added a `Related:` line.
+- `hashicorp-terraform-agent-skills.md`: added a `Related:` line.
+- `terraform-custom-conditions.md`: added a `Related:` line.
+- `index.md`: added a line.
+
+## [2026-12-15] ingest | The union merge driver of git, and the server-side merge of GitHub
+
+- `github-merge-union-driver.md`: new note.
+- `github-actions-bot-commits-on-pull-requests.md`: added a `Related:` line.
 - `index.md`: added a line.
