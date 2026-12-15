@@ -501,3 +501,8 @@ The pin job of PR #630 now commits with a GitHub App token. The run of each bot 
 - `terraform-plan-spec-check-tools.md`: added a `Related:` line.
 - `opentofu-and-hcl-contract-tools.md`: added a `Related:` line.
 - `terraform-name-check-tools.md`: new note.
+
+## [2026-12-15] ingest | How Terraform roots reference and version modules in one Git repo
+
+- `config-layering-terraform-flux.md`: added a `Related:` line.
+- `terraform-module-versioning-monorepo.md`: new note.

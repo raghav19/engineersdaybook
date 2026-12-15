@@ -12,6 +12,7 @@ Related: [rendered-manifest-pattern](rendered-manifest-pattern.md): it describes
 
 Related: [ephemeral-env-platform-gaps](ephemeral-env-platform-gaps.md): its "Central config" item asks the same question for `code/ephemeral-env`.
 Related: [gateway-api-keys-and-client-ip-sources](gateway-api-keys-and-client-ip-sources.md): the API keys and the client IP stay out of `config/`.
+Related: [terraform-module-versioning-monorepo](terraform-module-versioning-monorepo.md): it agrees with the pin rule of section 9.4 (an exact version or a commit SHA for each module). It compares local paths, Git tags, branches and registries for the module source, and how module code moves between environments.
 
 Research date: 2026-12-10.
 
