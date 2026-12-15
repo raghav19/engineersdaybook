@@ -92,7 +92,8 @@ stages = ["commit-msg"]
 always_run = true
 
 # The Terraform hooks of pre-commit-terraform. Each hook runs in the folder of each changed file.
-# terraform_validate runs `terraform init -backend=false` first, so it needs no AWS access. terraform_tflint runs `tflint --init` first.
+# terraform_validate runs `terraform init -backend=false` first, so it needs no AWS access.
+# tflint runs in spec-validate.sh and terraform-test.sh, with the config values. The hook terraform_tflint gives no values.
 # Docs: https://github.com/antonbabenko/pre-commit-terraform
 [[repos]]
 repo = "https://github.com/antonbabenko/pre-commit-terraform"
@@ -100,7 +101,6 @@ rev = "b9e409b0fee34ee0eee7e6f6a407061f15032926"  # v1.109.5
 hooks = [
   { id = "terraform_fmt", files = '^code/gpu-inference/.*\.(tf|tftest\.hcl)$' },
   { id = "terraform_validate", files = '^code/gpu-inference/.*\.(tf|terraform\.lock\.hcl)$' },
-  { id = "terraform_tflint", files = '^code/gpu-inference/.*\.tf$', args = ["--args=--config=__GIT_WORKING_DIR__/code/gpu-inference/.tflint.hcl"] },
   # Scans the Terraform for security gaps. The checks come from the binary: no network.
   # A change to .trivyignore scans all of code/gpu-inference.
   # Docs: https://github.com/aquasecurity/trivy/blob/v0.77.0/docs/guide/scanner/misconfiguration/index.md
@@ -113,7 +113,7 @@ hooks = [
   ] },
 ]
 
-# Phase 2: terraform validate on the spec.yaml of each component (#708).
+# Phase 2: terraform validate, a plan-only run and tflint on the spec.yaml of each component (#708).
 [[repos]]
 repo = "local"
 
@@ -124,11 +124,14 @@ language = "system"
 entry = "code/gpu-inference/lib/hooks/spec-validate.sh"
 files = { glob = [
   "code/gpu-inference/components/*/spec.yaml",
+  "code/gpu-inference/config/**/*.yaml",
+  "code/gpu-inference/.tflint.hcl",
   "code/gpu-inference/lib/hooks/spec-validate.sh",
+  "lib/hooks/check-spec/spec-plan.tftest.hcl",
 ] }
 pass_filenames = false
 
-# Phase 3: the tests/ of each component, check-names.py, and the code against spec.yaml (#708).
+# Phase 3: the tests/ of each component, check-names.py, the code against spec.yaml, and tflint (#708).
 # pre-commit-terraform has no test hook. Docs: https://developer.hashicorp.com/terraform/language/tests
 [[repos.hooks]]
 id = "terraform-test"
@@ -139,6 +142,7 @@ files = { glob = [
   "code/gpu-inference/components/**/*.tf",
   "code/gpu-inference/components/**/*.tftest.hcl",
   "code/gpu-inference/config/**/*.yaml",
+  "code/gpu-inference/.tflint.hcl",
   "code/gpu-inference/lib/hooks/terraform-test.sh",
   "code/gpu-inference/lib/hooks/check-names.py",
   "lib/hooks/check-spec/spec-vs-code.tftest.hcl",

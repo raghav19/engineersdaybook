@@ -1,4 +1,4 @@
-# The tflint rules of the components. The prek hook terraform_tflint (prek.toml) runs tflint with this file.
+# The tflint rules of the components. lib/hooks/spec-validate.sh (the spec) and lib/hooks/terraform-test.sh (the code) run tflint with this file.
 
 plugin "terraform" {
   enabled = true

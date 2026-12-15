@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs terraform test, the names check and the spec-vs-code test in each component with code (#708, phase 3).
+# Runs terraform test, the names check, the spec-vs-code test and tflint in each component with code (#708, phase 3).
 # The spec-vs-code test: the code makes exactly the end state of spec.yaml. spec-validate.sh checks the spec itself.
 # prek runs it when the code, config/ or a check changes. Run it from the repo root. Needs no AWS access.
 set -euo pipefail
@@ -10,6 +10,8 @@ set -euo pipefail
 gpu=code/gpu-inference
 # The fixed test file of the spec-vs-code test.
 spec_vs_code=lib/hooks/check-spec/spec-vs-code.tftest.hcl
+# The tflint rules. tflint --chdir needs a full path.
+tflint_config=$PWD/$gpu/.tflint.hcl
 # The region of the config values. REGION selects another region.
 region=${REGION:-us-east-1}
 # The parts of each name (ADR 0017). region_code is empty until the first regional component.
@@ -35,6 +37,9 @@ trap 'rm -rf "$work" "$gpu"/components/*/.spec-check' EXIT
     >/dev/null
 )
 yq -o json "$work/values.yaml" >"$work/config.json"
+
+# tflint --init gets the AWS rules plugin of .tflint.hcl. Step 8 uses it.
+tflint --init --config="$tflint_config"
 
 for dir in "$gpu"/components/*; do
   # Step 2: skip a component with no code yet. It has only its spec (phase 2).
@@ -98,4 +103,10 @@ for dir in "$gpu"/components/*; do
     echo "$dir: the code does not make the end state of spec.yaml. Change the code, not the spec. See the plan of run \"code\" above." >&2
     exit 1
   fi
+
+  # Step 8: tflint with the config values, after Terraform, so each variable has a value.
+  tflint \
+    --chdir="$dir" \
+    --config="$tflint_config" \
+    --var-file="$work/config.json"
 done
