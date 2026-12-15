@@ -24,6 +24,7 @@
 - Commit in the worktree. Push the feature branch. Never push to `main`.
 - Each commit passes the prek hooks of `prek.toml`. When a hook fails, fix the cause, and keep each test and hook as strict as it was. Skip a hook (`SKIP=`, `--no-verify`) only after the user says yes for that commit. Name the skipped hook in the PR body.
 - Tell the user the path of the worktree. The user opens it with `herdr worktree open --path <path>` and removes it when the work is complete.
+- An approved plan or tracking issue that lists the PRs is the go for all of them. Do them as the "Sessions" section of `docs/agents/delivery-flow.md` says: one subagent for each PR that needs no other PR. Ask the user only about a decision or a blocker.
 
 ## Research
 
