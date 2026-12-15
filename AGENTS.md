@@ -24,7 +24,6 @@
 - Commit in the worktree. Push the feature branch. Never push to `main`.
 - Each commit passes the prek hooks of `prek.toml`. When a hook fails, fix the cause, and keep each test and hook as strict as it was. Skip a hook (`SKIP=`, `--no-verify`) only after the user says yes for that commit. Name the skipped hook in the PR body.
 - Tell the user the path of the worktree. The user opens it with `herdr worktree open --path <path>` and removes it when the work is complete.
-- An approved plan or tracking issue that lists the PRs is the go for all of them. Do them as the "Sessions" section of `docs/agents/delivery-flow.md` says: one subagent for each PR that needs no other PR. Ask the user only about a decision or a blocker.
 
 ## Research
 
@@ -42,7 +41,7 @@
 | When you | Read |
 |---|---|
 | commit, push, or create or update a pull request | `docs/agents/pull-requests.md`. Follow its steps in order. |
-| start or end a session, or start a piece of work | `docs/agents/delivery-flow.md` |
+| start or end a session, start a piece of work, or get a plan or tracking issue approved | `docs/agents/delivery-flow.md` |
 | ask the user to run a command on the host | `docs/agents/host-handoff.md` |
 | write or edit a Kubernetes, Flux, Gateway API or other CRD manifest | `docs/agents/kubernetes.md` |
 | draft or change a `spec.yaml` | `docs/agents/specs.md` |
