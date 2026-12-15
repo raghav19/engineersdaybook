@@ -29,6 +29,8 @@ Merge a PR that changes a check file before the PR that needs it. The CI step "c
 
 One session does one PR of the tracking issue. So the session ends far from the compaction point, and the next session starts with a fresh context.
 
+An approved plan or tracking issue is the go for each PR of its task list. Ask the user only about a decision or a blocker.
+
 When the task list has PRs that do not need each other, start one subagent for each of them. Give each subagent its own worktree and the link to the tracking issue. Each subagent does step 2 for its PR, with a fresh context. The session keeps only the reports, and writes one handoff in step 3. A PR that needs an earlier PR waits for that merge.
 
 1. Start. The owner starts the session with "continue #<issue>". Read the tracking issue with its comments (`mcp__github__issue_read`), and the open PRs with their review threads. The newest handoff is the newest comment that starts with `Handoff`. → done: you can name the next step: an open review thread, or the next PR of the task list.
