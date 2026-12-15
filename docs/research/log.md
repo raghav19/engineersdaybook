@@ -496,3 +496,8 @@ The pin job of PR #630 now commits with a GitHub App token. The run of each bot 
 - `opentofu-and-hcl-contract-tools.md`: added a `Related:` line.
 - `claude-code-hooks-for-checks.md`: added a `Related:` line.
 - `kubernetes-manifest-harness.md`: new note.
+## [2026-12-15] ingest | Name checks for the Terraform spec and code of gpu-inference
+
+- `terraform-plan-spec-check-tools.md`: added a `Related:` line.
+- `opentofu-and-hcl-contract-tools.md`: added a `Related:` line.
+- `terraform-name-check-tools.md`: new note.

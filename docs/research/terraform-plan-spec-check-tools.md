@@ -3,6 +3,7 @@
 Question: Can an upstream tool replace `lib/hooks/check-spec/terraform.py` (174 lines, Python), or make it smaller? Can a spec that has the same structure as the plan JSON use a generic matcher? The tool must keep the five rules of the script and run offline in prek and in GitHub Actions.
 
 Source: read on 2026-12-14 by three agents in parallel, each with one approach. The Terraform v1.17.x docs in `hashicorp/web-unified-docs` and the source of `hashicorp/terraform` v1.17.3. The docs and source of conftest v0.71.1, OPA v1.23.2, trivy v0.77.0, checkov 3.4.15, terraform-compliance 1.17.2, CUE v0.18.0, check-jsonschema 0.40.0 and the jq 1.8 manual. The mise registry. Local tests with Terraform v1.17.3, jq 1.8.2 and the OPA of trivy 0.77.
+Related: [terraform-name-check-tools](terraform-name-check-tools.md): checkov YAML policies are also a poor fit for the name rules of ADR 0017. That note answers the open question on checkov only in part.
 Related: [agent-harness-controls](agent-harness-controls.md): rank 7 (conftest on the plan) and the conftest basics. This note answers its open item on trivy and Rego.
 Related: [tfctl-cli-agent-harness](tfctl-cli-agent-harness.md): conftest on `terraform show -json` in the CI plan job.
 Related: [terraform-custom-conditions](terraform-custom-conditions.md): a `check` block only warns, so it cannot carry a spec rule.
