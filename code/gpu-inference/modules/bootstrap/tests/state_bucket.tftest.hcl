@@ -2,18 +2,17 @@
 
 mock_provider "aws" {}
 
-# A mock provider cannot import, so the imported bucket gets fixed values.
+# The mock provider gives random values. The bucket gets the values of the real bucket (ADR 0018).
 override_resource {
   target = aws_s3_bucket.state
   values = {
-    id  = "gpu-inference-tfstate"
-    arn = "arn:aws:s3:::gpu-inference-tfstate"
+    id  = "gpu-inference-nonprod-tfstate"
+    arn = "arn:aws:s3:::gpu-inference-nonprod-tfstate"
   }
 }
 
 variables {
-  state_bucket = "gpu-inference-tfstate"
-  state_region = "us-east-1"
+  state_bucket = "gpu-inference-nonprod-tfstate"
   tags         = { Project = "gpu-inference", ManagedBy = "terraform", Repo = "raghav19/engineersdaybook" }
 }
 

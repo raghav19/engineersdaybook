@@ -4,6 +4,8 @@ status: accepted
 
 # Config as flat data, one folder for each component, and up and down in GitHub Actions
 
+> [ADR 0018](0018-values-in-terraform-roots-and-kustomize-overlays.md) replaces the values, the merge, the folders and the `account` component of this ADR. The bucket rules, `prevent_destroy`, the Kustomize artifacts, the workflows, `up`, `down`, the CI role and your IP in CI stay.
+
 Terraform and Kustomize need the same values (region, cluster name, versions), and a second region must not copy code. So all values are flat YAML data in one `config/` folder, in two levels: global, then the region. One merge makes one JSON file for each region, and both tools read it. Code has no region folders and no templates. A GitHub Actions workflow chains the components for `up` and `down`. The research is in [`config-layering-terraform-flux.md`](../../../../docs/research/config-layering-terraform-flux.md).
 
 ## Decision

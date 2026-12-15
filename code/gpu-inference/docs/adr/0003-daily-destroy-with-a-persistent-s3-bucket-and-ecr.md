@@ -9,7 +9,7 @@ The cost must stay low. An idle EKS cluster, NAT gateway and GPU node cost money
 ## Decision
 
 - `up` creates the daily components (`network`, `cluster` and all that Flux applies). `down` deletes them at the end of each session.
-- The kept components stay. `account` holds the state bucket, the budget and the CI roles. `storage` holds the weights bucket and the ECR repositories (vLLM image, model image, SOCI indexes) of each region ([ADR 0015](0015-config-as-flat-data-and-one-folder-for-each-component.md)).
+- The kept components stay. `bootstrap` holds the state bucket, the budget and the CI roles of each account ([ADR 0018](0018-values-in-terraform-roots-and-kustomize-overlays.md)). `storage` holds the weights bucket and the ECR repositories (vLLM image, model image, SOCI indexes) of each region ([ADR 0015](0015-config-as-flat-data-and-one-folder-for-each-component.md)).
 
 ## Considered options
 

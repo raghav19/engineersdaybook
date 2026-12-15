@@ -2,19 +2,18 @@
 
 mock_provider "aws" {}
 
-# A mock provider cannot import, so the imported bucket gets fixed values.
+# The mock provider gives random values. The bucket gets the values of the real bucket (ADR 0018).
 override_resource {
   target = aws_s3_bucket.state
   values = {
-    id  = "gpu-inference-tfstate"
-    arn = "arn:aws:s3:::gpu-inference-tfstate"
+    id  = "gpu-inference-nonprod-tfstate"
+    arn = "arn:aws:s3:::gpu-inference-nonprod-tfstate"
   }
 }
 
 # Good values. Each run below changes one of them.
 variables {
-  state_bucket = "gpu-inference-tfstate"
-  state_region = "us-east-1"
+  state_bucket = "gpu-inference-nonprod-tfstate"
   tags         = { Project = "gpu-inference", ManagedBy = "terraform", Repo = "raghav19/engineersdaybook" }
 }
 
@@ -67,7 +66,7 @@ run "bucket_name_ends_with_hyphen_fails" {
   expect_failures = [var.state_bucket]
 }
 
-# ADR 0017: a global name is <project>-<what>.
+# ADR 0017: a bootstrap name is <project>-<account>-<what>.
 run "bucket_name_without_project_fails" {
   command = plan
   variables {
@@ -92,7 +91,7 @@ run "project_tag_with_capitals_fails" {
   expect_failures = [var.tags]
 }
 
-# config/tags.yaml has each of these keys.
+# The root gives each of these keys (ADR 0018).
 run "required_tag_missing_fails" {
   command = plan
   variables {

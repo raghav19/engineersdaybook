@@ -1,10 +1,11 @@
-# The end state of the account component: docs/plan.md, Day 1, step 1.
+# The end state of the bootstrap module: docs/plan.md, Day 1, step 1. Each account has one root that calls it (ADR 0018).
 # The owner approves each change of this file. The agent does not change it.
 # The shape is Terraform JSON syntax, in YAML. Two scripts in lib/hooks/ check it:
 #   - spec-validate.sh: terraform validate checks each key, each type and each reference of this file.
 #   - terraform-test.sh: the code must make exactly this end state. Each value and each argument of the code must be here.
-# lifecycle and the backend are not checked yet (#708). ADR 0015: the state bucket has prevent_destroy,
-# and the backend has use_lockfile.
+# The two scripts read components/ until the hooks work moves them to modules/ (#736).
+# lifecycle and the backend are not checked yet (#708). ADR 0015: the state bucket has prevent_destroy.
+# ADR 0018: the root bootstrap/<account>/ has the backend, with use_lockfile.
 # The budget, the GitHub OIDC provider and the CI roles come with their own work: first the spec, then the code.
 # Drafted from the registry docs of hashicorp/aws 6.75.0 (docs/agents/specs.md).
 terraform:
@@ -18,9 +19,7 @@ terraform:
 variable:
   state_bucket:
     type: string
-  state_region:
-    type: string
-  # The tags of every resource (default_tags), from config/tags.yaml.
+  # The tags of the root (ADR 0018). The root also gives them to default_tags.
   tags:
     type: map(string)
 
