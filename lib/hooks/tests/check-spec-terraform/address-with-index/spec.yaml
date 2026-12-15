@@ -1,4 +1,0 @@
-resources:
-  aws_s3_bucket.state["a"]:
-    lifecycle:
-      prevent_destroy: true
