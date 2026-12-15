@@ -7,6 +7,7 @@ Source: read on 2026-12-13. https://developer.hashicorp.com/terraform/language/e
 Related: [hashicorp-terraform-agent-skills](hashicorp-terraform-agent-skills.md): the mock tests of this repo use `mock_provider` with `command = plan`. A condition on a data source needs `override_data` in the same tests.
 Related: [agent-harness-controls](agent-harness-controls.md): its `check` row agrees: a failed `check` assert is a warning only, and a `postcondition` blocks.
 Related: [terraform-plan-spec-check-tools](terraform-plan-spec-check-tools.md): a `postcondition` can carry a spec value, but the spec then moves into the `.tf` files that the agent edits.
+Related: [terraform-native-policy-tools](terraform-native-policy-tools.md): a test assert cannot read `lifecycle` or the backend block either.
 
 Evidence tags: **[doc]** means one of the two pages above. **[repo]** means a file in this repo on 2026-12-13. **[inference]** means my conclusion from the facts.
 
