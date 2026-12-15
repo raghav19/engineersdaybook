@@ -178,7 +178,7 @@ id = "flux-health-test"
 name = "flux-health hook test"
 language = "system"
 entry = ".devcontainer/configs/claude-hooks/tests/flux-health-test.py"
-files = '^\.devcontainer/configs/claude-hooks/(tests/)?(flux-health|fake-kubectl/)'
+files = '^\.devcontainer/configs/claude-hooks/(tests/)?(flux-health|flux-push-revision|fake-kubectl/)'
 pass_filenames = false
 
 # Tests the Claude Code skip hook.
