@@ -12,7 +12,7 @@ flux2 = "2.10"
 "github:fluxcd/flux-schema" = "0.18"
 uv = "0.13"
 ty = "1"
-"github:nklmilojevic/sofka" = "0.44"
+sofka = "0.44"
 "github:dgunzy/flux9s" = { version = "1.5", asset_pattern = "flux9s-linux-x86_64-musl.tar.gz" }
 qwen-code = "0.29"  # Qwen Code, the command qwen. It runs on node, which the host provides
 # Agent sandbox (.devcontainer/README.md#prerequisites).
