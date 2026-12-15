@@ -1,0 +1,105 @@
+# Merges main into each open PR branch that has a conflict only in docs/research/index.md or log.md (#717).
+# GitHub ignores merge=union of .gitattributes on its server, so this job runs the merge with git and pushes it.
+# A conflict in any other file stops the merge of that branch. The job then changes nothing on it.
+name: research/merge-main
+
+on:
+  # Only a change of the two files on main can give a PR this kind of conflict.
+  push:
+    branches:
+      - main
+    paths:
+      - docs/research/index.md
+      - docs/research/log.md
+  workflow_dispatch:
+  # Dry run: merges each branch in the runner, pushes nothing.
+  pull_request:
+    paths:
+      - .github/workflows/research-merge-main.yaml
+
+# One run at a time. A second run waits, so two runs never push to the same branch.
+concurrency:
+  group: research-merge-main
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # v7.0.1. The full history: the merge needs the merge base of each branch.
+      - name: "Set up: checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # The branches of open PRs in this repo. A PR from a fork is out: the App cannot push to it.
+      - name: List the open PR branches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh pr list \
+            --state open \
+            --limit 200 \
+            --json headRefName,isCrossRepository \
+            --jq '.[] | select(.isCrossRepository | not) | .headRefName' \
+            >"$RUNNER_TEMP/branches"
+          cat "$RUNNER_TEMP/branches"
+
+      # set_env false keeps the App key out of the job environment. Only the token step names the output.
+      - name: "Set up: read the key of the GitHub App engineersdaybook-agent from Bitwarden"
+        id: app_key
+        if: github.ref == 'refs/heads/main'
+        uses: bitwarden/sm-action@1238aae8fc64b212641190a9227c8a734ab1a793 # v3.0.1
+        with:
+          access_token: ${{ secrets.BWS_ACCESS_TOKEN }}
+          set_env: false
+          secrets: |
+            8208cac6-b7e1-4127-b971-b51e0117b8e9 > APP_PRIVATE_KEY
+
+      # v3.4.0. Same app as update-skills.yaml. A push with GITHUB_TOKEN starts PR checks that wait for approval.
+      # A push with the App token starts them with no prompt (docs/research/github-actions-bot-commits-on-pull-requests.md).
+      - name: "Set up: get a GitHub App token"
+        id: app_token
+        if: github.ref == 'refs/heads/main'
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc
+        with:
+          client-id: Iv23liSEPdTeCpwbX0TD
+          private-key: ${{ steps.app_key.outputs.APP_PRIVATE_KEY }}
+          permission-contents: write
+
+      # For each branch:
+      #   1. git merge-tree with no attributes sees the conflicts as GitHub sees them. No conflict: skip the branch.
+      #   2. git merge with the attributes of main. The PR branch can be older than .gitattributes.
+      #   3. A clean merge: push it. Any other conflict: abort, push nothing.
+      - name: Merge main into each branch with a conflict
+        env:
+          GH_TOKEN: ${{ steps.app_token.outputs.token }}
+          PUSH: ${{ github.ref == 'refs/heads/main' }}
+        run: |
+          git config user.name "engineersdaybook-agent[bot]"
+          git config user.email "368294065+engineersdaybook-agent[bot]@users.noreply.github.com"
+          empty_tree=$(git hash-object -t tree /dev/null)
+          while read -r branch; do
+            if git -c attr.tree="$empty_tree" merge-tree --write-tree origin/main "origin/$branch" >/dev/null; then
+              continue
+            fi
+            git switch --quiet -C "$branch" "origin/$branch"
+            if ! git -c attr.tree=origin/main merge --no-edit origin/main; then
+              git merge --abort
+              echo "- \`$branch\`: a conflict outside index.md and log.md. Not merged." >>"$GITHUB_STEP_SUMMARY"
+              continue
+            fi
+            if [ "$PUSH" = "true" ]; then
+              git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin "$branch"
+              echo "- \`$branch\`: merged main and pushed." >>"$GITHUB_STEP_SUMMARY"
+            else
+              echo "- \`$branch\`: merged main. Dry run, not pushed." >>"$GITHUB_STEP_SUMMARY"
+            fi
+          done <"$RUNNER_TEMP/branches"
