@@ -55,10 +55,12 @@
     ],
     "PreToolUse": [
       { "matcher": "Bash", "hooks": [{ "type": "command", "command": "/run/sandbox/configs/claude-hooks/ask-before-skip.sh" }] },
-      { "matcher": "Bash|mcp__aws-mcp__aws___run_script", "hooks": [{ "type": "command", "command": "/run/sandbox/configs/claude-hooks/deny-delete.sh" }] }
+      { "matcher": "Bash|mcp__aws-mcp__aws___run_script", "hooks": [{ "type": "command", "command": "/run/sandbox/configs/claude-hooks/deny-delete.sh" }] },
+      { "matcher": "Bash", "hooks": [{ "type": "command", "command": "/run/sandbox/configs/claude-hooks/flux-health.sh" }] }
     ],
     "PostToolUse": [
-      { "matcher": "Edit|Write", "hooks": [{ "type": "command", "command": "/run/sandbox/configs/claude-hooks/prek-on-edit.sh" }] }
+      { "matcher": "Edit|Write", "hooks": [{ "type": "command", "command": "/run/sandbox/configs/claude-hooks/prek-on-edit.sh" }] },
+      { "matcher": "Bash", "hooks": [{ "type": "command", "command": "/run/sandbox/configs/claude-hooks/flux-health.sh", "asyncRewake": true, "timeout": 660 }] }
     ]
   },
   "allowManagedPermissionRulesOnly": true,

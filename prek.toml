@@ -172,6 +172,15 @@ entry = ".devcontainer/configs/claude-hooks/tests/deny-delete-test.sh"
 files = '^\.devcontainer/configs/claude-hooks/(tests/)?deny-delete'
 pass_filenames = false
 
+# Tests the Flux health hook of Claude Code with a fake kubectl (#724).
+[[repos.hooks]]
+id = "flux-health-test"
+name = "flux-health hook test"
+language = "system"
+entry = ".devcontainer/configs/claude-hooks/tests/flux-health-test.py"
+files = '^\.devcontainer/configs/claude-hooks/(tests/)?(flux-health|fake-kubectl/)'
+pass_filenames = false
+
 # Tests the Claude Code skip hook.
 [[repos.hooks]]
 id = "ask-before-skip-test"

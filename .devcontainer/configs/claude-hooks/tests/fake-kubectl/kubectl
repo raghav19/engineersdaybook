@@ -1,0 +1,32 @@
+#!/bin/bash
+# Fake kubectl for flux-health-test.py. FAKE_WAIT sets the result of `kubectl wait`: ready, red or block.
+# Not env bash: env runs bash, and the process name is then bash, not kubectl.
+
+case "$1" in
+  wait)
+    case "$FAKE_WAIT" in
+      ready)
+        exit 0
+        ;;
+      red)
+        echo "error: timed out waiting for the condition on kustomizations/apps" >&2
+        exit 1
+        ;;
+      block)
+        # Waits until flux-health.sh stops it. sleep holds no pipe of the hook.
+        sleep 30 >/dev/null 2>&1 &
+        wait
+        exit 1
+        ;;
+    esac
+    ;;
+  # The columns of the Flux CRDs and of `kubectl events`.
+  get)
+    echo "NAMESPACE     NAME                                             AGE   READY   STATUS"
+    echo "flux-system   kustomization.kustomize.toolkit.fluxcd.io/apps   2m    False   kustomize build failed: map[string]interface {}(nil): yaml: unmarshal errors"
+    ;;
+  events)
+    echo "NAMESPACE     LAST SEEN   TYPE      REASON                OBJECT               MESSAGE"
+    echo "flux-system   10s         Warning   ReconciliationFailed  Kustomization/apps   kustomize build failed"
+    ;;
+esac
