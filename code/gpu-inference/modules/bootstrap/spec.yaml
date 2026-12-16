@@ -5,7 +5,7 @@
 #   - terraform-test.sh: the code must make exactly this end state. Each value and each argument of the code must be here.
 # The two scripts read components/ until the hooks work moves them to modules/ (#736).
 # lifecycle and the backend are not checked yet (#708). ADR 0015: the state bucket has prevent_destroy.
-# ADR 0018: the root bootstrap/<account>/ has the backend, with use_lockfile.
+# ADR 0018: the root accounts/<account>/bootstrap/ has the backend, with use_lockfile.
 # The budget, the GitHub OIDC provider and the CI roles come with their own work: first the spec, then the code.
 # Drafted from the registry docs of hashicorp/aws 6.75.0 (docs/agents/specs.md).
 terraform:
