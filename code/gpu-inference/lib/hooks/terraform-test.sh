@@ -36,10 +36,11 @@ for dir in "${modules[@]}"; do
   module=${dir#"$gpu"/modules/}
   echo "== $module"
 
-  # Step 3: each test has a mock_provider. The sandbox can reach AWS, so a test with no mock can create real resources.
-  for file in "$dir"/tests/*.tftest.hcl; do
-    grep -q '^mock_provider' "$file" || { echo "$file has no mock_provider." >&2; exit 1; }
-  done
+  # Step 3: a module with code has a test. The prek hook tf-test-has-mock checks the mock_provider of each test.
+  if ! ls "$dir"/tests/*.tftest.hcl >/dev/null 2>&1; then
+    echo "$dir has no test in tests/." >&2
+    exit 1
+  fi
 
   # Step 4: the tests in tests/, then the names check on their plans.
   terraform -chdir="$dir" init \
