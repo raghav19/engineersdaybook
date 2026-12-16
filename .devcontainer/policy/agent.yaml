@@ -151,6 +151,9 @@ transforms:
         # Static hosts: reads only.
         - {host: "*.githubusercontent.com", methods: [CONNECT, GET, HEAD]}
         - {host: github.githubassets.com, methods: [CONNECT, GET, HEAD]}
+        # GitHub Actions job logs. The logs API sends a 302 to a signed URL on productionresultssaNN.blob.core.windows.net.
+        # NN changes from run to run. Trap: an injected agent can read any Azure blob. #728
+        - {host: "*.blob.core.windows.net", methods: [CONNECT, GET, HEAD]}
         # VS Code downloads the extension files from here.
         - {host: "*.gallerycdn.vsassets.io", methods: [CONNECT, GET, HEAD]}
         - {host: www.githubstatus.com, methods: [CONNECT, GET, HEAD]}
