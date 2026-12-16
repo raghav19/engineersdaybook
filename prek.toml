@@ -18,16 +18,38 @@ hooks = [
 # The Terraform rules of code/gpu-inference/AGENTS.md that a regex can check. Each hook gets one regex and the files that it reads.
 [[repos]]
 repo = "builtin"
-hooks = [
-  # The sandbox can reach AWS, so a test with no mock can create real resources.
-  { id = "require-pattern", alias = "tf-test-has-mock", name = "terraform test has mock_provider", args = ['^mock_provider "aws"'], files = '^code/gpu-inference/modules/.*/tests/.*\.tftest\.hcl$' },
-  # A root gives the provider and the backend, not a module.
-  { id = "deny-pattern", alias = "tf-module-no-provider", name = "terraform module has no provider or backend", args = ['^\s*(provider|backend) "'], files = '^code/gpu-inference/modules/.*\.tf$' },
-  # ADR 0018: a resource name tells the object.
-  { id = "deny-pattern", alias = "tf-names-not-generic", name = "terraform names are not this or main", args = ['^(resource|data) "[^"]+" "(this|main)"'], files = '^code/gpu-inference/.*\.tf$' },
-  # Each accepted finding goes in .trivyignore, with its reason.
-  { id = "deny-pattern", alias = "tf-no-inline-trivy-ignore", name = "terraform has no inline trivy:ignore", args = ['trivy:ignore'], files = '^code/gpu-inference/.*\.tf$' },
-]
+
+# The sandbox can reach AWS, so a test with no mock can create real resources.
+[[repos.hooks]]
+id = "require-pattern"
+alias = "tf-test-has-mock"
+name = "terraform test has mock_provider"
+args = ['^mock_provider "aws"']
+files = '^code/gpu-inference/modules/.*/tests/.*\.tftest\.hcl$'
+
+# A root gives the provider and the backend, not a module.
+[[repos.hooks]]
+id = "deny-pattern"
+alias = "tf-module-no-provider"
+name = "terraform module has no provider or backend"
+args = ['^\s*(provider|backend) "']
+files = '^code/gpu-inference/modules/.*\.tf$'
+
+# ADR 0018: a resource name tells the object.
+[[repos.hooks]]
+id = "deny-pattern"
+alias = "tf-names-not-generic"
+name = "terraform names are not this or main"
+args = ['^(resource|data) "[^"]+" "(this|main)"']
+files = '^code/gpu-inference/.*\.tf$'
+
+# Each accepted finding goes in .trivyignore, with its reason.
+[[repos.hooks]]
+id = "deny-pattern"
+alias = "tf-no-inline-trivy-ignore"
+name = "terraform has no inline trivy:ignore"
+args = ['trivy:ignore']
+files = '^code/gpu-inference/.*\.tf$'
 
 [[repos]]
 repo = "local"
