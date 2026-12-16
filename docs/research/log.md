@@ -506,3 +506,8 @@ The pin job of PR #630 now commits with a GitHub App token. The run of each bot 
 - `claude-code-hooks-for-checks.md`: added a `Related:` line.
 - `kubernetes-manifest-harness.md`: added a `Related:` line.
 - `github-ci-result-for-agent-hook.md`: new note.
+
+## [2026-12-16] ingest | prek builtin pattern hooks for one-regex rules
+
+- `trivy-terraform-prek-hook.md`: added a `Related:` line.
+- `prek-builtin-pattern-hooks.md`: new note.

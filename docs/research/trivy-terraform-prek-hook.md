@@ -6,6 +6,8 @@ Source: read on 2026-12-12. The pre-commit-terraform source at commit `b9e409b` 
 
 Evidence tags: **[primary]** means the docs, source, registry metadata or release page of the project. **[repo]** means a file in this repo. **[inference]** means a conclusion from primary facts that we did not test.
 
+Related: [prek-builtin-pattern-hooks](prek-builtin-pattern-hooks.md): the builtin hooks that check one regex in a file, next to these upstream hooks.
+
 Related: [agentic-aiops-k3s](agentic-aiops-k3s.md) (the trivy supply-chain advisory), `docs/handoff/repo-checks-prek-ci-2026-12-11.md` (trivy as a next step).
 
 ## Answer
