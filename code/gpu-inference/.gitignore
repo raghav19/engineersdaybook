@@ -2,3 +2,5 @@
 .terraform/
 *.tfstate
 *.tfstate.*
+# A lock file belongs to a root, not to a module. The roots keep theirs.
+modules/**/.terraform.lock.hcl

@@ -73,13 +73,13 @@ Run these steps in a root, for example `accounts/dev/bootstrap`.
 
 Hooks enforce these rules. A skill or this file only explains them.
 
-Until PR 4 of #736, the `test` step and `spec-validate.sh` read only `components/`, so they skip `modules/`. No hook runs the tests of a module or compares it with its `spec.yaml`. After you change a module, run `terraform init -backend=false -input=false` and `terraform test` in `modules/<group>/<block>/` → verify: each run passes. Then remove the `.terraform/` folder and the `.terraform.lock.hcl` file that `init` makes there.
+The `test` step and `spec-validate.sh` find each module: each folder in `modules/` with a `spec.yaml`, at any depth. The `test` step runs when a `.tf` or test file in `modules/` changes, not for a change in a root. It skips a module that has only its spec.
 
 - **Delete gate.** The hook `deny-delete.sh` denies `terraform destroy`, `apply -destroy`, `state rm|push|pull`, `output|show -json|-raw`, `just down`, `just tf-destroy`, and the AWS, `kubectl` and `flux` deletes. When it denies a command, stop. Give the user the exact command to run on the host.
 - **Edit gate.** After each edit, the hook `prek-on-edit.sh` runs prek on the uncommitted files. For Terraform, that is `fmt`, `validate`, `tflint`, `trivy` and `test`. Fix each error before your next step.
-- **Names gate.** The `test` step also runs `check-names.py` on the plans of the mock tests. It stops on each name that does not follow ADR 0017, and on a component with no mock test.
+- **Names gate.** The `test` step also runs `check-names.py` on the plans of the mock tests. It takes the name prefixes from the folders in `accounts/`: `<project>-<account>` and `<project>-<env>`. It stops on a name with no prefix, and on a name with a part two times after the prefix (`use1-private-use1-az1`). It does not know the region code. So it does not stop a regional name with no region code: build each regional name from `local.name` (ADR 0017). The `test` step also stops on a module with no mock test.
 - **Spec gate.** Two hooks compare `modules/<group>/<block>/spec.yaml`, the end state that the owner approves, with Terraform itself.
-  - `lib/hooks/spec-validate.sh` runs when a `spec.yaml` changes. It runs `terraform validate` on the spec of each component.
+  - `lib/hooks/spec-validate.sh` runs when a `spec.yaml` changes. It runs `terraform validate` on the spec of each module.
   - The `test` step (`lib/hooks/terraform-test.sh`) also runs the spec-vs-code test. The test run `spec` applies the spec into a mock state, and the test run `code` plans the code against that state. Each change in the plan of the test run `code` is a difference, for example `~ noncurrent_days = 90 -> 30`. The step prints the plan. Change the Terraform to meet the spec. A new resource gets its spec entry from the owner first, then its code.
   - No check reads `lifecycle` or the backend yet (#708).
 - **Base test gate.** CI runs the tests, specs and checks of `main` against your Terraform. It also fails a PR that changes an existing test or spec together with a `.tf` file. To change an approved expectation, open two PRs: first one that relaxes the test or spec, then, after its merge, one with the new code and the new expectation.
