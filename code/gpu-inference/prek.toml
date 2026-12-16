@@ -70,17 +70,25 @@ require_serial = true
 
 # Phase 3: the code of each changed module against its spec.yaml, with inputs.tfvars (#708). prek gives the paths.
 # variables.tf is part of the contract (phase 2), and in phase 2 a module can have no code yet, so it does not start this hook.
-# A change of this check tests each module.
 # pre-commit-terraform has no test hook. Docs: https://developer.hashicorp.com/terraform/language/tests
 [[repos.hooks]]
 id = "spec-vs-code"
 name = "spec vs code"
 language = "system"
 entry = "lib/hooks/spec-vs-code.sh"
-files = { glob = [
-  "modules/**/*.tf",
-  "lib/hooks/spec-vs-code.sh",
-  "lib/hooks/spec-vs-code.tftest.hcl",
-] }
+files = { glob = "modules/**/*.tf" }
 exclude = { glob = "modules/**/variables.tf" }
 require_serial = true
+
+# A change of the spec-vs-code check runs it on each module with code.
+[[repos.hooks]]
+id = "spec-vs-code-all"
+name = "spec vs code, all modules"
+language = "system"
+entry = "lib/hooks/spec-vs-code-all.sh"
+files = { glob = [
+  "lib/hooks/spec-vs-code.sh",
+  "lib/hooks/spec-vs-code-all.sh",
+  "lib/hooks/spec-vs-code.tftest.hcl",
+] }
+pass_filenames = false
