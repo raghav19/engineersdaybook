@@ -1,7 +1,7 @@
 # Findings that trivy does not report. The terraform_trivy hook of prek.toml reads this file.
 # Docs: https://github.com/aquasecurity/trivy/blob/v0.77.0/docs/guide/configuration/filtering.md
 
-# AWS-0132: docs/plan.md selects SSE-S3, not KMS. Test state_bucket_is_encrypted pins it.
+# AWS-0132: docs/plan.md selects SSE-S3, not KMS. Test bucket_is_encrypted pins it.
 aws-s3-encryption-customer-key
 
 # AWS-0089: access logs need a second bucket. One person uses this account.
