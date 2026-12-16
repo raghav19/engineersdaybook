@@ -120,7 +120,7 @@ The values are in the files that use them. No tool merges them ([#736](https://g
 ### Environments and accounts
 
 - **One account can hold more than one environment.** The lab account is `dev`. A new environment selects its account in its own PR (ADR 0018).
-- **`bootstrap` is one for each account.** It holds the state bucket of the account. Later it also holds the CI identity, the budgets and the AMI bot role.
+- **`bootstrap` is one root for each account.** It calls `modules/storage/s3/` for the state bucket of the account. Later it also holds the CI identity, the budgets and the AMI bot role.
 - **Your credentials select the account.** On the host, `AWS_PROFILE` selects it. In CI, the OIDC role of the account selects it. No account ID is in Git.
 - **Each name has the environment.** The cluster of `dev` in `us-east-1` is `gpu-inference-dev-use1`. A bucket name is global, so the state bucket has the account: `gpu-inference-dev-tfstate`.
 - **The lab today is `dev`** in the `dev` account, in `us-east-1`.
@@ -251,13 +251,13 @@ The project words are in [`CONTEXT.md`](../CONTEXT.md). The inference terms and 
 
 ## Where each part is in the repo
 
-Planned paths ([#736](https://github.com/raghav19/engineersdaybook/issues/736)). The folder name is the component name.
+Planned paths ([#736](https://github.com/raghav19/engineersdaybook/issues/736)). The folder name of a root is the component name.
 
 ```text
 code/gpu-inference/
 ├── justfile                         up, down
-├── modules/                         Terraform code and the defaults of all environments
-│   └── bootstrap, storage, network, cluster
+├── modules/<group>/<block>/         Terraform building blocks and the defaults of all environments
+│   └── storage/s3/                  one S3 bucket: the state bucket, later the weights bucket
 ├── accounts/<account>/
 │   ├── backend.s3.tfbackend         the state bucket of the account
 │   ├── bootstrap/                   one root for each account: the state bucket
