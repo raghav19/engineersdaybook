@@ -20,18 +20,14 @@ variable "state_bucket" {
   }
 }
 
-variable "state_region" {
-  type = string
-}
-
-# The tags of every resource (default_tags), from config/tags.yaml. The provider adds Component.
+# The tags of every resource (default_tags). The root gives them and its provider adds Component (ADR 0018).
 variable "tags" {
   type = map(string)
 
-  # Each key of config/tags.yaml must be there.
+  # The root must give each of these keys.
   validation {
     condition     = alltrue([for key in ["Project", "ManagedBy", "Repo"] : contains(keys(var.tags), key)])
-    error_message = "tags must have Project, ManagedBy and Repo (config/tags.yaml)."
+    error_message = "tags must have Project, ManagedBy and Repo (ADR 0018)."
   }
 
   # Project starts each AWS name (ADR 0017), so it must exist and use only name characters.

@@ -1,5 +1,3 @@
-# The merged config of each region (just config).
-build/
 # Terraform: the provider cache and a local state.
 .terraform/
 *.tfstate

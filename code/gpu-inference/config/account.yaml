@@ -1,3 +1,0 @@
-# The values of components/account: once for each account.
-state_bucket: gpu-inference-tfstate
-state_region: us-east-1
