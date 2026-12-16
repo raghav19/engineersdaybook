@@ -1,0 +1,29 @@
+# The contract gate of this module (#708). prek runs each hook in this folder (workspace mode).
+# The hooks of code/gpu-inference/prek.toml also check these files. Docs: https://prek.j178.dev/monorepos/
+
+[[repos]]
+repo = "local"
+
+# Phase 2: the spec and variables.tf are valid Terraform.
+[[repos.hooks]]
+id = "spec-validate"
+name = "spec validate"
+language = "system"
+entry = "../../../lib/hooks/spec-validate.sh"
+files = { glob = [
+  "spec.yaml",
+  "variables.tf",
+] }
+pass_filenames = false
+
+# Phase 3: the code makes exactly the spec, with the values of inputs.tfvars.
+# Only a code change starts it. The script still reads variables.tf, spec.yaml and inputs.tfvars.
+# A contract change (phase 2) does not start it: the code follows in phase 3.
+[[repos.hooks]]
+id = "code-validate"
+name = "code validate"
+language = "system"
+entry = "../../../lib/hooks/code-validate.sh"
+files = { glob = "*.tf" }
+exclude = { glob = "variables.tf" }
+pass_filenames = false

@@ -1,38 +1,34 @@
 #!/usr/bin/env bash
-# Checks that the spec of each module is valid Terraform (#708, phase 2).
-# terraform validate checks each key, type and reference of the spec, in the shape of Terraform JSON syntax.
-# prek runs it in code/gpu-inference/ with the path of each changed spec.yaml (code/gpu-inference/prek.toml). Needs no AWS access.
-# usage: spec-validate.sh modules/<group>/<block>/spec.yaml...
+# Checks that the contract of one module is valid Terraform (#708, phase 2).
+# The prek.toml of each module runs it in the module folder. Needs no AWS access.
 set -euo pipefail
 
 # --- Variables ---
 
-# The trap removes the generated .spec-check folder of each module.
-trap 'for spec in "$@"; do rm -rf "$(dirname "$spec")/.spec-check"; done' EXIT
+# A generated folder for the spec module. The trap removes it, also after a failure.
+work=.spec-check
+trap 'rm -rf "$work"' EXIT
 
 # --- Steps ---
 
-for spec in "$@"; do
-  # The folder of the spec is the module (ADR 0018).
-  dir=$(dirname "$spec")
-  echo "== ${dir#modules/}"
+# Step 1: make a small module from the spec and variables.tf.
+mkdir -p "$work/spec"
+# git ignores each file in .spec-check/, so the Claude Code hooks do not see new files.
+echo '*' >"$work/.gitignore"
+# Terraform reads a .tf.json file as code. yq writes the YAML spec as JSON.
+yq -o json spec.yaml >"$work/spec/spec.tf.json"
+cp variables.tf "$work/spec/"
 
-  # Step 1: the spec becomes a module in .spec-check/spec/.
-  mkdir -p "$dir/.spec-check/spec"
-  # git ignores each file in .spec-check/, so the edit hook and the stop hook do not check them as new files.
-  echo '*' >"$dir/.spec-check/.gitignore"
-  yq -o json "$spec" >"$dir/.spec-check/spec/spec.tf.json"
+# Step 2: use the provider version of the code. A module in phase 2 has no lock file yet.
+if [ -f .terraform.lock.hcl ]; then
+  cp .terraform.lock.hcl "$work/spec/"
+fi
 
-  # Step 2: the lock file pins the provider of the code. A spec with no code yet has no lock file.
-  if [ -f "$dir/.terraform.lock.hcl" ]; then
-    cp "$dir/.terraform.lock.hcl" "$dir/.spec-check/spec/"
-  fi
-
-  # Step 3: terraform validate on the spec module.
-  terraform -chdir="$dir/.spec-check/spec" init \
-    -backend=false \
-    -input=false \
-    -no-color \
-    >/dev/null
-  terraform -chdir="$dir/.spec-check/spec" validate -no-color
-done
+# Step 3: terraform validate checks each key, type and reference against the provider schema.
+# -backend=false: no state, so no AWS access.
+terraform -chdir="$work/spec" init \
+  -backend=false \
+  -input=false \
+  -no-color \
+  >/dev/null
+terraform -chdir="$work/spec" validate -no-color
