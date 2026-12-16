@@ -24,6 +24,11 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # The checkout is the merge commit of the pull request into the base branch. Its first parent is the base.
+      # github.event.pull_request.base.sha can be older: a merge to main does not change it, and the merge commit then has the files of that merge.
+      - name: "Set up: the base of the pull request"
+        run: echo "BASE=$(git rev-parse HEAD^1)" >> "$GITHUB_ENV"
+
       # mise reads ~/.config/mise/conf.d, as the image reads /etc/mise/conf.d.
       - name: "Set up: the tool lists of the sandbox"
         run: |
@@ -40,7 +45,6 @@ jobs:
       - name: prek
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          BASE: ${{ github.event.pull_request.base.sha }}
         run: prek run --from-ref "$BASE" --to-ref HEAD --show-diff-on-failure
 
       # A pull request changes existing check files or code, never both. So a code pull request always runs the checks of main.
@@ -50,8 +54,6 @@ jobs:
       # The check files are the paths of the ask rules in .devcontainer/configs/managed-settings.json.
       # In a git pathspec, * also matches /, so each pattern covers all folders of the repo.
       - name: check changes in their own pull request
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           checks=(
             prek.toml
@@ -84,6 +86,4 @@ jobs:
       # It runs also when a prek hook fails.
       - name: gitleaks
         if: ${{ !cancelled() }}
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
         run: gitleaks git --log-opts="$BASE..HEAD" --redact --no-banner
