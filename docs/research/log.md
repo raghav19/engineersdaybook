@@ -511,3 +511,9 @@ The pin job of PR #630 now commits with a GitHub App token. The run of each bot 
 
 - `trivy-terraform-prek-hook.md`: added a `Related:` line.
 - `prek-builtin-pattern-hooks.md`: new note.
+
+## [2026-12-16] ingest | prek nested projects: one hook run for each module
+
+- `prek-builtin-pattern-hooks.md`: added a `Related:` line.
+- `trivy-terraform-prek-hook.md`: added a `Related:` line.
+- `prek-nested-projects.md`: new note.
