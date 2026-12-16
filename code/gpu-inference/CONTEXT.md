@@ -53,15 +53,15 @@ The time from a pending pod to a ready vLLM pod: node start, image pull and weig
 _Avoid_: cold start (people use it for both bring-up and an uncached TTFT)
 
 **Component**:
-One part of the lab with its own Terraform state or its own OCI artifact. A Terraform component is one **Module** (`bootstrap`, `storage`, `network`, `cluster`) and its **Roots**. A Kustomize component is in `kubernetes/addons/` or `kubernetes/apps/`, and Flux applies it.
+One part of the lab with its own Terraform state or its own OCI artifact. A Terraform component (`bootstrap`, `storage`, `network`, `cluster`) is a set of **Roots**, each with its own state. A Kustomize component is in `kubernetes/addons/` or `kubernetes/apps/`, and Flux applies it.
 _Avoid_: stack, foundation, platform
 
 **Module**:
-The Terraform code of one **Component**, in `modules/<component>/`. It holds the defaults that are the same in all **Environments**, the spec and the tests. A version has no default.
-_Avoid_: component (the module is only the code)
+A building block of Terraform code that makes one part, for example one S3 bucket, in `modules/<group>/<block>/`. More than one **Root** can call it. It holds the defaults that are the same in all **Environments**, the spec and the tests. A version has no default.
+_Avoid_: component (a component is a set of roots, a module is one part)
 
 **Root**:
-A folder where Terraform runs, with its own state. It calls one **Module** and gives the values as literals. The `bootstrap` root of an **Account** is in `accounts/<account>/bootstrap/`. All other roots are in `accounts/<account>/envs/<env>/<region>/<component>/`.
+A folder where Terraform runs, with its own state. It calls one or more **Modules** and gives the values as literals. The `bootstrap` root of an **Account** is in `accounts/<account>/bootstrap/`. All other roots are in `accounts/<account>/envs/<env>/<region>/<component>/`.
 _Avoid_: stack, live folder, config
 
 **Kept components**:
