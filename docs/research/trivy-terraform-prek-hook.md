@@ -4,6 +4,8 @@ Question: How do we add `trivy config` to the prek hooks of this repo, so that i
 
 Source: read on 2026-12-12. The pre-commit-terraform source at commit `b9e409b` (v1.109.5): `hooks/terraform_trivy.sh`, `hooks/_common.sh`, `.pre-commit-hooks.yaml`, `README.md`. The trivy docs and source at tag `v0.77.0`. The trivy-checks source at commit `671ed08f30d4`, the version that the `go.mod` of trivy v0.77.0 pins. The mise registry entry `registry/trivy.toml`. The aqua registry entry `pkgs/aquasecurity/trivy/registry.yaml`. The advisory GHSA-69fq-xp46-6x23. We did not run trivy: the sandbox cannot run a binary from the scratchpad.
 
+Related: [prek-nested-projects](prek-nested-projects.md): how `common::per_dir_hook` makes one run for each folder.
+
 Evidence tags: **[primary]** means the docs, source, registry metadata or release page of the project. **[repo]** means a file in this repo. **[inference]** means a conclusion from primary facts that we did not test.
 
 Related: [prek-builtin-pattern-hooks](prek-builtin-pattern-hooks.md): the builtin hooks that check one regex in a file, next to these upstream hooks.
