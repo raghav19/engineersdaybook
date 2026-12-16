@@ -27,3 +27,17 @@ entry = "../../../lib/hooks/code-validate.sh"
 files = { glob = "*.tf" }
 exclude = { glob = "variables.tf" }
 pass_filenames = false
+
+# tflint with the values of inputs.tfvars, so that the AWS rules check real values (#708).
+# The terraform_tflint of code/gpu-inference/prek.toml runs here with no values: it sees only var.bucket.
+# A root change runs tflint on the root with its own values, also in this module.
+# Docs: https://github.com/antonbabenko/pre-commit-terraform
+[[repos]]
+repo = "https://github.com/antonbabenko/pre-commit-terraform"
+rev = "b9e409b0fee34ee0eee7e6f6a407061f15032926"  # v1.109.5
+hooks = [
+  { id = "terraform_tflint", files = '\.(tf|tfvars)$', args = [
+    "--args=--config=__GIT_WORKING_DIR__/../../../.tflint.hcl",
+    "--args=--var-file=__GIT_WORKING_DIR__/inputs.tfvars",
+  ] },
+]
