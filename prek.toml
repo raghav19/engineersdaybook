@@ -233,3 +233,12 @@ language = "system"
 entry = ".devcontainer/configs/claude-hooks/tests/prek-on-edit-test.sh"
 files = '^\.devcontainer/configs/claude-hooks/(tests/)?prek-on-edit'
 pass_filenames = false
+
+# Tests the CI wait hook of Claude Code against a fake GitHub API.
+[[repos.hooks]]
+id = "ci-watch-test"
+name = "ci-watch hook test"
+language = "system"
+entry = ".devcontainer/configs/claude-hooks/tests/ci-watch-test.py"
+files = '^\.devcontainer/configs/claude-hooks/(tests/)?ci-watch'
+pass_filenames = false
