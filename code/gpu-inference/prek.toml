@@ -76,6 +76,8 @@ files = { glob = [
   "accounts/**/*.tf",
   "modules/**/*.tf",
   ".tflint.hcl",
+  # A change of this hook runs it too.
+  "prek.toml",
 ] }
 pass_filenames = false
 
