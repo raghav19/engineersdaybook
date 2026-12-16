@@ -51,11 +51,16 @@ def main() -> int:
     for key in [k for k in os.environ if k.startswith("GIT_")]:
         del os.environ[key]
     api = f"http://127.0.0.1:{server.server_port}"
-    env = os.environ | {"GITHUB_API_URL": api, "GH_TOKEN": "test", "CI_WATCH_INTERVAL": "0.05", "NO_PROXY": "127.0.0.1"}
+    env = os.environ | {
+        "GITHUB_API_URL": api,
+        "GITHUB_REPOSITORY": "acme/demo",
+        "GH_TOKEN": "test",
+        "CI_WATCH_INTERVAL": "0.05",
+        "NO_PROXY": "127.0.0.1",
+    }
     repo = Path(tempfile.mkdtemp()) / "repo"
     for args in (
         ["init", "-q", str(repo)],
-        ["-C", str(repo), "remote", "add", "origin", "https://github.com/acme/demo.git"],
         ["-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "c"],
     ):
         subprocess.run(["git", *args], check=True, env=env)
@@ -75,6 +80,8 @@ def main() -> int:
     case("green", 0, [runs("success", "skipped")])
     # The hook waits: no check run yet, then a check run that runs, then the result.
     case("wait", 2, [runs(), runs(None), runs("failure")], says="check0")
+    # A check that still runs is not a failure.
+    case("wait for green", 0, [runs(None), runs("success")])
     # No PR, so no check run: the hook gives up after its polls, with no output.
     case("no checks", 0, [runs()])
 
