@@ -5,14 +5,13 @@
 # ///
 """check-names: check each AWS name in the plans of `terraform test` (ADR 0017).
 
-usage: terraform test -json -verbose | check-names.py <component> <project> [<region code>]
+usage: terraform test -json -verbose | check-names.py <module> <prefix>...
 Test: tests/check-names-test.py
 
 Reads the plan of each `run` from stdin. A plan of a mock test has the real names, with no AWS call.
 Checks the `name`, `bucket` and `tags.Name` of each managed resource:
-  - account has global names: <project>-<what>
-  - the other components have regional names: <project>-<region code>-<what>
-  - a name has the region code only once: az1, not use1-az1
+  - a name starts with one prefix: <project>-<account> or <project>-<env>
+  - after the prefix, a name has each part only once: az1, not use1-az1
 Prints each wrong name and exits 1.
 """
 
@@ -37,35 +36,30 @@ def names(plan: dict) -> list[tuple[str, str]]:
     return found
 
 
-def wrong(name: str, prefix: str, region_code: str) -> bool:
+def wrong(name: str, prefixes: list[str]) -> bool:
     """Return True when the name does not follow ADR 0017."""
-    # Rule 1: the name is the prefix, or the prefix and then - or /.
-    # The / is for ECR repos and secrets, for example gpu-inference-use1/vllm.
-    if name != prefix and not name.startswith((prefix + "-", prefix + "/")):
-        return True
-    # Rule 2: the rest of the name must not have the region code again.
-    # This finds use1-az1. The name must have az1.
-    return bool(region_code) and region_code in name[len(prefix) :]
+    for prefix in prefixes:
+        # Rule 1: the name is the prefix, or the prefix and then - or /.
+        # The / is for ECR repos and secrets, for example gpu-inference-dev-use1/vllm.
+        if name == prefix:
+            return False
+        if name.startswith((prefix + "-", prefix + "/")):
+            # Rule 2: the rest of the name must not have a part two times.
+            # This finds use1-private-use1-az1. The name must have az1.
+            parts = name[len(prefix) + 1 :].replace("/", "-").split("-")
+            return len(parts) != len(set(parts))
+    return True
 
 
 def main() -> None:
-    # Step 1: read the arguments from terraform-test.sh. The region code can be empty.
-    component, project = sys.argv[1], sys.argv[2]
-    region_code = sys.argv[3] if len(sys.argv) > 3 else ""
+    # Step 1: read the arguments from terraform-test.sh. It gets the prefixes from the folders in accounts/.
+    # An account and an env can have the same name, for example dev. Keep each prefix once.
+    module, prefixes = sys.argv[1], list(dict.fromkeys(sys.argv[2:]))
+    # With no prefix, no name can pass. Stop with the cause.
+    if not prefixes:
+        sys.exit(f"{module}: no name prefix. terraform-test.sh finds none in accounts/ (ADR 0017, ADR 0018).")
 
-    # Step 2: select the prefix that each name of this component must start with.
-    # account has global names: the prefix is the project only, and rule 2 is off.
-    if component == "account":
-        prefix, region_code = project, ""
-    # Each other component has regional names: the prefix is the project and the region code.
-    elif region_code:
-        prefix = f"{project}-{region_code}"
-    # terraform-test.sh reads region_code from config/. Stop if it is not there yet.
-    # Without it, the regional names of this component cannot be checked.
-    else:
-        sys.exit(f"{component} has regional names, but config/regions/<region>/region.yaml has no region_code (ADR 0017).")
-
-    # Step 3: read the output of terraform test, one JSON message on each line.
+    # Step 2: read the output of terraform test, one JSON message on each line.
     # A set keeps each wrong name once. Many runs plan the same resource.
     bad = set()
     for line in sys.stdin:
@@ -76,12 +70,13 @@ def main() -> None:
         # Get each name of this plan, with the address of its resource.
         for address, name in names(message["test_plan"]):
             # Keep the names that break rule 1 or rule 2 of wrong().
-            if wrong(name, prefix, region_code):
+            if wrong(name, prefixes):
                 bad.add(f"{address}: {name}")
 
-    # Step 4: print each wrong name, then exit 1 so that prek stops.
+    # Step 3: print each wrong name, then exit 1 so that prek stops.
+    want = " or ".join(f"{prefix}-<what>" for prefix in prefixes)
     for item in sorted(bad):
-        print(f"{component}: wrong name, want {prefix}-<what> (ADR 0017): {item}", file=sys.stderr)
+        print(f"{module}: wrong name, want {want} (ADR 0017): {item}", file=sys.stderr)
     sys.exit(1 if bad else 0)
 
 

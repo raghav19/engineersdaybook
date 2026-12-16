@@ -1,5 +1,5 @@
 # The spec-vs-code test: the code must make exactly the end state of spec.yaml.
-# terraform-test.sh copies this file into components/<name>/.spec-check/, next to the spec module in .spec-check/spec/.
+# terraform-test.sh copies this file into modules/<module>/.spec-check/, next to the spec module in .spec-check/spec/.
 # Run "spec" applies the spec into a mock state. Run "code" plans the code against the same state.
 # Each difference between the spec and the code shows as a change in the plan of run "code".
 

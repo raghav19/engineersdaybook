@@ -113,7 +113,7 @@ hooks = [
   ] },
 ]
 
-# Phase 2: terraform validate on the spec.yaml of each component (#708).
+# Phase 2: terraform validate on the spec.yaml of each module (#708).
 [[repos]]
 repo = "local"
 
@@ -123,12 +123,12 @@ name = "spec validate"
 language = "system"
 entry = "code/gpu-inference/lib/hooks/spec-validate.sh"
 files = { glob = [
-  "code/gpu-inference/components/*/spec.yaml",
+  "code/gpu-inference/modules/**/spec.yaml",
   "code/gpu-inference/lib/hooks/spec-validate.sh",
 ] }
 pass_filenames = false
 
-# Phase 3: the tests/ of each component, check-names.py, and the code against spec.yaml (#708).
+# Phase 3: the tests/ of each module, check-names.py, and the code against spec.yaml (#708).
 # pre-commit-terraform has no test hook. Docs: https://developer.hashicorp.com/terraform/language/tests
 [[repos.hooks]]
 id = "terraform-test"
@@ -136,9 +136,8 @@ name = "terraform test"
 language = "system"
 entry = "code/gpu-inference/lib/hooks/terraform-test.sh"
 files = { glob = [
-  "code/gpu-inference/components/**/*.tf",
-  "code/gpu-inference/components/**/*.tftest.hcl",
-  "code/gpu-inference/config/**/*.yaml",
+  "code/gpu-inference/modules/**/*.tf",
+  "code/gpu-inference/modules/**/*.tftest.hcl",
   "code/gpu-inference/lib/hooks/terraform-test.sh",
   "code/gpu-inference/lib/hooks/check-names.py",
   "lib/hooks/check-spec/spec-vs-code.tftest.hcl",
