@@ -12,6 +12,7 @@ Related: [rendered-manifest-pattern](rendered-manifest-pattern.md): it describes
 
 Related: [ephemeral-env-platform-gaps](ephemeral-env-platform-gaps.md): its "Central config" item asks the same question for `code/ephemeral-env`.
 Related: [gateway-api-keys-and-client-ip-sources](gateway-api-keys-and-client-ip-sources.md): the API keys and the client IP stay out of `config/`.
+Related: [ADR 0018](../../code/gpu-inference/docs/adr/0018-values-in-terraform-roots-and-kustomize-overlays.md): it reverses the recommendation of this note for the GPU lab. The values are in Terraform roots and Kustomize overlays. `config/`, `config-builder` and `value-injector` go away.
 
 Research date: 2026-12-10.
 

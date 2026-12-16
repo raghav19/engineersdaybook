@@ -53,16 +53,32 @@ The time from a pending pod to a ready vLLM pod: node start, image pull and weig
 _Avoid_: cold start (people use it for both bring-up and an uncached TTFT)
 
 **Component**:
-One folder with its own Terraform state or its own OCI artifact. A Terraform component is in `components/` (`account`, `storage`, `network`, `cluster`). A Kustomize component is in `addons/` or `apps/`, and Flux applies it.
-_Avoid_: stack, module, foundation, platform
+One part of the lab with its own Terraform state or its own OCI artifact. A Terraform component is one **Module** (`bootstrap`, `storage`, `network`, `cluster`) and its **Roots**. A Kustomize component is in `kubernetes/addons/` or `kubernetes/apps/`, and Flux applies it.
+_Avoid_: stack, foundation, platform
+
+**Module**:
+The Terraform code of one **Component**, in `modules/<component>/`. It holds the defaults that are the same in all **Environments**, the spec and the tests. A version has no default.
+_Avoid_: component (the module is only the code)
+
+**Root**:
+A folder where Terraform runs, with its own state. It calls one **Module** and gives the values as literals. The `bootstrap` root of an **Account** is in `bootstrap/<account>/`. All other roots are in `env/<env>/<region>/<component>/`.
+_Avoid_: stack, live folder, config
 
 **Kept components**:
-`account` and `storage`: the state bucket, the budget, the CI roles, the weights bucket, ECR and the API key secret. They stay when `down` runs.
+`bootstrap` and `storage`: the state bucket, the budget, the CI roles, the weights bucket, ECR and the API key secret. They stay when `down` runs.
 _Avoid_: persistent stack
 
 **Daily components**:
 `network`, `cluster` and all that Flux applies. `up` creates them and `down` deletes them each day.
 _Avoid_: daily stack
+
+**Environment**:
+One copy of the lab: `dev`, `preprod`, `perf` or `prod`. Its **Roots** are in `env/<env>/`. Each name has the environment ([ADR 0017](docs/adr/0017-names-from-the-project-and-the-region-code.md)). The lab today is `dev`, in `us-east-1`.
+_Avoid_: stage, tier
+
+**Account**:
+The AWS account that holds one or more **Environments**. Each account has one `bootstrap` **Root**, with the state bucket of the account. Your credentials select the account: `AWS_PROFILE` on the host, the OIDC role of the account in CI. The lab account is `dev`.
+_Avoid_: environment (one account can hold more than one)
 
 **Phase**:
 One unit of work in the build plan, with its own branch, PR and exit check. A phase can take more than one day.
