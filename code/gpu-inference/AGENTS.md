@@ -7,8 +7,8 @@ Guidance for agents working in `code/gpu-inference/`. Use the terms of `CONTEXT.
 | Path | Holds | Rule |
 |---|---|---|
 | `modules/<name>/` | the Terraform code of one component, the defaults of all environments, `spec.yaml` and `tests/` | `bootstrap` exists. `storage`, `network` and `cluster` follow (ADR 0018). A module has no backend and no `provider` block. |
-| `bootstrap/<account>/` | one Terraform root for each account, with its full backend as literals: the bucket `gpu-inference-<account>-tfstate`, the key `bootstrap.tfstate` | `dev` exists. The module block gives the values as literals. The justfile imports `lib/workflow/terraform.just` and adds the recipe `bootstrap`. |
-| `env/<env>/<region>/<component>/` | one Terraform root for each environment, region and component, one state `<env>/<region>/<component>.tfstate` | Planned (ADR 0018). The first root (`storage`) adds `env/<env>/backend.s3.tfbackend`. |
+| `accounts/<account>/bootstrap/` | one Terraform root for each account, with its full backend as literals: the bucket `gpu-inference-<account>-tfstate`, the key `bootstrap.tfstate` | `dev` exists. The module block gives the values as literals. The justfile imports `lib/workflow/terraform.just` and adds the recipe `bootstrap`. |
+| `accounts/<account>/envs/<env>/<region>/<component>/` | one Terraform root for each environment, region and component, one state `<env>/<region>/<component>.tfstate` | Planned (ADR 0018). The first root (`storage`) adds `accounts/<account>/backend.s3.tfbackend`, the state bucket of the account. |
 | `addons/<name>/`, `apps/<name>/` | Kustomize components that Flux applies: Karpenter, KEDA, Envoy, vLLM. A rung is `apps/vllm/overlays/rung-N`. | Planned (ADR 0015). Each component ships as its own OCI artifact. |
 | `sync/<region>/` | the tag and digest of each artifact that Flux pulls | Planned (ADR 0015). `stack-composer` writes it. |
 | `lib/hooks/` | scripts that prek runs | |
@@ -62,11 +62,11 @@ Use the first row that fits the value. Add a guard only where nothing else stops
 
 ## Run Terraform
 
-Run these steps in a root, for example `bootstrap/dev`.
+Run these steps in a root, for example `accounts/dev/bootstrap`.
 
-1. `just bootstrap/dev/tf-validate` → verify: exit 0. It needs no AWS access.
-2. `just bootstrap/dev/tf-plan` → verify: the plan shows only the changes that you expect. Count each `destroy` and each `replace`, and name them to the user.
-3. Open a PR. Your part ends here. The user applies `bootstrap/<account>` from the host. The `up` and `down` workflows apply the other components after the user approves the `lab-up` environment (ADR 0015).
+1. `just accounts/dev/bootstrap/tf-validate` → verify: exit 0. It needs no AWS access.
+2. `just accounts/dev/bootstrap/tf-plan` → verify: the plan shows only the changes that you expect. Count each `destroy` and each `replace`, and name them to the user.
+3. Open a PR. Your part ends here. The user applies `accounts/<account>/bootstrap` from the host. The `up` and `down` workflows apply the other components after the user approves the `lab-up` environment (ADR 0015).
 
 ## Controls
 

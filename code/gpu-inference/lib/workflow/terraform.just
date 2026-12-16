@@ -5,8 +5,6 @@ set quiet
 set fallback
 set shell := ['bash', '-euo', 'pipefail', '-c']
 
-name := file_name(justfile_directory())
-
 # Connect to the state in S3. The backend block of the root gives the bucket, the key and the region.
 tf-init *args='-reconfigure':
     terraform init -input=false {{ args }}

@@ -17,7 +17,7 @@ import {
 }
 
 module "bootstrap" {
-  source = "../../modules/bootstrap"
+  source = "../../../modules/bootstrap"
 
   state_bucket = "gpu-inference-dev-tfstate"
   tags         = local.tags

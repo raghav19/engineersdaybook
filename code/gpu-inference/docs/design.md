@@ -99,7 +99,7 @@ A broken manifest stops at the CI check. It never reaches the cluster.
 
 ```mermaid
 flowchart LR
-  m["modules/: the code and the defaults of all environments"] --> r["env/dev/us-east-1/cluster/: a module block with the values"]
+  m["modules/: the code and the defaults of all environments"] --> r["accounts/dev/envs/dev/us-east-1/cluster/: a module block with the values"]
   r -->|"terraform apply"| aws["AWS"]
   b["kubernetes/addons/karpenter/base/"] --> e["envs/dev/: the versions of dev"]
   e --> o["envs/dev/us-east-1/: the values of the region"]
@@ -108,11 +108,11 @@ flowchart LR
 
 The values are in the files that use them. No tool merges them ([#736](https://github.com/raghav19/engineersdaybook/issues/736)).
 
-- **A Terraform root holds the values.** Each environment, region and component has a root: `env/<env>/<region>/<component>/`. Its module block gives the values as literals.
+- **A Terraform root holds the values.** Each environment, region and component has a root: `accounts/<account>/envs/<env>/<region>/<component>/`. Its module block gives the values as literals.
 - **A module default holds a value that is the same in all environments.** Examples: the subnet sizes and the bucket rules.
 - **A version has no default.** Each root names its Kubernetes, chart, image and AMI versions. So an upgrade is one PR for each environment: `dev`, then `preprod`, then `prod`.
 - **A module finds the facts of the account and the region.** Data sources give the region code (from the AZ IDs, [ADR 0017](adr/0017-names-from-the-project-and-the-region-code.md)), the account ID and the AZs. A root does not give them.
-- **One backend file for each environment.** `env/<env>/backend.s3.tfbackend` names the state bucket of its account. A root names only its state key, `<env>/<region>/<component>.tfstate`.
+- **One backend file for each account.** `accounts/<account>/backend.s3.tfbackend` names the state bucket of the account. A root in `envs/` names only its state key, `<env>/<region>/<component>.tfstate`.
 - **Kustomize stacks the overlays.** `base/` holds what all environments share. `envs/<env>/` holds the versions of the environment. `envs/<env>/<region>/` holds the values of the region.
 - **Some values are in two places.** The cluster name is in the Terraform root and in the overlay. These values change almost never, so the lab accepts the copy.
 - **The roots use local paths to `modules/`.** A change to a module goes to each environment by commit. With a second environment, CI applies the same commit of `main` to `dev`, then `preprod`, then `prod`, with an approval before each one.
@@ -258,10 +258,11 @@ code/gpu-inference/
 ├── justfile                         up, down
 ├── modules/                         Terraform code and the defaults of all environments
 │   └── bootstrap, storage, network, cluster
-├── bootstrap/<account>/             one root for each account: the state bucket
-├── env/<env>/
-│   ├── backend.s3.tfbackend         the state bucket of the account of the environment
-│   └── <region>/<component>/        one root: a module block with the values
+├── accounts/<account>/
+│   ├── backend.s3.tfbackend         the state bucket of the account
+│   ├── bootstrap/                   one root for each account: the state bucket
+│   └── envs/<env>/<region>/
+│       └── <component>/             one root: a module block with the values
 ├── kubernetes/
 │   ├── addons/<name>/               Kustomize: ack, karpenter-aws, karpenter, keda, envoy-gateway, …
 │   │   └── base/, envs/<env>/<region>/
