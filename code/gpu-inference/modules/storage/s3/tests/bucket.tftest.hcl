@@ -4,7 +4,7 @@ mock_provider "aws" {}
 
 # The mock provider gives random values. The bucket gets the values of the real bucket (ADR 0018).
 override_resource {
-  target = aws_s3_bucket.main
+  target = aws_s3_bucket.bucket
   values = {
     id  = "gpu-inference-dev-tfstate"
     arn = "arn:aws:s3:::gpu-inference-dev-tfstate"
@@ -19,7 +19,7 @@ variables {
 run "bucket_keeps_old_versions" {
   command = plan
   assert {
-    condition     = aws_s3_bucket_versioning.main.versioning_configuration[0].status == "Enabled"
+    condition     = aws_s3_bucket_versioning.bucket.versioning_configuration[0].status == "Enabled"
     error_message = "The bucket must keep the old version of each object (docs/plan.md, Day 1)."
   }
 }
@@ -27,7 +27,7 @@ run "bucket_keeps_old_versions" {
 run "bucket_is_encrypted" {
   command = plan
   assert {
-    condition     = one(aws_s3_bucket_server_side_encryption_configuration.main.rule).apply_server_side_encryption_by_default[0].sse_algorithm == "AES256"
+    condition     = one(aws_s3_bucket_server_side_encryption_configuration.bucket.rule).apply_server_side_encryption_by_default[0].sse_algorithm == "AES256"
     error_message = "The bucket must use SSE-S3 (docs/plan.md, Day 1)."
   }
 }
@@ -36,15 +36,15 @@ run "bucket_is_not_public" {
   command = plan
   assert {
     condition = alltrue([
-      aws_s3_bucket_public_access_block.main.block_public_acls,
-      aws_s3_bucket_public_access_block.main.block_public_policy,
-      aws_s3_bucket_public_access_block.main.ignore_public_acls,
-      aws_s3_bucket_public_access_block.main.restrict_public_buckets,
+      aws_s3_bucket_public_access_block.bucket.block_public_acls,
+      aws_s3_bucket_public_access_block.bucket.block_public_policy,
+      aws_s3_bucket_public_access_block.bucket.ignore_public_acls,
+      aws_s3_bucket_public_access_block.bucket.restrict_public_buckets,
     ])
     error_message = "A bucket can hold secrets, for example the state. All 4 Block Public Access settings must be true (docs/plan.md, Day 1)."
   }
   assert {
-    condition     = aws_s3_bucket_ownership_controls.main.rule[0].object_ownership == "BucketOwnerEnforced"
+    condition     = aws_s3_bucket_ownership_controls.bucket.rule[0].object_ownership == "BucketOwnerEnforced"
     error_message = "The bucket owner must own each object, so that no ACL can give access (docs/plan.md, Day 1)."
   }
 }
@@ -53,11 +53,11 @@ run "bucket_is_not_public" {
 run "policy_denies_requests_without_tls" {
   command = apply
   assert {
-    condition     = jsondecode(aws_s3_bucket_policy.main.policy).Statement[0].Effect == "Deny"
+    condition     = jsondecode(aws_s3_bucket_policy.bucket.policy).Statement[0].Effect == "Deny"
     error_message = "The bucket policy must deny (docs/plan.md, Day 1)."
   }
   assert {
-    condition     = jsondecode(aws_s3_bucket_policy.main.policy).Statement[0].Condition.Bool["aws:SecureTransport"] == "false"
+    condition     = jsondecode(aws_s3_bucket_policy.bucket.policy).Statement[0].Condition.Bool["aws:SecureTransport"] == "false"
     error_message = "The bucket policy must deny each request without TLS (docs/plan.md, Day 1)."
   }
 }

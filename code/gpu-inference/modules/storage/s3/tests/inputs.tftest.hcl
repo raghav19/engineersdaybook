@@ -4,7 +4,7 @@ mock_provider "aws" {}
 
 # The mock provider gives random values. The bucket gets the values of the real bucket (ADR 0018).
 override_resource {
-  target = aws_s3_bucket.main
+  target = aws_s3_bucket.bucket
   values = {
     id  = "gpu-inference-dev-tfstate"
     arn = "arn:aws:s3:::gpu-inference-dev-tfstate"
