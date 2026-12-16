@@ -22,13 +22,13 @@ name = "terraform module has no provider or backend"
 args = ['^\s*(provider|backend) "']
 files = '^modules/.*\.tf$'
 
-# ADR 0018: a resource name tells the object.
+# ADR 0018: a resource name tells the object. One hook for each module lists its allowed names. (?!...) stops each other name.
 [[repos.hooks]]
 id = "deny-pattern"
-alias = "tf-names-not-generic"
-name = "terraform names are not this or main"
-args = ['^(resource|data) "[^"]+" "(this|main)"']
-files = '\.tf$'
+alias = "tf-names-storage-s3"
+name = "terraform names of storage/s3 are bucket"
+args = ['^(resource|data) "[^"]+" "(?!(bucket)")']
+files = '^modules/storage/s3/.*\.tf$'
 
 # Each accepted finding goes in .trivyignore, with its reason.
 [[repos.hooks]]
