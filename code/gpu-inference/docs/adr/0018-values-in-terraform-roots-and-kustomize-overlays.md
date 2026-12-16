@@ -38,7 +38,7 @@ ADR 0015 put all values in `config/` and merged them with `config-builder` into 
 - **The roots use local paths to `modules/`.** For example, the `storage` root: `source = "../../../../../../modules/storage/s3"`. A change to a module goes to each environment by commit. With a second environment, CI applies the same commit of `main` to `dev`, then `preprod`, then `prod`, with an approval before each one. No module tags, no `?ref=` and no release branches.
 - **The spec and the tests are next to the module.** `modules/<group>/<block>/spec.yaml` is the end state of the module. The tests in `modules/<group>/<block>/tests/` call the module with test values.
 - **The deleted parts of ADR 0015.** `config/`, `clusters/<region>/cluster.yaml`, each `setters.yaml`, `config-builder`, its pin and its build workflow, `value-injector`, `-var-file` and the `config` job of `up` and `down`.
-- **The hooks come later.** `spec-validate.sh`, `terraform-test.sh` and `check-names.py` read `components/` and `config/`. A separate piece of work moves them to `modules/` and to the values of the roots.
+- **The hooks read `modules/` and `accounts/`** ([#745](https://github.com/raghav19/engineersdaybook/pull/745)). `spec-validate.sh` and `terraform-test.sh` find each module: each folder in `modules/` with a `spec.yaml`, at any depth. `check-names.py` takes the name prefixes from the folders in `accounts/`: `<project>-<account>` and `<project>-<env>`.
 
 ## Considered options
 
@@ -61,4 +61,4 @@ ADR 0015 put all values in `config/` and merged them with `config-builder` into 
 - A release edits the files in place. It adds no new file.
 - A new environment is one folder in `accounts/<account>/envs/` and one `envs/<env>/` folder in each Kustomize component. A new account is one folder in `accounts/`, with its backend file and its `bootstrap/` root. A new region is one folder of roots and one overlay folder for each component.
 - A mock test must override the data source of the AZ IDs, because the mock provider gives random values.
-- Until the hooks work ends, prek and CI do not check the code in `modules/` against `spec.yaml`.
+- prek and CI run the tests of each module and check its code against its `spec.yaml` ([#745](https://github.com/raghav19/engineersdaybook/pull/745)). They run no test in a root in `accounts/`.

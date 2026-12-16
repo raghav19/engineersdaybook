@@ -501,3 +501,8 @@ The pin job of PR #630 now commits with a GitHub App token. The run of each bot 
 - `terraform-plan-spec-check-tools.md`: added a `Related:` line.
 - `opentofu-and-hcl-contract-tools.md`: added a `Related:` line.
 - `terraform-name-check-tools.md`: new note.
+## [2026-12-16] ingest | Read the CI result of a PR from the agent sandbox
+
+- `claude-code-hooks-for-checks.md`: added a `Related:` line.
+- `kubernetes-manifest-harness.md`: added a `Related:` line.
+- `github-ci-result-for-agent-hook.md`: new note.
