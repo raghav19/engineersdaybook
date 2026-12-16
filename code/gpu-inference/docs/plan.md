@@ -28,9 +28,9 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-  ac["Terraform, components/account: state bucket, budget, CI roles"] --> p["Terraform, components/storage: weights bucket, ECR"]
-  p --> v["Terraform, components/network: VPC"]
-  v --> e["Terraform, components/cluster: EKS, system node, core add-ons, ACK controller roles, Flux"]
+  ac["Terraform, bootstrap: state bucket, budget, CI roles"] --> p["Terraform, storage: weights bucket, ECR"]
+  p --> v["Terraform, network: VPC"]
+  v --> e["Terraform, cluster: EKS, system node, core add-ons, ACK controller roles, Flux"]
   e --> f["Flux: OCI artifact from GHCR"]
   f --> a["ACK: IAM roles, SQS, EventBridge, Pod Identity"]
   a --> k["Karpenter and NodePools: GPU nodes"]
@@ -40,7 +40,7 @@ flowchart TD
 - **Terraform** builds only what must exist before Flux can run.
 - **Flux** applies all the rest from Git.
 - **ACK** creates the AWS resources of the add-ons. It does not own the S3 bucket, because the bucket must live longer than the cluster ([ADR 0005](adr/0005-thin-terraform-then-flux-and-ack.md)).
-- **The `up` and `down` workflows** chain the Terraform components in GitHub Actions. You apply `components/account` one time from the host ([ADR 0015](adr/0015-config-as-flat-data-and-one-folder-for-each-component.md)).
+- **The `up` and `down` workflows** chain the Terraform components in GitHub Actions. You apply the root `accounts/dev/bootstrap/` one time from the host ([ADR 0018](adr/0018-values-in-terraform-roots-and-kustomize-overlays.md)).
 - **You** write the Terraform and the manifests. The agent gives a brief and a check for each step. The agent sandbox holds no AWS credentials. The agent proxy signs its AWS calls with the role of `just aws-creds` ([The AWS API](../../../.devcontainer/docs/networking.md#the-aws-api)).
 
 ## Cost
@@ -204,21 +204,23 @@ flowchart LR
 
 Do each step, then its check.
 
-0. **The repo shape** ([ADR 0015](adr/0015-config-as-flat-data-and-one-folder-for-each-component.md)).
-   - Copy `tools/` and `lib/workflow/` from part 3. Add `lib/workflow/terraform.just`, the root `justfile` (`config`, `up`, `down`) and `config/`, `config/regions/us-east-1/`, `clusters/us-east-1/cluster.yaml`.
-   - Check: `just config us-east-1` writes `build/us-east-1/config.json`, and `config-builder` prints the file of each value.
-1. **`components/account`, from the host.**
+0. **The repo shape** ([ADR 0018](adr/0018-values-in-terraform-roots-and-kustomize-overlays.md)).
+   - Copy `tools/` and `lib/workflow/` from part 3. Add `lib/workflow/terraform.just` and the root `justfile` (`up`, `down`).
+   - Add the module `modules/bootstrap/` and its root `accounts/dev/bootstrap/`. The module block of the root gives the values of the `dev` account as literals. The backend of the root has the bucket `gpu-inference-dev-tfstate` and the key `bootstrap.tfstate`.
+   - Check: `terraform test` in `modules/bootstrap/` passes.
+1. **`accounts/dev/bootstrap/`, from the host.**
    - The state bucket: versioning, SSE-S3, all 4 Block Public Access settings, "bucket owner enforced". A bucket policy that denies requests without TLS.
    - Budget: $100, email alerts at $50 and $80. It must exist before the NAT gateways, which cost money each hour.
    - The GitHub OIDC provider, the CI role (environments `lab-up` and `lab-down`) and the AMI bot role.
-   - Run `just bootstrap`. It makes the empty bucket with the AWS CLI, then Terraform adopts the bucket. The state is in S3 from the first apply.
+   - Set `AWS_PROFILE` to the `dev` account. Run `just accounts/dev/bootstrap/bootstrap`. It makes the empty bucket `gpu-inference-dev-tfstate` with the AWS CLI, then runs `just tf-apply`. The root imports the bucket. The state is in S3 from the first apply.
    - Check: `aws s3api get-public-access-block --bucket <state bucket>` shows 4 × `true`. `aws budgets describe-budgets --account-id <id>` shows the budget.
-2. **`components/storage`.**
+2. **`storage`: the module `modules/storage/` and the root `accounts/dev/envs/dev/us-east-1/storage/`.**
+   - Add `accounts/dev/backend.s3.tfbackend` with the bucket `gpu-inference-dev-tfstate`, the region and `use_lockfile = true`. The root names only its key, `dev/us-east-1/storage.tfstate`. `-backend-config=../../../../backend.s3.tfbackend` gives it the bucket.
    - The weights bucket: the same rules as the state bucket, with no versioning.
    - ECR repositories for the vLLM image, the model image and the Coraza Wasm filter. The Secrets Manager secret for the API keys, with no value ([ADR 0016](adr/0016-api-keys-in-secrets-manager-and-your-ip-only-in-terraform.md)).
    - Check: `aws s3api get-public-access-block --bucket <weights bucket>` shows 4 × `true`.
-3. **`components/network`: the backend and the VPC.**
-   - `backend "s3"` with `use_lockfile = true` and the key `us-east-1/network.tfstate`.
+3. **`network`: the backend and the VPC.**
+   - Add the module `modules/network/` and the root `accounts/dev/envs/dev/us-east-1/network/`. The `backend "s3"` block of the root has only the key `dev/us-east-1/network.tfstate`.
    - `aws_vpc` `10.0.0.0/16` with DNS support and DNS hostnames on.
    - `aws_default_security_group` with no rules, so nothing gets open access by accident.
    - Check: `aws ec2 describe-vpc-attribute --vpc-id <id> --attribute enableDnsHostnames` shows `true`.
@@ -234,14 +236,14 @@ Do each step, then its check.
    - Check: the 3 NAT gateways are `available`. Each private route table shows the route to the `nat-…` of its AZ.
 7. **The S3 gateway endpoint** on the 3 private route tables. No endpoint policy for now.
    - Check: each private route table has a route from `pl-…` to `vpce-…`.
-8. **Flow logs (optional)** to the weights bucket, prefix `flow-logs/`. Put the log delivery statement in the bucket policy of `components/storage`.
+8. **Flow logs (optional)** to the weights bucket, prefix `flow-logs/`. Put the log delivery statement in the bucket policy of `modules/storage/`.
    - Check: after about 10 minutes, objects are under `flow-logs/`.
 9. **The proof** (next section).
 10. **The `up` and `down` workflows**, with `storage` and `network` for now. Day 2 adds `cluster`, and Day 3 adds the `flux` and `drain` jobs.
     - Check: a run of `up` makes the VPC. A run of `down` deletes it.
 11. **Destroy.**
-    - Delete `components/network/test-instance.tf`. Run `just components/network/tf-apply`.
-    - Run `just components/network/tf-destroy`, or the `down` workflow.
+    - Delete `modules/network/test-instance.tf`. Run `just accounts/dev/envs/dev/us-east-1/network/tf-apply`.
+    - Run `just accounts/dev/envs/dev/us-east-1/network/tf-destroy`, or the `down` workflow.
     - Check: `aws ec2 describe-nat-gateways --filter Name=state,Values=available` is empty. S3, ECR and the budget are still there.
 
 ### The proof
@@ -256,7 +258,7 @@ flowchart LR
   ep --> s3["S3 bucket"]
 ```
 
-The test instance, in `components/network/test-instance.tf`:
+The test instance, in `modules/network/test-instance.tf`:
 
 - t4g.nano, Amazon Linux 2023 arm64 (SSM parameter `/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-arm64`), in private-a.
 - No key pair. An SG with no inbound rule and outbound 443 only. IMDSv2 required.
@@ -287,7 +289,7 @@ Delete `test/500m.bin` after the test.
 - The S3 endpoint works only for buckets in the same region.
 - ECR API calls go through the NAT gateway. Only the image layers use the S3 endpoint.
 - An endpoint policy must also allow the S3 bucket that holds the ECR layers. Read the ECR docs for its name first.
-- If AWS adds the flow log statement to the bucket policy, the next apply of `components/storage` deletes it. Put the statement in Terraform.
+- If AWS adds the flow log statement to the bucket policy, the next apply of `storage` deletes it. Put the statement in Terraform.
 - Do not change the DNS settings of the VPC after nodes join.
 
 ### Read
@@ -303,7 +305,7 @@ Delete `test/500m.bin` after the test.
 ![Day 2: EKS, Flux and ACK](diagrams/day-2.svg)
 
 - **Terraform**: EKS and one t4g.large system node (on-demand, private subnets). The core EKS add-ons: VPC CNI, CoreDNS, kube-proxy and the Pod Identity Agent. They must run before any controller pod can start. The ACK controller roles and their Pod Identity associations. The Flux Operator and the FluxInstance.
-- **AMIs** ([ADR 0014](adr/0014-al2023-nvidia-ami-pinned-and-updated-by-a-bot.md)): AL2023 on all nodes. The system node uses the arm64 AMI. The GPU nodes use the AL2023 NVIDIA AMI, pinned to `al2023@v20261204`. A scheduled CI workflow reads the SSM parameter of the latest release and opens a PR when it is newer. Its IAM role (GitHub OIDC, only `ssm:GetParameter`) is in `components/account`.
+- **AMIs** ([ADR 0014](adr/0014-al2023-nvidia-ami-pinned-and-updated-by-a-bot.md)): AL2023 on all nodes. The system node uses the arm64 AMI. The GPU nodes use the AL2023 NVIDIA AMI, pinned to `al2023@v20261204`. A scheduled CI workflow reads the SSM parameter of the latest release and opens a PR when it is newer. Its IAM role (GitHub OIDC, only `ssm:GetParameter`) is in `modules/bootstrap/`.
 - **CI**: a GitHub Actions job checks the manifests and pushes the OCI artifact to GHCR.
 - **Flux**: the ACK controllers for IAM, SQS, EventBridge and EKS. All other add-ons come from Flux, and ACK creates their AWS resources ([ADR 0005](adr/0005-thin-terraform-then-flux-and-ack.md)).
 - **Security**: the EKS endpoint is private only. The Day 1 test instance stays as the access node. The cluster security group allows TCP 443 from it. Open the Session Manager tunnel before `kubectl` and before the Terraform step that installs Flux ([the network doc](network.md#why-the-design-looks-like-this)). EKS access entries for cluster access. Pod Identity for the pod roles.
