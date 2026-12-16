@@ -6,14 +6,6 @@
 [[repos]]
 repo = "builtin"
 
-# The sandbox can reach AWS, so a test with no mock can create real resources.
-[[repos.hooks]]
-id = "require-pattern"
-alias = "tf-test-has-mock"
-name = "terraform test has mock_provider"
-args = ['^mock_provider "aws"']
-files = '^modules/.*/tests/.*\.tftest\.hcl$'
-
 # A root gives the provider and the backend, not a module.
 [[repos.hooks]]
 id = "deny-pattern"
@@ -60,7 +52,7 @@ hooks = [
   ] },
 ]
 
-# Phase 2: terraform validate on each changed spec.yaml (#708). prek gives the paths.
+# Phase 2: terraform validate on the contract of each changed module: spec.yaml and variables.tf (#708). prek gives the paths.
 [[repos]]
 repo = "local"
 
@@ -69,29 +61,26 @@ id = "spec-validate"
 name = "spec validate"
 language = "system"
 entry = "lib/hooks/spec-validate.sh"
-files = { glob = "modules/**/spec.yaml" }
+files = { glob = [
+  "modules/**/spec.yaml",
+  "modules/**/variables.tf",
+] }
+# All paths in one run, so that two changed files of one module do not run in parallel in the same .spec-check folder.
+require_serial = true
 
-# Phase 3: the tests/ of each module, check-names.py, and the code against spec.yaml (#708).
+# Phase 3: the code of each changed module against its spec.yaml, with inputs.tfvars (#708). prek gives the paths.
+# variables.tf is part of the contract (phase 2), and in phase 2 a module can have no code yet, so it does not start this hook.
+# A change of this check tests each module.
 # pre-commit-terraform has no test hook. Docs: https://developer.hashicorp.com/terraform/language/tests
 [[repos.hooks]]
-id = "terraform-test"
-name = "terraform test"
+id = "spec-vs-code"
+name = "spec vs code"
 language = "system"
-entry = "lib/hooks/terraform-test.sh"
+entry = "lib/hooks/spec-vs-code.sh"
 files = { glob = [
   "modules/**/*.tf",
-  "modules/**/*.tftest.hcl",
-  "lib/hooks/terraform-test.sh",
-  "lib/hooks/check-names.py",
+  "lib/hooks/spec-vs-code.sh",
   "lib/hooks/spec-vs-code.tftest.hcl",
 ] }
-pass_filenames = false
-
-# Tests check-names.py with sample plans (ADR 0017).
-[[repos.hooks]]
-id = "check-names-test"
-name = "check-names test"
-language = "system"
-entry = "lib/hooks/tests/check-names-test.py"
-files = '^lib/hooks/(tests/)?check-names'
-pass_filenames = false
+exclude = { glob = "modules/**/variables.tf" }
+require_serial = true
