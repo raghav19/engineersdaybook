@@ -15,7 +15,7 @@ trap 'for dir in "${modules[@]}"; do rm -rf "$dir/.spec-check"; done' EXIT
 # --- Steps ---
 
 for dir in "${modules[@]}"; do
-  echo "== ${dir#modules/}"
+  echo "== $dir"
 
   # Step 1: the spec and variables.tf become a module in .spec-check/spec/.
   mkdir -p "$dir/.spec-check/spec"

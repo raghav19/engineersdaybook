@@ -19,7 +19,7 @@ trap 'for dir in "${modules[@]}"; do rm -rf "$dir/.spec-check"; done' EXIT
 # --- Steps ---
 
 for dir in "${modules[@]}"; do
-  echo "== ${dir#modules/}"
+  echo "== $dir"
 
   # Step 1: the spec becomes a module in .spec-check/spec/, with the variables.tf of the contract.
   # The fixed test file goes in .spec-check/. -test-directory takes only a folder inside the module.
