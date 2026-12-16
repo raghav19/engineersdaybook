@@ -60,7 +60,7 @@ hooks = [
   ] },
 ]
 
-# Phase 2: terraform validate on the spec.yaml of each module (#708).
+# Phase 2: terraform validate on each changed spec.yaml (#708). prek gives the paths.
 [[repos]]
 repo = "local"
 
@@ -69,11 +69,7 @@ id = "spec-validate"
 name = "spec validate"
 language = "system"
 entry = "lib/hooks/spec-validate.sh"
-files = { glob = [
-  "modules/**/spec.yaml",
-  "lib/hooks/spec-validate.sh",
-] }
-pass_filenames = false
+files = { glob = "modules/**/spec.yaml" }
 
 # Phase 3: the tests/ of each module, check-names.py, and the code against spec.yaml (#708).
 # pre-commit-terraform has no test hook. Docs: https://developer.hashicorp.com/terraform/language/tests

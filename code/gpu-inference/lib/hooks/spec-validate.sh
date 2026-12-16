@@ -1,26 +1,27 @@
 #!/usr/bin/env bash
 # Checks that the spec of each module is valid Terraform (#708, phase 2).
 # terraform validate checks each key, type and reference of the spec, in the shape of Terraform JSON syntax.
-# prek runs it in code/gpu-inference/ when a spec.yaml changes (code/gpu-inference/prek.toml). Needs no AWS access.
+# prek runs it in code/gpu-inference/ with the path of each changed spec.yaml (code/gpu-inference/prek.toml). Needs no AWS access.
+# usage: spec-validate.sh modules/<group>/<block>/spec.yaml...
 set -euo pipefail
 
 # --- Variables ---
 
-# Each folder in modules/ with a spec.yaml is a module, at any depth (ADR 0018).
-mapfile -t modules < <(find modules -name spec.yaml -exec dirname {} \; | sort)
 # The trap removes the generated .spec-check folder of each module.
-trap 'find modules -name .spec-check -prune -exec rm -rf {} +' EXIT
+trap 'for spec in "$@"; do rm -rf "$(dirname "$spec")/.spec-check"; done' EXIT
 
 # --- Steps ---
 
-for dir in "${modules[@]}"; do
+for spec in "$@"; do
+  # The folder of the spec is the module (ADR 0018).
+  dir=$(dirname "$spec")
   echo "== ${dir#modules/}"
 
   # Step 1: the spec becomes a module in .spec-check/spec/.
   mkdir -p "$dir/.spec-check/spec"
   # git ignores each file in .spec-check/, so the edit hook and the stop hook do not check them as new files.
   echo '*' >"$dir/.spec-check/.gitignore"
-  yq -o json "$dir/spec.yaml" >"$dir/.spec-check/spec/spec.tf.json"
+  yq -o json "$spec" >"$dir/.spec-check/spec/spec.tf.json"
 
   # Step 2: the lock file pins the provider of the code. A spec with no code yet has no lock file.
   if [ -f "$dir/.terraform.lock.hcl" ]; then
