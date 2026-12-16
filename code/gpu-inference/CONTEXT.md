@@ -61,7 +61,7 @@ The Terraform code of one **Component**, in `modules/<component>/`. It holds the
 _Avoid_: component (the module is only the code)
 
 **Root**:
-A folder where Terraform runs, with its own state. It calls one **Module** and gives the values as literals. The `bootstrap` root of an **Account** is in `bootstrap/<account>/`. All other roots are in `env/<env>/<region>/<component>/`.
+A folder where Terraform runs, with its own state. It calls one **Module** and gives the values as literals. The `bootstrap` root of an **Account** is in `accounts/<account>/bootstrap/`. All other roots are in `accounts/<account>/envs/<env>/<region>/<component>/`.
 _Avoid_: stack, live folder, config
 
 **Kept components**:
@@ -73,7 +73,7 @@ _Avoid_: persistent stack
 _Avoid_: daily stack
 
 **Environment**:
-One copy of the lab: `dev`, `preprod`, `perf` or `prod`. Its **Roots** are in `env/<env>/`. Each name has the environment ([ADR 0017](docs/adr/0017-names-from-the-project-and-the-region-code.md)). The lab today is `dev`, in `us-east-1`.
+One copy of the lab: `dev`, `preprod`, `perf` or `prod`. Its **Roots** are in `accounts/<account>/envs/<env>/`. Each name has the environment ([ADR 0017](docs/adr/0017-names-from-the-project-and-the-region-code.md)). The lab today is `dev`, in `us-east-1`.
 _Avoid_: stage, tier
 
 **Account**:

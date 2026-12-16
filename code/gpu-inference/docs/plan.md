@@ -40,7 +40,7 @@ flowchart TD
 - **Terraform** builds only what must exist before Flux can run.
 - **Flux** applies all the rest from Git.
 - **ACK** creates the AWS resources of the add-ons. It does not own the S3 bucket, because the bucket must live longer than the cluster ([ADR 0005](adr/0005-thin-terraform-then-flux-and-ack.md)).
-- **The `up` and `down` workflows** chain the Terraform components in GitHub Actions. You apply the root `bootstrap/dev/` one time from the host ([ADR 0018](adr/0018-values-in-terraform-roots-and-kustomize-overlays.md)).
+- **The `up` and `down` workflows** chain the Terraform components in GitHub Actions. You apply the root `accounts/dev/bootstrap/` one time from the host ([ADR 0018](adr/0018-values-in-terraform-roots-and-kustomize-overlays.md)).
 - **You** write the Terraform and the manifests. The agent gives a brief and a check for each step. The agent sandbox holds no AWS credentials. The agent proxy signs its AWS calls with the role of `just aws-creds` ([The AWS API](../../../.devcontainer/docs/networking.md#the-aws-api)).
 
 ## Cost
@@ -206,21 +206,21 @@ Do each step, then its check.
 
 0. **The repo shape** ([ADR 0018](adr/0018-values-in-terraform-roots-and-kustomize-overlays.md)).
    - Copy `tools/` and `lib/workflow/` from part 3. Add `lib/workflow/terraform.just` and the root `justfile` (`up`, `down`).
-   - Add the module `modules/bootstrap/` and its root `bootstrap/dev/`. The module block of the root gives the values of the `dev` account as literals. The backend of the root has the bucket `gpu-inference-dev-tfstate` and the key `bootstrap.tfstate`.
+   - Add the module `modules/bootstrap/` and its root `accounts/dev/bootstrap/`. The module block of the root gives the values of the `dev` account as literals. The backend of the root has the bucket `gpu-inference-dev-tfstate` and the key `bootstrap.tfstate`.
    - Check: `terraform test` in `modules/bootstrap/` passes.
-1. **`bootstrap/dev/`, from the host.**
+1. **`accounts/dev/bootstrap/`, from the host.**
    - The state bucket: versioning, SSE-S3, all 4 Block Public Access settings, "bucket owner enforced". A bucket policy that denies requests without TLS.
    - Budget: $100, email alerts at $50 and $80. It must exist before the NAT gateways, which cost money each hour.
    - The GitHub OIDC provider, the CI role (environments `lab-up` and `lab-down`) and the AMI bot role.
-   - Set `AWS_PROFILE` to the `dev` account. Run `just bootstrap/dev/bootstrap`. It makes the empty bucket `gpu-inference-dev-tfstate` with the AWS CLI, then runs `just tf-apply`. The root imports the bucket. The state is in S3 from the first apply.
+   - Set `AWS_PROFILE` to the `dev` account. Run `just accounts/dev/bootstrap/bootstrap`. It makes the empty bucket `gpu-inference-dev-tfstate` with the AWS CLI, then runs `just tf-apply`. The root imports the bucket. The state is in S3 from the first apply.
    - Check: `aws s3api get-public-access-block --bucket <state bucket>` shows 4 × `true`. `aws budgets describe-budgets --account-id <id>` shows the budget.
-2. **`storage`: the module `modules/storage/` and the root `env/dev/us-east-1/storage/`.**
-   - Add `env/dev/backend.s3.tfbackend` with the bucket `gpu-inference-dev-tfstate`, the region and `use_lockfile = true`. The root names only its key, `dev/us-east-1/storage.tfstate`.
+2. **`storage`: the module `modules/storage/` and the root `accounts/dev/envs/dev/us-east-1/storage/`.**
+   - Add `accounts/dev/backend.s3.tfbackend` with the bucket `gpu-inference-dev-tfstate`, the region and `use_lockfile = true`. The root names only its key, `dev/us-east-1/storage.tfstate`. `-backend-config=../../../../backend.s3.tfbackend` gives it the bucket.
    - The weights bucket: the same rules as the state bucket, with no versioning.
    - ECR repositories for the vLLM image, the model image and the Coraza Wasm filter. The Secrets Manager secret for the API keys, with no value ([ADR 0016](adr/0016-api-keys-in-secrets-manager-and-your-ip-only-in-terraform.md)).
    - Check: `aws s3api get-public-access-block --bucket <weights bucket>` shows 4 × `true`.
 3. **`network`: the backend and the VPC.**
-   - Add the module `modules/network/` and the root `env/dev/us-east-1/network/`. The `backend "s3"` block of the root has only the key `dev/us-east-1/network.tfstate`.
+   - Add the module `modules/network/` and the root `accounts/dev/envs/dev/us-east-1/network/`. The `backend "s3"` block of the root has only the key `dev/us-east-1/network.tfstate`.
    - `aws_vpc` `10.0.0.0/16` with DNS support and DNS hostnames on.
    - `aws_default_security_group` with no rules, so nothing gets open access by accident.
    - Check: `aws ec2 describe-vpc-attribute --vpc-id <id> --attribute enableDnsHostnames` shows `true`.
@@ -242,8 +242,8 @@ Do each step, then its check.
 10. **The `up` and `down` workflows**, with `storage` and `network` for now. Day 2 adds `cluster`, and Day 3 adds the `flux` and `drain` jobs.
     - Check: a run of `up` makes the VPC. A run of `down` deletes it.
 11. **Destroy.**
-    - Delete `modules/network/test-instance.tf`. Run `just env/dev/us-east-1/network/tf-apply`.
-    - Run `just env/dev/us-east-1/network/tf-destroy`, or the `down` workflow.
+    - Delete `modules/network/test-instance.tf`. Run `just accounts/dev/envs/dev/us-east-1/network/tf-apply`.
+    - Run `just accounts/dev/envs/dev/us-east-1/network/tf-destroy`, or the `down` workflow.
     - Check: `aws ec2 describe-nat-gateways --filter Name=state,Values=available` is empty. S3, ECR and the budget are still there.
 
 ### The proof
