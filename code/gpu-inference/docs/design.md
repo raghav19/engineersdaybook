@@ -119,7 +119,7 @@ The values are in the files that use them. No tool merges them ([#736](https://g
 
 ### Environments and accounts
 
-- **One account can hold more than one environment.** `dev` and `preprod` are in the `dev` account. `prod` has its own account.
+- **One account can hold more than one environment.** The lab account is `dev`. A new environment selects its account in its own PR (ADR 0018).
 - **`bootstrap` is one for each account.** It holds the state bucket of the account. Later it also holds the CI identity, the budgets and the AMI bot role.
 - **Your credentials select the account.** On the host, `AWS_PROFILE` selects it. In CI, the OIDC role of the account selects it. No account ID is in Git.
 - **Each name has the environment.** The cluster of `dev` in `us-east-1` is `gpu-inference-dev-use1`. A bucket name is global, so the state bucket has the account: `gpu-inference-dev-tfstate`.
