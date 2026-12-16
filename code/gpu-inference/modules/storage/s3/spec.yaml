@@ -27,18 +27,18 @@ variable:
 resource:
   # ADR 0003: each bucket of this module is kept data.
   aws_s3_bucket:
-    this:
+    main:
       bucket: ${var.bucket}
 
   aws_s3_bucket_versioning:
-    this:
-      bucket: ${aws_s3_bucket.this.id}
+    main:
+      bucket: ${aws_s3_bucket.main.id}
       versioning_configuration:
         status: Enabled
 
   aws_s3_bucket_lifecycle_configuration:
-    this:
-      bucket: ${aws_s3_bucket.this.id}
+    main:
+      bucket: ${aws_s3_bucket.main.id}
       rule:
         id: expire-noncurrent-versions
         status: Enabled
@@ -47,30 +47,30 @@ resource:
           noncurrent_days: 90
 
   aws_s3_bucket_server_side_encryption_configuration:
-    this:
-      bucket: ${aws_s3_bucket.this.id}
+    main:
+      bucket: ${aws_s3_bucket.main.id}
       rule:
         apply_server_side_encryption_by_default:
           sse_algorithm: AES256
 
   aws_s3_bucket_public_access_block:
-    this:
-      bucket: ${aws_s3_bucket.this.id}
+    main:
+      bucket: ${aws_s3_bucket.main.id}
       block_public_acls: true
       block_public_policy: true
       ignore_public_acls: true
       restrict_public_buckets: true
 
   aws_s3_bucket_ownership_controls:
-    this:
-      bucket: ${aws_s3_bucket.this.id}
+    main:
+      bucket: ${aws_s3_bucket.main.id}
       rule:
         object_ownership: BucketOwnerEnforced
 
   # Deny each request without TLS. The policy argument is a string, so the JSON document goes through jsonencode().
   aws_s3_bucket_policy:
-    this:
-      bucket: ${aws_s3_bucket.this.id}
+    main:
+      bucket: ${aws_s3_bucket.main.id}
       policy: >-
         ${jsonencode({
           Version = "2012-10-17"
@@ -79,7 +79,7 @@ resource:
             Effect    = "Deny"
             Principal = "*"
             Action    = "s3:*"
-            Resource  = [aws_s3_bucket.this.arn, "${aws_s3_bucket.this.arn}/*"]
+            Resource  = [aws_s3_bucket.main.arn, "${aws_s3_bucket.main.arn}/*"]
             Condition = { Bool = { "aws:SecureTransport" = "false" } }
           }]
         })}
