@@ -52,18 +52,19 @@ hooks = [
   ] },
 ]
 
-# tflint on each root in accounts/, with the real values of the root, also in each module that the root calls (#708).
+# tflint on each folder of the project. In a root of accounts/, it also checks each module that the root calls, with the real values of the root (#708).
 # terraform_tflint above checks only the folder of a changed file, so a module there has no values.
-# tflint reads a relative --config from the --chdir folder, so $PWD (code/gpu-inference/) makes the path absolute.
+# A new module needs no change here: a root that calls it gives the values. Before a root calls it, tflint checks it with no values.
+# In recursive mode, tflint looks for .tflint.hcl in each folder. The absolute --config ($PWD = code/gpu-inference/) gives each folder the AWS rules.
 # Docs: https://github.com/terraform-linters/tflint/blob/v0.66.0/docs/user-guide/working-directory.md
 [[repos]]
 repo = "local"
 
 [[repos.hooks]]
-id = "tflint-roots"
-name = "tflint roots"
+id = "tflint-recursive"
+name = "tflint recursive"
 language = "system"
-entry = "bash -c 'tflint --init --config=$PWD/.tflint.hcl && tflint --recursive --chdir=accounts --config=$PWD/.tflint.hcl'"
+entry = "bash -c 'tflint --init && tflint --recursive --config=$PWD/.tflint.hcl'"
 files = { glob = [
   "accounts/**/*.tf",
   "modules/**/*.tf",
