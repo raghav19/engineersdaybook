@@ -2,7 +2,7 @@
 # The spec-vs-code test: the code of each changed module makes exactly the end state of its spec.yaml (#708, phase 3).
 # The spec and the code get the same values: inputs.tfvars of the module. spec-validate.sh checks the spec itself.
 # prek runs it in code/gpu-inference/ with the paths of the changed files (code/gpu-inference/prek.toml). Needs no AWS access.
-# usage: spec-vs-code.sh modules/<group>/<block>/<file>.tf...
+# usage: code-validate.sh modules/<group>/<block>/<file>.tf...
 set -euo pipefail
 
 # --- Variables ---

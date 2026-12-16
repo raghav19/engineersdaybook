@@ -1,0 +1,13 @@
+# The end state of the sample module, in the shape of Terraform JSON syntax, in YAML (docs/agents/specs.md).
+terraform:
+  required_providers:
+    aws:
+      source: hashicorp/aws
+      version: 6.75.0
+
+resource:
+  aws_s3_bucket_ownership_controls:
+    bucket:
+      bucket: ${var.name}
+      rule:
+        object_ownership: BucketOwnerEnforced

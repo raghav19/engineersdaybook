@@ -39,7 +39,7 @@ jobs:
       - name: "Set up: tools"
         uses: jdx/mise-action@fc42bcc7ddbf51124c30f95a877a0c5168a3bfde
         with:
-          install_args: prek gitleaks yamlfmt jactionlint shellcheck ruff ty jq terraform tflint trivy yq uv python
+          install_args: prek gitleaks yamlfmt jactionlint shellcheck ruff ty jq terraform tflint trivy yq uv python bats
 
       # GITHUB_TOKEN lifts the GitHub API limit of tflint --init (60 requests an hour without a token).
       - name: prek

@@ -3,7 +3,7 @@
 # The owner approves each change of this file. The agent does not change it.
 # The shape is Terraform JSON syntax, in YAML. The contract is this file, variables.tf and inputs.tfvars (#708). Two scripts in lib/hooks/ check it:
 #   - spec-validate.sh: terraform validate checks each key, each type and each reference of this file, with variables.tf.
-#   - spec-vs-code.sh: with the values of inputs.tfvars, the code must make exactly this end state. Each value and each argument of the code must be here.
+#   - code-validate.sh: with the values of inputs.tfvars, the code must make exactly this end state. Each value and each argument of the code must be here.
 # lifecycle and the backend are not checked yet (#708). ADR 0018: each bucket has prevent_destroy, because a variable cannot set it.
 # A module has no backend. ADR 0018: each root has its backend, with use_lockfile.
 # The inputs for the weights bucket come with the storage work: first the spec, then the code.

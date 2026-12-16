@@ -1,5 +1,5 @@
 # The rules for each value of a Terraform spec in code/. Ask them in order. The first "yes" wins.
-# The agent reads them to draft a spec (docs/agents/specs.md). spec-validate.sh and spec-vs-code.sh check the spec and the code, not these rules.
+# The agent reads them to draft a spec (docs/agents/specs.md). spec-validate.sh and code-validate.sh check the spec and the code, not these rules.
 - id: secret
   ask: Is it a secret or your IP?
   why: A value in the spec goes into git. A value in the plan goes into the state.
