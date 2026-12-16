@@ -11,7 +11,7 @@ A Terraform spec is a Terraform module in the shape of Terraform JSON syntax, wr
 
 So the spec is complete. It has each argument that the code sets, and each required argument. An argument in the code that the spec does not have is a difference.
 
-Draft each name from the registry docs of the pinned provider, as an infra developer writes code from the docs. Example: `code/gpu-inference/modules/bootstrap/spec.yaml`.
+Draft each name from the registry docs of the pinned provider, as an infra developer writes code from the docs. Example: `code/gpu-inference/modules/storage/s3/spec.yaml`.
 
 1. Read the decisions for the component: its ADRs and the tables in the `docs/` of the project. → done: you can name each resource and each value that a decision sets.
 2. Get the provider source and version. All components of a project use the same provider version.

@@ -12,13 +12,13 @@ locals {
 # just bootstrap makes the empty bucket with the AWS CLI, so the S3 backend has a bucket from the start.
 # Terraform then adopts the bucket. After the first apply, this block has no effect.
 import {
-  to = module.bootstrap.aws_s3_bucket.state
+  to = module.state.aws_s3_bucket.bucket
   id = "gpu-inference-dev-tfstate"
 }
 
-module "bootstrap" {
-  source = "../../../modules/bootstrap"
+module "state" {
+  source = "../../../modules/storage/s3"
 
-  state_bucket = "gpu-inference-dev-tfstate"
-  tags         = local.tags
+  bucket = "gpu-inference-dev-tfstate"
+  tags   = local.tags
 }
