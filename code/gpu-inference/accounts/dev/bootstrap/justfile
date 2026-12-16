@@ -1,0 +1,7 @@
+import '../../../lib/workflow/terraform.just'
+
+# One time, from the host: make the empty state bucket, then apply. Terraform adopts the bucket (main.tf, import).
+# shortcut: create-bucket without a location works only in us-east-1. For another region, add --create-bucket-configuration.
+bootstrap:
+    aws s3api create-bucket --bucket gpu-inference-dev-tfstate --region us-east-1
+    just tf-apply

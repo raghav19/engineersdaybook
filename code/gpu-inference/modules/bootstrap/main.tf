@@ -1,11 +1,4 @@
-# The state bucket of all components: once for each account (ADR 0015).
-
-# just bootstrap makes the empty bucket with the AWS CLI, so the S3 backend has a bucket from the start.
-# Terraform then adopts the bucket. After the first apply, this block has no effect.
-import {
-  to = aws_s3_bucket.state
-  id = var.state_bucket
-}
+# The state bucket of all components: once for each account (ADR 0018).
 
 resource "aws_s3_bucket" "state" {
   bucket = var.state_bucket
