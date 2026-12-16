@@ -1,9 +1,9 @@
 # The end state of modules/storage/s3: one S3 bucket with the rules of docs/plan.md, Day 1, step 1 (ADR 0018).
 # Callers: the root accounts/<account>/bootstrap/ for the state bucket. Later, the storage root for the weights bucket.
 # The owner approves each change of this file. The agent does not change it.
-# The shape is Terraform JSON syntax, in YAML. Two scripts in lib/hooks/ check it:
-#   - spec-validate.sh: terraform validate checks each key, each type and each reference of this file.
-#   - terraform-test.sh: the code must make exactly this end state. Each value and each argument of the code must be here.
+# The shape is Terraform JSON syntax, in YAML. The contract is this file, variables.tf and inputs.tfvars (#708). Two scripts in lib/hooks/ check it:
+#   - spec-validate.sh: terraform validate checks each key, each type and each reference of this file, with variables.tf.
+#   - code-validate.sh: with the values of inputs.tfvars, the code must make exactly this end state. Each value and each argument of the code must be here.
 # lifecycle and the backend are not checked yet (#708). ADR 0018: each bucket has prevent_destroy, because a variable cannot set it.
 # A module has no backend. ADR 0018: each root has its backend, with use_lockfile.
 # The inputs for the weights bucket come with the storage work: first the spec, then the code.
@@ -15,14 +15,7 @@ terraform:
       # An exact version: a spec without code has no lock file.
       version: 6.75.0
 
-# Each variable of the code, with its type. tflint checks the AWS rules of each value, check-names.py the names (ADR 0017).
-variable:
-  bucket:
-    type: string
-  # The tags of the root (ADR 0018). The root also gives them to default_tags.
-  tags:
-    type: map(string)
-
+# The variables are in variables.tf, with a validation block for each house rule (ADR 0017).
 resource:
   # ADR 0003: each bucket of this module is kept data.
   aws_s3_bucket:
