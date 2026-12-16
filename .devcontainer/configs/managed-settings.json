@@ -36,7 +36,9 @@
       "Edit(**/lib/hooks/**)",
       "Edit(**/claude-hooks/**)",
       "Edit(**/tests/**)",
-      "Edit(**/*.tftest.hcl)"
+      "Edit(**/*.tftest.hcl)",
+      "Edit(**/modules/**/variables.tf)",
+      "Edit(**/inputs.tfvars)"
     ],
     "additionalDirectories": [
       "/home/agent/.claude",
