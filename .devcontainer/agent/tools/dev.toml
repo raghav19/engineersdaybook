@@ -16,6 +16,8 @@ shellcheck = "0.12"
 jactionlint = "2.7"
 # Checks the links in Markdown files. The prek hook lychee runs it with --offline.
 lychee = "0.24"
+# Runs the tests of the prek hook scripts, for example code/gpu-inference/lib/hooks/tests/*.bats. It has no bash completion.
+bats = "1.14"
 
 [hooks]
 postinstall = """
