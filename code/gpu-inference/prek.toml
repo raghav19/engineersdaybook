@@ -60,6 +60,25 @@ hooks = [
   ] },
 ]
 
+# tflint on each root in accounts/, with the real values of the root, also in each module that the root calls (#708).
+# terraform_tflint above checks only the folder of a changed file, so a module there has no values.
+# tflint reads a relative --config from the --chdir folder, so $PWD (code/gpu-inference/) makes the path absolute.
+# Docs: https://github.com/terraform-linters/tflint/blob/v0.66.0/docs/user-guide/working-directory.md
+[[repos]]
+repo = "local"
+
+[[repos.hooks]]
+id = "tflint-roots"
+name = "tflint roots"
+language = "system"
+entry = "bash -c 'tflint --init --config=$PWD/.tflint.hcl && tflint --recursive --chdir=accounts --config=$PWD/.tflint.hcl'"
+files = { glob = [
+  "accounts/**/*.tf",
+  "modules/**/*.tf",
+  ".tflint.hcl",
+] }
+pass_filenames = false
+
 # Phase 2: terraform validate on each changed spec.yaml (#708). prek gives the paths.
 [[repos]]
 repo = "local"
