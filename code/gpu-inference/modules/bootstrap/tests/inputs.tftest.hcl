@@ -53,7 +53,7 @@ run "bucket_name_over_63_characters_fails" {
 run "bucket_name_of_63_characters_passes" {
   command = plan
   variables {
-    state_bucket = "gpu-inference-tfstate-01234567890123456789012345678901234567890"
+    state_bucket = "gpu-inference-dev-tfstate-0123456789012345678901234567890123456"
   }
 }
 
