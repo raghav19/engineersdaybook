@@ -4,6 +4,8 @@ Question: Which rules can `prek.toml` check with no script file? How does a buil
 
 Source: run on 2026-12-16 in the agent sandbox with prek 0.6.1. `prek util list-builtins` and `prek validate-config`. Test runs of the hooks of PR #757 on `code/gpu-inference/`. The docs site `prek.j178.dev` was blocked by the proxy (PR #758 opens it).
 
+Related: [prek-nested-projects](prek-nested-projects.md): the rules for a `prek.toml` inside another project, and one hook run for each module.
+
 Evidence tags: **[primary]** means the output of the prek binary. **[measured]** means a run in the sandbox. **[repo]** means a file in this repo. **[inference]** means a conclusion that we did not test.
 
 Related: [trivy-terraform-prek-hook](trivy-terraform-prek-hook.md): the upstream Terraform hooks that run in the folder of each changed file.
