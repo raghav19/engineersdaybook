@@ -1,22 +1,20 @@
 #!/usr/bin/env bash
 # Checks that the spec of each module is valid Terraform (#708, phase 2).
 # terraform validate checks each key, type and reference of the spec, in the shape of Terraform JSON syntax.
-# prek runs it when a spec.yaml changes. Run it from the repo root. Needs no AWS access.
+# prek runs it in code/gpu-inference/ when a spec.yaml changes (code/gpu-inference/prek.toml). Needs no AWS access.
 set -euo pipefail
 
 # --- Variables ---
 
-# The project folder, from the repo root.
-gpu=code/gpu-inference
 # Each folder in modules/ with a spec.yaml is a module, at any depth (ADR 0018).
-mapfile -t modules < <(find "$gpu/modules" -name spec.yaml -exec dirname {} \; | sort)
+mapfile -t modules < <(find modules -name spec.yaml -exec dirname {} \; | sort)
 # The trap removes the generated .spec-check folder of each module.
-trap 'find "$gpu/modules" -name .spec-check -prune -exec rm -rf {} +' EXIT
+trap 'find modules -name .spec-check -prune -exec rm -rf {} +' EXIT
 
 # --- Steps ---
 
 for dir in "${modules[@]}"; do
-  echo "== ${dir#"$gpu"/modules/}"
+  echo "== ${dir#modules/}"
 
   # Step 1: the spec becomes a module in .spec-check/spec/.
   mkdir -p "$dir/.spec-check/spec"
