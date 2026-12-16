@@ -1,30 +1,28 @@
 #!/usr/bin/env bash
 # Runs terraform test, the names check and the spec-vs-code test in each module with code (#708, phase 3).
 # The spec-vs-code test: the code makes exactly the end state of spec.yaml. spec-validate.sh checks the spec itself.
-# prek runs it when the code, a test or a check changes. Run it from the repo root. Needs no AWS access.
+# prek runs it in code/gpu-inference/ when the code, a test or a check changes (code/gpu-inference/prek.toml). Needs no AWS access.
 set -euo pipefail
 
 # --- Variables ---
 
-# The project folder, from the repo root.
-gpu=code/gpu-inference
 # The fixed test file of the spec-vs-code test.
-spec_vs_code=lib/hooks/check-spec/spec-vs-code.tftest.hcl
+spec_vs_code=lib/hooks/spec-vs-code.tftest.hcl
 # Each folder in modules/ with a spec.yaml is a module, at any depth (ADR 0018).
-mapfile -t modules < <(find "$gpu/modules" -name spec.yaml -exec dirname {} \; | sort)
+mapfile -t modules < <(find modules -name spec.yaml -exec dirname {} \; | sort)
 # A temporary folder for the test values and the plan actions. The trap also removes the .spec-check folder of each module.
 work=$(mktemp -d)
-trap 'rm -rf "$work"; find "$gpu/modules" -name .spec-check -prune -exec rm -rf {} +' EXIT
+trap 'rm -rf "$work"; find modules -name .spec-check -prune -exec rm -rf {} +' EXIT
 
 # --- Steps ---
 
 # Step 1: the name prefixes (ADR 0017): <project>-<account> and <project>-<env>, from the folders of the roots.
-# The Project tag of each root is the name of the project folder.
+# The Project tag of each root is the name of the project folder, the current folder.
 prefixes=()
-for scope in "$gpu"/accounts/* "$gpu"/accounts/*/envs/*; do
+for scope in accounts/* accounts/*/envs/*; do
   # A pattern with no match stays as text, so keep only real folders.
   if [ -d "$scope" ]; then
-    prefixes+=("$(basename "$gpu")-$(basename "$scope")")
+    prefixes+=("$(basename "$PWD")-$(basename "$scope")")
   fi
 done
 
@@ -33,13 +31,14 @@ for dir in "${modules[@]}"; do
   if ! ls "$dir"/*.tf >/dev/null 2>&1; then
     continue
   fi
-  module=${dir#"$gpu"/modules/}
+  module=${dir#modules/}
   echo "== $module"
 
-  # Step 3: each test has a mock_provider. The sandbox can reach AWS, so a test with no mock can create real resources.
-  for file in "$dir"/tests/*.tftest.hcl; do
-    grep -q '^mock_provider' "$file" || { echo "$file has no mock_provider." >&2; exit 1; }
-  done
+  # Step 3: a module with code has a test. The prek hook tf-test-has-mock checks the mock_provider of each test.
+  if ! ls "$dir"/tests/*.tftest.hcl >/dev/null 2>&1; then
+    echo "$dir has no test in tests/." >&2
+    exit 1
+  fi
 
   # Step 4: the tests in tests/, then the names check on their plans.
   terraform -chdir="$dir" init \
@@ -49,7 +48,7 @@ for dir in "${modules[@]}"; do
     >/dev/null
   terraform -chdir="$dir" test -no-color
   terraform -chdir="$dir" test -json -verbose |
-    "$gpu/lib/hooks/check-names.py" "$module" "${prefixes[@]}"
+    lib/hooks/check-names.py "$module" "${prefixes[@]}"
 
   # Step 5: the spec becomes a module in .spec-check/spec/, next to the fixed test file in .spec-check/.
   # -test-directory takes only a folder inside the component.

@@ -57,6 +57,7 @@ jobs:
         run: |
           checks=(
             prek.toml
+            '*/prek.toml'
             ruff.toml
             ty.toml
             '*.tflint.hcl'
