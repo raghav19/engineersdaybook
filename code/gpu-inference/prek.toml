@@ -80,7 +80,8 @@ files = { glob = "modules/**/*.tf" }
 exclude = { glob = "modules/**/variables.tf" }
 require_serial = true
 
-# The tests of the two scripts, with the sample module in lib/hooks/tests/sample/: the good sample passes, each bad copy fails.
+# The tests of the two scripts, on a copy of modules/storage/s3/: the module passes, each broken copy fails.
+# A change of the module does not start them: each break adds text to the copy, and the hooks above check the module itself.
 # Docs: https://bats-core.readthedocs.io/en/stable/
 [[repos.hooks]]
 id = "spec-validate-test"
@@ -90,7 +91,6 @@ entry = "bats lib/hooks/tests/spec-validate.bats"
 files = { glob = [
   "lib/hooks/spec-validate.sh",
   "lib/hooks/tests/spec-validate.bats",
-  "lib/hooks/tests/sample/**",
 ] }
 pass_filenames = false
 
@@ -103,6 +103,5 @@ files = { glob = [
   "lib/hooks/code-validate.sh",
   "lib/hooks/spec-vs-code.tftest.hcl",
   "lib/hooks/tests/code-validate.bats",
-  "lib/hooks/tests/sample/**",
 ] }
 pass_filenames = false
