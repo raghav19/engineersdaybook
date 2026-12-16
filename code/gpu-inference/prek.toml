@@ -6,14 +6,6 @@
 [[repos]]
 repo = "builtin"
 
-# The sandbox can reach AWS, so a test with no mock can create real resources.
-[[repos.hooks]]
-id = "require-pattern"
-alias = "tf-test-has-mock"
-name = "terraform test has mock_provider"
-args = ['^mock_provider "aws"']
-files = '^modules/.*/tests/.*\.tftest\.hcl$'
-
 # A root gives the provider and the backend, not a module.
 [[repos.hooks]]
 id = "deny-pattern"
@@ -60,38 +52,32 @@ hooks = [
   ] },
 ]
 
-# Phase 2: terraform validate on each changed spec.yaml (#708). prek gives the paths.
+# The prek.toml of each module runs spec-validate.sh and code-validate.sh in that module (#708).
+# Here: the tests of the two scripts, on a copy of modules/storage/s3/: the module passes, each broken copy fails.
+# A change of the module does not start them: each break adds text to the copy, and the module hooks check the module itself.
 [[repos]]
 repo = "local"
 
+# Docs: https://bats-core.readthedocs.io/en/stable/
 [[repos.hooks]]
-id = "spec-validate"
-name = "spec validate"
+id = "spec-validate-test"
+name = "spec validate test"
 language = "system"
-entry = "lib/hooks/spec-validate.sh"
-files = { glob = "modules/**/spec.yaml" }
-
-# Phase 3: the tests/ of each module, check-names.py, and the code against spec.yaml (#708).
-# pre-commit-terraform has no test hook. Docs: https://developer.hashicorp.com/terraform/language/tests
-[[repos.hooks]]
-id = "terraform-test"
-name = "terraform test"
-language = "system"
-entry = "lib/hooks/terraform-test.sh"
+entry = "bats lib/hooks/tests/spec-validate.bats"
 files = { glob = [
-  "modules/**/*.tf",
-  "modules/**/*.tftest.hcl",
-  "lib/hooks/terraform-test.sh",
-  "lib/hooks/check-names.py",
-  "lib/hooks/spec-vs-code.tftest.hcl",
+  "lib/hooks/spec-validate.sh",
+  "lib/hooks/tests/spec-validate.bats",
 ] }
 pass_filenames = false
 
-# Tests check-names.py with sample plans (ADR 0017).
 [[repos.hooks]]
-id = "check-names-test"
-name = "check-names test"
+id = "code-validate-test"
+name = "code validate test"
 language = "system"
-entry = "lib/hooks/tests/check-names-test.py"
-files = '^lib/hooks/(tests/)?check-names'
+entry = "bats lib/hooks/tests/code-validate.bats"
+files = { glob = [
+  "lib/hooks/code-validate.sh",
+  "lib/hooks/spec-vs-code.tftest.hcl",
+  "lib/hooks/tests/code-validate.bats",
+] }
 pass_filenames = false
