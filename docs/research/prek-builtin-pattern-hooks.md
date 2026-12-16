@@ -17,6 +17,8 @@ Related: [trivy-terraform-prek-hook](trivy-terraform-prek-hook.md): the upstream
   - Flags: `-i` (no case), `-m` (the regex sees the whole file) [primary].
 - Each hook reads only the changed files that its `files` regex selects. `--all-files` reads all of them [measured].
 - One id can be used many times in one `repo = "builtin"` block. Give each use its own `alias` and `name`. `prek run <alias>` runs one of them [measured].
+- The regex supports a negative lookahead. `^(resource|data) "[^"]+" "(?!(bucket)")` stops each name that is not `bucket` [measured].
+- A `prek.toml` in a subfolder (workspace mode) runs its hooks in that subfolder, with the paths relative to it. `__GIT_WORKING_DIR__` of pre-commit-terraform is then the subfolder [measured].
 - A pattern hook cannot find a missing file. A check such as "a module has no test" stays in a script [inference].
 - Other builtins: `check-toml`, `check-json`, `check-merge-conflict`, `check-case-conflict`, `check-shebang-scripts-are-executable`, `mixed-line-ending`, `trailing-whitespace`, `file-contents-sorter`, `check-commit-trailers` [primary]. prek has no builtin TOML formatter [primary].
-- The 4 rules of `code/gpu-inference/` are in `prek.toml` (PR #757) [repo]. A rule `command = apply` is not permitted was rejected: `modules/storage/s3/tests/bucket.tftest.hcl` uses `apply` with the mock provider on purpose [repo].
+- The rules of `code/gpu-inference/` are in `code/gpu-inference/prek.toml` (PR #757, PR #760) [repo]. A rule `command = apply` is not permitted was rejected: `modules/storage/s3/tests/bucket.tftest.hcl` uses `apply` with the mock provider on purpose [repo].
