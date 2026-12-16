@@ -17,7 +17,8 @@ files = { glob = [
 pass_filenames = false
 
 # Phase 3: the code makes exactly the spec, with the values of inputs.tfvars.
-# variables.tf is part of the contract, and in phase 2 a module has no code yet.
+# Only a code change starts it. The script still reads variables.tf, spec.yaml and inputs.tfvars.
+# A contract change (phase 2) does not start it: the code follows in phase 3.
 [[repos.hooks]]
 id = "code-validate"
 name = "code validate"
