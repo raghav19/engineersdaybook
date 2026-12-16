@@ -52,36 +52,12 @@ hooks = [
   ] },
 ]
 
-# Phase 2: terraform validate on the contract of each changed module: spec.yaml and variables.tf (#708). prek gives the paths.
+# The prek.toml of each module runs spec-validate.sh and code-validate.sh in that module (#708).
+# Here: the tests of the two scripts, on a copy of modules/storage/s3/: the module passes, each broken copy fails.
+# A change of the module does not start them: each break adds text to the copy, and the module hooks check the module itself.
 [[repos]]
 repo = "local"
 
-[[repos.hooks]]
-id = "spec-validate"
-name = "spec validate"
-language = "system"
-entry = "lib/hooks/spec-validate.sh"
-files = { glob = [
-  "modules/**/spec.yaml",
-  "modules/**/variables.tf",
-] }
-# All paths in one run, so that two changed files of one module do not run in parallel in the same .spec-check folder.
-require_serial = true
-
-# Phase 3: the code of each changed module against its spec.yaml, with inputs.tfvars (#708). prek gives the paths.
-# variables.tf is part of the contract (phase 2), and in phase 2 a module can have no code yet, so it does not start this hook.
-# pre-commit-terraform has no test hook. Docs: https://developer.hashicorp.com/terraform/language/tests
-[[repos.hooks]]
-id = "code-validate"
-name = "code validate"
-language = "system"
-entry = "lib/hooks/code-validate.sh"
-files = { glob = "modules/**/*.tf" }
-exclude = { glob = "modules/**/variables.tf" }
-require_serial = true
-
-# The tests of the two scripts, on a copy of modules/storage/s3/: the module passes, each broken copy fails.
-# A change of the module does not start them: each break adds text to the copy, and the hooks above check the module itself.
 # Docs: https://bats-core.readthedocs.io/en/stable/
 [[repos.hooks]]
 id = "spec-validate-test"
