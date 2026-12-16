@@ -116,6 +116,8 @@ transforms:
         - "*.substack.com"
         # Google SRE books: SLOs, error budgets and burn-rate alerts.
         - sre.google
+        # prek docs: the config and the builtin hooks of prek.toml.
+        - prek.j178.dev
         # GPU inference lab research: hosts that the proxy blocked before.
         - karpenter.sh
         - bottlerocket.dev
