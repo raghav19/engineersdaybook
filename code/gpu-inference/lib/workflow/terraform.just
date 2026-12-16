@@ -1,33 +1,24 @@
-# The recipes of a Terraform component. Its justfile imports this file.
-# Run `just config <region>` first. REGION selects the config, default us-east-1.
+# The recipes of a Terraform root. Its justfile imports this file.
+# The root gives its values and its backend in HCL (ADR 0018).
 
 set quiet
 set fallback
 set shell := ['bash', '-euo', 'pipefail', '-c']
 
-root := parent_directory(parent_directory(source_directory()))
-name := file_name(justfile_directory())
-region := env('REGION', 'us-east-1')
-config := root / 'build' / region / 'config.json'
-
-# Connect to the state in S3: <region>/<component>.tfstate (ADR 0015).
+# Connect to the state in S3. The backend block of the root gives the bucket, the key and the region.
 tf-init *args='-reconfigure':
-    terraform init -input=false {{ args }} \
-      -backend-config="bucket=$(jq -r .state_bucket {{ config }})" \
-      -backend-config="key={{ region }}/{{ name }}.tfstate" \
-      -backend-config="region=$(jq -r .state_region {{ config }})"
+    terraform init -input=false {{ args }}
 
 # Check the code with no backend, so no AWS access is needed. prek and CI run it. Terraform keeps the backend of an earlier tf-init.
 tf-validate:
     terraform init -input=false -backend=false
     terraform validate
 
-# Terraform warns for each config name that this component does not use.
 tf-plan *args: tf-init tf-validate
-    terraform plan -input=false -compact-warnings -var-file={{ config }} {{ args }}
+    terraform plan -input=false -compact-warnings {{ args }}
 
 tf-apply *args: tf-init tf-validate
-    terraform apply -compact-warnings -var-file={{ config }} {{ args }}
+    terraform apply -compact-warnings {{ args }}
 
 tf-destroy *args: tf-init
-    terraform destroy -compact-warnings -var-file={{ config }} {{ args }}
+    terraform destroy -compact-warnings {{ args }}

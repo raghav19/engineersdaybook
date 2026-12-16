@@ -1,20 +1,19 @@
 # GPU inference lab
 
-Guidance for agents working in `code/gpu-inference/`. Use the terms of `CONTEXT.md`. `components/<name>/spec.yaml` is the contract: the end state that the owner approves. The ADRs give the reasons. Read the ADRs that the spec names. Tell the user when a task needs a change to the spec. That change follows the two PRs of the **Base test gate**.
+Guidance for agents working in `code/gpu-inference/`. Use the terms of `CONTEXT.md`. `modules/<name>/spec.yaml` is the contract: the end state that the owner approves. The ADRs give the reasons. Read the ADRs that the spec names. Tell the user when a task needs a change to the spec. That change follows the two PRs of the **Base test gate**.
 
 ## Map
 
 | Path | Holds | Rule |
 |---|---|---|
-| `config/` | all values, as flat YAML | The only place for a value. A file has the name of the component that reads it (ADR 0015). |
-| `clusters/<region>/cluster.yaml` | the config levels of one region | `just config <region>` merges `config/` into `build/<region>/config.json`. `config-builder` writes `build/`, and git ignores it. |
-| `components/<name>/` | one Terraform root, one state `<region>/<name>.tfstate` | `account` exists. `storage`, `network` and `cluster` follow (ADR 0015). The justfile is one `import` line. The recipes are in `lib/workflow/terraform.just`. |
+| `modules/<name>/` | the Terraform code of one component, the defaults of all environments, `spec.yaml` and `tests/` | `bootstrap` exists. `storage`, `network` and `cluster` follow (ADR 0018). A module has no backend and no `provider` block. |
+| `accounts/<account>/bootstrap/` | one Terraform root for each account, with its full backend as literals: the bucket `gpu-inference-<account>-tfstate`, the key `bootstrap.tfstate` | `dev` exists. The module block gives the values as literals. The justfile imports `lib/workflow/terraform.just` and adds the recipe `bootstrap`. |
+| `accounts/<account>/envs/<env>/<region>/<component>/` | one Terraform root for each environment, region and component, one state `<env>/<region>/<component>.tfstate` | Planned (ADR 0018). The first root (`storage`) adds `accounts/<account>/backend.s3.tfbackend`, the state bucket of the account. |
 | `addons/<name>/`, `apps/<name>/` | Kustomize components that Flux applies: Karpenter, KEDA, Envoy, vLLM. A rung is `apps/vllm/overlays/rung-N`. | Planned (ADR 0015). Each component ships as its own OCI artifact. |
 | `sync/<region>/` | the tag and digest of each artifact that Flux pulls | Planned (ADR 0015). `stack-composer` writes it. |
 | `lib/hooks/` | scripts that prek runs | |
-| `tools/` | `config-builder`, pinned by digest in `pins.json` | The workflow `gpu-inference/tools-publisher` writes `pins.json`. |
 
-The **kept components** (`account`, `storage`) stay. The **daily components** (`network`, `cluster`) go at each `down` (ADR 0003).
+The **kept components** (`bootstrap`, `storage`) stay. The **daily components** (`network`, `cluster`) go at each `down` (ADR 0003).
 
 ## Docs to read
 
@@ -30,17 +29,17 @@ The **kept components** (`account`, `storage`) stay. The **daily components** (`
 
 ## Write Terraform
 
-Before you write a resource of the spec, get its registry page from the Terraform MCP server. Call `search_provider_docs` with the provider version in the `.terraform.lock.hcl` of the component, then `get_provider_details`. Use the resource type, the argument names and the block names as that page gives them for that version. The spec uses the same names (`docs/agents/specs.md`).
+Before you write a resource of the spec, get its registry page from the Terraform MCP server. Call `search_provider_docs` with the provider version in the `.terraform.lock.hcl` of the root, then `get_provider_details`. Use the resource type, the argument names and the block names as that page gives them for that version. The spec uses the same names (`docs/agents/specs.md`).
 
 The skills `terraform-style-guide` and `terraform-test` apply. Where a skill and this file differ, this file wins.
 
-- Put the `terraform` block, the `backend "s3"` block and the `provider` block in `versions.tf`. Use `main.tf` and `variables.tf` for the rest.
-- A new input touches three files in one commit: `variables.tf`, `setters.yaml` of the component, and the YAML file in `config/`. In `variables.tf`, give it a `type` and a `description`. Give a required input no default. `config-builder` stops on a name that `setters.yaml` does not list.
-- Names follow ADR 0017: build the prefix once in `local.name`, then add only `<what>`. `account` has global names. The other components have regional names with the region code.
-- Tags come from `var.tags` (`config/tags.yaml`) through `default_tags`, merged with `{ Component = "<name>" }`.
-- The API keys and the client IP stay out of `config/` (ADR 0016). For a secret, use an `ephemeral` resource or a write-only argument, so the value stays out of the state and the plan.
+- In a root, put the `terraform` block, the `backend "s3"` block and the `provider` block in `versions.tf`. In a module, `versions.tf` has only `required_version` and `required_providers`. Use `main.tf` and `variables.tf` for the rest.
+- A new input touches, in one commit, `variables.tf` of the module and the module block of each root that calls the module. In `variables.tf`, give it a `type` and a `description`. Give a required input no default. Terraform stops on an argument of a module block that the module does not declare.
+- Names follow ADR 0017: build the prefix once in `local.name`, then add only `<what>`. `bootstrap` has global names. The other components have regional names with the region code.
+- Tags: each root has the tags as literals in `local.tags`. It gives them to the module as `tags`, and to `default_tags` merged with `{ Component = "<name>" }`.
+- The API keys and the client IP stay out of Git (ADR 0016). For a secret, use an `ephemeral` resource or a write-only argument, so the value stays out of the state and the plan.
 - Give each resource of a kept component that holds data (a bucket, an ECR repository, a secret) `lifecycle { prevent_destroy = true }`. Terraform then stops a plan that deletes it.
-- A test is `components/<name>/tests/<topic>.tftest.hcl` with `mock_provider "aws"` and `command = plan` in each `run`. `lib/hooks/terraform-test.sh` stops on a test file with no `mock_provider`, because the sandbox can reach AWS.
+- A test is `modules/<name>/tests/<topic>.tftest.hcl` with `mock_provider "aws"` and `command = plan` in each `run`. `lib/hooks/terraform-test.sh` stops on a test file with no `mock_provider`, because the sandbox can reach AWS.
 - A trivy finding that you accept goes in `.trivyignore`, with its reason on the line above.
 
 ## Guards in the Terraform
@@ -59,23 +58,26 @@ Use the first row that fits the value. Add a guard only where nothing else stops
 - Give each `validation`, `precondition` and `postcondition` one test `run` with a bad value, `command = plan` and `expect_failures`. Make each bad value break one rule only.
 - Test a length limit at its edges: one value past each limit fails, and the longest good value passes.
 - A mock provider gives random values. Give each data source with a condition `override_data` with good values in each test file.
-- Example: `components/account/variables.tf` and `components/account/tests/inputs.tftest.hcl`.
+- Example: `modules/bootstrap/variables.tf` and `modules/bootstrap/tests/inputs.tftest.hcl`.
 
 ## Run Terraform
 
-1. `just config <region>` → verify: `build/<region>/config.json` exists.
-2. `just components/<name>/tf-validate` → verify: exit 0. It needs no AWS access.
-3. `just components/<name>/tf-plan` → verify: the plan shows only the changes that you expect. Count each `destroy` and each `replace`, and name them to the user.
-4. Open a PR. Your part ends here. The user applies `account` from the host. The `up` and `down` workflows apply the other components after the user approves the `lab-up` environment (ADR 0015).
+Run these steps in a root, for example `accounts/dev/bootstrap`.
+
+1. `just accounts/dev/bootstrap/tf-validate` → verify: exit 0. It needs no AWS access.
+2. `just accounts/dev/bootstrap/tf-plan` → verify: the plan shows only the changes that you expect. Count each `destroy` and each `replace`, and name them to the user.
+3. Open a PR. Your part ends here. The user applies `accounts/<account>/bootstrap` from the host. The `up` and `down` workflows apply the other components after the user approves the `lab-up` environment (ADR 0015).
 
 ## Controls
 
 Hooks enforce these rules. A skill or this file only explains them.
 
+Until PR 4 of #736, the `test` step and `spec-validate.sh` read only `components/`, so they skip `modules/`. No hook runs the tests of a module or compares it with its `spec.yaml`. After you change a module, run `terraform init -backend=false -input=false` and `terraform test` in `modules/<name>/` → verify: each run passes. Then remove the `.terraform/` folder and the `.terraform.lock.hcl` file that `init` makes there.
+
 - **Delete gate.** The hook `deny-delete.sh` denies `terraform destroy`, `apply -destroy`, `state rm|push|pull`, `output|show -json|-raw`, `just down`, `just tf-destroy`, and the AWS, `kubectl` and `flux` deletes. When it denies a command, stop. Give the user the exact command to run on the host.
 - **Edit gate.** After each edit, the hook `prek-on-edit.sh` runs prek on the uncommitted files. For Terraform, that is `fmt`, `validate`, `tflint`, `trivy` and `test`. Fix each error before your next step.
 - **Names gate.** The `test` step also runs `check-names.py` on the plans of the mock tests. It stops on each name that does not follow ADR 0017, and on a component with no mock test.
-- **Spec gate.** Two hooks compare `components/<name>/spec.yaml`, the end state that the owner approves, with Terraform itself.
+- **Spec gate.** Two hooks compare `modules/<name>/spec.yaml`, the end state that the owner approves, with Terraform itself.
   - `lib/hooks/spec-validate.sh` runs when a `spec.yaml` changes. It runs `terraform validate` on the spec of each component.
   - The `test` step (`lib/hooks/terraform-test.sh`) also runs the spec-vs-code test. The test run `spec` applies the spec into a mock state, and the test run `code` plans the code against that state. Each change in the plan of the test run `code` is a difference, for example `~ noncurrent_days = 90 -> 30`. The step prints the plan. Change the Terraform to meet the spec. A new resource gets its spec entry from the owner first, then its code.
   - No check reads `lifecycle` or the backend yet (#708).
