@@ -1,0 +1,97 @@
+# The hooks of code/gpu-inference/. prek finds this file from the repo root (workspace mode).
+# Each hook runs in code/gpu-inference/ and gets the paths of the changed files in it, for example modules/storage/s3/main.tf.
+# The root prek.toml holds the hooks of the whole repo.
+
+# The Terraform rules of code/gpu-inference/AGENTS.md that a regex can check. Each hook gets one regex and the files that it reads.
+[[repos]]
+repo = "builtin"
+
+# The sandbox can reach AWS, so a test with no mock can create real resources.
+[[repos.hooks]]
+id = "require-pattern"
+alias = "tf-test-has-mock"
+name = "terraform test has mock_provider"
+args = ['^mock_provider "aws"']
+files = '^modules/.*/tests/.*\.tftest\.hcl$'
+
+# A root gives the provider and the backend, not a module.
+[[repos.hooks]]
+id = "deny-pattern"
+alias = "tf-module-no-provider"
+name = "terraform module has no provider or backend"
+args = ['^\s*(provider|backend) "']
+files = '^modules/.*\.tf$'
+
+# ADR 0018: a resource name tells the object. One hook for each module lists its allowed names. (?!...) stops each other name.
+[[repos.hooks]]
+id = "deny-pattern"
+alias = "tf-names-storage-s3"
+name = "terraform names of storage/s3 are bucket"
+args = ['^(resource|data) "[^"]+" "(?!(bucket)")']
+files = '^modules/storage/s3/.*\.tf$'
+
+# Each accepted finding goes in .trivyignore, with its reason.
+[[repos.hooks]]
+id = "deny-pattern"
+alias = "tf-no-inline-trivy-ignore"
+name = "terraform has no inline trivy:ignore"
+args = ['trivy:ignore']
+files = '\.tf$'
+
+# The Terraform hooks of pre-commit-terraform. Each hook runs in the folder of each changed file.
+# terraform_validate runs `terraform init -backend=false` first, so it needs no AWS access. terraform_tflint runs `tflint --init` first.
+# Docs: https://github.com/antonbabenko/pre-commit-terraform
+[[repos]]
+repo = "https://github.com/antonbabenko/pre-commit-terraform"
+rev = "b9e409b0fee34ee0eee7e6f6a407061f15032926"  # v1.109.5
+hooks = [
+  { id = "terraform_fmt", files = '\.(tf|tftest\.hcl)$' },
+  { id = "terraform_validate", files = '\.(tf|terraform\.lock\.hcl)$' },
+  { id = "terraform_tflint", files = '\.tf$', args = ["--args=--config=__GIT_WORKING_DIR__/.tflint.hcl"] },
+  # Scans the Terraform for security gaps. The checks come from the binary: no network.
+  # A change to .trivyignore scans all of code/gpu-inference.
+  # Docs: https://github.com/aquasecurity/trivy/blob/v0.77.0/docs/guide/scanner/misconfiguration/index.md
+  { id = "terraform_trivy", files = '^(.*\.tf|\.trivyignore)$', args = [
+    "--args=--misconfig-scanners=terraform",
+    "--args=--skip-check-update",
+    "--args=--skip-version-check",
+    "--args=--disable-telemetry",
+    "--args=--ignorefile=__GIT_WORKING_DIR__/.trivyignore",
+  ] },
+]
+
+# Phase 2: terraform validate on each changed spec.yaml (#708). prek gives the paths.
+[[repos]]
+repo = "local"
+
+[[repos.hooks]]
+id = "spec-validate"
+name = "spec validate"
+language = "system"
+entry = "lib/hooks/spec-validate.sh"
+files = { glob = "modules/**/spec.yaml" }
+
+# Phase 3: the tests/ of each module, check-names.py, and the code against spec.yaml (#708).
+# pre-commit-terraform has no test hook. Docs: https://developer.hashicorp.com/terraform/language/tests
+[[repos.hooks]]
+id = "terraform-test"
+name = "terraform test"
+language = "system"
+entry = "lib/hooks/terraform-test.sh"
+files = { glob = [
+  "modules/**/*.tf",
+  "modules/**/*.tftest.hcl",
+  "lib/hooks/terraform-test.sh",
+  "lib/hooks/check-names.py",
+  "lib/hooks/spec-vs-code.tftest.hcl",
+] }
+pass_filenames = false
+
+# Tests check-names.py with sample plans (ADR 0017).
+[[repos.hooks]]
+id = "check-names-test"
+name = "check-names test"
+language = "system"
+entry = "lib/hooks/tests/check-names-test.py"
+files = '^lib/hooks/(tests/)?check-names'
+pass_filenames = false
