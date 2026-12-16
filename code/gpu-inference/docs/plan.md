@@ -206,17 +206,17 @@ Do each step, then its check.
 
 0. **The repo shape** ([ADR 0018](adr/0018-values-in-terraform-roots-and-kustomize-overlays.md)).
    - Copy `tools/` and `lib/workflow/` from part 3. Add `lib/workflow/terraform.just` and the root `justfile` (`up`, `down`).
-   - Add the module `modules/bootstrap/` and its root `accounts/dev/bootstrap/`. The module block of the root gives the values of the `dev` account as literals. The backend of the root has the bucket `gpu-inference-dev-tfstate` and the key `bootstrap.tfstate`.
-   - Check: `terraform test` in `modules/bootstrap/` passes.
+   - Add the module `modules/storage/s3/` and the root `accounts/dev/bootstrap/`. The root calls the module for the state bucket and gives the values of the `dev` account as literals. The backend of the root has the bucket `gpu-inference-dev-tfstate` and the key `bootstrap.tfstate`.
+   - Check: `terraform test` in `modules/storage/s3/` passes.
 1. **`accounts/dev/bootstrap/`, from the host.**
    - The state bucket: versioning, SSE-S3, all 4 Block Public Access settings, "bucket owner enforced". A bucket policy that denies requests without TLS.
    - Budget: $100, email alerts at $50 and $80. It must exist before the NAT gateways, which cost money each hour.
    - The GitHub OIDC provider, the CI role (environments `lab-up` and `lab-down`) and the AMI bot role.
    - Set `AWS_PROFILE` to the `dev` account. Run `just accounts/dev/bootstrap/bootstrap`. It makes the empty bucket `gpu-inference-dev-tfstate` with the AWS CLI, then runs `just tf-apply`. The root imports the bucket. The state is in S3 from the first apply.
    - Check: `aws s3api get-public-access-block --bucket <state bucket>` shows 4 × `true`. `aws budgets describe-budgets --account-id <id>` shows the budget.
-2. **`storage`: the module `modules/storage/` and the root `accounts/dev/envs/dev/us-east-1/storage/`.**
+2. **`storage`: the root `accounts/dev/envs/dev/us-east-1/storage/`.**
    - Add `accounts/dev/backend.s3.tfbackend` with the bucket `gpu-inference-dev-tfstate`, the region and `use_lockfile = true`. The root names only its key, `dev/us-east-1/storage.tfstate`. `-backend-config=../../../../backend.s3.tfbackend` gives it the bucket.
-   - The weights bucket: the same rules as the state bucket, with no versioning.
+   - The weights bucket: the root calls `modules/storage/s3/`. The same rules as the state bucket, with no versioning.
    - ECR repositories for the vLLM image, the model image and the Coraza Wasm filter. The Secrets Manager secret for the API keys, with no value ([ADR 0016](adr/0016-api-keys-in-secrets-manager-and-your-ip-only-in-terraform.md)).
    - Check: `aws s3api get-public-access-block --bucket <weights bucket>` shows 4 × `true`.
 3. **`network`: the backend and the VPC.**
@@ -236,7 +236,7 @@ Do each step, then its check.
    - Check: the 3 NAT gateways are `available`. Each private route table shows the route to the `nat-…` of its AZ.
 7. **The S3 gateway endpoint** on the 3 private route tables. No endpoint policy for now.
    - Check: each private route table has a route from `pl-…` to `vpce-…`.
-8. **Flow logs (optional)** to the weights bucket, prefix `flow-logs/`. Put the log delivery statement in the bucket policy of `modules/storage/`.
+8. **Flow logs (optional)** to the weights bucket, prefix `flow-logs/`. Put the log delivery statement in the bucket policy of `modules/storage/s3/`.
    - Check: after about 10 minutes, objects are under `flow-logs/`.
 9. **The proof** (next section).
 10. **The `up` and `down` workflows**, with `storage` and `network` for now. Day 2 adds `cluster`, and Day 3 adds the `flux` and `drain` jobs.
@@ -305,7 +305,7 @@ Delete `test/500m.bin` after the test.
 ![Day 2: EKS, Flux and ACK](diagrams/day-2.svg)
 
 - **Terraform**: EKS and one t4g.large system node (on-demand, private subnets). The core EKS add-ons: VPC CNI, CoreDNS, kube-proxy and the Pod Identity Agent. They must run before any controller pod can start. The ACK controller roles and their Pod Identity associations. The Flux Operator and the FluxInstance.
-- **AMIs** ([ADR 0014](adr/0014-al2023-nvidia-ami-pinned-and-updated-by-a-bot.md)): AL2023 on all nodes. The system node uses the arm64 AMI. The GPU nodes use the AL2023 NVIDIA AMI, pinned to `al2023@v20261204`. A scheduled CI workflow reads the SSM parameter of the latest release and opens a PR when it is newer. Its IAM role (GitHub OIDC, only `ssm:GetParameter`) is in `modules/bootstrap/`.
+- **AMIs** ([ADR 0014](adr/0014-al2023-nvidia-ami-pinned-and-updated-by-a-bot.md)): AL2023 on all nodes. The system node uses the arm64 AMI. The GPU nodes use the AL2023 NVIDIA AMI, pinned to `al2023@v20261204`. A scheduled CI workflow reads the SSM parameter of the latest release and opens a PR when it is newer. Its IAM role (GitHub OIDC, only `ssm:GetParameter`) is in the root `accounts/dev/bootstrap/`.
 - **CI**: a GitHub Actions job checks the manifests and pushes the OCI artifact to GHCR.
 - **Flux**: the ACK controllers for IAM, SQS, EventBridge and EKS. All other add-ons come from Flux, and ACK creates their AWS resources ([ADR 0005](adr/0005-thin-terraform-then-flux-and-ack.md)).
 - **Security**: the EKS endpoint is private only. The Day 1 test instance stays as the access node. The cluster security group allows TCP 443 from it. Open the Session Manager tunnel before `kubectl` and before the Terraform step that installs Flux ([the network doc](network.md#why-the-design-looks-like-this)). EKS access entries for cluster access. Pod Identity for the pod roles.
