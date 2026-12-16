@@ -67,23 +67,27 @@ def main() -> int:
     push = json.dumps({"cwd": str(repo), "tool_name": "Bash", "tool_input": {"command": "git push"}})
     failures = []
 
-    def case(name: str, want: int, answers: list[dict], says: str = "") -> None:
-        """Run the hook with the API answers. Check the exit code and the text on stderr."""
+    def case(name: str, want: int | None, answers: list[dict], says: str = "") -> None:
+        """Run the hook with the API answers. Check the exit code and stderr. None: the hook still waits after 2 s."""
         Api.answers = answers
-        result = subprocess.run([str(hook)], input=push, capture_output=True, text=True, env=env, timeout=20, check=False)
-        if result.returncode != want or says not in result.stderr or (want == 0 and result.stderr):
-            failures.append(f"FAIL {name}: want exit {want}, got {result.returncode}\n{result.stderr}")
+        try:
+            result = subprocess.run([str(hook)], input=push, capture_output=True, text=True, env=env, timeout=2, check=False)
+            got, err = result.returncode, result.stderr
+        except subprocess.TimeoutExpired:
+            got, err = None, ""
+        if got != want or says not in err or (want == 0 and err):
+            failures.append(f"FAIL {name}: want exit {want}, got {got}\n{err}")
 
-    # Red wakes Claude with the failed check and its job id for get_job_logs.
-    case("red", 2, [runs("success", "failure")], says="check1 (job_id 101)")
+    # Red wakes Claude with the name of the failed check.
+    case("red", 2, [runs("success", "failure")], says="check1")
     # Green prints nothing.
     case("green", 0, [runs("success", "skipped")])
     # The hook waits: no check run yet, then a check run that runs, then the result.
     case("wait", 2, [runs(), runs(None), runs("failure")], says="check0")
     # A check that still runs is not a failure.
     case("wait for green", 0, [runs(None), runs("success")])
-    # No PR, so no check run: the hook gives up after its polls, with no output.
-    case("no checks", 0, [runs()])
+    # No PR, so no check run: the hook waits until Claude Code stops it at the timeout.
+    case("no checks", None, [runs()])
 
     server.shutdown()
     print("\n".join(failures))
