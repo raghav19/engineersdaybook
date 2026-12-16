@@ -36,9 +36,9 @@ ADR 0015 put all values in `config/` and merged them with `config-builder` into 
 - **The bootstrap of a new account.** `just bootstrap` makes the empty bucket with the AWS CLI. Then the root adopts it with `import { to = module.state.aws_s3_bucket.bucket }`. Terraform accepts an `import` block only in a root, so the block is not in the module.
 - **The bucket of the `dev` account is new.** Its name is `gpu-inference-dev-tfstate`, so its state starts empty. If the old bucket `gpu-inference-tfstate` exists, you delete it by hand from the host. No `moved` block is necessary.
 - **The roots use local paths to `modules/`.** For example, the `storage` root: `source = "../../../../../../modules/storage/s3"`. A change to a module goes to each environment by commit. With a second environment, CI applies the same commit of `main` to `dev`, then `preprod`, then `prod`, with an approval before each one. No module tags, no `?ref=` and no release branches.
-- **The spec and the tests are next to the module.** `modules/<group>/<block>/spec.yaml` is the end state of the module. The tests in `modules/<group>/<block>/tests/` call the module with test values.
+- **The contract is next to the module** ([#708](https://github.com/raghav19/engineersdaybook/issues/708)). `modules/<group>/<block>/spec.yaml` is the end state of the module. `variables.tf`, `inputs.tfvars` and `prek.toml` complete the contract.
 - **The deleted parts of ADR 0015.** `config/`, `clusters/<region>/cluster.yaml`, each `setters.yaml`, `config-builder`, its pin and its build workflow, `value-injector`, `-var-file` and the `config` job of `up` and `down`.
-- **The hooks read `modules/` and `accounts/`** ([#745](https://github.com/raghav19/engineersdaybook/pull/745)). `spec-validate.sh` and `terraform-test.sh` find each module: each folder in `modules/` with a `spec.yaml`, at any depth. `check-names.py` takes the name prefixes from the folders in `accounts/`: `<project>-<account>` and `<project>-<env>`.
+- **Each module runs its own hooks** ([#761](https://github.com/raghav19/engineersdaybook/pull/761)). The `prek.toml` of the module runs `spec-validate.sh` and `code-validate.sh` in the module folder.
 
 ## Considered options
 
