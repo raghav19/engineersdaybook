@@ -4,7 +4,7 @@ mock_provider "aws" {}
 
 # The mock provider gives random values. The bucket gets the values of the real bucket (ADR 0018).
 override_resource {
-  target = aws_s3_bucket.state
+  target = aws_s3_bucket.this
   values = {
     id  = "gpu-inference-dev-tfstate"
     arn = "arn:aws:s3:::gpu-inference-dev-tfstate"
@@ -13,47 +13,47 @@ override_resource {
 
 # Good values. Each run below changes one of them.
 variables {
-  state_bucket = "gpu-inference-dev-tfstate"
-  tags         = { Project = "gpu-inference", ManagedBy = "terraform", Repo = "raghav19/engineersdaybook" }
+  bucket = "gpu-inference-dev-tfstate"
+  tags   = { Project = "gpu-inference", ManagedBy = "terraform", Repo = "raghav19/engineersdaybook" }
 }
 
 run "bucket_name_with_capitals_fails" {
   command = plan
   variables {
-    state_bucket = "Gpu-Inference-tfstate"
+    bucket = "Gpu-Inference-tfstate"
   }
-  expect_failures = [var.state_bucket]
+  expect_failures = [var.bucket]
 }
 
 run "bucket_name_with_underscore_fails" {
   command = plan
   variables {
-    state_bucket = "gpu_inference_tfstate"
+    bucket = "gpu_inference_tfstate"
   }
-  expect_failures = [var.state_bucket]
+  expect_failures = [var.bucket]
 }
 
 # S3 allows 3 to 63 characters in a bucket name.
 run "bucket_name_under_3_characters_fails" {
   command = plan
   variables {
-    state_bucket = "ab"
+    bucket = "ab"
   }
-  expect_failures = [var.state_bucket]
+  expect_failures = [var.bucket]
 }
 
 run "bucket_name_over_63_characters_fails" {
   command = plan
   variables {
-    state_bucket = "gpu-inference-tfstate-012345678901234567890123456789012345678901"
+    bucket = "gpu-inference-tfstate-012345678901234567890123456789012345678901"
   }
-  expect_failures = [var.state_bucket]
+  expect_failures = [var.bucket]
 }
 
 run "bucket_name_of_63_characters_passes" {
   command = plan
   variables {
-    state_bucket = "gpu-inference-tfstate-01234567890123456789012345678901234567890"
+    bucket = "gpu-inference-tfstate-01234567890123456789012345678901234567890"
   }
 }
 
@@ -61,18 +61,18 @@ run "bucket_name_of_63_characters_passes" {
 run "bucket_name_ends_with_hyphen_fails" {
   command = plan
   variables {
-    state_bucket = "gpu-inference-tfstate-"
+    bucket = "gpu-inference-tfstate-"
   }
-  expect_failures = [var.state_bucket]
+  expect_failures = [var.bucket]
 }
 
-# ADR 0017: a bootstrap name is <project>-<account>-<what>.
+# ADR 0017: each name starts with <project>-.
 run "bucket_name_without_project_fails" {
   command = plan
   variables {
-    state_bucket = "other-tfstate"
+    bucket = "other-tfstate"
   }
-  expect_failures = [var.state_bucket]
+  expect_failures = [var.bucket]
 }
 
 run "project_tag_missing_fails" {
