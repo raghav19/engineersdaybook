@@ -1,6 +1,6 @@
 # Specs
 
-A spec (`spec.yaml`) is the end state of one component, as data. The owner approves it before the code exists. Then a checker in `lib/hooks/` compares the real state with it, and the agent changes the code until they match.
+A spec (`spec.yaml`) is the end state of one module, as data. The owner approves it before the code exists. Then a checker in `lib/hooks/` compares the real state with it, and the agent changes the code until they match.
 
 ## Draft a Terraform spec
 

@@ -188,7 +188,7 @@ The facts and their sources are in [`aws-vpc-eks-lab-facts.md`](../../../docs/re
 
 ## Where each part is in the repo
 
-- The VPC and EKS Terraform: `components/network/` and `components/cluster/` (Phase 2 and 3).
+- The VPC and EKS Terraform: modules in `modules/`, called by the roots `accounts/dev/envs/dev/<region>/network/` and `cluster/` (Phase 2 and 3).
 - The NLB annotations and the route timeouts: `addons/envoy-ai-gateway` ([the front door](front-door.md)).
 - The decisions: [ADR 0013](adr/0013-private-vpc-a-nat-in-each-az-and-an-nlb-in-front-of-the-gateway.md) and [ADR 0012](adr/0012-the-load-client-runs-on-your-laptop-through-the-nlb.md).
 - The diagram source: [`diagrams/gpu-inference.drawio`](diagrams/gpu-inference.drawio), page `vpc`.

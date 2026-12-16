@@ -10,6 +10,7 @@ Related: [agent-sandbox-nono-for-claude](agent-sandbox-nono-for-claude.md): hook
 Related: [terminal-mermaid-rendering](terminal-mermaid-rendering.md): a force-enabled plugin is exempt from `allowManagedHooksOnly`.
 Related: [kubernetes-manifest-harness](kubernetes-manifest-harness.md): adds `async` and `asyncRewake` from the raw hooks page of 2026-12-15. An `asyncRewake` hook wakes Claude on exit code 2, Claude Code enforces its `timeout`, and an async hook cannot block.
 Related: [tfctl-cli-agent-harness](tfctl-cli-agent-harness.md): a `PreToolUse` hook with the shape of `ask-before-skip.sh` is the local equivalent of the tfctl delete gate.
+Related: [github-ci-result-for-agent-hook](github-ci-result-for-agent-hook.md): adds the GitHub API calls for the CI result and the job log of a PR, and the `timeout` of an `asyncRewake` hook (no documented upper limit).
 
 Evidence tags: **[primary]** means a WebFetch summary of the Claude Code docs. Check the exact words on the page before you quote them. **[spike]** means a test in the agent sandbox on 2026-12-12. **[repo]** means a file in this repo.
 
