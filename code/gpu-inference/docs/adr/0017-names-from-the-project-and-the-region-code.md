@@ -12,7 +12,7 @@ Each AWS resource of the lab needs a name. The names of 2026-12-11 had the regio
 
   | Scope | Pattern | Example |
   |---|---|---|
-  | One account: the `bootstrap` component | `<project>-<account>-<what>` | `gpu-inference-nonprod-tfstate` |
+  | One account: the `bootstrap` component | `<project>-<account>-<what>` | `gpu-inference-dev-tfstate` |
   | One environment in one region: each other component | `<project>-<env>-<region code>-<what>` | `gpu-inference-dev-use1-weights` |
   | One AZ | `<project>-<env>-<region code>-<what>-az<N>` | `gpu-inference-dev-use1-nat-az1` |
 
@@ -32,8 +32,8 @@ Each AWS resource of the lab needs a name. The names of 2026-12-11 had the regio
 
 | Resource | Name |
 |---|---|
-| State bucket | `gpu-inference-nonprod-tfstate` |
-| Budgets | `gpu-inference-nonprod-account-monthly`, `gpu-inference-nonprod-project-monthly` |
+| State bucket | `gpu-inference-dev-tfstate` |
+| Budgets | `gpu-inference-dev-account-monthly`, `gpu-inference-dev-project-monthly` |
 | Weights bucket | `gpu-inference-dev-use1-weights` |
 | ECR repos | `gpu-inference-dev-use1/vllm`, `gpu-inference-dev-use1/models`, `gpu-inference-dev-use1/coraza-waf` |
 | Secret | `gpu-inference-dev-use1/api-keys` |

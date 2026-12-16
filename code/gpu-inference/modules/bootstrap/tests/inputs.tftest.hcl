@@ -6,14 +6,14 @@ mock_provider "aws" {}
 override_resource {
   target = aws_s3_bucket.state
   values = {
-    id  = "gpu-inference-nonprod-tfstate"
-    arn = "arn:aws:s3:::gpu-inference-nonprod-tfstate"
+    id  = "gpu-inference-dev-tfstate"
+    arn = "arn:aws:s3:::gpu-inference-dev-tfstate"
   }
 }
 
 # Good values. Each run below changes one of them.
 variables {
-  state_bucket = "gpu-inference-nonprod-tfstate"
+  state_bucket = "gpu-inference-dev-tfstate"
   tags         = { Project = "gpu-inference", ManagedBy = "terraform", Repo = "raghav19/engineersdaybook" }
 }
 
