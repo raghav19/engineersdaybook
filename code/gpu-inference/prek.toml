@@ -61,8 +61,8 @@ hooks = [
 repo = "local"
 
 [[repos.hooks]]
-id = "tflint-recursive"
-name = "tflint recursive"
+id = "tflint-checks"
+name = "tflint checks"
 language = "system"
 entry = "bash -c 'tflint --init && tflint --recursive --config=$PWD/.tflint.hcl'"
 files = { glob = [
