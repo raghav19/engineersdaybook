@@ -121,20 +121,11 @@ entry = ".devcontainer/configs/claude-hooks/tests/ask-before-skip-test.sh"
 files = '^\.devcontainer/configs/claude-hooks/(tests/)?ask-before-skip'
 pass_filenames = false
 
-# Tests the retry limit of the Claude Code Stop hook.
+# Tests the commit and the retry limit of the Claude Code Stop hook.
 [[repos.hooks]]
-id = "prek-on-stop-test"
-name = "prek-on-stop hook test"
+id = "commit-on-stop-test"
+name = "commit-on-stop hook test"
 language = "system"
-entry = ".devcontainer/configs/claude-hooks/tests/prek-on-stop-test.sh"
-files = '^\.devcontainer/configs/claude-hooks/(tests/)?prek-on-stop'
-pass_filenames = false
-
-# Tests the Claude Code edit hook.
-[[repos.hooks]]
-id = "prek-on-edit-test"
-name = "prek-on-edit hook test"
-language = "system"
-entry = ".devcontainer/configs/claude-hooks/tests/prek-on-edit-test.sh"
-files = '^\.devcontainer/configs/claude-hooks/(tests/)?prek-on-edit'
+entry = ".devcontainer/configs/claude-hooks/tests/commit-on-stop-test.sh"
+files = '^\.devcontainer/configs/claude-hooks/(tests/)?commit-on-stop'
 pass_filenames = false
