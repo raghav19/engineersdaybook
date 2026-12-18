@@ -4,6 +4,7 @@ Question: is the `sh` parent with `HERDR_AGENT` the correct way to run Herdr wit
 Research date: 2026-12-07. Herdr 0.9.5, nono 0.83.0.
 Related: [agent-sandbox-nono-for-claude](agent-sandbox-nono-for-claude.md): the measurements of the setup.
 Related: [vscode-git-worktrees](vscode-git-worktrees.md): the agent worktrees moved from `~/.herdr/worktrees/` to `~/engineersdaybook.worktrees/`.
+Related: [herdr-worktrees](herdr-worktrees.md): how a worktree shows in the Herdr sidebar, and the `[worktrees] directory` setting.
 
 ## Answer
 
