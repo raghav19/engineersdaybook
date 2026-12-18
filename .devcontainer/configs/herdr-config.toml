@@ -26,6 +26,10 @@ default_shell = "/bin/bash"
 shell_mode = "login"
 new_cwd = "/home/agent/engineersdaybook"
 
+# The root of the worktrees that Herdr makes from the sidebar: <directory>/<repo>/<branch>. The agents use the same root (AGENTS.md).
+[worktrees]
+directory = "/home/agent/engineersdaybook.worktrees"
+
 # Token usage plugin (pseudovar.token-usage). Its rows show the usage of each agent pane.
 # `tu setup --apply` adds more settings (tab bar, workspace rows, toasts). The image skips them.
 # Trap: a rule accepts only hex colors. These Fireside colors are hardcoded and ignore the terminal theme.
