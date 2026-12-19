@@ -15,6 +15,7 @@ Search the notes with the commands in the Search section of that guide.
 - [agent-sandbox-claude-process-sandbox](agent-sandbox-claude-process-sandbox.md): Claude alone can run in `bwrap` on `runc`, but the container then needs weaker Docker profiles. Landlock cannot block Unix sockets by path on kernel 6.12. gVisor makes process starts about 13 times slower here.
 - [agent-sandbox-nono-for-claude](agent-sandbox-nono-for-claude.md): nono can sandbox Claude alone on `runc` with the default Docker profiles. Turn on Unix socket mediation. Keep iron-proxy for egress. A spike on `runc` blocked outer sockets, signals and files.
 - [herdr-with-nono](herdr-with-nono.md): Herdr detection and socket safety for agents in nono.
+- [herdr-worktrees](herdr-worktrees.md): Herdr shows a worktree only after `New worktree` or `Open worktree...` (or the CLI). `[worktrees] directory` sets where the sidebar makes checkouts.
 - [nono-enforcement-and-network](nono-enforcement-and-network.md): Landlock and seccomp in the agent; the nono proxy and approvals are off; iron-proxy stays the only way out.
 - [nono-deny-and-buildx-builder](nono-deny-and-buildx-builder.md): rootless BuildKit for your shell; `filesystem.deny` keeps the agents from its socket and the docker config.
 - [nono-docker-socket-block](nono-docker-socket-block.md): nono 0.83 blocks a host Unix socket (Docker, BuildKit) with a seccomp notifier, not Landlock; a live race won ~25%; the kernel fix (ABI 9) waits for nono #2080 and PR #2391.
