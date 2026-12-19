@@ -8,6 +8,7 @@ Spike date: 2026-11-26. Host: rootful Docker (iptables firewall driver), Compose
 Related: [`.devcontainer/devcontainer.json`](../../.devcontainer/devcontainer.json): #425 set `workspaceFolder` to `/home/agent/engineersdaybook`, so the clone is the workspace folder. S5 design change 2 records the earlier value.
 
 Related: [microvm-vs-gvisor-agent-sandbox](microvm-vs-gvisor-agent-sandbox.md): agrees that the Docker internal network is the wall for any runtime. It adds that a microVM puts a guest kernel on the bridge and breaks the shared Unix socket of the builder.
+Related: [rootless-runtime-for-sandbox](rootless-runtime-for-sandbox.md): on rootless Docker the internal network and its bridge sit in the RootlessKit network namespace, not on the host (2026-12-19).
 
 ## Short answer
 

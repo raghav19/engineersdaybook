@@ -42,6 +42,7 @@ Search the notes with the commands in the Search section of that guide.
 - [podman-sandbox-runtimes](podman-sandbox-runtimes.md): One Compose file can replace the microVM. The final design is Docker with gVisor. The spikes G1 and G2 replaced the early verdict that gVisor does not fit.
 - [remote-buildkit-for-agent-sandbox](remote-buildkit-for-agent-sandbox.md): `podman build` cannot use a remote BuildKit. Use `buildctl`.
 - [sandbox-least-privilege-kubeconfig](sandbox-least-privilege-kubeconfig.md): Remove the admin kubeconfig. Give the agent one ServiceAccount with a custom ClusterRole and short-lived tokens.
+- [rootless-runtime-for-sandbox](rootless-runtime-for-sandbox.md): Move to rootless Docker on `runc`. Compose, the devcontainer CLI and VS Code stay. Limits work on `runc` with cgroup v2 and systemd. Docker has no `keep-id`, so the agent becomes a subuid that owns no host file. The secret ACLs, the k3s path, the BuildKit socket and the volumes need work. Kiri is rootful.
 
 ## Identity
 
