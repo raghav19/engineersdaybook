@@ -1,0 +1,9 @@
+# k3s server settings for the host, not for Flux. Install: code/agent-ops/README.md#get-started.
+# https://docs.k3s.io/installation/configuration#configuration-file
+# crun: a C runtime that starts pods faster than runc. The owner chose it.
+default-runtime: crun
+# Mode 644 lets a subuid read the admin key after a container escape (.devcontainer/docs/adr/0006-rootless-docker.md).
+# Keep the quotes: YAML reads a bare 0640 as the number 416.
+write-kubeconfig-mode: "0640"
+# Only this group reads the admin key. The key gives root on the host.
+write-kubeconfig-group: k3s-admin

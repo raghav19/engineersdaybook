@@ -26,23 +26,59 @@ Each step ends with a check. Start the next step only when the check passes.
 
    Check: the command prints `no old k3s config`. The next PRs need the default k3s packages, and an old config can disable Traefik.
 
-2. Install k3s and wait for the node. The version is the one in `code/ephemeral-env/README.md`:
+2. Prepare the host for k3s. Install `crun`, add your user to the group `k3s-admin`, and install the k3s config drop-in. Start from the root of the repo:
 
    ```sh
-   curl -sfL https://get.k3s.io | sudo INSTALL_K3S_VERSION=v1.37.1+k3s1 K3S_KUBECONFIG_MODE="644" sh -
+   sudo pacman -S crun
+   sudo groupadd k3s-admin
+   sudo usermod -aG k3s-admin "$USER"
+   sudo install -D -m 0644 code/agent-ops/clusters/k3s/config.yaml.d/agent-ops.yaml /etc/rancher/k3s/config.yaml.d/agent-ops.yaml
+   ```
+
+   Then log out and log in again. The new group applies only after a new login.
+
+   The drop-in makes `crun` the default runtime of k3s. It also makes k3s write its kubeconfig with mode 640 and the group `k3s-admin`. Only members of `k3s-admin` can read the admin key. The drop-in gives the reasons.
+
+   Check: `id -nG` lists `k3s-admin`, and `command -v crun` prints a path.
+
+3. Install k3s and wait for the node. The version is the one in `code/ephemeral-env/README.md`:
+
+   ```sh
+   curl -sfL https://get.k3s.io | sudo INSTALL_K3S_VERSION=v1.37.1+k3s1 sh -
    sleep 30
    sudo k3s kubectl wait --for=condition=Ready node --all --timeout=5m
    ```
 
    The `sleep` gives k3s time to register the node. Without it, the wait fails with `no matching resources found`.
 
-   k3s writes its kubeconfig as root with mode 600. `K3S_KUBECONFIG_MODE` makes the file readable for your user. Mode 644 lets every local user read the admin key.
+   If k3s already runs on the host, do step 2. Then restart k3s once. k3s reads the drop-in and finds `crun` only when it starts:
 
-   If k3s already runs on the host, run `sudo chmod 644 /etc/rancher/k3s/k3s.yaml` once.
+   ```sh
+   sudo systemctl restart k3s
+   ```
 
-   Check: the last command prints `condition met` for the node.
+   Pods that run before the restart keep `runc` until they restart.
 
-3. Copy the kubeconfig to your user. This step replaces `~/.kube/config`, so keep a copy of the old file. k3s names the context `default`. Set `KUBE_CONTEXT` for another name:
+   Check: the wait prints `condition met` for the node. Then run these commands:
+
+   ```sh
+   stat -c '%a %G' /etc/rancher/k3s/k3s.yaml                              # 640 k3s-admin
+   sudo k3s kubectl get runtimeclass crun                                 # lists crun
+   sudo grep crun /var/lib/rancher/k3s/agent/etc/containerd/config.toml   # default_runtime_name = "crun"
+   ```
+
+   Make sure that a new pod runs with `crun`:
+
+   ```sh
+   sudo k3s kubectl run crun-check --image=busybox:1.37 --restart=Never -- sleep 300
+   sudo k3s kubectl wait --for=condition=Ready pod/crun-check --timeout=2m
+   sudo k3s crictl inspect $(sudo k3s crictl ps -q --name crun-check) | grep binary_name
+   sudo k3s kubectl delete pod crun-check
+   ```
+
+   Check: `grep` prints `"binary_name": "/usr/bin/crun"`.
+
+4. Copy the kubeconfig to your user. This step replaces `~/.kube/config`, so keep a copy of the old file. k3s names the context `default`. Set `KUBE_CONTEXT` for another name:
 
    ```sh
    mkdir -p ~/.kube
@@ -53,11 +89,9 @@ Each step ends with a check. Start the next step only when the check passes.
 
    Check: the last command lists the node without `sudo`.
 
-   If it prints `permission denied`, check two things. First, `/etc/rancher/k3s/k3s.yaml` has mode 644 (step 2). Second, `echo $KUBECONFIG` prints nothing or `~/.kube/config`.
+   If it prints `permission denied`, check two things. First, `stat -c '%a %G' /etc/rancher/k3s/k3s.yaml` prints `640 k3s-admin`, and `id -nG` lists `k3s-admin` (steps 2 and 3). Second, `echo $KUBECONFIG` prints nothing or `~/.kube/config`.
 
-   On a shared host, install without `K3S_KUBECONFIG_MODE`. Then copy with `sudo cp` and `sudo chown "$USER"`.
-
-4. Install these tools: `just`, `kubectl`, `helm` and `yq`. The recipe `check` also needs `kustomize` and `flux-schema`:
+5. Install these tools: `just`, `kubectl`, `helm` and `yq`. The recipe `check` also needs `kustomize` and `flux-schema`:
 
    ```sh
    for t in just kubectl helm yq kustomize flux-schema; do command -v $t > /dev/null || echo "missing: $t"; done
@@ -65,7 +99,7 @@ Each step ends with a check. Start the next step only when the check passes.
 
    Check: the command prints nothing.
 
-5. Change to the project folder. Start from the root of the repo:
+6. Change to the project folder. Start from the root of the repo:
 
    ```sh
    cd code/agent-ops
@@ -73,7 +107,7 @@ Each step ends with a check. Start the next step only when the check passes.
 
    Check: `ls justfile` prints `justfile`.
 
-6. Check the manifests. This step needs no cluster:
+7. Check the manifests. This step needs no cluster:
 
    ```sh
    just check
@@ -81,7 +115,7 @@ Each step ends with a check. Start the next step only when the check passes.
 
    Check: the command exits with 0, and each summary line says `Invalid: 0`.
 
-7. Start Flux on the cluster. This is the one manual step. After it, Flux applies everything else from Git:
+8. Start Flux on the cluster. This is the one manual step. After it, Flux applies everything else from Git:
 
    ```sh
    just clusters/k3s/up
