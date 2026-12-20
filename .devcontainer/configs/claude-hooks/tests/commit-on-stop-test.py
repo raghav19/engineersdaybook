@@ -106,6 +106,13 @@ def test_new_user_message_starts_the_count_again(repo: Path) -> None:
     assert stop(repo, active=False, prek_exit=1).returncode == 2
 
 
+def test_commits_all_changes_when_prek_passes(repo: Path) -> None:
+    assert stop(repo, active=False, prek_exit=0).returncode == 0
+    assert commits(repo) == 1
+    assert git(repo, "status", "--porcelain") == ""
+    assert git(repo, "log", "-1", "--format=%s") == MESSAGE
+
+
 if __name__ == "__main__":
     # No .pytest_cache: the Stop hook commits each untracked file.
     sys.exit(pytest.main([__file__, "-q", "--tb=short", "-p", "no:cacheprovider"]))
