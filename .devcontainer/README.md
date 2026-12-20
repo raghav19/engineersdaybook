@@ -88,6 +88,7 @@ More detail:
 - [nono](docs/nono.md): what nono is and how it limits each agent.
 - [ADR 0003](docs/adr/0003-nono-on-runc.md): why nono on `runc` replaces gVisor.
 - [ADR 0005](docs/adr/0005-host-buildkit-for-your-shell.md): host BuildKit for your shell, and why the agents cannot use it.
+- [ADR 0006](docs/adr/0006-rootless-docker.md): why the sandbox moves to rootless Docker, and the host settings it needs.
 
 ### Files
 
