@@ -73,10 +73,13 @@ def test_blocks_3_rounds_then_tells_the_user(repo: Path) -> None:
     assert commits(repo) == []
 
 
-def test_new_user_message_starts_the_count_again(repo: Path) -> None:
+def test_active_false_resets_the_count(repo: Path) -> None:
+    # 3 failed stops: the round file has 3 lines.
     for active in (False, True, True):
         stop(repo, active=active, commit_exit=1)
-    # Without the reset, this is round 4 and exits 0.
+    # active=False: Claude Code sends this at the first stop after a new user message.
+    # The hook resets the count to 0, then this failed commit makes it 1: exit 2.
+    # Without the reset, the count is 4 and the hook exits 0.
     assert stop(repo, active=False, commit_exit=1).returncode == 2
 
 
