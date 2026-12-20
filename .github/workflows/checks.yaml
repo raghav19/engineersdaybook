@@ -72,6 +72,7 @@ jobs:
             '.github/workflows/*'
             '*lib/hooks/*'
             '*claude-hooks/*'
+            '.devcontainer/configs/managed-settings.json'
             'tests/*'
             '*/tests/*'
           )

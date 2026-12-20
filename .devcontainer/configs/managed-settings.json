@@ -35,6 +35,7 @@
       "Edit(**/.github/workflows/**)",
       "Edit(**/lib/hooks/**)",
       "Edit(**/claude-hooks/**)",
+      "Edit(.devcontainer/configs/managed-settings.json)",
       "Edit(**/tests/**)",
       "Edit(**/*.tftest.hcl)",
       "Edit(**/modules/**/variables.tf)",
@@ -50,17 +51,11 @@
   "allowManagedHooksOnly": true,
   "hooks": {
     "Stop": [
-      { "hooks": [{ "type": "command", "command": "/run/sandbox/configs/claude-hooks/prek-on-stop.sh" }] }
-    ],
-    "SubagentStop": [
-      { "hooks": [{ "type": "command", "command": "/run/sandbox/configs/claude-hooks/prek-on-stop.sh" }] }
+      { "hooks": [{ "type": "command", "command": "/run/sandbox/configs/claude-hooks/commit-on-stop.py" }] }
     ],
     "PreToolUse": [
       { "matcher": "Bash", "hooks": [{ "type": "command", "command": "/run/sandbox/configs/claude-hooks/ask-before-skip.sh" }] },
       { "matcher": "Bash|mcp__aws-mcp__aws___run_script", "hooks": [{ "type": "command", "command": "/run/sandbox/configs/claude-hooks/deny-delete.sh" }] }
-    ],
-    "PostToolUse": [
-      { "matcher": "Edit|Write", "hooks": [{ "type": "command", "command": "/run/sandbox/configs/claude-hooks/prek-on-edit.sh" }] }
     ]
   },
   "allowManagedPermissionRulesOnly": true,
