@@ -23,6 +23,7 @@ Evidence tags: **source** means the code says it, and the path follows. **docume
 13. **A grammar needs no plugin.** `editor.grammars` loads a `.tmLanguage.json` file, with a path relative to `~/.config/ttt/`. TTT embeds no Just grammar. The plugin `lang-just` holds only `syntaxes/just.tmLanguage.json` (MIT, from `nefrob/vscode-just`) and its `grammars` entry. **documented** (`reference/settings.md`, section Grammars), **source** (`lang-just/plugin.ttt.json`, `lang-just/NOTICE`).
 14. **Markdown, YAML and Terraform plugins only write settings.** `lsp-markdown` sets `marksman server`. `lsp-yaml` sets `yaml-language-server --stdio`. `lsp-terraform` sets `terraform-ls serve` for `.tf` and `.tfvars`. **source** (`<plugin>/plugin.lua`).
 15. **Format on save falls back to the language server.** With no external formatter for an extension, format on save uses the LSP formatter. So a `formatters.yaml` entry keeps the formatter of yaml-language-server off the YAML files. **documented** (`reference/settings.md`, section Formatters).
+16. **No Mermaid.** The Markdown preview shows a `mermaid` fence as code. Issue #1128 (closed 2026-11-04) lists Mermaid as "Not planned", because it "can't be drawn properly in a terminal". On 2026-12-20, a search for `mermaid` found no PR in `eugenioenko/ttt` and no issue or PR in `eugenioenko/ttt-plugins`. A plugin can draw an image with `panel:image` in the Kitty graphics format, but not inside tmux. **documented** (https://github.com/eugenioenko/ttt/issues/1128, `guides/plugin-authoring.md`).
 
 ## Choices for the sandbox
 
