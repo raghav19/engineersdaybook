@@ -44,6 +44,7 @@ Search the notes with the commands in the Search section of that guide.
 - [remote-buildkit-for-agent-sandbox](remote-buildkit-for-agent-sandbox.md): `podman build` cannot use a remote BuildKit. Use `buildctl`.
 - [sandbox-least-privilege-kubeconfig](sandbox-least-privilege-kubeconfig.md): Remove the admin kubeconfig. Give the agent one ServiceAccount with a custom ClusterRole and short-lived tokens.
 - [rootless-runtime-for-sandbox](rootless-runtime-for-sandbox.md): Move to rootless Docker on `runc`. Compose, the devcontainer CLI and VS Code stay. Limits work on `runc` with cgroup v2 and systemd. Docker has no `keep-id`, so the agent becomes a subuid that owns no host file. The secret ACLs, the k3s path, the BuildKit socket and the volumes need work. Kiri is rootful.
+- [rootless-docker-host-files](rootless-docker-host-files.md): `docker-rootless-extras` ships the user units `docker.service` and `docker.socket`. The Docker docs give `Delegate=cpu cpuset io memory pids`. `host-gateway-ip` is a legacy key that still works.
 
 ## Identity
 
@@ -98,6 +99,7 @@ Search the notes with the commands in the Search section of that guide.
 ## Agent ops
 
 - [agentic-aiops-k3s](agentic-aiops-k3s.md): Read-only tools such as `kubernetes-mcp-server`, k8sgpt and kubectl-ai run on k3s with little effort. kagent 1.x is high effort. Many tools have a human approval step.
+- [k3s-crun-and-kubeconfig-group](k3s-crun-and-kubeconfig-group.md): A k3s config drop-in sets `default-runtime: crun` and limits the admin kubeconfig to one group. Write the mode as a quoted string.
 
 ## Tools and conventions
 
