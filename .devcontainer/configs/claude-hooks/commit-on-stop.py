@@ -30,10 +30,11 @@ rounds = Path(folder) / file
 if not session_details["stop_hook_active"]:
     rounds.unlink(missing_ok=True)
 
-# added: go to the folder where Claude worked; if it is gone, let Claude stop
+# added: go to the folder where Claude worked, so that git acts on it
 try:
     os.chdir(session_details["cwd"])
 except OSError:
+    # the folder is deleted, and its uncommitted changes with it: nothing to commit, so let Claude stop
     sys.exit(0)
 
 result = subprocess.run(["git", "status", "--porcelain"], check=False, capture_output=True, text=True)
