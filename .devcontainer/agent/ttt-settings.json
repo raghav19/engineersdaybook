@@ -1,6 +1,9 @@
 {
   "editor": {
-    "formatOnSave": true
+    "formatOnSave": true,
+    "grammars": [
+      {"path": "grammars/just.tmLanguage.json", "language": "Just", "fileTypes": ["justfile", ".justfile", "just"]}
+    ]
   },
   "lsp": {
     "servers": {
@@ -11,12 +14,24 @@
       "bash": {
         "command": ["bash-language-server", "start"],
         "languages": {".sh": "sh", ".bash": "bash"}
+      },
+      "markdown": {
+        "command": ["marksman", "server"]
+      },
+      "yaml": {
+        "command": ["yaml-language-server", "--stdio"]
+      },
+      "terraform": {
+        "command": ["terraform-ls", "serve"],
+        "languages": {".tf": "terraform", ".tfvars": "terraform"}
       }
     }
   },
   "formatters": {
     "py": "ruff format --stdin-filename {file} -",
     "sh": "shfmt",
-    "bash": "shfmt"
+    "bash": "shfmt",
+    "yaml": "yamlfmt -",
+    "yml": "yamlfmt -"
   }
 }
