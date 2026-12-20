@@ -126,6 +126,6 @@ pass_filenames = false
 id = "commit-on-stop-test"
 name = "commit-on-stop hook test"
 language = "system"
-entry = ".devcontainer/configs/claude-hooks/tests/commit-on-stop-test.sh"
+entry = ".devcontainer/configs/claude-hooks/tests/commit-on-stop-test.py"
 files = '^\.devcontainer/configs/claude-hooks/(tests/)?commit-on-stop'
 pass_filenames = false
