@@ -380,6 +380,17 @@ systemctl --user enable --now buildkit.service   # from the rootless unit of the
 rootlesskit buildkitd
 ```
 
+**Rootless Docker.** The agent is host uid `100999`, not your user. A drop-in gives it access to the socket at each `buildkitd` start: [ADR 0006](docs/adr/0006-rootless-docker.md). Run this in a host terminal, in your main checkout:
+
+```shell
+ln -s "$PWD/.devcontainer/host/systemd/user/buildkit.service.d" ~/.config/systemd/user/buildkit.service.d
+systemctl --user daemon-reload
+systemctl --user restart buildkit.service
+getfacl "$XDG_RUNTIME_DIR/buildkit" "$XDG_RUNTIME_DIR/buildkit/buildkitd.sock"   # both show user:100999
+```
+
+On rootful Docker, no process has uid `100999`, so the ACL has no effect. You can install it before the switch.
+
 Then start or restart the sandbox. `init.sh` finds the socket and writes its folder into `.devcontainer/.env`. It needs `buildkitd` and `buildctl` on your PATH.
 
 **Upgrade.** After you upgrade `buildkitd`, restart it: `systemctl --user restart buildkit.service`. The sandbox needs no restart. If you forget, `init.sh` stops the next sandbox start and tells you to restart it: [ADR 0005](docs/adr/0005-host-buildkit-for-your-shell.md).
