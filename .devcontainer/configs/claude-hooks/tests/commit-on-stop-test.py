@@ -119,6 +119,14 @@ def test_no_empty_commit(repo: Path) -> None:
     assert commits(repo) == 1
 
 
+def test_fixer_change_goes_into_the_next_commit(repo: Path) -> None:
+    (repo / "fix.txt").write_text("no newline")
+    # end-of-file-fixer changes fix.txt and fails the commit.
+    assert stop(repo, active=False, prek_exit=0).returncode == 2
+    assert stop(repo, active=True, prek_exit=0).returncode == 0
+    assert commits(repo) == 1
+
+
 if __name__ == "__main__":
     # No .pytest_cache: the Stop hook commits each untracked file.
     sys.exit(pytest.main([__file__, "-q", "--tb=short", "-p", "no:cacheprovider"]))
