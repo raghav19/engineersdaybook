@@ -11,7 +11,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-import pytest  # ty: ignore[import-not-found]  # a PEP 723 dependency: ty in prek sees only the image Python
+import pytest
 
 HOOK = Path(__file__).resolve().parent.parent / "commit-on-stop.py"
 # A fake pre-commit hook takes the place of prek. It exits with the code in COMMIT_EXIT.

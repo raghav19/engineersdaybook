@@ -24,7 +24,7 @@ Prints each difference with its path, and exits 1.
 import json
 import sys
 
-import yaml  # ty: ignore[import-not-found]  # a PEP 723 dependency: ty in prek sees only the image Python
+import yaml
 
 
 def agents_of(report: dict) -> dict[str, dict]:

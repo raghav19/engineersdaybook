@@ -64,11 +64,14 @@ entry = "ruff format"
 types = ["python"]
 
 # ty reads ty.toml in the repo root. The build functions in tools/ are checked by their build recipe, with their own dependencies (types-pyyaml).
+# prek installs ty with the PEP 723 dependencies of the scripts, so ty finds their imports.
+# Add each new PEP 723 dependency here, with the same version.
 [[repos.hooks]]
 id = "ty-check"
 name = "ty check"
-language = "system"
+language = "python"
 entry = "ty check"
+additional_dependencies = ["ty==1.4.0", "pytest==9.2.0", "pyyaml==6.0.3"]
 types = ["python"]
 exclude = '/tools/'
 
