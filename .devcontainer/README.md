@@ -289,6 +289,30 @@ Limits:
 - A trusted `.zed/settings.json` can start any program as a language server, outside nono. Read `.zed/` in a diff of an agent before you open its worktree.
 - Zed copies the extensions from your machine into the agent. An extension runs in the agent container, outside nono.
 
+## Review in TTT
+
+TTT is a terminal editor in the image. Use it to review the changes of an agent worktree. It runs outside nono.
+
+1. In the Herdr sidebar, open the worktree of the agent.
+2. Press `prefix+t`. TTT opens in a new tab, in that worktree. In a shell outside Herdr, run `ttt <path of the worktree>`.
+3. Open the Changes panel of TTT to see the diff.
+
+`agent/ttt-settings.json` sets the language servers and the formatters:
+
+| Files | Language server | Formatter |
+|---|---|---|
+| `.py`, `.pyi` | `ty server` | `ruff format` |
+| `.sh`, `.bash` | `bash-language-server` | `shfmt` |
+
+Limits:
+
+- TTT runs one language server for each language. The Python server is ty, for go to definition and types. Ruff lint findings show only in the prek hooks.
+- TTT runs outside nono, and an agent can write each file of its worktree. TTT loads a plugin from `plugins/<name>/` in the folder that it opens, but asks first. Choose Cancel for a plugin that you did not add. The debugger starts the programs of `.ttt/launch.json` or `.vscode/launch.json`. Read these files in the diff before you start the debugger.
+- Format on save is on. If you save a file during a review, the formatter can change it.
+- `lifecycle/on-create.sh` copies the settings file at each new container. A change that you make in the settings editor of TTT is lost then. To keep a change, edit `agent/ttt-settings.json`.
+
+The facts are in [ttt-2-worktree-review](../docs/research/ttt-2-worktree-review.md).
+
 ## Update the agent image
 
 A merge that changes `agent/` starts the workflow `publish-sandbox-image`. It also runs each Monday, so the fuzzy versions in `agent/tools/` (for example `claude = "2.1"`) get the new releases. It builds the image, pushes it, and opens a PR on the branch `pin-sandbox-image` that pins the new digest in `compose.yaml`. One PR stays open: a new run updates it. Merge that PR, then [restart the sandbox](#restart-the-sandbox). The steps below do the same by hand.
@@ -384,11 +408,12 @@ docker compose -p sandbox down && devcontainer up --workspace-folder .
 
 ## Plugins
 
-Herdr loads one plugin. `agent/Dockerfile` pins it to a commit. The plugin makes no network call.
+Herdr loads two plugins. `agent/Dockerfile` pins each to a commit. The plugins make no network call at run time.
 
 | Plugin | What it does | How to use it |
 |---|---|---|
 | Token usage (`pseudovar.token-usage`) | Shows the tokens and the cost of each agent pane in the Herdr sidebar. It reads the logs of Claude Code. The cost is an estimate from list prices. | Press `prefix+u` for the dashboard. Run `tu report --month` for a table in the terminal. |
+| TTT editor (`ttt.editor`, `eugenioenko/ttt@4a4913fc`, tag `v2.0.0`) | Opens TTT in a new tab, in the worktree of the active workspace. | Press `prefix+t`. Read [Review in TTT](#review-in-ttt). |
 
 ### Claude Code plugins
 

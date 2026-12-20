@@ -542,3 +542,8 @@ The pin job of PR #630 now commits with a GitHub App token. The run of each bot 
 ## [2026-12-20] ingest | Link the two rootless Docker notes
 
 - `rootless-docker-for-the-sandbox.md`: added a `Related:` line.
+
+## [2026-12-20] ingest | TTT 2.0 for worktree review
+
+- `vm-editor-ttt.md`: added a `Related:` line.
+- `ttt-2-worktree-review.md`: new note.

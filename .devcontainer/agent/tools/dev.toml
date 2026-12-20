@@ -13,6 +13,10 @@ skim = "5.9"
 ty = "1"
 ripgrep = "16.0"
 shellcheck = "0.12"
+# Formats the shell scripts. The TTT formatter of .sh and .bash files: ../ttt-settings.json
+shfmt = "3.15"
+# The terminal editor to review a worktree. Herdr opens it with prefix+t: ../../configs/herdr-config.toml. It has no bash completion.
+"github:eugenioenko/ttt" = { version = "2.0", asset_pattern = "ttt-linux-amd64", rename_exe = "ttt" }
 jactionlint = "2.7"
 # Checks the links in Markdown files. The prek hook lychee runs it with --offline.
 lychee = "0.24"
