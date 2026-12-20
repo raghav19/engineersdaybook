@@ -14,6 +14,7 @@ Search the notes with the commands in the Search section of that guide.
 - [tfctl-cli-agent-harness](tfctl-cli-agent-harness.md): The tfctl harness is a skill and a CLI that is safe for an agent, not an agent loop. Its main control is a session grant for API deletes, "a safety rail, not a security boundary". Most code needs HCP Terraform. The patterns map to a `PreToolUse` hook, the IAM role, `terraform plan -json` and `-detailed-exitcode`, conftest, a project skill and evals.
 - [agent-sandbox-claude-process-sandbox](agent-sandbox-claude-process-sandbox.md): Claude alone can run in `bwrap` on `runc`, but the container then needs weaker Docker profiles. Landlock cannot block Unix sockets by path on kernel 6.12. gVisor makes process starts about 13 times slower here.
 - [agent-sandbox-nono-for-claude](agent-sandbox-nono-for-claude.md): nono can sandbox Claude alone on `runc` with the default Docker profiles. Turn on Unix socket mediation. Keep iron-proxy for egress. A spike on `runc` blocked outer sockets, signals and files.
+- [rootless-docker-for-the-sandbox](rootless-docker-for-the-sandbox.md): The sandbox can run on rootless Docker with four changes: uid ACLs, `cpu` delegation, `host-gateway-ip` for k3s, and a socket ACL. The socket still gives your full user power.
 - [herdr-with-nono](herdr-with-nono.md): Herdr detection and socket safety for agents in nono.
 - [herdr-worktrees](herdr-worktrees.md): Herdr shows a worktree only after `New worktree` or `Open worktree...` (or the CLI). `[worktrees] directory` sets where the sidebar makes checkouts.
 - [nono-enforcement-and-network](nono-enforcement-and-network.md): Landlock and seccomp in the agent; the nono proxy and approvals are off; iron-proxy stays the only way out.
@@ -42,6 +43,7 @@ Search the notes with the commands in the Search section of that guide.
 - [podman-sandbox-runtimes](podman-sandbox-runtimes.md): One Compose file can replace the microVM. The final design is Docker with gVisor. The spikes G1 and G2 replaced the early verdict that gVisor does not fit.
 - [remote-buildkit-for-agent-sandbox](remote-buildkit-for-agent-sandbox.md): `podman build` cannot use a remote BuildKit. Use `buildctl`.
 - [sandbox-least-privilege-kubeconfig](sandbox-least-privilege-kubeconfig.md): Remove the admin kubeconfig. Give the agent one ServiceAccount with a custom ClusterRole and short-lived tokens.
+- [rootless-runtime-for-sandbox](rootless-runtime-for-sandbox.md): Move to rootless Docker on `runc`. Compose, the devcontainer CLI and VS Code stay. Limits work on `runc` with cgroup v2 and systemd. Docker has no `keep-id`, so the agent becomes a subuid that owns no host file. The secret ACLs, the k3s path, the BuildKit socket and the volumes need work. Kiri is rootful.
 
 ## Identity
 

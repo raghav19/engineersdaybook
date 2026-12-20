@@ -7,6 +7,7 @@ Source: Claude Code docs, the `sandbox-runtime` README, the Linux Landlock guide
 Related: [agent-sandbox-nono-for-claude](agent-sandbox-nono-for-claude.md): the nono docs. nono needs no user namespace, so the container keeps the default profiles.
 
 Related: [microvm-vs-gvisor-agent-sandbox](microvm-vs-gvisor-agent-sandbox.md) says to stay on gVisor. This note measures the speed cost of that choice. It does not change the decision.
+Related: [rootless-docker-for-the-sandbox](rootless-docker-for-the-sandbox.md): "Landlock cannot block Unix sockets by path" is true only for kernel 6.12. Kernel 7.3 on this host has Landlock ABI 11, and ABI 9 adds `LANDLOCK_ACCESS_FS_RESOLVE_UNIX`.
 
 ## Answer
 

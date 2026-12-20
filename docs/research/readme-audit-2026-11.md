@@ -3,6 +3,7 @@
 Question: Does the README of each project match its code? Can a stranger follow the steps on a fresh workspace and a fresh system?
 
 Source: eight read-only subagents. Each one read one project, ran only safe checks and returned a report. Audit date: 2026-11-06. Repo state: `main` at `6695fa6`.
+Related: [rootless-runtime-for-sandbox](rootless-runtime-for-sandbox.md): agrees on the three CVEs. It adds that an escape lands as the container uid: a subuid for a non-root container user, your host user only for container root (2026-12-19).
 
 Evidence tags: **[ran]** an agent ran the step safely. **[static]** an agent checked the step against files. **[unverifiable]** the step needs sudo, a cluster, a VM, an account or a token. **[handoff]** the fact comes from a handoff document of the owner and nobody repeated it. **[rechecked]** the main session checked the finding again after the audit, from a primary source or with a command.
 
