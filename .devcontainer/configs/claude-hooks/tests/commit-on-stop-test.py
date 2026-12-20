@@ -64,33 +64,35 @@ def commits(repo: Path) -> list[str]:
 def test_blocks_3_rounds_then_tells_the_user(repo: Path) -> None:
     """Each commit fails: the hook blocks 3 stops, then lets Claude stop with a systemMessage."""
     # commit_exit=1 makes the fake pre-commit fail.
-    for active in (False, True, True):  # the 1st stop of a turn, then 2 stops after a block
+    for active in (False, True, True):  # stops 1 to 3: each blocks with exit 2
         assert stop(repo, active=active, commit_exit=1).returncode == 2
-    last = stop(repo, active=True, commit_exit=1)
-    assert last.returncode == 0
-    assert "systemMessage" in last.stdout
-    assert commits(repo) == []
+    last = stop(repo, active=True, commit_exit=1)  # stop 4: count 4 is over the limit
+    assert last.returncode == 0  # Claude stops
+    assert "systemMessage" in last.stdout  # the user sees the failure
+    assert commits(repo) == []  # no commit
 
 
 def test_active_false_resets_the_count(repo: Path) -> None:
     """A stop with active=False resets the count, so the hook blocks again after 3 failed stops."""
-    for active in (False, True, True):  # count 3
+    for active in (False, True, True):  # stops 1 to 3 fail: count 3
         stop(repo, active=active, commit_exit=1)
-    # Reset to 0, then this failure makes 1: exit 2. With no reset, 4: exit 0.
+    # Stop 4: reset to 0, then this failure makes 1: exit 2.
+    # With no reset, the count is 4: exit 0.
     assert stop(repo, active=False, commit_exit=1).returncode == 2
 
 
 def test_commits_when_the_commit_passes(repo: Path) -> None:
     """The commit passes: the hook commits the change and lets Claude stop."""
+    # commit_exit=0 makes the fake pre-commit pass.
     assert stop(repo, active=False, commit_exit=0).returncode == 0
-    assert commits(repo) == [MESSAGE]
+    assert commits(repo) == [MESSAGE]  # git log shows the commit of the hook
 
 
 def test_no_empty_commit(repo: Path) -> None:
     """A clean repo lets Claude stop, and the hook adds no commit."""
-    stop(repo, active=False, commit_exit=0)
-    assert stop(repo, active=False, commit_exit=0).returncode == 0
-    assert commits(repo) == [MESSAGE]
+    stop(repo, active=False, commit_exit=0)  # stop 1 commits file.txt
+    assert stop(repo, active=False, commit_exit=0).returncode == 0  # stop 2: git status is clean
+    assert commits(repo) == [MESSAGE]  # still 1 commit
 
 
 if __name__ == "__main__":
