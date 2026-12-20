@@ -1,0 +1,22 @@
+{
+  "editor": {
+    "formatOnSave": true
+  },
+  "lsp": {
+    "servers": {
+      "python": {
+        "command": ["ty", "server"],
+        "languages": {".py": "python", ".pyi": "python"}
+      },
+      "bash": {
+        "command": ["bash-language-server", "start"],
+        "languages": {".sh": "sh", ".bash": "bash"}
+      }
+    }
+  },
+  "formatters": {
+    "py": "ruff format --stdin-filename {file} -",
+    "sh": "shfmt",
+    "bash": "shfmt"
+  }
+}

@@ -97,6 +97,8 @@ RUN mise install --yes
 COPY --from=stage8-plugins --chown=agent:agent /home/agent/.config/herdr /home/agent/.config/herdr
 COPY --from=stage8-plugins --chown=agent:agent /home/agent/.local/state/herdr /home/agent/.local/state/herdr
 COPY --from=stage8-plugins --chown=agent:agent /home/agent/.claude /home/agent/.claude
+# Opens TTT in the active worktree. Here, not in stage8: its build step finds the ttt of dev.toml on PATH, so it downloads no other ttt.
+RUN PATH=/opt/mise/shims:$PATH herdr plugin install --yes --ref 4a4913fc58e85be304dc510e24e28e96231cd525 eugenioenko/ttt/herdr-plugin
 # CLAUDE_CODE_PLUGIN_SEED_DIR in ../compose.yaml must equal this path.
 COPY --from=stage8-plugins /home/agent/claude-seed /opt/claude-seed
 
@@ -107,6 +109,8 @@ RUN mkdir -p /home/agent/.tokeneconomizer /home/agent/.qwen
 # Shell setup: mise activation, prmt prompt, sk bindings, aliases, completions.
 # on-create.sh copies the skeleton into the home volume.
 COPY --chown=agent:agent agent/.bashrc /home/agent/.bashrc
+# The Python and Bash language servers and formatters of TTT.
+COPY --chown=agent:agent agent/ttt-settings.json /home/agent/.config/ttt/settings.json
 
 USER root
 # `read_only` in ../compose.yaml stops each change to the plugins at run time.
