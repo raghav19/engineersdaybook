@@ -113,6 +113,12 @@ def test_commits_all_changes_when_prek_passes(repo: Path) -> None:
     assert git(repo, "log", "-1", "--format=%s") == MESSAGE
 
 
+def test_no_empty_commit(repo: Path) -> None:
+    stop(repo, active=False, prek_exit=0)
+    assert stop(repo, active=False, prek_exit=0).returncode == 0
+    assert commits(repo) == 1
+
+
 if __name__ == "__main__":
     # No .pytest_cache: the Stop hook commits each untracked file.
     sys.exit(pytest.main([__file__, "-q", "--tb=short", "-p", "no:cacheprovider"]))
