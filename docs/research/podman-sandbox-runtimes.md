@@ -6,6 +6,8 @@ Source: Primary sources only. gVisor tag `release-20261102.0` (source and `g3doc
 
 Related: [microvm-vs-gvisor-agent-sandbox](microvm-vs-gvisor-agent-sandbox.md): adds the Docker case for Kata. Docker support rests on the deprecated Go runtime and QEMU. The gVisor `kvm` platform needs `/dev/kvm`, and the Debian VM has none. gVisor says `systrap` is the better platform inside a VM.
 Related: [agent-sandbox-container-workload-identity](agent-sandbox-container-workload-identity.md): uses the spike D1 result of the `docker` attestor for `runc`, and puts the SVID in a ghostunnel helper container, not in the sandbox.
+Related: [rootless-runtime-for-sandbox](rootless-runtime-for-sandbox.md): the limits failed only under gVisor. On `runc`, rootless Docker enforces `cpus`, `mem_limit` and `pids_limit` with cgroup v2 and systemd. gVisor now documents `--device-cgroup=best-effort` to keep limits rootless (2026-12-19).
+Related: [rootless-docker-for-the-sandbox](rootless-docker-for-the-sandbox.md): rootless Docker enforces `pids_limit`, `mem_limit` and `cpus` with cgroup v2, systemd and delegation of the `cpu` controller.
 
 Evidence tags: **[repo]** is a file in this repo. **[doc]** is an official documentation page. **[src]** is source code at the tag above. **[spec]** is a specification. **[issue]** is a GitHub issue or pull request. **[secondary]** is a blog or forum post. I use none as proof. **[inference]** is my own conclusion. **[spike]** is a test result. No spike ran (see "Not tested").
 

@@ -4,6 +4,7 @@ Question: which mechanism stops an agent in nono from connecting to a pathname U
 Source: the Linux source at the tags `v7.0`, `v7.1` and `v7.3` (`include/uapi/linux/landlock.h`, `Documentation/userspace-api/landlock.rst`, `security/landlock/syscalls.c`, `include/uapi/linux/seccomp.h`) on https://github.com/torvalds/linux . The nono source at the tag `v0.83.0` and at `main` (`crates/nono/src/sandbox/linux.rs`) on https://github.com/nolabs-ai/nono . Tests in the running agent container on 2026-12-09: kernel 7.3.6, nono 0.83.0. nono issue #2080 and PR #2391, read on 2026-12-09. The Docker docs: https://docs.docker.com/reference/api/engine/version/v1.57/#section/Authentication , https://docs.docker.com/engine/security/rootless/uid-gid-mapping/ . go-containerregistry `v0.22.1` (`cmd/crane/cmd/push.go`, `pkg/v1/tarball/image.go`).
 Related: [nono-deny-and-buildx-builder](nono-deny-and-buildx-builder.md): the earlier builder design. The final design is host BuildKit through the buildx remote driver. The `filesystem.deny` facts there still hold.
 Related: [agent-sandbox-nono-for-claude](agent-sandbox-nono-for-claude.md): it says that the Unix socket check uses seccomp user notification and that a multi-threaded process can race it. This note gives the kernel source for that limit and the Landlock fix.
+Related: [rootless-runtime-for-sandbox](rootless-runtime-for-sandbox.md): uses the same rootless UID mapping. nono likely runs in a rootless container with the default seccomp profile; spike S4 checks it (2026-12-19).
 
 ## Answer
 

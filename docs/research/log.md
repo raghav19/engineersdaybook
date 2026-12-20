@@ -522,3 +522,23 @@ The pin job of PR #630 now commits with a GitHub App token. The run of each bot 
 
 - `herdr-with-nono.md`: added a `Related:` line.
 - `herdr-worktrees.md`: new note.
+
+## [2026-12-19] ingest | A rootless container runtime for the agent sandbox
+
+- `agent-sandbox-build-capability.md`: added a `Related:` line.
+- `agent-sandbox-container-workload-identity.md`: added a `Related:` line.
+- `agent-sandbox-devcontainer-spike.md`: added a `Related:` line.
+- `microvm-vs-gvisor-agent-sandbox.md`: added a `Related:` line.
+- `nono-docker-socket-block.md`: added a `Related:` line.
+- `podman-sandbox-runtimes.md`: added a `Related:` line.
+- `readme-audit-2026-11.md`: added a `Related:` line.
+- `rootless-runtime-for-sandbox.md`: new note.
+
+## [2026-12-09] ingest | Rootless Docker for the agent sandbox
+
+- Added `rootless-docker-for-the-sandbox.md` and its index line.
+- Added a `Related:` line to `agent-sandbox-nono-for-claude.md`, `podman-sandbox-runtimes.md`, `agent-sandbox-build-capability.md` and `agent-sandbox-claude-process-sandbox.md`.
+
+## [2026-12-20] ingest | Link the two rootless Docker notes
+
+- `rootless-docker-for-the-sandbox.md`: added a `Related:` line.
