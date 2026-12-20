@@ -517,3 +517,8 @@ The pin job of PR #630 now commits with a GitHub App token. The run of each bot 
 - `prek-builtin-pattern-hooks.md`: added a `Related:` line.
 - `trivy-terraform-prek-hook.md`: added a `Related:` line.
 - `prek-nested-projects.md`: new note.
+
+## [2026-12-18] ingest | Herdr worktrees in the sidebar
+
+- `herdr-with-nono.md`: added a `Related:` line.
+- `herdr-worktrees.md`: new note.
