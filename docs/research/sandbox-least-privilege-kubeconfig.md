@@ -13,6 +13,8 @@ Source: Research date 2026-11-05. Versions and commits:
 
 Related: [kubernetes-manifest-harness](kubernetes-manifest-harness.md): agrees with verdict 3. The agent deploys by GitOps: it pushes a preview artifact, and Flux on a disposable kind cluster applies it, so the sandbox needs no write. It adds that kind and k3d nodes are privileged containers, so cluster-admin there can reach the host.
 
+Related: [k3s-crun-and-kubeconfig-group](k3s-crun-and-kubeconfig-group.md): agrees with the kubeconfig row (mode 600 by default, a group with a mode). It adds that the mode in the config file needs quotes.
+
 Evidence tags: **documented** means an official doc page says it. **source** means the code says it. **inferred** means we derived it and no source states it. **observed** means we saw it on the live cluster or in this repo. Paths in the Source column are in the repo named in this list. `k8s-web` is `kubernetes/website` `content/en/`. `k3s-docs` is `k3s-io/docs` `docs/`. `msb` is `superradcompany/microsandbox` at `v0.7.10`.
 
 Cluster check: the live k3s cluster answered. `kubectl auth whoami` showed the user `system:admin` in the groups `system:masters` and `system:authenticated`. The cluster has no `flux-system` namespace and no Flux CRDs. Part 3 is not applied yet. No secret value or kubeconfig body was printed.
