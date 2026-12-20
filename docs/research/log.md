@@ -551,3 +551,8 @@ The pin job of PR #630 now commits with a GitHub App token. The run of each bot 
 ## [2026-12-20] ingest | TTT 2.0: Markdown, YAML, Terraform and Just
 
 - `ttt-2-worktree-review.md`: added findings 12 to 16.
+
+## [2026-12-20] ingest | Host files for rootless Docker on Arch
+
+- `rootless-runtime-for-sandbox.md`: added a `Related:` line.
+- `rootless-docker-host-files.md`: new note.
