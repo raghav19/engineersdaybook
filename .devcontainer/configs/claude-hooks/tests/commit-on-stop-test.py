@@ -76,8 +76,8 @@ def test_active_false_resets_the_count(repo: Path) -> None:
     """A stop with active=False resets the count, so the hook blocks again after 3 failed stops."""
     for active in (False, True, True):  # stops 1 to 3 fail: count 3
         stop(repo, active=active, commit_exit=1)
-    # Stop 4: reset to 0, then this failure makes 1: exit 2.
-    # With no reset, the count is 4: exit 0.
+    # Stop 4 has active=False, so the hook deletes the round file.
+    # This failure then writes 1 line. Count 1 is below the limit, so exit 2.
     assert stop(repo, active=False, commit_exit=1).returncode == 2
 
 
