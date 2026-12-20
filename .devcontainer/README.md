@@ -303,6 +303,12 @@ TTT is a terminal editor in the image. Use it to review the changes of an agent 
 |---|---|---|
 | `.py`, `.pyi` | `ty server` | `ruff format` |
 | `.sh`, `.bash` | `bash-language-server` | `shfmt` |
+| `.md` | `marksman` | none |
+| `.yaml`, `.yml` | `yaml-language-server` | `yamlfmt` |
+| `.tf`, `.tfvars` | `terraform-ls` | `terraform-ls` (`terraform fmt`) |
+| `justfile` | none, syntax colors only | none |
+
+To see a Markdown file as rendered text, run **Toggle Markdown Preview** from the command palette (`Ctrl+P`).
 
 Limits:
 

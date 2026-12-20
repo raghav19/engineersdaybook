@@ -109,8 +109,12 @@ RUN mkdir -p /home/agent/.tokeneconomizer /home/agent/.qwen
 # Shell setup: mise activation, prmt prompt, sk bindings, aliases, completions.
 # on-create.sh copies the skeleton into the home volume.
 COPY --chown=agent:agent agent/.bashrc /home/agent/.bashrc
-# The Python and Bash language servers and formatters of TTT.
+# The language servers, formatters and grammars of TTT.
 COPY --chown=agent:agent agent/ttt-settings.json /home/agent/.config/ttt/settings.json
+# The Just grammar of the TTT plugin lang-just (MIT), with no plugin to approve.
+ADD --chown=agent:agent --checksum=sha256:9c6ed82a9fef493c9cc7857f44c2b72128153dac9ec5f80f6a47c51056d42d44 \
+    https://raw.githubusercontent.com/eugenioenko/ttt-plugins/ca7d59bb1f6dc9d706fcefc5167765837c31412b/lang-just/syntaxes/just.tmLanguage.json \
+    /home/agent/.config/ttt/grammars/just.tmLanguage.json
 
 USER root
 # `read_only` in ../compose.yaml stops each change to the plugins at run time.
