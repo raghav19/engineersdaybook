@@ -62,10 +62,9 @@ def commits(repo: Path) -> list[str]:
 
 
 def test_blocks_3_rounds_then_tells_the_user(repo: Path) -> None:
-    # commit_exit=1 makes the fake pre-commit fail, so each commit fails, as when Claude cannot fix prek.
-    # file.txt of the repo fixture then stays uncommitted, so each stop has the same change to commit.
-    # The 1st stop of a turn has active=False (the hook resets the count and goes on); the next stops have active=True.
-    for active in (False, True, True):
+    """Each commit fails: the hook blocks 3 stops, then lets Claude stop with a systemMessage."""
+    # commit_exit=1 makes the fake pre-commit fail.
+    for active in (False, True, True):  # the 1st stop of a turn, then 2 stops after a block
         assert stop(repo, active=active, commit_exit=1).returncode == 2
     last = stop(repo, active=True, commit_exit=1)
     assert last.returncode == 0
@@ -74,23 +73,21 @@ def test_blocks_3_rounds_then_tells_the_user(repo: Path) -> None:
 
 
 def test_active_false_resets_the_count(repo: Path) -> None:
-    # Stops 1 to 3 fail and exit 2. Test 1 checks those exit codes.
-    # After stop 3, the round file has 3 lines.
-    for active in (False, True, True):
+    """A stop with active=False resets the count, so the hook blocks again after 3 failed stops."""
+    for active in (False, True, True):  # count 3
         stop(repo, active=active, commit_exit=1)
-    # Stop 4 has active=False: Claude Code sends this after a new user message.
-    # The hook deletes the round file, then this failed commit writes 1 line.
-    # This assert checks the exit code: count 1 is below the limit, so exit 2.
-    # Without the reset, the count is 4, and the hook exits 0.
+    # Reset to 0, then this failure makes 1: exit 2. With no reset, 4: exit 0.
     assert stop(repo, active=False, commit_exit=1).returncode == 2
 
 
 def test_commits_when_the_commit_passes(repo: Path) -> None:
+    """The commit passes: the hook commits the change and lets Claude stop."""
     assert stop(repo, active=False, commit_exit=0).returncode == 0
     assert commits(repo) == [MESSAGE]
 
 
 def test_no_empty_commit(repo: Path) -> None:
+    """A clean repo lets Claude stop, and the hook adds no commit."""
     stop(repo, active=False, commit_exit=0)
     assert stop(repo, active=False, commit_exit=0).returncode == 0
     assert commits(repo) == [MESSAGE]
