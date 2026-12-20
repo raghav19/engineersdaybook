@@ -25,6 +25,7 @@ file: str = f"commit-on-stop-{session_id}"
 rounds = Path(folder) / file
 
 # added: the tflint AWS plugin makes its socket in TMPDIR; the sandbox allows sockets only in PLUGIN_UNIX_SOCKET_DIR
+# "|" merges two dicts into a new dict; the right side wins, so env is os.environ with a new TMPDIR (os.environ does not change)
 env = os.environ | {"TMPDIR": os.environ.get("PLUGIN_UNIX_SOCKET_DIR", folder)}
 
 # ---- 2. pre-checks: reset the count, or let Claude stop when there is nothing to commit ----
