@@ -4,6 +4,7 @@ Question: Sources on agent sandboxing cover isolation, network control and crede
 
 Related: [microvm-vs-gvisor-agent-sandbox](microvm-vs-gvisor-agent-sandbox.md): agrees that Kata can run BuildKit. It adds one limit. A Unix socket on a shared volume is not expected to work between two Kata VMs. The builder link of this sandbox would break.
 Related: [rootless-runtime-for-sandbox](rootless-runtime-for-sandbox.md): Sysbox must run as root, so it does not work with rootless Docker (2026-12-19).
+Related: [rootless-docker-for-the-sandbox](rootless-docker-for-the-sandbox.md): under rootless Docker, the socket gives the power of the host user, not root. That includes the real tokens in `$XDG_RUNTIME_DIR`.
 
 Research date: 2026-11-18. Local repo state: branch `research-agent-build-capability`, based on `main` at `b4c9525`.
 

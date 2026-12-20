@@ -133,6 +133,26 @@ Move to rootless Docker on `runc`. Keep the non-root container users. Do not try
 7. A one-time move of `sandbox-home` and `sandbox-cache`.
 8. No change to `devcontainer.json`. `updateRemoteUserUID: false` stays.
 
+## 5. Update of 2026-12-20: the k3s path and the BuildKit folder
+
+Sources read on 2026-12-20: moby `contrib/dockerd-rootless.sh` at `a59bf47`. RootlessKit `master`: `cmd/rootlesskit/main.go` and `docs/network.md`. BuildKit tag `v0.35.0`: `examples/systemd/user/buildkit.service` and `cmd/buildkitd/main.go`. containerd `main`: `pkg/sys/socket_unix.go`.
+
+**k3s path (spike S2):**
+
+- `dockerd-rootless.sh` picks `slirp4netns` when it is installed, else `pasta`. `DOCKERD_ROOTLESS_ROOTLESSKIT_DISABLE_HOST_LOOPBACK=false` removes `--disable-host-loopback`. The script adds `$DOCKERD_ROOTLESS_ROOTLESSKIT_FLAGS` to the `rootlesskit` command line. [src]
+- The RootlessKit flag `--cidr` sets the network of `pasta`, `slirp4netns` and `gvisor-tap-vsock`. The default is `10.0.2.0/24`. [src] `main.go`
+- With `slirp4netns` and the host loopback open, the host `127.0.0.1` is at the gateway address `.2`. With `gvisor-tap-vsock`, it is at `.1`. [doc] `network.md`
+- So `--cidr=172.16.0.0/24` and `host-gateway-ip: 172.16.0.2` put the host loopback in `172.16.0.0/12`. `policy/agent.yaml` does not deny that range. `extra_hosts` and the deny list do not change. [inference]
+- Docker's default address pools start at `172.17.0.0/16`, so `172.16.0.0/24` does not overlap a Compose network. [inference] Not read in the moby source.
+- Each container on a network that is not internal can then reach each host loopback port. In this sandbox, only the proxy is on such a network. [inference]
+
+**BuildKit folder (spike S3):**
+
+- The upstream user unit is `Type=notify`. `buildkitd` makes its listeners first and sends `READY` after them. systemd starts `ExecStartPost` after `READY`, so the socket exists when `setfacl` runs. [src] `buildkit.service`, `main.go` (`newGRPCListeners`, `serveGRPC`)
+- containerd `GetLocalListener` makes a missing socket folder with mode `0770` and sets the socket to `0660`. [src] `socket_unix.go` (`mkdirAs`, `GetLocalListener`)
+- `compose.yaml` mounts the folder, not the socket. The agent (host uid `subuid_start + 999`) needs `x` on the folder and `rw` on the socket. An ACL on the socket alone gives `EACCES`. [inference]
+- `buildkitd` makes the socket again at each start. An `ExecStartPost` drop-in sets both ACLs at each start. [inference]
+
 ## Open questions (spike on the host)
 
 - **S1.** Does the Compose network work as it is: `internal: true`, `inhibit_ipv4`, the `/29` subnet, the fixed IPs? Check: the agent reaches only `10.200.0.2:18080`. `curl` to an outside IP fails.
