@@ -35,6 +35,7 @@
       "Edit(**/.github/workflows/**)",
       "Edit(**/lib/hooks/**)",
       "Edit(**/claude-hooks/**)",
+      "Edit(.devcontainer/configs/managed-settings.json)",
       "Edit(**/tests/**)",
       "Edit(**/*.tftest.hcl)",
       "Edit(**/modules/**/variables.tf)",
