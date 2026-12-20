@@ -7,6 +7,8 @@ terragrunt = "1.2"
 terraform = "1.17"
 # The Terraform linter. The prek hook tflint and the recipe tf-lint of code/gpu-inference run it.
 tflint = "0.66"
+# The Terraform language server of TTT.
+terraform-ls = "0.39"
 # Scans the Terraform for security gaps. The prek hook terraform_trivy runs it.
 trivy = "0.77"
 flux2 = "2.10"
