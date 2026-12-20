@@ -127,6 +127,12 @@ def test_fixer_change_goes_into_the_next_commit(repo: Path) -> None:
     assert commits(repo) == 1
 
 
+def test_no_commit_on_main(tmp_path: Path) -> None:
+    main = make_repo(tmp_path, "main")
+    assert stop(main, active=False, prek_exit=0).returncode == 2
+    assert commits(main) == 0
+
+
 if __name__ == "__main__":
     # No .pytest_cache: the Stop hook commits each untracked file.
     sys.exit(pytest.main([__file__, "-q", "--tb=short", "-p", "no:cacheprovider"]))
