@@ -99,6 +99,7 @@ Search the notes with the commands in the Search section of that guide.
 ## Agent ops
 
 - [agentic-aiops-k3s](agentic-aiops-k3s.md): Read-only tools such as `kubernetes-mcp-server`, k8sgpt and kubectl-ai run on k3s with little effort. kagent 1.x is high effort. Many tools have a human approval step.
+- [k3s-crun-and-kubeconfig-group](k3s-crun-and-kubeconfig-group.md): A k3s config drop-in sets `default-runtime: crun` and limits the admin kubeconfig to one group. Write the mode as a quoted string.
 
 ## Tools and conventions
 

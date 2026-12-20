@@ -556,3 +556,8 @@ The pin job of PR #630 now commits with a GitHub App token. The run of each bot 
 
 - `rootless-runtime-for-sandbox.md`: added a `Related:` line.
 - `rootless-docker-host-files.md`: new note.
+
+## [2026-12-20] ingest | k3s: crun as the default runtime, and a group for the admin kubeconfig
+
+- `sandbox-least-privilege-kubeconfig.md`: added a `Related:` line.
+- `k3s-crun-and-kubeconfig-group.md`: new note.
