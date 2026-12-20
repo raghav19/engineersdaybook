@@ -89,6 +89,7 @@ More detail:
 - [ADR 0003](docs/adr/0003-nono-on-runc.md): why nono on `runc` replaces gVisor.
 - [ADR 0005](docs/adr/0005-host-buildkit-for-your-shell.md): host BuildKit for your shell, and why the agents cannot use it.
 - [ADR 0006](docs/adr/0006-rootless-docker.md): why the sandbox moves to rootless Docker, and the host settings it needs.
+- [Host setup](docs/host-setup.md): the one-time host setup for rootless Docker, with a command and a check for each step.
 
 ### Files
 
@@ -378,6 +379,17 @@ systemctl --user enable --now buildkit.service   # from the rootless unit of the
 # Or run it by hand (keep it running):
 rootlesskit buildkitd
 ```
+
+**Rootless Docker.** The agent is host uid `100999`, not your user. A drop-in gives it access to the socket at each `buildkitd` start: [ADR 0006](docs/adr/0006-rootless-docker.md). Run this in a host terminal, in your main checkout:
+
+```shell
+ln -s "$PWD/.devcontainer/host/systemd/user/buildkit.service.d" ~/.config/systemd/user/buildkit.service.d
+systemctl --user daemon-reload
+systemctl --user restart buildkit.service
+getfacl "$XDG_RUNTIME_DIR/buildkit" "$XDG_RUNTIME_DIR/buildkit/buildkitd.sock"   # both show user:100999
+```
+
+On rootful Docker, no process has uid `100999`, so the ACL has no effect. You can install it before the switch.
 
 Then start or restart the sandbox. `init.sh` finds the socket and writes its folder into `.devcontainer/.env`. It needs `buildkitd` and `buildctl` on your PATH.
 

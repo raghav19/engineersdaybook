@@ -46,6 +46,6 @@ You want to run `docker buildx build` in the sandbox. ADR 0003 removed the build
 ## The uid of the socket
 
 - On your current rootful Docker, container uid 1000 (agent) is host uid 1000, your user. A rootless `buildkitd` socket is owned by your user, so the agent user reaches it directly.
-- On a rootless Docker host, container uid 1000 is host uid `subuid_start + 999`, not your user, so the connect gets `EACCES`. The fix is the same as for the old docker socket: a drop-in for the `buildkitd` user unit with `ExecStartPost=/usr/bin/setfacl -m u:<subuid_start+999>:rw <socket>`. The daemon makes the socket again at each start. Source: `docs/research/rootless-docker-for-the-sandbox.md` on the branch `research/rootless-docker-devcontainer`. Document only; not set up here.
+- On a rootless Docker host, container uid 1000 is host uid `subuid_start + 999`, not your user, so the connect gets `EACCES`. The fix is the same as for the old docker socket: a drop-in for the `buildkitd` user unit with `ExecStartPost=/usr/bin/setfacl -m u:<subuid_start+999>:rw <socket>`. The daemon makes the socket again at each start. [ADR 0006](0006-rootless-docker.md) replaces this section. Source: [rootless-docker-for-the-sandbox](../../../docs/research/rootless-docker-for-the-sandbox.md). Document only; not set up here.
 
 Research: [nono-docker-socket-block](../../../docs/research/nono-docker-socket-block.md).
