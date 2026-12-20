@@ -46,3 +46,11 @@ key = "prefix+u"
 type = "plugin_action"
 command = "pseudovar.token-usage.open"
 description = "token usage dashboard"
+
+# TTT plugin (ttt.editor). Opens TTT in a new tab, in the worktree of the active workspace.
+# prefix+e of its README is the Herdr default edit_scrollback.
+[[keys.command]]
+key = "prefix+t"
+type = "shell"
+command = "herdr plugin pane open --plugin ttt.editor --entrypoint editor"
+description = "open TTT in the worktree"
