@@ -133,6 +133,11 @@ def test_no_commit_on_main(tmp_path: Path) -> None:
     assert commits(main) == 0
 
 
+def test_lets_claude_stop_when_the_folder_is_gone(tmp_path: Path) -> None:
+    # Without the try/except around os.chdir, the hook crashes with exit 1.
+    assert stop(tmp_path / "gone", active=False, prek_exit=0).returncode == 0
+
+
 if __name__ == "__main__":
     # No .pytest_cache: the Stop hook commits each untracked file.
     sys.exit(pytest.main([__file__, "-q", "--tb=short", "-p", "no:cacheprovider"]))
