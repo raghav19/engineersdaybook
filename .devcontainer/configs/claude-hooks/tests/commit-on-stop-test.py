@@ -62,6 +62,9 @@ def commits(repo: Path) -> list[str]:
 
 
 def test_blocks_3_rounds_then_tells_the_user(repo: Path) -> None:
+    # commit_exit=1 makes the fake pre-commit fail, so each commit fails, as when Claude cannot fix prek.
+    # file.txt of the repo fixture then stays uncommitted, so each stop has the same change to commit.
+    # The 1st stop of a turn has active=False (the hook resets the count and goes on); the next stops have active=True.
     for active in (False, True, True):
         assert stop(repo, active=active, commit_exit=1).returncode == 2
     last = stop(repo, active=True, commit_exit=1)
