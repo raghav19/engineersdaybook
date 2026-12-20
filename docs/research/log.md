@@ -556,3 +556,7 @@ The pin job of PR #630 now commits with a GitHub App token. The run of each bot 
 
 - `sandbox-least-privilege-kubeconfig.md`: added a `Related:` line.
 - `k3s-crun-and-kubeconfig-group.md`: new note.
+## [2026-12-20] ingest | Host files for rootless Docker on Arch
+
+- `rootless-runtime-for-sandbox.md`: added a `Related:` line.
+- `rootless-docker-host-files.md`: new note.
