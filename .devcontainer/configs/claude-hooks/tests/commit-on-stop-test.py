@@ -99,6 +99,13 @@ def test_blocks_3_rounds_then_tells_the_user(repo: Path) -> None:
     assert commits(repo) == 0
 
 
+def test_new_user_message_starts_the_count_again(repo: Path) -> None:
+    for active in (False, True, True):
+        stop(repo, active=active, prek_exit=1)
+    # Without the reset, this is round 4 and exits 0.
+    assert stop(repo, active=False, prek_exit=1).returncode == 2
+
+
 if __name__ == "__main__":
     # No .pytest_cache: the Stop hook commits each untracked file.
     sys.exit(pytest.main([__file__, "-q", "--tb=short", "-p", "no:cacheprovider"]))
