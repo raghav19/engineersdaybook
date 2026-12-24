@@ -1,7 +1,7 @@
 [tools]
 node = "24"
 python = "3.13"
-uv = "0.13"
+uv = "0.14"
 # The AWS MCP proxy. It needs the uv and the python of this file: configs/managed-mcp.json
 "pipx:mcp-proxy-for-aws-cli" = "2.0"
 # The Bash language server of TTT: ../ttt-settings.json. It needs the node of this file and uses shellcheck from dev.toml.

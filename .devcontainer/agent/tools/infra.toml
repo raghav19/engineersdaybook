@@ -1,5 +1,5 @@
 [tools]
-kubectl = "1.37"
+kubectl = "1.38"
 helm = "4.3"
 kustomize = "5.8"
 sofka = "0.44"
@@ -20,7 +20,7 @@ dyff = "1.12"
 crane = "0.22"
 # The Docker CLI and buildx (the client). The host runs buildkitd; ../../compose.yaml mounts its socket.
 # agent/Dockerfile registers buildx as the docker plugin, so `docker build` finds it.
-"aqua:docker/cli" = "29.10.1"
+"aqua:docker/cli" = "29.10.2"
 "aqua:docker/buildx" = "0.39.1"
 # The Kubernetes MCP server. configs/managed-mcp.json starts it.
 "github:containers/kubernetes-mcp-server" = "0.2"
