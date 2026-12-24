@@ -94,6 +94,15 @@ entry = "sh -c 'grep -v \"^#\" \"$1\" | python3 -I .claude/skills/asd-ste100/scr
 stages = ["commit-msg"]
 always_run = true
 
+# Blocks a commit when a changed research note has no index line or no log entry (docs/agents/research-wiki.md, Ingest).
+[[repos.hooks]]
+id = "research-index"
+name = "research index and log"
+language = "system"
+entry = "lib/hooks/research-index-check.sh"
+files = '^docs/research/[^/]+\.md$'
+exclude = '^docs/research/(index|log)\.md$'
+
 [[repos]]
 repo = "local"
 
