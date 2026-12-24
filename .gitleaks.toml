@@ -1,4 +1,4 @@
-# The gitleaks rules of prek and CI: the default rules, and one rule for AWS account IDs.
+# The gitleaks rules of prek and CI: the default rules, one rule for AWS account IDs, and one rule for plain Kubernetes Secrets.
 # gitleaks reads this file from the repo root. The prek hook and the CI step need no flag.
 [extend]
 useDefault = true
@@ -16,3 +16,19 @@ keywords = ["arn:aws", "dkr.ecr", "account"]
 regexes = ['''123456789012''']
 # The vendored skills and the old site have the account IDs of the AWS doc examples. prek skips these folders too.
 paths = ['''^\.(claude|agents)/skills/''', '''^_archive/''']
+
+# A plain Kubernetes Secret: a top-level `kind: Secret` with a value under `data:` or `stringData:`.
+# The default rule kubernetes-secret-yaml misses `stringData:`, and a `data:` key more than 200 characters from `kind:`.
+# `kustomize build` sorts the keys, so `data:` comes before `kind:` and `stringData:` comes after `metadata:`. The rule matches both orders.
+# The lines between the two keys must not start with `-`, so a match does not cross a `---` line into the next object.
+# Research: docs/research/gitleaks-kubernetes-secrets.md
+[[rules]]
+id = "kubernetes-secret-plain"
+description = "Kubernetes Secret with a plain value under data or stringData"
+regex = '''(?m)^kind:[ \t]*["']?Secret["']?[ \t]*\n(?:[ \t#a-zA-Z][^\n]*\n|\n)*?(?:stringData|data):[ \t]*\n[ \t]+[\w.-]+:[ \t]*(\S[^\n]*)|(?m)^(?:stringData|data):[ \t]*\n[ \t]+[\w.-]+:[ \t]*(\S[^\n]*)\n(?:[ \t#a-zA-Z][^\n]*\n|\n)*?kind:[ \t]*["']?Secret["']?[ \t]*$'''
+path = '''\.ya?ml$'''
+keywords = ["secret"]
+
+# An empty value, a Helm template, a Flux variable or a SOPS value is not a plain secret.
+[[rules.allowlists]]
+regexes = ['''^(""|''|\{\{|\$\{|ENC\[)''']
