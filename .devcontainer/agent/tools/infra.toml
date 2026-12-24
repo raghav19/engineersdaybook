@@ -20,8 +20,8 @@ dyff = "1.12"
 crane = "0.22"
 # The Docker CLI and buildx (the client). The host runs buildkitd; ../../compose.yaml mounts its socket.
 # agent/Dockerfile registers buildx as the docker plugin, so `docker build` finds it.
-"aqua:docker/cli" = "29.10.1"
-"aqua:docker/buildx" = "0.39.1"
+"aqua:docker/cli" = "29.10"
+"aqua:docker/buildx" = "0.39"
 # The Kubernetes MCP server. configs/managed-mcp.json starts it.
 "github:containers/kubernetes-mcp-server" = "0.2"
 # The AWS CLI v2. It signs with placeholder keys. The agent proxy signs again: docs/networking.md#the-aws-api
