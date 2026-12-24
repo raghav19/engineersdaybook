@@ -567,3 +567,11 @@ The pin job of PR #630 now commits with a GitHub App token. The run of each bot 
 - `kubernetes-manifest-harness.md`: added a `Related:` line.
 - `tfctl-cli-agent-harness.md`: added a `Related:` line.
 - `gitleaks-kubernetes-secrets.md`: new note.
+## [2026-12-24] ingest | A minimal set of standard validators for a Terraform module
+
+- `terraform-plan-spec-check-tools.md`: added a `Related:` line.
+- `terraform-native-policy-tools.md`: added a `Related:` line.
+- `terraform-name-check-tools.md`: added a `Related:` line.
+- `terraform-custom-conditions.md`: added a `Related:` line.
+- `hashicorp-terraform-agent-skills.md`: added a `Related:` line.
+- `terraform-module-minimal-validators.md`: new note.
