@@ -561,3 +561,9 @@ The pin job of PR #630 now commits with a GitHub App token. The run of each bot 
 
 - `sandbox-least-privilege-kubeconfig.md`: added a `Related:` line.
 - `k3s-crun-and-kubeconfig-group.md`: new note.
+
+## [2026-12-24] ingest | gitleaks and plain Kubernetes Secrets
+
+- `kubernetes-manifest-harness.md`: added a `Related:` line.
+- `tfctl-cli-agent-harness.md`: added a `Related:` line.
+- `gitleaks-kubernetes-secrets.md`: new note.
