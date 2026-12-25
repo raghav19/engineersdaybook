@@ -7,13 +7,12 @@ set -euo pipefail
 # prek runs this hook in code/gpu-inference/, so $PWD is that folder.
 # $PWD/$1 is the full path of the script. It still works after the cd below.
 script="$PWD/$1"
-# shift drops $1, so "$@" now holds only the changed paths.
-shift
 
+# The first argument is the script. Only the changed paths start with modules/.
 # A module is the first three parts of a path: modules/<group>/<block>.
 # Each module runs, also after a failed module. The exit is 1 when one module fails.
 status=0
-for module in $(printf '%s\n' "$@" | cut -d/ -f1-3 | sort -u); do
+for module in $(printf '%s\n' "$@" | grep '^modules/' | cut -d/ -f1-3 | sort -u); do
   # The script is a new process, so its own set -e still works.
   # In "( ... ) || status=1", set -e of this subshell does not work.
   (cd "$module" && "$script") || status=1
