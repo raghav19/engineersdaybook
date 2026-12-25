@@ -52,8 +52,8 @@ hooks = [
   # A root gives its values as literals. tflint also checks each module that a root calls.
   { id = "terraform_tflint", files = '\.tf$', exclude = '^modules/', args = ["--args=--config=__GIT_WORKING_DIR__/.tflint.hcl"] },
   # A module gets the values of its tests/terraform.tfvars, so the AWS rules check real values (ADR 0019).
-  # tflint reads the --var-file path in the module folder.
-  { id = "terraform_tflint", alias = "terraform_tflint_module", files = '^modules/[^/]+/[^/]+/[^/]+\.tf$', args = [
+  # tflint reads the --var-file path in the module folder. A module has .tf files only at its top.
+  { id = "terraform_tflint", alias = "terraform_tflint_module", files = { glob = "modules/*/*/*.tf" }, args = [
     "--args=--config=__GIT_WORKING_DIR__/.tflint.hcl",
     "--args=--var-file=tests/terraform.tfvars",
   ] },
@@ -70,8 +70,9 @@ hooks = [
 ]
 
 # The contract gate of each module (#708, ADR 0019). A new module gets it with no config.
-# each-module.sh runs the script once in each module that has a changed file.
+# module.sh runs the script once in each module that has a changed file.
 # require_serial: two parallel batches in one module would both write its tests/spec/.
+# In a prek glob, * also matches /. module.sh cuts each path to its module.
 [[repos]]
 repo = "local"
 
@@ -80,8 +81,13 @@ repo = "local"
 id = "spec-validate"
 name = "spec validate"
 language = "system"
-entry = "lib/hooks/each-module.sh lib/hooks/spec-validate.sh"
-files = '^modules/[^/]+/[^/]+/(spec\.yaml|variables\.tf|tests/terraform\.tfvars|tests/spec-review\.tftest\.hcl)$'
+entry = "lib/hooks/module.sh lib/hooks/spec-validate.sh"
+files = { glob = [
+  "modules/*/*/spec.yaml",
+  "modules/*/*/variables.tf",
+  "modules/*/*/tests/terraform.tfvars",
+  "modules/*/*/tests/spec-review.tftest.hcl",
+] }
 require_serial = true
 
 # Phase 3: the code makes exactly the spec, with the values of tests/terraform.tfvars.
@@ -90,9 +96,12 @@ require_serial = true
 id = "code-validate"
 name = "code validate"
 language = "system"
-entry = "lib/hooks/each-module.sh lib/hooks/code-validate.sh"
-files = '^modules/[^/]+/[^/]+/([^/]+\.tf|tests/spec-vs-code\.tftest\.hcl)$'
-exclude = '/variables\.tf$'
+entry = "lib/hooks/module.sh lib/hooks/code-validate.sh"
+files = { glob = [
+  "modules/*/*/*.tf",
+  "modules/*/*/tests/spec-vs-code.tftest.hcl",
+] }
+exclude = { glob = "modules/*/*/variables.tf" }
 require_serial = true
 
 # The tests of the scripts, on a copy of modules/storage/s3/: the module passes, each broken copy fails.
@@ -101,13 +110,13 @@ require_serial = true
 repo = "local"
 
 [[repos.hooks]]
-id = "each-module-test"
-name = "each module test"
+id = "module-test"
+name = "module test"
 language = "system"
-entry = "bats lib/hooks/tests/each-module.bats"
+entry = "bats lib/hooks/tests/module.bats"
 files = { glob = [
-  "lib/hooks/each-module.sh",
-  "lib/hooks/tests/each-module.bats",
+  "lib/hooks/module.sh",
+  "lib/hooks/tests/module.bats",
 ] }
 pass_filenames = false
 

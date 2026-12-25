@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Checks that the contract of one module is valid Terraform, and prints its mock plan (#708, phase 2, ADR 0019).
-# lib/hooks/each-module.sh runs it in each module folder (code/gpu-inference/prek.toml). Needs no AWS access.
+# lib/hooks/module.sh runs it in each module folder (code/gpu-inference/prek.toml). Needs no AWS access.
 set -euo pipefail
 
 # --- Variables ---
