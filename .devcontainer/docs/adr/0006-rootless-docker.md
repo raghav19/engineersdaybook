@@ -1,6 +1,8 @@
 ---
-status: superseded by ADR-0008
+status: accepted
 ---
+
+> On 2026-12-25 [ADR 0008](0008-rootless-podman-quadlet-proxy.md) replaced this decision. On the same day [ADR 0009](0009-rootless-docker-again.md) made it valid again, with changes.
 
 # Rootless Docker for the sandbox
 
