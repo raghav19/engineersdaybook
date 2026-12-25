@@ -5,11 +5,15 @@ set -euo pipefail
 
 # --- Variables ---
 
-# The spec module, made from spec.yaml. The trap removes it, also after a failure.
+# The spec module from spec.yaml, and the base module from the spec of main.
+# The trap removes them, also after a failure.
 spec=tests/spec
-trap 'rm -rf "$spec"' EXIT
+base=tests/base
+trap 'rm -rf "$spec" "$base"' EXIT
 # The spec module has no lock file. Without a lock file, init ignores TF_PLUGIN_CACHE_DIR and downloads the provider.
 export TF_PLUGIN_CACHE_MAY_BREAK_DEPENDENCY_LOCK_FILE=true
+# The commit of main to compare with. CI sets BASE (.github/workflows/checks.yaml).
+commit=${BASE:-$(git merge-base origin/main HEAD)}
 
 # --- Steps ---
 
@@ -30,14 +34,31 @@ terraform -chdir="$spec" init \
   >/dev/null
 terraform -chdir="$spec" validate -no-color
 
-# Step 3: the mock plan of the spec, with the values of tests/terraform.tfvars. It fails on a bad value.
-# -verbose prints the plan for the review.
+# Step 3: make the base module from the spec of main. A new module has no spec on main.
+# init reads tests/spec-change.tftest.hcl, so tests/base/ must exist, also when empty.
+mkdir -p "$base"
+echo '*' >"$base/.gitignore"
+# "./" makes the path relative to the module folder.
+if git cat-file -e "$commit:./spec.yaml" 2>/dev/null; then
+  git show "$commit:./spec.yaml" | yq -o json >"$base/spec.tf.json"
+  git show "$commit:./variables.tf" >"$base/variables.tf"
+  # A changed spec: the plan shows each update, replace and destroy on the spec of main.
+  test=tests/spec-change.tftest.hcl
+else
+  # A new module: the plan of the spec from an empty state.
+  test=tests/spec-review.tftest.hcl
+fi
+
+# Step 4: the mock plan of the spec, with the values of tests/terraform.tfvars. It fails on a bad value.
 terraform init \
   -backend=false \
   -input=false \
   -no-color \
   >/dev/null
-terraform test \
-  -no-color \
-  -verbose \
-  -filter=tests/spec-review.tftest.hcl
+# -verbose prints the plan for the review. A failed run prints all output, with the error.
+if ! output=$(terraform test -no-color -verbose -filter="$test" 2>&1); then
+  echo "$output"
+  exit 1
+fi
+# Prints only the plan of run "spec". -verbose also prints the mock state of run "base".
+sed -n '/run "spec"/,$p' <<<"$output"

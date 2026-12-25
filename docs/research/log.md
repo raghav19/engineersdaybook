@@ -589,3 +589,7 @@ The pin job of PR #630 now commits with a GitHub App token. The run of each bot 
 - `nono-docker-socket-block.md`: a `Related:` line for the mount mask.
 - `nono-tcp-port-rules.md`: a `Related:` line for the ports in the nono proxy.
 - `nono-native-devcontainer.md`: sections 9 to 12, the spike results.
+
+## [2026-12-25] ingest | The shared clone as a way around nono
+- `agent-sandbox-single-container.md`: the decision line names ADR 0007.
+- `nono-native-devcontainer.md`: section 13, and section 14 (`nono proxy` outside the devcontainer).
