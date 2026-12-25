@@ -38,7 +38,7 @@ ADR 0015 put all values in `config/` and merged them with `config-builder` into 
 - **The roots use local paths to `modules/`.** For example, the `storage` root: `source = "../../../../../../modules/storage/s3"`. A change to a module goes to each environment by commit. With a second environment, CI applies the same commit of `main` to `dev`, then `preprod`, then `prod`, with an approval before each one. No module tags, no `?ref=` and no release branches.
 - **The contract is next to the module** ([#708](https://github.com/raghav19/engineersdaybook/issues/708)). `modules/<group>/<block>/spec.yaml` is the end state of the module. `variables.tf`, `prek.toml` and `tests/` complete the contract ([ADR 0019](0019-mock-plan-of-the-spec-in-the-review.md)).
 - **The deleted parts of ADR 0015.** `config/`, `clusters/<region>/cluster.yaml`, each `setters.yaml`, `config-builder`, its pin and its build workflow, `value-injector`, `-var-file` and the `config` job of `up` and `down`.
-- **Each module runs its own hooks** ([#761](https://github.com/raghav19/engineersdaybook/pull/761)). The `prek.toml` of the module runs `spec-validate.sh` and `code-validate.sh` in the module folder.
+- **Each module gets the hooks of its contract** ([ADR 0019](0019-mock-plan-of-the-spec-in-the-review.md)). `code/gpu-inference/prek.toml` runs `spec-validate.sh` and `code-validate.sh` in each module folder that has a changed file.
 
 ## Considered options
 
