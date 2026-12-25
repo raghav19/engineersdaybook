@@ -46,8 +46,17 @@ repo = "https://github.com/antonbabenko/pre-commit-terraform"
 rev = "b9e409b0fee34ee0eee7e6f6a407061f15032926"  # v1.109.5
 hooks = [
   { id = "terraform_fmt", files = '\.(tf|tftest\.hcl)$' },
-  { id = "terraform_validate", files = '\.(tf|terraform\.lock\.hcl)$' },
-  { id = "terraform_tflint", files = '\.tf$', args = ["--args=--config=__GIT_WORKING_DIR__/.tflint.hcl"] },
+  # Not in a module: init reads tests/*.tftest.hcl, and their tests/spec/ exists only in a script run.
+  # code-validate plans the code of a module, and a plan fails on each validate error.
+  { id = "terraform_validate", files = '\.(tf|terraform\.lock\.hcl)$', exclude = '^modules/' },
+  # A root gives its values as literals. tflint also checks each module that a root calls.
+  { id = "terraform_tflint", files = '\.tf$', exclude = '^modules/', args = ["--args=--config=__GIT_WORKING_DIR__/.tflint.hcl"] },
+  # A module gets the values of its tests/terraform.tfvars, so the AWS rules check real values (ADR 0019).
+  # tflint reads the --var-file path in the module folder. A module has .tf files only at its top.
+  { id = "terraform_tflint", alias = "terraform_tflint_module", files = { glob = "modules/*/*/*.tf" }, args = [
+    "--args=--config=__GIT_WORKING_DIR__/.tflint.hcl",
+    "--args=--var-file=tests/terraform.tfvars",
+  ] },
   # Scans the Terraform for security gaps. The checks come from the binary: no network.
   # A change to .trivyignore scans all of code/gpu-inference.
   # Docs: https://github.com/aquasecurity/trivy/blob/v0.77.0/docs/guide/scanner/misconfiguration/index.md
@@ -60,9 +69,43 @@ hooks = [
   ] },
 ]
 
-# The prek.toml of each module runs spec-validate.sh and code-validate.sh in that module (#708).
-# Here: the tests of the two scripts, on a copy of modules/storage/s3/: the module passes, each broken copy fails.
-# A change of the module does not start them: each break adds text to the copy, and the module hooks check the module itself.
+# The contract gate of each module (#708, ADR 0019). A new module gets it with no config.
+# module.sh runs the script once in each module that has a changed file.
+# require_serial: two parallel batches in one module would both write its tests/spec/.
+# In a prek glob, * also matches /. module.sh cuts each path to its module.
+[[repos]]
+repo = "local"
+
+# Phase 2: the spec and variables.tf are valid Terraform, and the mock plan of the spec works.
+[[repos.hooks]]
+id = "spec-validate"
+name = "spec validate"
+language = "system"
+entry = "lib/hooks/module.sh lib/hooks/spec-validate.sh"
+files = { glob = [
+  "modules/*/*/spec.yaml",
+  "modules/*/*/variables.tf",
+  "modules/*/*/tests/terraform.tfvars",
+  "modules/*/*/tests/spec-review.tftest.hcl",
+] }
+require_serial = true
+
+# Phase 3: the code makes exactly the spec, with the values of tests/terraform.tfvars.
+# A contract change (phase 2) does not start it: the code follows in phase 3.
+[[repos.hooks]]
+id = "code-validate"
+name = "code validate"
+language = "system"
+entry = "lib/hooks/module.sh lib/hooks/code-validate.sh"
+files = { glob = [
+  "modules/*/*/*.tf",
+  "modules/*/*/tests/spec-vs-code.tftest.hcl",
+] }
+exclude = { glob = "modules/*/*/variables.tf" }
+require_serial = true
+
+# The tests of the scripts, on a copy of modules/storage/s3/: the module passes, each broken copy fails.
+# A change of the module does not start them: each break adds text to the copy, and the hooks above check the module itself.
 [[repos]]
 repo = "local"
 
