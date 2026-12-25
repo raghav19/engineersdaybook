@@ -7,6 +7,7 @@ Related: [agent-sandbox-nono-for-claude](agent-sandbox-nono-for-claude.md): nono
 Related: [podman-sandbox-runtimes](podman-sandbox-runtimes.md): rootless Podman did not enforce `pids_limit`, `mem_limit` and `cpus` under gVisor. Rootless Docker enforces them with cgroup v2, systemd and delegation.
 Related: [agent-sandbox-build-capability](agent-sandbox-build-capability.md): a host Docker socket gives the power of the daemon user. Under rootless Docker, that is the host user, not root.
 Related: [rootless-runtime-for-sandbox](rootless-runtime-for-sandbox.md): the newer note (2026-12-19). It agrees with the uid ACLs, the limits and the `host-gateway` change. It adds the runtime comparison, the RootlessKit `--cidr` path to the host loopback and the BuildKit socket ACL. The host Docker socket of TASK B is not in the current design.
+Related: [k3d-rootless-engines](k3d-rootless-engines.md): the k3d docs do not mention rootless Docker.
 
 ## Answer
 

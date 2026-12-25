@@ -2,6 +2,8 @@
 status: accepted
 ---
 
+> On 2026-12-25 [ADR 0008](0008-rootless-podman-quadlet-proxy.md) replaced this decision. On the same day [ADR 0009](0009-rootless-docker-again.md) made it valid again, with changes.
+
 # Rootless Docker for the sandbox
 
 The sandbox moves from rootful Docker to rootless Docker on `runc`. Compose, the devcontainer CLI and VS Code Dev Containers stay. A container escape then lands on a subuid that owns no host file. A `runc` bug lands as your user, not as root. The `docker` group, which is root on the host, goes away. This decision replaces the rootful Docker part of [ADR 0002](0002-compose-over-quadlet.md) and the section "The uid of the socket" of [ADR 0005](0005-host-buildkit-for-your-shell.md).

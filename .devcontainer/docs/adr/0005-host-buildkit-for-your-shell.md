@@ -2,6 +2,8 @@
 status: accepted
 ---
 
+> On 2026-12-25 we put this decision on hold. The move to rootless Docker does not test BuildKit: [ADR 0009](0009-rootless-docker-again.md). CI builds the images. The files stay.
+
 # Host BuildKit for your shell, via the buildx remote driver
 
 You want to run `docker buildx build` in the sandbox. ADR 0003 removed the builder. This decision mounts the Unix socket of a rootless `buildkitd` that runs on the host, and builds with the buildx remote driver. Only the processes outside nono can use it. It replaces the builder part of [ADR 0003](0003-nono-on-runc.md).

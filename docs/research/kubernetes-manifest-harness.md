@@ -6,6 +6,7 @@ Source: read on 2026-12-15. `fluxcd/flux-schema` at `v0.18.1` (README, `docs/man
 
 Related: [gitleaks-kubernetes-secrets](gitleaks-kubernetes-secrets.md): adds the secret check. gitleaks misses a plain Secret in Helm-rendered YAML, read on 2026-12-24.
 Related: [github-ci-result-for-agent-hook](github-ci-result-for-agent-hook.md): agrees with "Async hooks for the live result". Adds that the doc gives no upper limit for `timeout`, read on 2026-12-16.
+Related: [k3d-rootless-engines](k3d-rootless-engines.md): kind documents rootless Docker, and k3d does not.
 
 Evidence tags: **[doc]** a docs page or README of the project. **[src]** source code at the named tag. **[release]** the release page. **[repo]** a file in this repo. **[spike]** a command in the agent sandbox on 2026-12-15. **[inference]** a conclusion that no source states.
 

@@ -610,3 +610,10 @@ The pin job of PR #630 now commits with a GitHub App token. The run of each bot 
 - `agent-sandbox-manifest-spec.md`: added a `Related:` line.
 - `nono-native-devcontainer.md`: added a `Related:` line for the seccomp profile.
 - `podman-quadlet-devcontainer.md`: new note.
+
+## [2026-12-25] ingest | k3d on rootless Docker and rootless Podman
+
+- `podman-quadlet-devcontainer.md`: added a `Related:` line.
+- `rootless-docker-for-the-sandbox.md`: added a `Related:` line.
+- `kubernetes-manifest-harness.md`: added a `Related:` line for the rootless point.
+- `k3d-rootless-engines.md`: new note.
