@@ -85,7 +85,6 @@ language = "system"
 entry = "bats lib/hooks/tests/code-validate.bats"
 files = { glob = [
   "lib/hooks/code-validate.sh",
-  "lib/hooks/spec-vs-code.tftest.hcl",
   "lib/hooks/tests/code-validate.bats",
 ] }
 pass_filenames = false

@@ -1,9 +1,9 @@
 #!/usr/bin/env bats
 # Tests lib/hooks/code-validate.sh (#708, phase 3) on a copy of the real module modules/storage/s3/.
-# The script reads the code (*.tf), spec.yaml, variables.tf and inputs.tfvars.
+# The script reads the code (*.tf), spec.yaml, variables.tf, tests/terraform.tfvars and tests/spec-vs-code.tftest.hcl.
 #   - Positive case: the copy of the module passes.
 #   - Negative cases: for each file, one copy gets an extra entry and one copy is empty. Each must fail, with the reason.
-#     inputs.tfvars has only the empty case: the spec and the code get the same values, so another value makes no difference.
+#     tests/terraform.tfvars has only the empty case: the spec and the code get the same values, so another value makes no difference.
 # Each break adds text or empties a file, and changes no line of the module, so a later change of the module does not break this test.
 # prek runs it in code/gpu-inference/ (code/gpu-inference/prek.toml). Needs no AWS access.
 
@@ -16,7 +16,9 @@ setup() {
   script="$PWD/lib/hooks/code-validate.sh"
   work=$(mktemp -d -p "$PWD/lib/hooks/tests")
   # .terraform/ stays out, so each copy starts clean.
-  cp modules/storage/s3/*.tf modules/storage/s3/spec.yaml modules/storage/s3/inputs.tfvars "$work/"
+  cp modules/storage/s3/*.tf modules/storage/s3/spec.yaml "$work/"
+  mkdir "$work/tests"
+  cp modules/storage/s3/tests/terraform.tfvars modules/storage/s3/tests/spec-vs-code.tftest.hcl "$work/tests/"
   cd "$work"
 }
 
@@ -28,7 +30,7 @@ teardown() {
 @test "code-validate passes the code of the module" {
   run -0 "$script"
   # The script removes its generated folder.
-  [ ! -d .spec-check ]
+  [ ! -d tests/spec ]
 }
 
 # terraform_data is built into Terraform, so the extra resource works in each module.
@@ -69,8 +71,8 @@ teardown() {
   [[ "$output" == *"Reference to undeclared input variable"* ]]
 }
 
-@test "code-validate fails with an empty inputs.tfvars" {
-  : >inputs.tfvars
+@test "code-validate fails with an empty tests/terraform.tfvars" {
+  : >tests/terraform.tfvars
   run -1 "$script"
   [[ "$output" == *"No value for required variable"* ]]
 }
