@@ -24,10 +24,12 @@ up: _host
       || k3d cluster create {{ cluster }} --image {{ k3s }} --port {{ address }}:8080:80@loadbalancer \
            --kubeconfig-switch-context=false --wait
     k3d cluster start {{ cluster }} --wait
-    {{ kubectl }} wait --for=create crd/helmchartconfigs.helm.cattle.io --timeout=3m
+    {{ kubectl }} wait --for=create --for=condition=Established crd/helmchartconfigs.helm.cattle.io --timeout=3m
     {{ kubectl }} apply -k {{ platform }}/addons/traefik
-    {{ kubectl }} wait --for=create crd/gateways.gateway.networking.k8s.io --timeout=5m
-    {{ kubectl }} -n kube-system wait --for=create gateway/traefik-gateway --timeout=5m
+    # `kubectl wait` fails while the API does not serve the Gateway type yet, so try again until it does.
+    echo "Waiting for the Traefik Gateway (5 minutes at most)"
+    timeout 5m bash -c 'until {{ kubectl }} -n kube-system get gateway traefik-gateway >/dev/null 2>&1; do sleep 5; done' \
+      || { echo "No Gateway. Read: {{ kubectl }} -n kube-system get pods,jobs" >&2; exit 1; }
 
     # The chart version and the Traefik scrape job come from the HelmRelease of agent-ops.
     release={{ platform }}/addons/observability/kube-prometheus-stack.yaml
