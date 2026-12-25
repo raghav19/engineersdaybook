@@ -18,6 +18,16 @@ helmCharts:
     namespace: monitoring
     includeCRDs: true
     valuesFile: prometheus-values.yaml
+images:
+  # registry.istio.io refuses all pulls, so take the same Istio images from Docker Hub.
+  - name: registry.istio.io/release/examples-bookinfo-details-v1
+    newName: docker.io/istio/examples-bookinfo-details-v1
+  - name: registry.istio.io/release/examples-bookinfo-productpage-v1
+    newName: docker.io/istio/examples-bookinfo-productpage-v1
+  - name: registry.istio.io/release/examples-bookinfo-ratings-v1
+    newName: docker.io/istio/examples-bookinfo-ratings-v1
+  - name: registry.istio.io/release/examples-bookinfo-reviews-v2
+    newName: docker.io/istio/examples-bookinfo-reviews-v2
 patches:
   # The Deployment in load.yaml runs the script, so the lab needs no k6 operator.
   - target:
