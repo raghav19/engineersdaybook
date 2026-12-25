@@ -593,3 +593,8 @@ The pin job of PR #630 now commits with a GitHub App token. The run of each bot 
 ## [2026-12-25] ingest | The shared clone as a way around nono
 - `agent-sandbox-single-container.md`: the decision line names ADR 0007.
 - `nono-native-devcontainer.md`: section 13, and section 14 (`nono proxy` outside the devcontainer).
+
+## [2026-12-25] ingest | The proxy stays in its container
+
+- `agent-sandbox-single-container.md`: the decision line says that ADR 0007 is rejected.
+- `nono-native-devcontainer.md`: section 15, the comparison of the proxy on the host.
