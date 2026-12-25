@@ -17,8 +17,10 @@ up: _host && notes
     docker port k3d-slo-lab-serverlb 80/tcp 2>/dev/null | grep -qx "$LAB_ADDRESS:8080" \
       || { echo "This cluster does not listen on $LAB_ADDRESS:8080. Run: k3d cluster delete slo-lab && just up" >&2; exit 1; }
     mkdir -p .build && kubectl kustomize --enable-helm lab > .build/lab.yaml
-    # The first tries print errors, until k3s and the chart register their types.
-    timeout 5m sh -c 'until {{ kubectl }} apply --server-side --force-conflicts -f .build/lab.yaml; do sleep 10; done'
+    # The first tries fail, until k3s and the chart register their types.
+    timeout 5m sh -c 'until {{ kubectl }} apply --server-side --force-conflicts -f .build/lab.yaml >.build/apply.log 2>&1; do \
+      echo "The cluster is not ready for all parts yet. Retrying in 10 seconds."; sleep 10; done' \
+      || { grep -v serverside-applied .build/apply.log >&2; echo "Gave up after 5 minutes." >&2; exit 1; }
     echo "Waiting for the pods. The first run downloads the images. To look: {{ kubectl }} get pods -A"
     {{ kubectl }} wait --for=condition=Available deployment --all --all-namespaces --timeout=15m
     {{ kubectl }} -n monitoring wait --for=condition=Available prometheus --all --timeout=10m

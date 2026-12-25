@@ -13,7 +13,7 @@ One command makes a local k3s cluster in Docker. It has Traefik, Prometheus, Gra
    just up
    ```
 
-   It makes its own cluster `slo-lab` and keeps your current `kubectl` context. The first tries print errors such as `no matches for kind`. This is normal: the types do not exist yet, and the recipe tries again.
+   It makes its own cluster `slo-lab` and keeps your current `kubectl` context. It prints a retry line until k3s is ready. When it gives up, it prints the errors.
 3. Follow the `NOTES` that `just up` prints at the end. `just notes` prints them again. One command adds the names to `/etc/hosts` on the machine with the browser. Then open Prometheus on <http://prometheus.slo-lab.test:8080> and Grafana on <http://grafana.slo-lab.test:8080>.
 4. Open [lesson 1](lessons/0001-availability-sli.html) in a browser.
 
