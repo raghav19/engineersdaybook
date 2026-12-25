@@ -1,52 +1,25 @@
 set quiet
 
-cluster := 'slo-lab'
-kubectl := 'kubectl --context k3d-' + cluster
-# The k3s version of code/agent-ops/README.md.
-k3s := 'rancher/k3s:v1.37.1-k3s1'
+kubectl := 'kubectl --context k3d-slo-lab'
 # The version that the pinned kube-prometheus-stack runs in the cluster.
 prometheus := 'quay.io/prometheus/prometheus:v3.10.0'
-platform := '../../agent-ops/platform'
-# Prometheus and Grafana have no login, so Traefik listens on this address only.
-address := `tailscale ip -4 2>/dev/null || echo 127.0.0.1`
+export LAB_ADDRESS := `tailscale ip -4 2>/dev/null || echo 127.0.0.1`
 
 # List the recipes.
 default:
     just --list --unsorted
 
-# Make the local cluster with Traefik, Prometheus, Grafana, Bookinfo and the load. You can run it again.
-[script('bash')]
+# Make the cluster of lab/k3d.yaml and apply lab/kustomization.yaml. You can run it again.
 up: _host
-    set -euo pipefail
-    for t in docker k3d kubectl helm yq; do command -v $t >/dev/null || { echo "missing tool: $t" >&2; exit 1; }; done
-    # Your current kubectl context stays as it is.
-    k3d cluster get {{ cluster }} >/dev/null 2>&1 \
-      || k3d cluster create {{ cluster }} --image {{ k3s }} --port {{ address }}:8080:80@loadbalancer \
-           --kubeconfig-switch-context=false --wait
-    k3d cluster start {{ cluster }} --wait
-    {{ kubectl }} wait --for=create --for=condition=Established crd/helmchartconfigs.helm.cattle.io --timeout=3m
-    {{ kubectl }} apply -k {{ platform }}/addons/traefik
-    # `kubectl wait` fails while the API does not serve the Gateway type yet, so try again until it does.
-    echo "Waiting for the Traefik Gateway (5 minutes at most)"
-    timeout 5m bash -c 'until {{ kubectl }} -n kube-system get gateway traefik-gateway >/dev/null 2>&1; do sleep 5; done' \
-      || { echo "No Gateway. Read: {{ kubectl }} -n kube-system get pods,jobs" >&2; exit 1; }
-
-    # The chart version and the Traefik scrape job come from the HelmRelease of agent-ops.
-    release={{ platform }}/addons/observability/kube-prometheus-stack.yaml
-    version=$(yq 'select(.kind == "HelmRelease") | .spec.chart.spec.version' $release)
-    yq 'select(.kind == "HelmRelease") | .spec.values' $release \
-      | helm upgrade --install kube-prometheus-stack oci://ghcr.io/prometheus-community/charts/kube-prometheus-stack \
-          --version "$version" --kube-context k3d-{{ cluster }} --namespace monitoring --create-namespace \
-          --values - --values lab/prometheus-values.yaml --wait --timeout 10m
-    {{ kubectl }} apply -f lab/routes.yaml
-
-    {{ kubectl }} apply -k {{ platform }}/apps/bookinfo
-    yq 'select(.kind == "ConfigMap")' {{ platform }}/tests/bookinfo-load/load-test.yaml | {{ kubectl }} apply -f -
-    {{ kubectl }} apply -f lab/load.yaml
-    {{ kubectl }} -n bookinfo wait --for=condition=Available deployment --all --timeout=10m
+    k3d cluster get slo-lab >/dev/null 2>&1 || k3d cluster create --config lab/k3d.yaml
+    mkdir -p .build && kubectl kustomize --enable-helm lab > .build/lab.yaml
+    # The first tries print errors, until k3s and the chart register their types.
+    timeout 5m sh -c 'until {{ kubectl }} apply --server-side --force-conflicts -f .build/lab.yaml; do sleep 10; done'
+    echo "Waiting for the pods. The first run downloads the images. To look: {{ kubectl }} get pods -A"
+    {{ kubectl }} wait --for=condition=Available deployment --all --all-namespaces --timeout=15m
+    {{ kubectl }} -n monitoring wait --for=condition=Available prometheus --all --timeout=10m
     echo "Ready. Add this line to /etc/hosts on the machine with the browser:"
-    echo "{{ address }} prometheus.slo-lab.test grafana.slo-lab.test"
-    echo "Then open http://prometheus.slo-lab.test:8080 and lessons/0001-availability-sli.html"
+    echo "$LAB_ADDRESS prometheus.slo-lab.test grafana.slo-lab.test"
 
 # Check your rules of one lesson, without the cluster: `just test 1`.
 [script('bash')]

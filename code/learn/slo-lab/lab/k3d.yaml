@@ -1,0 +1,17 @@
+# The local cluster. The justfile sets LAB_ADDRESS.
+# Format: https://k3d.io/stable/usage/configfile/
+apiVersion: k3d.io/v1alpha5
+kind: Simple
+metadata:
+  name: slo-lab
+# The k3s version of code/agent-ops/README.md.
+image: rancher/k3s:v1.37.1-k3s1
+ports:
+  # Prometheus and Grafana have no login, so Traefik listens on this address only.
+  - port: ${LAB_ADDRESS}:8080:80
+    nodeFilters:
+      - loadbalancer
+options:
+  kubeconfig:
+    # Your current kubectl context stays as it is.
+    switchCurrentContext: false

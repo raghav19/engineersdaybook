@@ -2,7 +2,7 @@
 
 Write the SLIs, the error budget and the burn-rate alerts of a real service by hand. Then break the service and watch them react.
 
-One command makes a local k3s cluster in Docker. It has Traefik, Prometheus, Grafana, the Bookinfo app and a load of 1 request each second. The manifests come from [`code/agent-ops`](../../agent-ops/README.md).
+One command makes a local k3s cluster in Docker. It has Traefik, Prometheus, Grafana, the Bookinfo app and a load of 1 request each second. [`lab/kustomization.yaml`](lab/kustomization.yaml) declares all of it. Traefik, Bookinfo and the load script come from [`code/agent-ops`](../../agent-ops/README.md).
 
 ## Start
 
@@ -13,7 +13,7 @@ One command makes a local k3s cluster in Docker. It has Traefik, Prometheus, Gra
    just up
    ```
 
-   It makes its own cluster `slo-lab` and keeps your current `kubectl` context.
+   It makes its own cluster `slo-lab` and keeps your current `kubectl` context. The first tries print errors such as `no matches for kind`. This is normal: the types do not exist yet, and the recipe tries again.
 3. Add the line that `just up` prints to `/etc/hosts` on the machine with the browser. Then open Prometheus on <http://prometheus.slo-lab.test:8080> and Grafana on <http://grafana.slo-lab.test:8080>.
 4. Open [lesson 1](lessons/0001-availability-sli.html) in a browser.
 
@@ -52,7 +52,7 @@ If `traefik_service_requests_total` is empty, check the path from the load to Pr
 
 ## Stop
 
-- Pause: `k3d cluster stop slo-lab`. Continue with `just up`.
+- Pause: `k3d cluster stop slo-lab`. Continue: `k3d cluster start slo-lab`.
 - Remove the cluster and its data: `k3d cluster delete slo-lab`. Your rule files stay.
 
 ## Background

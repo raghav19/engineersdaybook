@@ -1,0 +1,31 @@
+# The platform of the lab: Traefik, Prometheus, Grafana, Bookinfo and the load.
+# Read the result: kubectl kustomize --enable-helm lab
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../agent-ops/platform/addons/traefik
+  - ../../../agent-ops/platform/apps/bookinfo
+  - ../../../agent-ops/platform/tests/bookinfo-load
+  - namespace.yaml
+  - load.yaml
+  - routes.yaml
+helmCharts:
+  - name: kube-prometheus-stack
+    repo: oci://ghcr.io/prometheus-community/charts
+    # The same version as code/agent-ops/platform/addons/observability.
+    version: 82.16.0
+    releaseName: kube-prometheus-stack
+    namespace: monitoring
+    includeCRDs: true
+    valuesFile: prometheus-values.yaml
+patches:
+  # The Deployment in load.yaml runs the script, so the lab needs no k6 operator.
+  - target:
+      kind: TestRun
+      name: load
+    patch: |-
+      $patch: delete
+      apiVersion: k6.io/v1alpha1
+      kind: TestRun
+      metadata:
+        name: load

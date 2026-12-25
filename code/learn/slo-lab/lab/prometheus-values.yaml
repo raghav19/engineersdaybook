@@ -1,5 +1,4 @@
-# The lab changes to the kube-prometheus-stack values of code/agent-ops.
-# The recipe `up` in the justfile puts them on top of the agent-ops values.
+# The kube-prometheus-stack values of the lab. Each one differs from the chart default.
 alertmanager:
   enabled: false
 # Only your own alerts show on the Alerts page.
@@ -17,9 +16,33 @@ kubeProxy:
   enabled: false
 kubeScheduler:
   enabled: false
+# The webhook certificate comes from Helm hooks, and Kustomize does not run hooks.
+prometheusOperator:
+  admissionWebhooks:
+    enabled: false
+  tls:
+    enabled: false
+prometheus:
+  prometheusSpec:
+    additionalScrapeConfigs:
+      # The same job as code/agent-ops/platform/addons/observability.
+      - job_name: traefik
+        kubernetes_sd_configs:
+          - role: pod
+            namespaces:
+              names:
+                - kube-system
+        relabel_configs:
+          - source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_name]
+            action: keep
+            regex: traefik
+          - source_labels: [__meta_kubernetes_pod_container_port_name]
+            action: keep
+            regex: metrics
 grafana:
-  enabled: true
-  # No login. The recipe `up` keeps the port off the public address.
+  # Without a fixed value, each build makes a new one and restarts Grafana.
+  adminPassword: admin
+  # No login. lab/k3d.yaml keeps the port off the public address.
   grafana.ini:
     auth:
       disable_login_form: true
