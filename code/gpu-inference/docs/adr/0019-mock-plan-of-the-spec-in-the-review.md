@@ -29,6 +29,7 @@ The owner approves `spec.yaml` before the code exists. A YAML end state is easy 
 - **`terraform_validate` runs only in roots.** In a module, `terraform init` reads the test files, and `tests/spec/` exists only during a script run. `code-validate` plans the code of a module, and a plan fails on each error that `terraform validate` finds.
 - **tflint reads the test values of the module.** The `terraform_tflint` run of a module passes `--var-file=tests/terraform.tfvars`, so the AWS rules check real values. A root has no fixture. Its run reads the literals of its `module` blocks.
 - **The exit code is the gate.** prek runs the hooks on each commit, and CI `checks` runs them on each PR. prek prints the plan only when a hook fails. The owner reads the plan in the PR, not in each commit.
+- **The PR shows the plan.** The workflow `.github/workflows/gpu-inference-preview.yaml` runs `spec-validate.sh` in each module. It posts the plans as one PR comment, and each push replaces that comment. It is not a gate.
 - **The mock provider makes no AWS call.** It uses the provider schema. A value that only AWS knows, for example the bucket ARN, shows as `(known after apply)` in the plan. So the plan text is the same on each run.
 
 ## Considered options
