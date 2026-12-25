@@ -1,6 +1,6 @@
 # nono-native spike
 
-Evidence for [nono-native-devcontainer](../nono-native-devcontainer.md), section 9. The live sandbox does not use these files.
+Evidence for [nono-native-devcontainer](../nono-native-devcontainer.md), sections 9 to 12. The live sandbox does not use these files.
 
 The question: can the agent alone go through the nono proxy, on rootful Docker with no iron-proxy container? The container has the default bridge network, not the `internal: true` network.
 
@@ -9,6 +9,7 @@ The question: can the agent alone go through the nono proxy, on rootful Docker w
 | `run.sh` | Runs `inside.sh` two times in a throwaway container from the agent image. Run 1 uses the Docker default seccomp profile. Run 2 adds `unshare` and `setns` without `CAP_SYS_ADMIN`, for `nono run --isolate net`. |
 | `inside.sh` | The tests 0 to 10. Each test prints the pass value in its title. |
 | `profile.json` | The nono profile: the GitHub App token from `file:///run/secrets/GH_TOKEN`, two endpoint rules on the credential and on the domain, and `registry.npmjs.org` as the only extra domain. |
+| `agent-profile.json` | The target profile of the agent, with all rules. Section 12 of the note has its tests and traps. `run.sh` does not use it. |
 
 ## Run
 
@@ -45,4 +46,4 @@ Run 1 runs tests 2 to 10 without `--isolate`. Compare test 6 in both runs: run 1
 
 - The seccomp profile is `seccomp/v0.3.0` of `moby/profiles`. The engine on the host can embed a different version.
 - A host with AppArmor can also block `unshare`. Arch Linux does not turn on AppArmor by default.
-- The full policy, `git push`, the agents and the MCP servers. Section 10 of the note has these tests.
+- The full policy, `git push`, the agents and the MCP servers. Sections 10 to 12 of the note have these tests.

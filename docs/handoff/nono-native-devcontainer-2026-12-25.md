@@ -4,7 +4,7 @@ Written 2026-12-25 09:40 UTC. Each claim was true at that time. Before you act, 
 
 ## Update: the spike ran
 
-The spike ran on the host on 2026-12-25 and passes, after one correction of its profile. The results are in sections 9 to 11 of the [research note](../research/nono-native-devcontainer.md). Next steps 1 and 2 are done. Three results change the planned change:
+The spike ran on the host on 2026-12-25 and passes, after one correction of its profile. The results are in sections 9 to 12 of the [research note](../research/nono-native-devcontainer.md). Next steps 1 and 2 are done. Three results change the planned change:
 
 - Put the endpoint rules on the domain (`allow_domain` with `endpoints`), not only on the credential.
 - Use `cmd://` for the GitHub token. A `file://` token goes stale.
@@ -12,7 +12,17 @@ The spike ran on the host on 2026-12-25 and passes, after one correction of its 
 - Section 10 of the note has the full policy with methods, `git push`, Claude Code and the MCP servers. It has two traps: name the port of the k3s host (`kubernetes:6443`), and start nono with no AWS key in its environment.
 - Put the profile in `/etc/nono`, not in `/run/sandbox/configs`. The agent can still see the policy in `NONO_CAP_FILE`, but it cannot change what nono enforces.
 - Section 11 has command and call blocking. Put the real limits in the endpoint rules (`operations` for AWS). `command_policies` stops mistakes only, and it needs two corrections: Python with no group write, and the hooks folder in `executable_dirs`.
+- Section 12 has the target profile, tested as a whole: [`agent-profile.json`](../research/nono-native-spike/agent-profile.json). The build starts from this file.
 - The stored Qwen API key is not valid. The live iron-proxy gets the same `401`.
+
+Decisions of the owner on 2026-12-25:
+
+- Rootful Docker stays. PR #797 (rootless) waits.
+- The credentials come from a service on the host, through a Unix socket. nono asks for each credential when it needs it. No token file stays in the sandbox. `init.sh` makes a new socket at each start.
+- A mount mask hides the socket from the agent. The shell and VS Code use the same service, with no login. The agent has placeholders only.
+- The agent can delete in the local k3s cluster. It cannot delete in an EKS cluster.
+- Full `sandbox-admin` for the agent is the choice for k3s. Open: a pod that the agent starts does not use the nono proxy. Confirm this before the k3s PR.
+- The ports get a separate discussion.
 
 Next: the ADR that supersedes ADR 0004.
 
