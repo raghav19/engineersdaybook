@@ -6,6 +6,9 @@ metadata:
   name: slo-lab
 # The k3s version of code/agent-ops/README.md.
 image: rancher/k3s:v1.37.1-k3s1
+kubeAPI:
+  # The default is each address of this machine.
+  hostIP: 127.0.0.1
 ports:
   # Prometheus and Grafana have no login, so Traefik listens on this address only.
   - port: ${LAB_ADDRESS}:8080:80

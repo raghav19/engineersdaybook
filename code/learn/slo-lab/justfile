@@ -13,12 +13,18 @@ default:
 # Make the cluster of lab/k3d.yaml and apply lab/kustomization.yaml. You can run it again.
 up: _host && notes
     k3d cluster get slo-lab >/dev/null 2>&1 || k3d cluster create --config lab/k3d.yaml
+    # A cluster keeps the port of its creation, so an old one can have the wrong port.
+    docker port k3d-slo-lab-serverlb 80/tcp 2>/dev/null | grep -qx "$LAB_ADDRESS:8080" \
+      || { echo "This cluster does not listen on $LAB_ADDRESS:8080. Run: k3d cluster delete slo-lab && just up" >&2; exit 1; }
     mkdir -p .build && kubectl kustomize --enable-helm lab > .build/lab.yaml
     # The first tries print errors, until k3s and the chart register their types.
     timeout 5m sh -c 'until {{ kubectl }} apply --server-side --force-conflicts -f .build/lab.yaml; do sleep 10; done'
     echo "Waiting for the pods. The first run downloads the images. To look: {{ kubectl }} get pods -A"
     {{ kubectl }} wait --for=condition=Available deployment --all --all-namespaces --timeout=15m
     {{ kubectl }} -n monitoring wait --for=condition=Available prometheus --all --timeout=10m
+    # The same way as the browser: port 8080, Traefik, HTTPRoute, Prometheus.
+    curl -fsS -o /dev/null --max-time 5 --retry 12 --retry-delay 5 --retry-all-errors \
+      -H 'Host: prometheus.slo-lab.test' "http://$LAB_ADDRESS:8080/-/ready"
 
 # Print the next steps again.
 [script('bash')]
