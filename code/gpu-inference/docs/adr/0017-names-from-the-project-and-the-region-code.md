@@ -55,7 +55,7 @@ Each AWS resource of the lab needs a name. The names of 2026-12-11 had the regio
 ## Consequences
 
 - A load balancer name has at most 32 characters. `gpu-inference-dev-use1-` uses 23, so `<what>` has 9 or fewer. In `preprod`, `<what>` has 5 or fewer.
-- `code-validate` plans the code with the values of `inputs.tfvars` only. A resource with `count = 0` for these values is not checked.
+- `code-validate` plans the code with the values of `tests/terraform.tfvars` only. A resource with `count = 0` for these values is not checked.
 - The check does not see the names that a controller makes in the cluster, such as the AWS Load Balancer Controller.
 - The check does not know the region code, because no folder of a root has it. So it does not stop a regional name with no region code, for example `gpu-inference-dev-weights`. A name of the `bootstrap` component that has the region code also passes the check.
 - `terraform test` runs two times for each module: once for the readable result, once for the plans. Each run of `storage/s3` takes about 1 second.

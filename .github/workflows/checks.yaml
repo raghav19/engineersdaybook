@@ -67,7 +67,6 @@ jobs:
             spec.yaml
             '*/spec.yaml'
             '*/modules/*/variables.tf'
-            '*/inputs.tfvars'
             '*.tftest.hcl'
             '.github/workflows/*'
             '*lib/hooks/*'

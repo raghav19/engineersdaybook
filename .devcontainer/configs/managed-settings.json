@@ -39,8 +39,7 @@
       "Edit(.devcontainer/configs/managed-settings.json)",
       "Edit(**/tests/**)",
       "Edit(**/*.tftest.hcl)",
-      "Edit(**/modules/**/variables.tf)",
-      "Edit(**/inputs.tfvars)"
+      "Edit(**/modules/**/variables.tf)"
     ],
     "additionalDirectories": [
       "/home/agent/.claude",

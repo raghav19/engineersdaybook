@@ -1,8 +1,9 @@
 #!/usr/bin/env bats
 # Tests lib/hooks/spec-validate.sh (#708, phase 2) on a copy of the real module modules/storage/s3/.
-# The script reads spec.yaml and variables.tf.
-#   - Positive case: the copy of the module passes.
-#   - Negative cases: for each of the two files, one copy gets an extra entry and one copy is empty. Each must fail, with the error of Terraform.
+# The script reads spec.yaml, variables.tf, tests/terraform.tfvars and tests/spec-review.tftest.hcl.
+#   - Positive case: the copy of the module passes, and prints the mock plan.
+#   - Negative cases: spec.yaml and variables.tf each get an extra entry and an empty copy. Each must fail, with the error of Terraform.
+#     tests/terraform.tfvars has only the empty case: only the mock plan reads it.
 # Each break adds text or empties a file, and changes no line of the module, so a later change of the module does not break this test.
 # prek runs it in code/gpu-inference/ (code/gpu-inference/prek.toml). Needs no AWS access.
 
@@ -15,6 +16,8 @@ setup() {
   script="$PWD/lib/hooks/spec-validate.sh"
   work=$(mktemp -d -p "$PWD/lib/hooks/tests")
   cp modules/storage/s3/spec.yaml modules/storage/s3/variables.tf "$work/"
+  mkdir "$work/tests"
+  cp modules/storage/s3/tests/terraform.tfvars modules/storage/s3/tests/spec-review.tftest.hcl "$work/tests/"
   cd "$work"
 }
 
@@ -26,8 +29,17 @@ teardown() {
 @test "spec-validate passes the spec of the module" {
   run -0 "$script"
   [[ "$output" == *"Success! The configuration is valid."* ]]
+  # The mock plan of the spec, for the review.
+  [[ "$output" == *"aws_s3_bucket.bucket will be created"* ]]
   # The script removes its generated folder.
-  [ ! -d .spec-check ]
+  [ ! -d tests/spec ]
+}
+
+# terraform validate does not read tests/terraform.tfvars. Only the mock plan catches this.
+@test "spec-validate fails an empty tests/terraform.tfvars" {
+  : >tests/terraform.tfvars
+  run -1 "$script"
+  [[ "$output" == *"No value for required variable"* ]]
 }
 
 @test "spec-validate fails a spec with an unknown key" {

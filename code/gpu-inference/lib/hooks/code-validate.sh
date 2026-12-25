@@ -5,42 +5,37 @@ set -euo pipefail
 
 # --- Variables ---
 
-# The fixed test file is next to this script. $0 is the path of this script.
-spec_vs_code="$(dirname "$0")/spec-vs-code.tftest.hcl"
-# A generated folder for the spec module and the test file. The trap removes it, also after a failure.
-work=.spec-check
-trap 'rm -rf "$work"' EXIT
-# The generated folder has no lock file. Without a lock file, init ignores TF_PLUGIN_CACHE_DIR and downloads the provider.
+# The spec module, made from spec.yaml. The trap removes it, also after a failure.
+spec=tests/spec
+trap 'rm -rf "$spec"' EXIT
+# The spec module has no lock file. Without a lock file, init ignores TF_PLUGIN_CACHE_DIR and downloads the provider.
 export TF_PLUGIN_CACHE_MAY_BREAK_DEPENDENCY_LOCK_FILE=true
 
 # --- Steps ---
 
-# Step 1: make a small module from the spec and variables.tf. The fixed test file goes next to it.
-mkdir -p "$work/spec"
-# git ignores each file in .spec-check/, so the Claude Code hooks do not see new files.
-echo '*' >"$work/.gitignore"
+# Step 1: make a small module from the spec and variables.tf, for tests/spec-vs-code.tftest.hcl.
+mkdir -p "$spec"
+# git ignores each file in tests/spec/, so the Claude Code hooks do not see new files.
+echo '*' >"$spec/.gitignore"
 # Terraform reads a .tf.json file as code. yq writes the YAML spec as JSON.
-yq -o json spec.yaml >"$work/spec/spec.tf.json"
-cp variables.tf "$work/spec/"
-cp "$spec_vs_code" "$work/"
-# -test-directory: the test file is in .spec-check/, not in tests/. -backend=false: no AWS access.
+yq -o json spec.yaml >"$spec/spec.tf.json"
+cp variables.tf "$spec/"
+# -backend=false: no AWS access.
 terraform init \
   -backend=false \
   -input=false \
   -no-color \
-  -test-directory="$work" \
   >/dev/null
 
 # Step 2: run "spec" applies the spec into a mock state. Run "code" plans the code against it.
-# Both runs get the values of inputs.tfvars, so only the code can make a difference.
+# Both runs get the values of tests/terraform.tfvars, so only the code can make a difference.
 # terraform test passes also when the plan has changes, so step 3 reads the output.
 # A failed run prints its error and no plan. "|| true" goes on, and step 3 then fails.
 output=$(
   terraform test \
     -no-color \
     -verbose \
-    -test-directory="$work" \
-    -var-file=inputs.tfvars \
+    -filter=tests/spec-vs-code.tftest.hcl \
     2>&1
 ) || true
 
