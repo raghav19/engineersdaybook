@@ -586,4 +586,4 @@ The pin job of PR #630 now commits with a GitHub App token. The run of each bot 
 
 ## [2026-12-25] ingest | The nono-native spike results
 - `agent-sandbox-single-container.md`: a `Related:` line for the race and the `--isolate net` results.
-- `nono-native-devcontainer.md`: section 9, the spike results.
+- `nono-native-devcontainer.md`: sections 9 and 10, the spike results.
