@@ -1,6 +1,6 @@
 # Agent Sandbox
 
-A sandbox for AI agents. It runs Claude Code and Qwen Code in a hardened Docker container. Inside it, [nono](https://nono.sh) runs each agent with access only to the paths of its profile: [The agent in nono](#the-agent-in-nono). The devcontainer CLI starts the agent container and its proxy from `compose.yaml`.
+A sandbox for AI agents. It runs Claude Code and Qwen Code in a hardened Docker container. Inside it, [nono](https://nono.sh) runs each agent with access only to the paths of its profile: [The agent in nono](#the-agent-in-nono). The devcontainer CLI starts the agent container from `compose.yaml`. The proxy of the agent, [iron-proxy](https://github.com/ironsh/iron-proxy), runs on the host as a systemd user service.
 
 ## The problem
 
@@ -14,7 +14,7 @@ A prompt injection hides an instruction in the text that the agent reads. A fool
 
 Such attacks already happened: [agent-sandbox-incidents](../docs/research/agent-sandbox-incidents.md) lists four cases, with what limits each one here.
 
-Checks inside the agent fail too. The Claude Code [security advisories](https://github.com/anthropics/claude-code/security/advisories) list three allowlist bugs that could leak data: CVE-2025-55284, CVE-2026-24052 and CVE-2026-54316. So this sandbox puts the gate in a separate container.
+Checks inside the agent fail too. The Claude Code [security advisories](https://github.com/anthropics/claude-code/security/advisories) list three allowlist bugs that could leak data: CVE-2025-55284, CVE-2026-24052 and CVE-2026-54316. So this sandbox puts the gate outside the container of the agent.
 
 ## The solution
 
@@ -41,7 +41,7 @@ This sandbox applies each concept as follows:
 | 1 The wall | A Docker container on `runc`. The root file system is read-only. The container has no capabilities. Inside it, nono limits each agent to the paths, sockets and processes of its profile. |
 | 2 Workspace | A private clone of the repo. The `.git` folder of your checkout is a read-only mount. |
 | 3 Network gate | An internal Docker network leads only to the agent proxy. The proxy allows listed hosts, methods and paths, and it refuses private addresses, except the Docker networks for the k3s API ([Read the cluster](#read-the-cluster)). An unlisted host gets 403. |
-| 4 Key holder | Bitwarden Secrets Manager, outside the host, holds the real tokens. `init.sh` gets them into `$XDG_RUNTIME_DIR/sandbox-secrets`, a tmpfs, and the agent proxy swaps a placeholder for the real token. |
+| 4 Key holder | Bitwarden Secrets Manager, outside the host, holds the real tokens. The service `sandbox-proxy` gets them into its folder in RAM, and swaps a placeholder for the real token. systemd deletes the folder when the service stops. |
 | 5 Saved state | The volume `sandbox-home` keeps the clone, the logins and the histories. Herdr restores the panes. |
 | 6 You | You approve tool calls in Claude Code and follow the panes in Herdr and the audit log. `docker compose -p sandbox stop` stops the sandbox. Each task has its own worktree and branch. |
 
@@ -70,15 +70,15 @@ The sandbox has three limits of its own:
 
 The numbers follow one session:
 
-1. `init.sh` gets the API tokens from Bitwarden.
-2. `init.sh` writes a new CA, the tokens and a key for the reload API into `$XDG_RUNTIME_DIR/sandbox-secrets`.
-3. The proxy reads the CA and the tokens at `/run/secrets`. The agent reads only `ca.crt`.
+1. `init.sh` makes the network of the sandbox and starts the service `sandbox-proxy` on the host.
+2. The service gets the API tokens from Bitwarden into a folder in RAM, `$XDG_RUNTIME_DIR/sandbox-proxy`.
+3. The service starts the proxy with its CA and the tokens. The agent reads only `ca.crt`.
 4. `lifecycle/on-create.sh` clones the repo into the volume `sandbox-home`.
 5. You open Herdr in the agent with `devcontainer exec`. `claude` starts the agent in nono.
 6. A tool sends each request to the proxy through `HTTPS_PROXY`.
-7. The proxy checks the request, swaps the placeholder for the token, and sends the request out on the network `default`.
+7. The proxy checks the request, swaps the placeholder for the token, and sends the request out from the host.
 
-Each container runs on `runc`, the Docker default. The allowed hosts are in `policy/agent.yaml`.
+The container runs on `runc`, the Docker default. The diagram still shows the proxy in its own container (TODO: #802). The allowed hosts are in `policy/agent.yaml`.
 
 More detail:
 
@@ -88,6 +88,7 @@ More detail:
 - [nono](docs/nono.md): what nono is and how it limits each agent.
 - [ADR 0003](docs/adr/0003-nono-on-runc.md): why nono on `runc` replaces gVisor.
 - [ADR 0005](docs/adr/0005-host-buildkit-for-your-shell.md): host BuildKit for your shell, and why the agents cannot use it.
+- [ADR 0008](docs/adr/0008-iron-proxy-on-the-host.md): why the proxy runs on the host.
 - [ADR 0006](docs/adr/0006-rootless-docker.md): why the sandbox moves to rootless Docker, and the host settings it needs.
 - [Host setup](docs/host-setup.md): the one-time host setup for rootless Docker, with a command and a check for each step.
 
@@ -98,15 +99,18 @@ A file in `agent/` goes into the agent image. Every other file stays in your che
 ```text
 .devcontainer/
 ├── devcontainer.json    # run config of the agent: VS Code and Zed read this file
-├── init.sh              # host: a new CA, the API tokens and the reload key in a tmpfs, for a new proxy.
-│                        #   The service secrets-cleanup of compose.yaml deletes them at stop
-├── compose.yaml         # the containers, the networks, the limits and the mounts
+├── init.sh              # host: makes the network and starts the proxy
+├── sandbox-proxy.service # host: the systemd user service of the proxy, with its limits
+├── proxy.sh             # host: the service runs it. It gets the CA and the tokens, then runs iron-proxy
+├── gh-app-token.sh      # host: proxy.sh runs it. It makes the GitHub token
+├── compose.yaml         # the agent container, its limits and the mounts
 ├── policy/
 │   ├── agent.yaml       # agent proxy: allowlist, path rules, token swap, AWS signing
+│   ├── hosts            # agent proxy: the address of the k3s API
 │   └── aws-config       # agent proxy: credential_process reads the file of `just aws-creds`
 ├── lifecycle/           # on-create.sh, a read-only mount in the agent
 ├── configs/             # tool and agent settings, a read-only mount in the agent
-│   ├── bws.toml         # init.sh, on the host: bws saves no login state
+│   ├── bws.toml         # proxy.sh, on the host: bws saves no login state
 │   ├── nono-agent.json  # nono profile of the agents
 │   ├── git-hooks/       # read-only git hooks: core.hooksPath
 │   └── claude-hooks/    # Claude Code hooks of managed-settings.json: prek on Stop and on a .tf edit, ask before a hook skip, deny a delete
@@ -127,18 +131,18 @@ What the setup assumes:
 
 - The image registry is `ghcr.io`. The secret manager is Bitwarden Secrets Manager.
 - The Bitwarden project holds `GH_APP_AGENT_PRIVATE_KEY`, `CLAUDE_CODE_OAUTH_TOKEN`, `QWEN_API_KEY` and `GITHUB_TOKEN`. `GITHUB_TOKEN` has the scope `write:packages`.
-- The GitHub App `engineersdaybook-agent` is installed on this repository only. `GH_APP_AGENT_PRIVATE_KEY` is its private key. `init.sh` and the systemd user timer `sandbox-gh-app-token.timer` run `gh-app-token.sh`. The script makes a token that lives 1 hour, so the agent pushes and opens pull requests as `engineersdaybook-agent[bot]`. The key stays on the host, and only the token goes to the proxy.
+- The GitHub App `engineersdaybook-agent` is installed on this repository only. `GH_APP_AGENT_PRIVATE_KEY` is its private key. The service `sandbox-proxy` runs `gh-app-token.sh` at its start and every 30 minutes. The script makes a token that lives 1 hour, so the agent pushes and opens pull requests as `engineersdaybook-agent[bot]`. The key is in the memory of the script only.
 - You have the access token of a machine account that can only read that project.
-- The host is Arch Linux with a systemd user manager.
+- The host is Arch Linux with a systemd user manager. `loginctl enable-linger` keeps the proxy on when you log out.
 - The host has 6.5 GB of free memory: 6 GB for the agent sandbox and 256 MB for the proxy.
 
-For another registry or secret manager, change `policy/agent.yaml`, `init.sh` and the commands in [Update the agent image](#update-the-agent-image).
+For another registry or secret manager, change `policy/agent.yaml`, `proxy.sh` and the commands in [Update the agent image](#update-the-agent-image).
 
 Do these steps once, in your main checkout.
 
 1. **Docker Engine** with Compose and buildx: [install](https://docs.docker.com/engine/install/), then [the post-install steps for Linux](https://docs.docker.com/engine/install/linux-postinstall/).
-2. **mise**: [getting started](https://mise.jdx.dev/getting-started.html). Then run `mise install` in the repo.
-3. **acl and openssl**: the Arch packages `acl` and `openssl`.
+2. **mise**: [getting started](https://mise.jdx.dev/getting-started.html). Then run `mise install` in the repo. It also installs iron-proxy.
+3. **openssl**: the Arch package `openssl`.
 4. **Bitwarden token**, encrypted with systemd-creds. `systemd-creds --user` binds the file to this host and your user. Each process of your host user can decrypt it. Run this in a host terminal, in the repo:
 
    ```shell
@@ -156,16 +160,24 @@ Do these steps once, in your main checkout.
    docker login ghcr.io -u <github-user>
    ```
 
+6. **Firewall rule.** The agent reaches the proxy at a host address. `ufw` drops these packets without this rule:
+
+   ```shell
+   sudo ufw allow in on sandbox0 to 10.200.1.1 port 18080 proto tcp
+   ```
+
+   Keep the `ufw` default `deny (incoming)`. It stops the agent at each other port of the host.
+
 ## Quick start
 
-Run these commands in your main checkout. `init.sh` runs first: it gives a new proxy a new CA and its tokens.
+Run these commands in your main checkout. `init.sh` runs first: it starts the proxy on the host.
 
 ```shell
-devcontainer up --workspace-folder .              # pull the agent image if needed, then start the agent and its proxy
+devcontainer up --workspace-folder .              # start the proxy, pull the agent image if needed, then start the agent
 devcontainer exec --workspace-folder . herdr      # open Herdr, a terminal workspace manager
 ```
 
-`docker compose -p sandbox ps` then shows three services: `secrets-cleanup`, `proxy` and `agent`.
+`docker compose -p sandbox ps` then shows the service `agent`. `systemctl --user status sandbox-proxy` shows the proxy.
 
 A close of the VS Code window stops the sandbox. Run `devcontainer up` again, then open an editor: [Edit in VS Code](#edit-in-vs-code) or [Edit in Zed](#edit-in-zed).
 
@@ -465,43 +477,39 @@ The agent runs the AWS CLI and the AWS MCP server (`aws-mcp`) through the agent 
 A call from the agent to a host that is not in `policy/agent.yaml` gets `403`. Do two steps on the host, in your main checkout:
 
 1. Add the host under `domains` in `policy/agent.yaml`, for example `- docs.example.com`.
-2. Call the reload API of the agent proxy, `POST /v1/reload`. The recipe `proxy-reload` in the `justfile` runs the call:
+2. Tell the proxy to read the file again:
 
 ```bash
 just proxy-reload
 ```
 
-The proxy reads the file again and swaps in the new policy. The agent can retry at once. No container restarts. Flow: [Allow a host flow](docs/flows.md#allow-a-host-flow).
+The recipe runs `systemctl --user reload sandbox-proxy`. The agent can retry at once. No container restarts. Flow: [Allow a host flow](docs/flows.md#allow-a-host-flow).
 
 - The same two steps apply a wildcard, a path rule or any other edit under `transforms`.
-- To see the hosts that the proxy blocked, run `docker logs sandbox-proxy-1 2>&1 | grep rejected_by | jq -r .host | sort -u`. Each blocked request has a `rejected_by` field ([audit log format](https://github.com/paradigmxyz/iron-proxy/blob/v0.61.0/README.md#audit-log-format)). Compare the list with the hosts that the agent asks for, and allow only the hosts that you approve.
-- A broken edit gets `422`, and the old policy stays live.
-- The call runs inside the proxy container, so the key stays in its environment. The port is `management_port` in the `justfile`. It must equal `management.listen` in the policy.
-- The agent cannot make this call. The reload API listens on the loopback of the proxy container, and the proxy mounts `policy/` read-only.
-- A host for research stays a local edit. Do not commit it, so that the list in git stays short and reviewed. To drop the host, run `git restore .devcontainer/policy/agent.yaml`, then the reload call. A host that a tool keeps needing goes into the list by a pull request.
+- To see the hosts that the proxy blocked, run `journalctl --user -u sandbox-proxy -o cat | grep rejected_by | jq -r .host | sort -u`. Each blocked request has a `rejected_by` field ([audit log format](https://github.com/ironsh/iron-proxy/blob/v0.65.0/README.md#audit-log-format)). Compare the list with the hosts that the agent asks for, and allow only the hosts that you approve.
+- With a broken edit, the reload fails, and the old policy stays live.
+- The agent cannot do this. The reload API listens on the loopback of the host, and it needs a key that only the service has.
+- A host for research stays a local edit. Do not commit it, so that the list in git stays short and reviewed. To drop the host, run `git restore .devcontainer/policy/agent.yaml`, then `just proxy-reload`. A host that a tool keeps needing goes into the list by a pull request.
 
 ## Troubleshooting
 
 | Symptom | Fix |
 |---|---|
-| `devcontainer up` stops at the start | Run `docker compose -p sandbox ps -a` and `docker compose -p sandbox logs proxy`. If the agent image is missing, see [Update the agent image](#update-the-agent-image). |
-| The proxy log says `reading CA cert: open /run/secrets/ca.crt: no such file or directory` | A recreate of the containers ran `secrets-cleanup`, which deleted the files. Run `devcontainer up --workspace-folder .` again. |
-| `bind source path does not exist: .../sandbox-secrets` | `init.sh` did not run. Start the sandbox with `devcontainer up`, not with `docker compose up`. |
-| Compose cannot find `proxy.env` | `init.sh` skips a running proxy, so it wrote no key. [Restart the sandbox](#restart-the-sandbox). |
-| `Failed to read encrypted credential data: No such file or directory` | The file `~/.config/credstore.encrypted/bws-token` is missing or unreadable. Do [step 4](#prerequisites) again. |
-| `Failed to read encrypted credential data: Invalid argument` | `bws-token` is not a systemd-creds file. Delete it, then do [step 4](#prerequisites) again. |
-| `init.sh` says `cannot open the Bitwarden token` | systemd-creds cannot decrypt the file, for example a file from another host or user. Read the systemd-creds error above it. Delete `~/.config/credstore.encrypted/bws-token`, then do [step 4](#prerequisites) again. |
-| `init.sh` says `bws cannot read the secrets` | The access token is wrong or expired, or the file still holds the age-encrypted token of the old step 4. Delete `~/.config/credstore.encrypted/bws-token`, then do [step 4](#prerequisites) again with the new token. |
-| `init.sh` says `Bitwarden has no secret <name>` | The Bitwarden project has no secret of that name. Add it, or change the names in `init.sh` and `policy/agent.yaml`. |
-| `docker compose -p sandbox ps` shows the proxy as `unhealthy` | Run `docker logs sandbox-proxy-1`. The agent starts only after the proxy is healthy. |
+| `devcontainer up` stops at the start | Read `journalctl --user -u sandbox-proxy -n 20 -o cat`. If the agent image is missing, see [Update the agent image](#update-the-agent-image). |
+| Each call of the agent times out | `ufw` drops the packets to the proxy. Do [step 6](#prerequisites). |
+| `bind source path does not exist: .../sandbox-proxy/ca.crt` or `network sandbox0 ... could not be found` | `init.sh` did not run. Start the sandbox with `devcontainer up`, not with `docker compose up`. |
+| Each call of the agent gets `connection refused` | The proxy does not run. It stops 5 minutes after the sandbox. Run `devcontainer up --workspace-folder .` again. |
+| The proxy log says `Failed to set up credentials` | systemd cannot decrypt `~/.config/credstore.encrypted/bws-token`: the file is missing, or it is from another host or user. Delete it, then do [step 4](#prerequisites) again. |
+| The proxy log says `bws cannot read the secrets` | The access token is wrong or expired. Delete `~/.config/credstore.encrypted/bws-token`, then do [step 4](#prerequisites) again with the new token. |
+| The proxy log says `Bitwarden has no secret <name>` | The Bitwarden project has no secret of that name. Add it, or change the names in `proxy.sh` and `policy/agent.yaml`. |
 | An AWS call in the agent gets `502` with `credential_unavailable`, or `ExpiredToken`. The AWS CLI shows `Unable to parse response ... invalid XML` above the JSON of the proxy. | The proxy has no role credentials, or they expired. Run `just aws-creds` on the host: [Use AWS](#use-aws). |
 | A tool, download or API call in the agent gets `403` | The host is not in `policy/agent.yaml`. Add it, then call the reload API: [Allow a host](#allow-a-host). |
 | `crane push` gets `403` | The namespace is not `raghav19`. Push to `ghcr.io/raghav19/<NAME>:<TAG>`. |
 | A GitHub call gets `403` | The agent proxy allows a push to `raghav19/engineersdaybook` and a REST write on its issues and pull requests. It denies a merge, a file write, a removal and GraphQL. To change this, edit `policy/agent.yaml`, then call the reload API: [Allow a host](#allow-a-host). |
 | Herdr opens its panes in `/home/agent`, not in the clone | Herdr restores the folders of its saved session. Close Herdr, run `rm ~/.config/herdr/session.json` in the sandbox, then open Herdr again. |
 | `docker compose -p sandbox ps -a` shows the agent as `exited` | Read `docker logs sandbox-agent-1`. A limit can stop the container. Run `devcontainer up --workspace-folder .` again. The clone stays in the volume `sandbox-home`. |
-| A tool fails with `network unreachable` | The tool ignores `HTTPS_PROXY`. Set the proxy of the tool to `http://10.200.0.2:18080`. |
-| HTTPS calls in the agent fail with a certificate error | The agent proxy has a new CA, and the running agent still trusts the old one. [Restart the sandbox](#restart-the-sandbox). |
+| A tool fails with `network unreachable` | The tool ignores `HTTPS_PROXY`. Set the proxy of the tool to `http://10.200.1.1:18080`. |
+| HTTPS calls in the agent fail with a certificate error | The agent proxy has a new CA, and the running agent still trusts the old one. The CA lives 365 days. [Restart the sandbox](#restart-the-sandbox). |
 | The agent gets `Permission denied` | nono blocks a path outside the profile. See [The agent in nono](#the-agent-in-nono). |
 | `nono: Sandbox initialization failed` with `overlaps` | A grant in `configs/nono-agent.json` holds a path that nono always denies. Grant a smaller folder. |
 | mise says a config is not trusted | `MISE_PARANOID` needs a new trust after each edit of the file. Read the diff of the file, then run `mise trust <file>`. |
@@ -512,13 +520,13 @@ The proxy reads the file again and swaps in the new policy. The agent can retry 
 |---|---|
 | `devcontainer up --workspace-folder .` | Starts the sandbox. On stopped containers, it starts them as they were. |
 | `devcontainer exec --workspace-folder . <command>` | Runs your command in the agent sandbox. |
-| `docker compose -p sandbox stop` | Stops the containers and deletes the token files. A close of the VS Code window does the same, and ends the agent sessions. `devcontainer up` starts them again, and `init.sh` gives the proxy a new CA and its tokens. |
-| `docker compose -p sandbox down` | Deletes the token files, the containers and the networks. The volumes stay. Never add `-v`: it deletes the clone and the logins. |
+| `docker compose -p sandbox stop` | Stops the sandbox. The proxy stops 5 minutes later, and systemd deletes the token files. A close of the VS Code window does the same, and ends the agent sessions. `devcontainer up` starts both again. To stop the proxy at once, run `systemctl --user stop sandbox-proxy`. |
+| `docker compose -p sandbox down` | Deletes the container. The volumes stay. Never add `-v`: it deletes the clone and the logins. |
 | `docker volume rm sandbox-cache` | Clears the tool caches, after a `down`. The clone and the logins stay. |
 | `docker compose -p sandbox down && devcontainer up --workspace-folder .` | Applies an edit of `compose.yaml`, `devcontainer.json` or a policy. See [Restart the sandbox](#restart-the-sandbox). |
 | The reload call of [Allow a host](#allow-a-host) | Applies an edit under `transforms` in `policy/agent.yaml` at once, with no restart. |
-| `docker compose -p sandbox ps` | Shows `(starting)`, `(healthy)` or `(unhealthy)`. |
-| `docker logs -f sandbox-proxy-1` | Follows the audit log of the proxy: one JSON line for each request. |
+| `docker compose -p sandbox ps` | Shows the state of the agent container. `systemctl --user status sandbox-proxy` shows the proxy. |
+| `journalctl --user -u sandbox-proxy -o cat -f` | Follows the audit log of the proxy: one JSON line for each request. |
 
 ## References
 

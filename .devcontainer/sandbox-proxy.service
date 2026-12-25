@@ -1,0 +1,53 @@
+# The only way out of the agent sandbox: iron-proxy, on the host. init.sh links and starts this unit.
+# Flow: docs/flows.md#egress-request-flow. Log: journalctl --user -u sandbox-proxy -o cat -f
+[Unit]
+Description=Egress proxy of the agent sandbox
+# After 5 failed starts in 5 minutes, systemd stops to try. init.sh resets this count.
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+# The start is complete when proxy.sh sends `ready`.
+Type=notify
+NotifyAccess=all
+# %Y is the folder of this file. mise gives the tools of ../mise.toml.
+ExecStart=/usr/bin/mise exec -C %Y -- %Y/proxy.sh
+# Loads policy/agent.yaml again with no restart.
+ExecReload=/usr/bin/curl -fsS -X POST -H @%t/sandbox-proxy/reload-header -o /dev/null http://127.0.0.1:18085/v1/reload
+Restart=on-failure
+RestartSec=5
+# systemd decrypts the Bitwarden token into RAM. Only this unit can read it. README.md#prerequisites
+LoadCredentialEncrypted=bws-token:%h/.config/credstore.encrypted/bws-token
+# The tokens. A folder in RAM. systemd deletes it at each stop, also after a crash.
+RuntimeDirectory=sandbox-proxy
+RuntimeDirectoryMode=0700
+# The CA. Must equal the CA mount in compose.yaml.
+StateDirectory=sandbox-proxy
+StateDirectoryMode=0700
+# mise writes a cache at each start. /tmp is private to this unit.
+Environment=MISE_CACHE_DIR=/tmp/mise
+# The role credentials of the transform aws_auth. policy/aws-config
+Environment=AWS_CONFIG_FILE=%Y/policy/aws-config
+# Adds the CA of the k3s API to the system CAs of the proxy.
+Environment=SSL_CERT_DIR=/etc/ssl/certs:%t/sandbox-proxy/k3s-ca
+# Points the name kubernetes to the host, where the k3s API listens.
+BindReadOnlyPaths=%Y/policy/hosts:/etc/hosts
+
+# Docs: https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+# Each path is a way out of this unit, or a key that the proxy does not need.
+InaccessiblePaths=-/run/docker.sock -%t/bus -%t/systemd/private -%t/buildkit -%h/.ssh -%h/.gnupg -%h/.aws -%h/.config/gh
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+RestrictNamespaces=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+# No core dumps, no swap. Both would put real tokens on the host disk.
+LimitCORE=0
+MemorySwapMax=0
+MemoryMax=256M
+# A fork bomb stops at this limit.
+TasksMax=256

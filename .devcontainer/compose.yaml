@@ -1,19 +1,12 @@
-# The agent sandbox on rootful Docker: the agent and its proxy. Flow: docs/flows.md#start-flow
+# The agent sandbox on rootful Docker. Its proxy runs on the host: sandbox-proxy.service. Flow: docs/flows.md#start-flow
 # Compose keys: https://docs.docker.com/reference/compose-file/
 name: sandbox
-# A tool reaches a proxy only through HTTP(S)_PROXY. Other connections get "network unreachable".
-# 10.200.0.0/24 overlaps no host range: LAN, Docker, Podman (10.88-89), k3s (10.42-43).
+# A tool reaches the internet only through HTTP(S)_PROXY. Other connections get "network unreachable".
 networks:
+  # init.sh makes this network, because the proxy on the host listens on it.
   sandbox:
-    # Blocks calls to the internet.
-    internal: true
-    # Blocks calls to the host, for example to LocalSend.
-    driver_opts:
-      com.docker.network.bridge.inhibit_ipv4: "true"
-    # Containers get .2 to .6 of the /29. .1 is the gateway.
-    # Fixed IPs: HTTPS_PROXY and tunnel_listen in policy/agent.yaml name the proxy by IP.
-    ipam:
-      config: [{subnet: 10.200.0.0/29}]
+    name: sandbox0
+    external: true
 volumes:
   # Holds the clone, the logins and the Herdr sessions. Never run `down` with -v.
   sandbox-home:
@@ -21,98 +14,7 @@ volumes:
   # Holds the tool caches. Remove it to clear them: the clone and logins stay.
   sandbox-cache:
     name: sandbox-cache
-# The proxy: the upstream iron-proxy image, with a dedicated uid.
-# init.sh sets ACLs so that uid reads the CA and the secret files.
-x-proxy: &proxy
-  image: docker.io/ironsh/iron-proxy:0.61.0@sha256:973b7adf44a12ded3b58cf67af35a80a8304d82bef0fb943e6467fe4f4020573
-  # The entrypoint of the image is iron-proxy.
-  command: ["-config", "/etc/iron-proxy/iron-proxy.yaml"]
-  user: "10001:10001"
-  read_only: true
-  cap_drop: [ALL]
-  security_opt: ['no-new-privileges:true']
-  init: true
-  # No start at boot: a reboot empties the secrets folder (RAM). devcontainer up starts them.
-  restart: "no"
-  tmpfs: ["/tmp:size=16m,mode=1777,noexec,nosuid,nodev"]
-  # A fork bomb stops at this limit. A proxy runs iron-proxy only.
-  pids_limit: 256
-  # No core dumps. A dump would put real tokens on the host disk.
-  ulimits: {core: 0}
-  environment:
-    HOME: /tmp
-  working_dir: /tmp
-  # /healthz answers only after iron-proxy starts.
-  healthcheck:
-    test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:18083/healthz"]
-    interval: 2s
-    timeout: 3s
-    retries: 30
-    start_period: 60s
-    # The agent waits for this check. The default is 5s between checks at start.
-    start_interval: 1s
 services:
-  # Deletes the files of init.sh when the sandbox stops or goes down.
-  # A hard kill skips this. Details: docs/security-controls.md
-  secrets-cleanup:
-    <<: *proxy
-    # Must equal cleanup_uid in init.sh. This uid can delete the files, not read them.
-    user: "10002:10002"
-    command: []
-    entrypoint: ["sh", "-c", "trap 'rm -f /secrets/*; exit 0' TERM INT; sleep 2147483647 & wait"]
-    network_mode: none
-    healthcheck: {disable: true}
-    mem_limit: 16m
-    memswap_limit: 16m
-    volumes:
-      - type: bind
-        source: ${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/sandbox-secrets
-        target: /secrets
-        bind: {create_host_path: false}
-  # The only way out of the agent sandbox. Flow: docs/flows.md#egress-request-flow
-  proxy:
-    <<: *proxy
-    # Must equal the mount target of ./policy below, plus the file name.
-    command: ["-config", "/etc/iron-proxy/agent.yaml"]
-    # Gives the proxy the key of the reload API. init.sh writes this file.
-    env_file: ${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/sandbox-secrets/proxy.env
-    # Points the name kubernetes to the host gateway, where the k3s API listens.
-    # Must match policy/agent.yaml: it has no deny entry for the Docker networks. README.md#read-the-cluster
-    # Trap: the name must be in the certificate of the API.
-    # Every k3s certificate holds `kubernetes`. Another name needs tls-san.
-    extra_hosts: ["kubernetes:host-gateway"]
-    # Adds the CA of the k3s API to the system CAs of the proxy.
-    # Trap: this map replaces the environment of x-proxy, so it repeats HOME.
-    environment:
-      HOME: /tmp
-      SSL_CERT_DIR: /etc/ssl/certs:/etc/k3s-ca
-      # The role credentials of the transform aws_auth. policy/aws-config
-      AWS_CONFIG_FILE: /etc/iron-proxy/aws-config
-    mem_limit: 256m
-    # Swap would put real tokens on disk. memswap_limit equal to mem_limit turns it off.
-    memswap_limit: 256m
-    volumes:
-      # Trap: mount a folder. A file mount shows old content after an editor replaces agent.yaml.
-      # A reload would then load the old policy.
-      - ./policy:/etc/iron-proxy:ro
-      # The CA and the API tokens, one file each. init.sh makes the folder.
-      # Docker must not make the folder as root.
-      - type: bind
-        source: ${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/sandbox-secrets
-        target: /run/secrets
-        read_only: true
-        bind: {create_host_path: false}
-      # The public CA of the k3s API. init.sh copies it here. Empty without k3s.
-      # Must equal k3s_ca in init.sh and SSL_CERT_DIR above.
-      - type: bind
-        source: ${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/sandbox-k3s-ca
-        target: /etc/k3s-ca
-        read_only: true
-        bind: {create_host_path: false}
-    networks:
-      default: {}
-      # Must equal tunnel_listen in policy/agent.yaml and HTTPS_PROXY of the agent.
-      sandbox: {ipv4_address: 10.200.0.2}
   agent:
     # The tag is the sha1 of the git tree sha of agent/ and the blob sha of devcontainer.json. The digest pins the content.
     # Update: README.md#update-the-agent-image. yq -i writes this line, so keep the yq format.
@@ -126,7 +28,7 @@ services:
     security_opt: ['no-new-privileges:true']
     init: true
     mem_limit: 6g
-    # No swap. See the proxy service.
+    # Equal to mem_limit: no swap.
     memswap_limit: 6g
     # A low quota lets CFS freeze the whole sandbox when many agents are busy.
     cpus: 8
@@ -137,8 +39,6 @@ services:
     # /usr/local/bin: writable for the VS Code Dev Containers credential helper. The image's mise binary is at /opt/mise/bin.
     # /home/agent/.docker: writable for the Dev Containers CLI to write config.json on attach.
     tmpfs: ["/tmp:size=512m", "/run:size=64m", "/usr/local/bin:size=16m,mode=1777", "/home/agent/.docker:size=1m,mode=1777"]
-    depends_on:
-      proxy: {condition: service_healthy}
     environment:
       # Must include mise. A login shell gets it from configs/profile-mise.sh.
       PATH: /opt/mise/shims:/opt/mise/bin:/usr/local/bin:/usr/bin:/bin:/usr/local/games:/usr/games
@@ -152,10 +52,10 @@ services:
       AWS_SECRET_ACCESS_KEY: sandbox-placeholder-AWS_SECRET_ACCESS_KEY
       AWS_DEFAULT_REGION: us-east-1
       # wiring: must equal tunnel_listen in policy/agent.yaml. A tool that ignores these variables has no route.
-      HTTP_PROXY: http://10.200.0.2:18080
-      HTTPS_PROXY: http://10.200.0.2:18080
-      http_proxy: http://10.200.0.2:18080
-      https_proxy: http://10.200.0.2:18080
+      HTTP_PROXY: http://10.200.1.1:18080
+      HTTPS_PROXY: http://10.200.1.1:18080
+      http_proxy: http://10.200.1.1:18080
+      https_proxy: http://10.200.1.1:18080
       NO_PROXY: localhost,127.0.0.1
       NODE_USE_ENV_PROXY: "1"
       # wiring: Compose mounts the proxy CA over this file. Each tool must read it.
@@ -240,7 +140,7 @@ services:
     volumes:
       # Only the CA certificate. Docker must not make a folder if the file is missing.
       - type: bind
-        source: ${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/sandbox-secrets/ca.crt
+        source: ${HOME}/.local/state/sandbox-proxy/ca.crt
         target: /etc/ssl/certs/ca-certificates.crt
         read_only: true
         bind: {create_host_path: false}
@@ -264,4 +164,4 @@ services:
         read_only: true
         bind: {create_host_path: false}
     networks:
-      sandbox: {ipv4_address: 10.200.0.3}
+      sandbox: {ipv4_address: 10.200.1.2}

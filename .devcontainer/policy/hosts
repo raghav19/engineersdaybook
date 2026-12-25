@@ -1,0 +1,5 @@
+# The /etc/hosts of the proxy (../sandbox-proxy.service).
+127.0.0.1 localhost
+# The host gateway of Docker. The k3s API listens there. ../README.md#read-the-cluster
+# Trap: the name must be in the certificate of the API. Every k3s certificate holds `kubernetes`.
+172.17.0.1 kubernetes

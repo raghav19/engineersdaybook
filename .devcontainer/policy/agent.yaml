@@ -1,10 +1,10 @@
-# The policy of the proxy (service proxy in ../compose.yaml). Docs: https://github.com/ironsh/iron-proxy
+# The policy of the proxy (../sandbox-proxy.service). Docs: https://github.com/ironsh/iron-proxy
 # Add a host: ../README.md#allow-a-host
 # An unlisted host gets 403. A private address gets 403, except the Docker networks.
-# The sandbox holds placeholders. The proxy swaps each for a real value from /run/secrets.
-# This file holds names, never values. init.sh writes the value files.
+# The sandbox holds placeholders. The proxy swaps each for a real value.
+# This file holds names, never values. ../proxy.sh writes the value files. Each file path is relative to their folder.
 # Each placeholder in ../compose.yaml and ../configs/ must equal a proxy_value below.
-# Only the tunnel listens on the internal network.
+# Only the tunnel listens on the network of the sandbox.
 # iron-proxy requires the DNS, HTTP and HTTPS listeners. They stay on the loopback.
 dns:
   listen: "127.0.0.1:18084"
@@ -13,7 +13,7 @@ proxy:
   http_listen: "127.0.0.1:18081"
   https_listen: "127.0.0.1:18082"
   # Takes CONNECT and SOCKS5. Must equal the HTTPS_PROXY address in ../compose.yaml.
-  tunnel_listen: "10.200.0.2:18080"
+  tunnel_listen: "10.200.1.1:18080"
   # Blocks loopback, LAN, host and cloud metadata addresses, even for a listed host.
   # A list here replaces the default list.
   # fc00::/7 covers the IPv6 metadata addresses. 169.254.0.0/16 covers 169.254.169.254.
@@ -31,13 +31,13 @@ proxy:
     - "fc00::/7"
     - "fe80::/10"
 tls:
-  # init.sh writes both files for each new proxy.
-  ca_cert: /run/secrets/ca.crt
-  ca_key: /run/secrets/ca.key
+  # ../proxy.sh makes both files.
+  ca_cert: ca.crt
+  ca_key: ca.key
 metrics:
   listen: "127.0.0.1:18083"
-# Reloads this file with no restart. The key comes from env_file in ../compose.yaml.
-# The port must equal management_port in ../../justfile.
+# Reloads this file with no restart. ../proxy.sh makes the key.
+# The port must equal ExecReload in ../sandbox-proxy.service.
 management:
   listen: "127.0.0.1:18085"
 transforms:
@@ -185,38 +185,37 @@ transforms:
         - {host: api.githubcopilot.com, methods: [CONNECT]}
         - {host: api.githubcopilot.com, methods: [GET, POST, DELETE], paths: ["/mcp", "/mcp/"]}
         # The k3s API on the host. Reads only. The ClusterRole sandbox-reader limits the kinds.
-        # The proxy cannot match a port, so these paths also limit other host ports.
-        # /metrics also matches the node exporter.
-        - {host: kubernetes, methods: [CONNECT]}
-        - {host: kubernetes, methods: [GET, HEAD], paths: ["/api", "/api/*", "/apis", "/apis/*", "/openapi", "/openapi/*", "/version", "/metrics", "/healthz", "/livez", "/readyz"]}
+        # Trap: with no `ports`, the agent reaches each port of the host, because the proxy runs there.
+        - {host: kubernetes, methods: [CONNECT], ports: [6443]}
+        - {host: kubernetes, methods: [GET, HEAD], ports: [6443], paths: ["/api", "/api/*", "/apis", "/apis/*", "/openapi", "/openapi/*", "/version", "/metrics", "/healthz", "/livez", "/readyz"]}
   - name: secrets
     config:
       secrets:
         # GitHub: git (Basic authentication), the API and the GitHub MCP server.
         # A GitHub App token that lives 1 hour (../gh-app-token.sh). The ttl reads each new token with no reload.
-        - source: {type: file, path: /run/secrets/GH_TOKEN, ttl: 5m}
+        - source: {type: file, path: GH_TOKEN, ttl: 5m}
           replace: {proxy_value: sandbox-placeholder-GH_TOKEN, match_headers: [Authorization]}
           rules:
             - {host: github.com}
             - {host: api.github.com}
             - {host: api.githubcopilot.com}
         # Claude Code
-        - source: {type: file, path: /run/secrets/CLAUDE_CODE_OAUTH_TOKEN}
+        - source: {type: file, path: CLAUDE_CODE_OAUTH_TOKEN}
           replace: {proxy_value: sandbox-placeholder-CLAUDE_CODE_OAUTH_TOKEN, match_headers: [Authorization]}
           rules:
             - {host: api.anthropic.com}
         # Qwen Code (Token Plan, Singapore)
-        - source: {type: file, path: /run/secrets/QWEN_API_KEY}
+        - source: {type: file, path: QWEN_API_KEY}
           replace: {proxy_value: sandbox-placeholder-QWEN_API_KEY, match_headers: [Authorization]}
           rules:
             - {host: token-plan.ap-southeast-1.maas.aliyuncs.com}
         # GitHub Container Registry: the login of crane (push and pull)
-        - source: {type: file, path: /run/secrets/GITHUB_TOKEN}
+        - source: {type: file, path: GITHUB_TOKEN}
           replace: {proxy_value: sandbox-placeholder-GHCR_PUSH_TOKEN, match_headers: [Authorization]}
           rules:
             - {host: ghcr.io}
         # The k3s API. Replaces the placeholder of configs/kubeconfig for kubernetes only.
-        - source: {type: file, path: /run/secrets/KUBE_TOKEN}
+        - source: {type: file, path: KUBE_TOKEN}
           replace: {proxy_value: sandbox-placeholder-KUBE_TOKEN, match_headers: [Authorization]}
           rules:
             - {host: kubernetes}

@@ -593,3 +593,8 @@ The pin job of PR #630 now commits with a GitHub App token. The run of each bot 
 ## [2026-12-25] ingest | The shared clone as a way around nono
 - `agent-sandbox-single-container.md`: the decision line names ADR 0007.
 - `nono-native-devcontainer.md`: section 13, and section 14 (`nono proxy` outside the devcontainer).
+
+## [2026-12-25] ingest | iron-proxy on the host, compared with nono proxy on the host
+
+- `iron-proxy-secret-sources.md`: `Related:` line, and one item less in Not checked.
+- `nono-native-devcontainer.md`: section 15, iron-proxy as a systemd user service.

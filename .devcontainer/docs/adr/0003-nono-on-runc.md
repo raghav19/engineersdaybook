@@ -32,7 +32,7 @@ The agent container ran on gVisor. Each process start in it took about 10 times 
 
 ## Consequences
 
-- The container shares the host kernel. A kernel bug can give an attacker your host user and the real tokens in `$XDG_RUNTIME_DIR/sandbox-secrets`. gVisor stopped this.
+- The container shares the host kernel. A kernel bug can give an attacker your host user and the real tokens in `$XDG_RUNTIME_DIR/sandbox-proxy`. gVisor stopped this.
 - nono is before version 1.0 and has no outside audit.
 - A path that the agent needs and the profile does not list gets `Permission denied`. You add it to the profile.
 - `claude` and `qwen` start in nono only through the alias. `/opt/mise/shims/claude` runs outside nono.

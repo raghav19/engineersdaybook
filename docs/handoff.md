@@ -2,7 +2,7 @@
 
 A handoff document lets a fresh session continue a piece of work without the old conversation. This file is the index. Newest first.
 
-A handoff is a record of one day. It can be out of date. For the sandbox as it runs now, read `.devcontainer/README.md` first. The sandbox is rootful Docker on `runc`, run by the devcontainer CLI and Docker Compose, with iron-proxy. nono runs each AI agent in the container. The Podman and Quadlet design, the `krun` microVM design and the Valkey build queue are not current.
+A handoff is a record of one day. It can be out of date. For the sandbox as it runs now, read `.devcontainer/README.md` first. The sandbox is rootful Docker on `runc`, run by the devcontainer CLI and Docker Compose. iron-proxy runs on the host as a systemd user service. nono runs each AI agent in the container. The Podman and Quadlet design, the `krun` microVM design and the Valkey build queue are not current.
 
 ## How to add one
 
@@ -13,7 +13,7 @@ A handoff is a record of one day. It can be out of date. For the sandbox as it r
 
 ## The list
 
-- **2026-12-25. The nono proxy on the host replaces iron-proxy.** `nono proxy` runs as a `systemd --user` service. It holds the credentials and the egress rules, and it is the only way out of the devcontainer. The first design, with the proxy in the devcontainer, had a way around it. ADR 0007 has the decision. Issue #802 has the pull requests in merge order. Next: "continue #802".
+- **2026-12-25. iron-proxy moves from its container to the host.** It runs as the systemd user service `sandbox-proxy`, and it stays the only way out of the devcontainer. The nono proxy was the first plan (ADR 0007). A comparison showed that it is slower and needs a long AWS list. ADR 0008 has the decision. Issue #802 has the pull requests in merge order. Next: "continue #802".
   Path: [`docs/handoff/nono-native-devcontainer-2026-12-25.md`](handoff/nono-native-devcontainer-2026-12-25.md). Research: [`docs/research/nono-native-devcontainer.md`](research/nono-native-devcontainer.md). Spike: [`docs/research/nono-native-spike/`](research/nono-native-spike/README.md). Status: active.
 - **2026-12-25. The GPU inference lab: simpler spec gate scripts, and a mock end state for review (next).** The owner keeps `spec.yaml`, `spec-validate` and `code-validate`, because the check of `main.tf` against the approved spec is necessary. #793 (merged) makes the two scripts shorter, and `terraform init` uses the plugin cache (43 s to 1 s). Next: a mock data file and a mock apply of the spec in the phase 2 review, in a separate session. The document has the decisions of the owner, the next steps, what is not checked and the traps.
   Path: [`code/gpu-inference/docs/handoff/gpu-inference-spec-gate-mock-review-2026-12-25.md`](../code/gpu-inference/docs/handoff/gpu-inference-spec-gate-mock-review-2026-12-25.md). Research: [`docs/research/terraform-module-minimal-validators.md`](research/terraform-module-minimal-validators.md). Code: PR #793. Status: active.

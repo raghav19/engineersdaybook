@@ -17,6 +17,8 @@ The spike ran on the host on 2026-12-25 and passes, after one correction of its 
 
 The design changed after these results. A planted git config gives a program the credentials when the nono proxy runs in the devcontainer (section 13). So `nono proxy` runs on the host. [ADR 0007](../../.devcontainer/docs/adr/0007-nono-proxy-on-the-host.md) has the decision, and #802 has the pull requests in merge order. The sections below describe the first design.
 
+The design changed again on the same day. iron-proxy runs on the host, not `nono proxy`: [ADR 0008](../../.devcontainer/docs/adr/0008-iron-proxy-on-the-host.md).
+
 Next: "continue #802".
 
 ## Goal of the owner

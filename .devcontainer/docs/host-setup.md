@@ -1,6 +1,6 @@
 # Host setup for rootless Docker
 
-> `init.sh` supports rootless Docker after #774 PR 5. Until then, keep rootful Docker.
+> Rootless Docker is on hold (#797). Keep rootful Docker. These steps do not know the proxy on the host: [ADR 0008](adr/0008-iron-proxy-on-the-host.md).
 
 Do these steps one time, on the host, in your main checkout. The host is Arch Linux (Omarchy) with a systemd user manager. The reasons for the move are in [ADR 0006](adr/0006-rootless-docker.md).
 

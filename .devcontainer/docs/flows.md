@@ -42,31 +42,30 @@ A new `TOOLS_WEEK` runs `mise install` again, so a fuzzy version such as `claude
 
 ### Start flow
 
-`devcontainer up` runs `init.sh` on the host, then starts the containers.
+`devcontainer up` runs `init.sh` on the host, which starts the proxy. Then it starts the agent container.
 
 ```mermaid
 sequenceDiagram
     participant You
     participant CLI as devcontainer CLI
     participant Init as init.sh
+    participant Proxy as sandbox-proxy.service
     participant BW as Bitwarden
-    participant Compose as Docker Compose
     participant Agent as agent sandbox
     You->>CLI: devcontainer up
     CLI->>Init: initializeCommand, on the host
     Init->>Init: find the BuildKit socket, write its folder to .env. No socket or an old buildkitd: stop.
-    alt the agent proxy runs
-        Init-->>CLI: exit, the proxy has its CA, tokens and key
-    else no agent proxy runs
-        Init->>Init: decrypt the access token with systemd-creds
-        Init->>Init: make the secrets folder, a new CA and the k3s CA folder
-        Init->>BW: bws secret list, with the access token
-        BW-->>Init: the API tokens
-        Init->>Init: write one file for each token, then a key for the reload API
+    Init->>Init: make the network sandbox0, if it is absent
+    Init->>Proxy: systemctl --user start
+    opt the proxy does not run
+        Proxy->>Proxy: systemd decrypts the access token and makes the folder in RAM
+        Proxy->>Proxy: make a CA, if there is none
+        Proxy->>BW: bws secret list, with the access token
+        BW-->>Proxy: the API tokens
+        Proxy->>Proxy: write one file for each token, then start iron-proxy
     end
-    CLI->>Compose: up
-    Compose->>Compose: start secrets-cleanup and the proxy, wait until the proxy is healthy
-    Compose->>Agent: start
+    Proxy-->>Init: ready
+    CLI->>Agent: docker compose up
     opt a new container
         CLI->>Agent: lifecycle/on-create.sh: home files, clone
     end
@@ -74,7 +73,7 @@ sequenceDiagram
     You->>CLI: devcontainer exec herdr
 ```
 
-The agent starts only after the proxy is healthy. A running proxy keeps the CA, the tokens and the key that it read at its start.
+The agent starts only after the proxy answers. While the sandbox runs, the service makes a new GitHub token every 30 minutes.
 
 ### Agent start flow
 
@@ -107,9 +106,9 @@ sequenceDiagram
     participant Proxy as iron-proxy
     participant Host as Listed host
     Note over Tool: A tool that ignores HTTPS_PROXY<br/>gets network unreachable.
-    Tool->>Proxy: CONNECT through HTTPS_PROXY<br/>10.200.0.2:18080
+    Tool->>Proxy: CONNECT through HTTPS_PROXY<br/>10.200.1.1:18080
     alt a rule matches the host, the method and the path
-        Proxy->>Host: send the request on the network default
+        Proxy->>Host: send the request from the host
         Host-->>Proxy: the response
         Proxy-->>Tool: the response
     else no rule matches
@@ -165,11 +164,11 @@ sequenceDiagram
     Proxy-->>Tool: 403
     Tool->>You: name the host
     You->>You: add the host under domains in policy/agent.yaml
-    You->>Proxy: POST /v1/reload, through docker compose exec
+    You->>Proxy: just proxy-reload
     alt the policy is valid
         Proxy->>Proxy: swap in the new policy
     else the policy is broken
-        Proxy-->>You: 422, the old policy stays
+        Proxy-->>You: an error, the old policy stays
     end
     Tool->>Proxy: retry
     Proxy-->>Tool: the response
@@ -177,15 +176,17 @@ sequenceDiagram
 
 ## Lifetimes
 
-- **CA and tokens:** `init.sh` writes them for each new agent proxy. A running proxy keeps what it read at its start. A stop of the sandbox deletes the files, through the service `secrets-cleanup`.
+- **Tokens:** the service gets them at each start, into a folder in RAM. The service stops 5 minutes after the sandbox, and systemd then deletes the folder. It also deletes the folder after a crash.
+- **CA:** `~/.local/state/sandbox-proxy`. It lives 365 days, so a running agent still trusts a proxy that started again.
 - **Volume `sandbox-home`:** the clone, the logins and the histories. `docker compose -p sandbox down` keeps it.
 - **Volume `sandbox-cache`:** the tool caches. `docker compose -p sandbox down` keeps it.
 - **`/tmp/agent`:** the temp files and mise state of the agents. A restart of the container wipes it.
 
 ## Where each part is in the repo
 
-- `../init.sh`: the CA and the tokens.
-- `../compose.yaml`: the containers, the networks and the mounts.
+- `../init.sh`: the network and the start of the proxy.
+- `../sandbox-proxy.service` and `../proxy.sh`: the proxy, its CA and the tokens.
+- `../compose.yaml`: the agent container and the mounts.
 - `../lifecycle/`: `on-create.sh`.
 - `../policy/agent.yaml`: the rules of the proxy.
 - `../agent/Dockerfile`: the agent image.

@@ -5,6 +5,7 @@ Source: iron-proxy `v0.61.0`, the version that `.devcontainer/compose.yaml` pins
 Related: [iron-proxy-aws-auth](iron-proxy-aws-auth.md): the transform `aws_auth` signs AWS calls again. The `aws_sm` and `aws_ssm` sources here are not for that.
 Related: [agent-sandbox-single-container](agent-sandbox-single-container.md): the secret custody of nono and iron-proxy. This note adds how iron-proxy gets and keeps a value.
 Related: [agent-github-app-identity](agent-github-app-identity.md): uses the `file` source with `ttl: 5m` for a GitHub App token that a host timer writes again every 30 minutes.
+Related: [nono-native-devcontainer](nono-native-devcontainer.md), section 15: 0.65.0 adds a Google Secret Manager source, and still no Bitwarden source. The systemd service `sandbox-proxy` now writes the files of the `file` sources.
 
 ## Answer
 
@@ -28,5 +29,5 @@ No to both.
 
 ## Not checked
 
-- Whether a newer iron-proxy release than `v0.61.0` adds a Bitwarden source or a no-cache mode.
+- Whether a newer iron-proxy release than `v0.61.0` adds a no-cache mode.
 - Whether Go zeroes the old value in memory after a `ttl` refresh. Go strings are immutable, so the old value stays in memory until garbage collection reuses it. This is [inference].

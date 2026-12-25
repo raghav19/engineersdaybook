@@ -50,6 +50,6 @@ The sandbox moves from rootful Docker to rootless Docker on `runc`. Compose, the
 - The rootless daemon has its own store. Move the volumes `sandbox-home` and `sandbox-cache` one time, and pull the images again.
 - The `ufw` rule for `172.16.0.0/12` is not necessary.
 - If `/etc/subuid` changes, the number in the BuildKit drop-in is wrong. `init.sh` then stops the start.
-- An escape as your user can read the real tokens in `$XDG_RUNTIME_DIR/sandbox-secrets`.
+- An escape as your user can read the real tokens in `$XDG_RUNTIME_DIR/sandbox-proxy`.
 
 Research: [rootless-runtime-for-sandbox](../../../docs/research/rootless-runtime-for-sandbox.md), [rootless-docker-for-the-sandbox](../../../docs/research/rootless-docker-for-the-sandbox.md), [sandbox-least-privilege-kubeconfig](../../../docs/research/sandbox-least-privilege-kubeconfig.md). Tracking issue: #774.
