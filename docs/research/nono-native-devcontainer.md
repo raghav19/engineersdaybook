@@ -1,0 +1,130 @@
+# nono as the native egress and secret layer of the devcontainer
+
+Question: Can nono 0.84 replace iron-proxy in `.devcontainer/`, and so remove one or more of the three Compose services (`secrets-cleanup`, `proxy`, `agent`)? Which part of nono namespace isolation, network security, credential injection and SPIFFE support helps here?
+Source: read on 2026-12-25. nono releases (GitHub API) and the release notes of `v0.84.0` (2026-12-16). The nono docs at the tag `v0.84.0` on https://github.com/nolabs-ai/nono : `docs/cli/features/namespace-isolation.mdx`, `networking.mdx`, `credential-injection.mdx`, `spiffe.mdx`, `docs/cli/internals/security-model.mdx`, `docs/cli/operations/containers.mdx`, `docs/cli/internals/containers.mdx`, `docs/cli/usage/troubleshooting.mdx`. The same four feature docs at `v0.83.0`, for a diff. The nono source at `v0.84.0`: `crates/nono/src/keystore.rs`, `crates/nono-proxy/src/spiffe.rs`. NEP-0004, NEP-0007 and NEP-0012 at `v0.84.0`. The `main` commits after `v0.84.0`. nono issues #2080, #2368 and PR #2391. The Docker default seccomp profile: https://github.com/moby/profiles/blob/main/seccomp/default.json . The installed CLI: `nono --version`, `nono run --help`, `nono proxy --help`, `nono profile schema`. Repo files: `.devcontainer/compose.yaml`, `.devcontainer/policy/agent.yaml`, `.devcontainer/configs/nono-agent.json`, `.devcontainer/gh-app-token.sh`.
+Related: [agent-sandbox-single-container](agent-sandbox-single-container.md): this note checks its "keep two containers" verdict against nono 0.84.0. The verdict stays. The `--isolate net` failure is measured again on 0.84.0.
+Related: [agent-sandbox-container-workload-identity](agent-sandbox-container-workload-identity.md): nono supports only JWT-SVIDs, so it cannot hold the X.509 SVID for mTLS. The ghostunnel recommendation stays.
+
+## Answer
+
+**Keep the three containers. nono 0.84.0 does not change the verdict of [agent-sandbox-single-container](agent-sandbox-single-container.md).**
+
+1. **Nothing important changed since 2026-12-07.** nono `v0.84.0` (2026-12-16) is the latest release. `main` has no feature commit after it (checked 2026-12-25). The namespace isolation, SPIFFE, `aws_auth` and `nono proxy` docs are the same at `v0.83.0` and `v0.84.0`. The only additions in this area are `nono proxy --connection-info` and a split supervisor for microVM guests (`nono run --host vsock://...`, NEP-0007). [primary] [doc] [measured]
+2. **Namespace isolation does not start in this container.** `--isolate` adds a user namespace and optional `net`, `loopback`, `ipc`, `uts` and `mounts` namespaces. It has no PID namespace. The Docker default seccomp profile allows `unshare`, `setns` and the new mount API only with `CAP_SYS_ADMIN`. The agent has `cap_drop: [ALL]`, so `nono run --isolate net` fails with "a seccomp filter on nono itself blocks unshare(2)". nono never falls back. [doc] [src] [measured]
+3. **nono's own fix for that is the container.** The docs say: where unprivileged namespaces are not available, "create the namespace outside nono ... Examples: ... or the container itself". The `internal: true` network of `compose.yaml` is exactly such an outside namespace. [doc] [repo]
+4. **nono wraps one process tree, not the container.** `--isolate`, the proxy and credential injection apply only to the child of `nono run` or `nono shell`. VS Code attaches with `docker exec`, and your shells and Herdr start from its terminals. So they are not children of PID 1. A nono entrypoint would not cover them. A nested `nono run` for the agent also fails inside a nono session. [doc] [inference] [measured: nono-docker-socket-block.md]
+5. **The secret problem stays.** In one container, the nono supervisor holds the real tokens as the same uid as your shell. The secret source must also enter that container. The Docker network wall and the second uid go away. [doc] [inference]
+6. **SPIFFE support is JWT-SVID only.** nono gets a JWT-SVID from the SPIRE Workload API and puts it in a header, or trades it for an OAuth2 token. X.509-SVID mTLS is "planned". So nono cannot present a client certificate to agentgateway. [doc] [src]
+7. **`nono proxy` could replace the iron-proxy binary, not the container.** The docs point `nono proxy` at "workloads that provide their own OS-level isolation, such as Docker containers". That keeps three containers, and it loses three controls of `policy/agent.yaml`: the `upstream_deny_cidrs` list, the `*.amazonaws.com` signing rule, and the 5-minute re-read of the GitHub token file. [doc] [src] [repo]
+
+**Hybrid:** nono `--isolate net,loopback` in the agent container, chained to iron-proxy with `--upstream-proxy 10.200.0.2:18080`. It would close one real gap. Today `configs/nono-agent.json` has no `network` key (PR #617 removed the port rule). So the agents can reach each TCP listener on the container loopback. It costs three things. The agent container needs a custom seccomp profile that allows `unshare` for every process in it. nono needs a second allowlist. The kernel attack surface gets larger. It removes no container. I do not recommend it now. Run the spike below first if the loopback gap matters.
+
+**Smallest spike (not run):** on the host, start a throwaway container from the agent image on a copy of the `sandbox` network. Use the Docker default seccomp profile plus `unshare`, `clone` with namespace flags, `fsopen`, `fsmount` and `move_mount` without `CAP_SYS_ADMIN`. Inside it, run `nono run --isolate net,loopback --upstream-proxy 10.200.0.2:18080 --allow-domain api.github.com -- curl -sI https://api.github.com`. Then, in the same session, try to connect to a server on the container loopback (port 8000) that runs outside nono. Pass: `curl` gets an answer through iron-proxy, the loopback connect fails, and iron-proxy logs the CONNECT. Do not change the live `compose.yaml` for this.
+
+## 1. Release and changes since 0.83.0
+
+| Claim | Source |
+|---|---|
+| The newest releases are `v0.84.0` (2026-12-16) and `v0.83.0` (2026-12-03). The installed CLI is `nono 0.84.0`. | [primary] GitHub API `releases`, [measured] `nono --version` |
+| After `v0.84.0`, `main` has only a Nix hash update, a release commit and a CI fix (to 2026-12-21). | [primary] GitHub API `commits?since=2026-12-16` |
+| In this area, `v0.84.0` adds the guest and host sides of the split supervisor (PRs #2458, #2464, NEP-0007). The host side has a credential proxy for "host-supervised guests". It also adds signed remote session stops, explicit provider network narrowing that "enforce[s] OAuth capture" (#2448), and a draft NEP-0012 for workload federation. | [primary] `v0.84.0` release notes |
+| The split supervisor needs a microVM with hybrid vsock (Firecracker, Cloud Hypervisor). The flag is `nono run --host vsock://2:<port>`. It does not apply to `runc` containers. NEP-0007 has the status "proposed". | [doc] NEP-0007, [measured] `nono run --help` |
+| NEP-0012 is about the enrolment of a CI job to the nono platform with a GitHub OIDC token, for signed audits. It is not SPIFFE and not credential injection. | [doc] NEP-0012 (status "draft") |
+| A diff of `namespace-isolation.mdx`, `spiffe.mdx` and `credential-injection.mdx` between `v0.83.0` and `v0.84.0` is empty. `networking.mdx` adds only the `--connection-info <FILE>` flag of `nono proxy`. | [measured] `diff` of the raw files |
+| Issue #2080 (Landlock ABI 9, pathname Unix sockets) and PR #2391 (ABI V7 to V10) are still open. | [issue] GitHub API, 2026-12-25 |
+
+## 2. Namespace isolation
+
+| Claim | Source |
+|---|---|
+| `--isolate` takes "net, loopback, ipc, uts, mounts" and "always adds a user namespace". The profile key is `linux.isolate` with `network`, `loopback`, `ipc`, `uts`, `mounts`, `extra_masks`. There is no PID namespace. | [measured] `nono run --help`, `nono profile schema` (`LinuxIsolateConfig`) |
+| With `net`, the namespace holds only loopback. "Host abstract Unix sockets ..., host netlink, and every direct IP protocol (TCP, UDP, ICMP, raw) are unreachable, on every kernel version." The only way out is a loopback listener that the supervisor serves with the session proxy. | [doc] `namespace-isolation.mdx`, `security-model.mdx` |
+| `net` fails at start when the network is open, and with `--open-port`, `connect_port`, `listen_port` or `no_proxy`. It needs `--block-net` or a proxy policy. | [doc] `namespace-isolation.mdx`, "Networking inside the namespace" |
+| `loopback` lets the command bind and connect on any TCP port of its own loopback. Nothing outside the namespace can connect to it, and the command cannot reach the host loopback. | [doc] `namespace-isolation.mdx`, "Local servers on loopback" |
+| `mounts` puts empty tmpfs masks over `/run/user/<uid>`, `/tmp`, `/run/dbus`, the container runtime folders and the Docker socket paths. A grant below a mask is bound back. nono kills the session when the host removes a mask. | [doc] `namespace-isolation.mdx`, "Mount masks" |
+| "Docker's and Kubernetes' default seccomp profiles block `unshare`." `mounts` also needs `fsopen`, `fsmount` and `move_mount`. | [doc] `namespace-isolation.mdx`, "Host requirements and failure" |
+| The Docker default seccomp profile allows `clone`, `clone3`, `fsmount`, `fsopen`, `move_mount`, `setns` and `unshare` only when the container has `CAP_SYS_ADMIN`. Without it, `clone` is allowed only with no namespace flags. | [src] moby `profiles/seccomp/default.json` |
+| In the live agent container (kernel 7.3.10, nono 0.84.0, `cap_drop: [ALL]`), `unshare -Urn true` gave "Operation not permitted". `nono run --isolate net --block-net -- true` failed: "creating the namespaces failed (Operation not permitted) ... a seccomp filter on nono itself blocks unshare(2) ... nono does not fall back". The probe ran inside the agent's own nono session (2 seccomp filters). The 2026-12-07 note got the same result outside nono. | [measured] |
+| nono's fix for that case: "create the namespace outside nono with the privileges you already have and run an unchanged nono inside it, without `--isolate`. Examples: `sudo ip netns exec`, `systemd-run -p PrivateNetwork=yes`, or the container itself." | [doc] `namespace-isolation.mdx`, "Externally provisioned namespaces" |
+| Isolation is "permanently opt-in": user namespaces "make more kernel interfaces reachable", and "for hostile multi-tenant code, use an outer boundary instead". Nested user and mount namespaces (`unshare -Um`) still work inside the sandbox. | [doc] `security-model.mdx`, `namespace-isolation.mdx` |
+| Under the Sysbox runtime, which allows nested namespaces, `nono run` with the proxy fails at start (issue #2368, open). So a different runtime is not a quick way to get `--isolate`. | [issue] #2368 |
+| A `net` namespace with only loopback gives a TCP Fast Open send to an outside address no route. So it closes the TFO race of the 2026-12-07 note for direct egress. The agent container's `internal: true` network already does that for every process. | [doc] [inference] |
+
+## 3. Network security: nono and iron-proxy for this repo
+
+| Control in `policy/agent.yaml` | nono 0.84.0 | Source |
+|---|---|---|
+| Domain allowlist with wildcards (`*.docker.com`) | Yes: `allow_domain`, `--allow-domain`, plus `block_domain` that runs first. | [doc] `networking.mdx`, [measured] `nono run --help` |
+| Method and path rules (GitHub writes to one repository, no GraphQL, ghcr.io writes to one namespace) | Yes: `allow_domain` with a URL path glob, and endpoint rules on a credential route. The 2026-12-07 tests gave the same `403` results as iron-proxy. | [doc] `networking.mdx`, "Endpoint Filtering", [measured: agent-sandbox-single-container.md] |
+| `upstream_deny_cidrs` (deny `10.0.0.0/8`, `192.168.0.0/16`, `100.64.0.0/10`, loopback) | No list. nono always denies the metadata addresses and link-local ranges. "Private network addresses (RFC1918 ...) are allowed." | [doc] `networking.mdx`, "Always-Denied Destinations" |
+| DNS rebinding check | Yes: the proxy resolves the name and checks each IP against the deny list. | [doc] `networking.mdx`, `security-model.mdx` |
+| TLS interception with a fixed CA from `init.sh` | Yes, with `--proxy-ca-cert` and `--proxy-ca-key`. The key must be ECDSA P-256 PKCS#8. Interception starts only for a route that needs L7. | [doc] `networking.mdx`, "Reusing a CA across runs" |
+| A tunnel that the agent container reaches on the internal network | `nono proxy --listen <ADDR> --port <PORT>` with `--pass` (or `NONO_PROXY_PASS`). `--no-auth` is refused on a non-loopback address. | [doc] `networking.mdx`, "Standalone Proxy", [measured] `nono proxy --help` |
+| Chain to another proxy | `--upstream-proxy <HOST:PORT>` and `--upstream-bypass`. Forwarded CONNECTs use the static allowlist. Metadata addresses stay denied. | [doc] `networking.mdx`, "External Proxy" |
+| Reload of the policy with no restart (management API, `just` recipe) | Not found in the docs read. | Not checked |
+| Audit log of each request | `nono audit show`, under `$HOME/.local/state/nono`. | [doc] [measured: agent-sandbox-single-container.md] |
+
+## 4. Credential injection
+
+| Claim | Source |
+|---|---|
+| A route takes exactly one of `credential_key`, `auth` (OAuth2), `aws_auth` (SigV4) or `spiffe`. `credential_key` sources: keyring name, `op://`, `bw://`, `apple-password://`, `keyring://`, `file://`, `env://`, `cmd://`. | [doc] `credential-injection.mdx`, "Custom Credential Definitions", `spiffe.mdx` |
+| `bw://` uses the Bitwarden password manager CLI (`bw`). This repo uses Bitwarden Secrets Manager (`bws`, `configs/bws.toml`). | [doc] `credential-injection.mdx`, [repo] `gh-app-token.sh` |
+| A `file://` secret "is read once — subsequent access is from the in-memory zeroized copy". So a 1-hour GitHub App token goes stale. iron-proxy re-reads the file with `ttl: 5m`. | [src] `keystore.rs`, `load_from_file`, [repo] `policy/agent.yaml` |
+| `cmd://<name>` runs a host command in the supervisor, caches stdout for `cache_ttl_secs`, and injects it. A command such as `cat` of the token file with a 300 s TTL would match the iron-proxy refresh. | [doc] `credential-injection.mdx`, "CLI Command Capture", [inference] |
+| The real secret lives in the supervisor memory as `Zeroizing<String>`. The child gets a phantom token or a local base URL. | [doc] `security-model.mdx`, "Credential Isolation" |
+| `aws_auth` strips the agent's signature and signs again with SigV4. Credentials come from the standard AWS chain or a named `profile`, so `credential_process` in `policy/aws-config` would work. | [doc] `credential-injection.mdx`, "AWS SigV4 Signing" |
+| `aws_auth` rejects the upstream `*.amazonaws.com` "when the profile loads". It accepts only `{service}.*.{domain}`, `*.s3.*.{domain}` and concrete hosts. So each AWS service needs its own route. iron-proxy signs all of `*.amazonaws.com` with one rule. | [doc] `credential-injection.mdx`, "Region-pinned and wildcard-region endpoints", [repo] `policy/agent.yaml` |
+| The docs warn: do not route `sts` or ECR `GetAuthorizationToken` without an endpoint policy, because the agent gets usable credentials. The same risk applies to the iron-proxy rule today. | [doc] `credential-injection.mdx`, [inference] |
+
+## 5. SPIFFE and SPIRE
+
+| Claim | Source |
+|---|---|
+| "JWT-SVIDs are currently supported." nono gets a JWT-SVID per request from the Workload API socket. It injects the token as a bearer header (`spiffe` block), or trades it for an OAuth2 token (`auth.client_assertion`, RFC 7523). | [doc] `spiffe.mdx` |
+| "X.509-SVID support (mTLS connector with atomic rotation) is planned as a future `SpiffeAuthConfig` variant." The schema has only `type`, `workload_api_socket`, `audience`, `inject_header`, `credential_format`, `svid_hint`. | [src] `spiffe.rs` header, [measured] `nono profile schema` |
+| "nono (the supervisor process) is the registered workload — not the process inside the sandbox." The docs example uses the `unix:uid` selector. | [doc] `spiffe.mdx` |
+| So nono cannot be the mTLS client for an agentgateway listener that requires a client X.509 SVID. A JWT path needs a JWT policy on the gateway and an OIDC discovery provider on SPIRE. | [inference] from `spiffe.mdx` and [agent-sandbox-container-workload-identity](agent-sandbox-container-workload-identity.md) |
+
+## 6. nono around the whole container session
+
+| Claim | Source |
+|---|---|
+| Namespace isolation works with `nono run` and `nono shell` only. `nono wrap` rejects `linux.isolate`. Domain filtering also needs the supervised mode. | [doc] `namespace-isolation.mdx`, "Limits", `networking.mdx`, "Limitations" |
+| The container docs show nono inside a container that wraps one agent command: "The container flags harden the container itself. The `nono run` arguments ... restrict what the agent can reach inside it. Both apply." No doc page describes nono as the entrypoint of a whole dev environment. | [doc] `operations/containers.mdx` |
+| The design guidance: "Use a container or microVM when the threat model includes adversarial code escaping the same-user, shared-kernel boundary." | [doc] `security-model.mdx`, "Design Guidance" |
+| The VS Code Dev Containers extension starts its server and terminals with `docker exec`. Your shells and Herdr start from those terminals. These processes are not children of the container entrypoint, so a `nono run` entrypoint does not cover them. | [inference] |
+| `nono run` does not start inside a nono session. So an outer nono entrypoint would block the stricter agent profile `configs/nono-agent.json`. | [measured: nono-docker-socket-block.md] |
+
+## 7. Per container
+
+| Service | Can nono remove it? | What you lose |
+|---|---|---|
+| `secrets-cleanup` | No. It removes the host tmpfs token files when the sandbox stops. A nono design still needs a host secret source. In one container, the file or env var would be readable by your shell and VS Code. | n/a |
+| `proxy` (iron-proxy) | Only by a move of secret custody into the agent container (rejected, ADR 0004), or by a swap to a `nono proxy` container (same count). | The internal-network wall and the second uid (move). Or `upstream_deny_cidrs`, the `*.amazonaws.com` rule, the token file re-read and the reload API (swap). |
+| `agent` | No. | n/a |
+
+## 8. The nono setup for agents, compared with this devcontainer
+
+Added on 2026-12-25 from `docs/cli/internals/containers.mdx`, `docs/cli/operations/containers.mdx` and `docs/cli/usage/troubleshooting.mdx` at `v0.84.0`.
+
+| Claim | Source |
+|---|---|
+| For "AI coding agents (Claude, Aider, etc.)" the docs recommend "nono (or both for extra isolation)". For "Interactive development" they recommend nono alone. The example is `nono run --allow-cwd -- claude-code` on the host, with no container. | [doc] `internals/containers.mdx`, "Summary" |
+| In this model, the human shell and the editor run on the host, outside nono. nono wraps the agent command only. | [doc] `internals/containers.mdx`, [inference] |
+| The container pattern of the docs is one container for each agent run: `docker run --rm ... ghcr.io/nolabs-ai/nono run --allow-cwd --block-net -- my-agent`, or a Dockerfile with `ENTRYPOINT ["nono", "run", "--allow", "/work"]`. The container holds nono and the agent only. | [doc] `operations/containers.mdx`, "Run an agent", `internals/containers.mdx`, "Using Both Together" |
+| In a container, the credentials come from `env://`, `file://` or `op://`, and the nono proxy injects them so "the agent process never receives it". | [doc] `operations/containers.mdx`, "Credentials in containers" |
+| The two docs do not agree about the capability for domain filtering in Docker. `internals/containers.mdx` says to add `--cap-add=SYS_PTRACE`. `troubleshooting.mdx` says the new handoff "does not use `pidfd_getfd` or require `CAP_SYS_PTRACE`". | [doc] |
+| No doc page describes a long-lived devcontainer where the human shell, VS Code and the agent share one container. This repo uses that model, so the "one container, nono as the wall" pattern of the docs does not map to it directly. | [doc] [inference] |
+| The main reason of ADR 0004 is that the shell, VS Code and Herdr share the container and the uid with the nono supervisor. In the per-agent container pattern of the docs, no other process shares the container, so that reason does not apply. The TCP Fast Open race and the RFC1918 allowance still apply. | [inference] from [agent-sandbox-single-container](agent-sandbox-single-container.md) and section 3 |
+
+The spike in [nono-native-spike](nono-native-spike/README.md) tests this pattern on rootful Docker: namespace isolation with one seccomp change, credential injection from a file, endpoint rules and the domain allowlist. It did not run yet.
+
+## Not checked
+
+- `https://nono.sh/llms.txt` gave 404. The docs came from the same `.mdx` files in the GitHub repo at the tag `v0.84.0`. No host was blocked.
+- The spike above did not run. The sandbox has no Docker API.
+- Whether `--upstream-proxy` works with `--isolate net` in one session. The docs do not list it as a rejected combination.
+- Whether `nono proxy` has a reload or management API like iron-proxy `management.listen`.
+- Whether agentgateway can accept a JWT-SVID as a bearer token for the `source.spiffeId` policy.
+- A custom seccomp profile for the agent container, and its effect on the other processes of the container.
