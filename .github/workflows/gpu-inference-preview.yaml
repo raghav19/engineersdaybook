@@ -26,13 +26,11 @@ jobs:
     timeout-minutes: 15
     env:
       REPORT_FILE: ${{ github.workspace }}/gpu-inference-preview.md
-      LIMIT: "60000"
-      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       HEAD_SHA: ${{ github.event.pull_request.head.sha }}
       # The two terraform init runs of spec-validate.sh share one provider download.
       TF_PLUGIN_CACHE_DIR: ${{ github.workspace }}/.terraform-plugin-cache
     steps:
-      # v7.0.1. The full history, so that git diff can compare with the base of the pull request.
+      # v7.0.1. The full history, so that spec-validate.sh can read the spec of the base.
       - name: "Set up: checkout"
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -60,24 +58,15 @@ jobs:
       - name: "Set up: the plugin cache"
         run: mkdir -p "$TF_PLUGIN_CACHE_DIR"
 
-      # A change of a script or of this file runs all modules: each folder with a spec.yaml.
+      # Each module runs: each folder modules/<group>/<block> with a spec.yaml.
+      # shortcut: also the modules with no change; select changed modules if the run gets too slow.
       # A failed module does not stop the others. The step passes: the prek gate fails the pull request.
       - name: Mock plan
         working-directory: code/gpu-inference
         run: |
-          if git diff --quiet "$BASE" HEAD -- \
-            lib/hooks/spec-validate.sh \
-            lib/hooks/module.sh \
-            ../../.github/workflows/gpu-inference-preview.yaml; then
-            # A module is the first three parts of a path: modules/<group>/<block>.
-            modules=$(git diff --name-only --relative "$BASE" HEAD -- modules | cut -d/ -f1-3 | sort -u)
-          else
-            modules=$(find modules -name spec.yaml -exec dirname {} \; | sort)
-          fi
           echo "## Mock plan of the spec (${HEAD_SHA::7})" >"$REPORT_FILE"
-          for module in $modules; do
-            # A deleted module has no spec.yaml.
-            if [ ! -f "$module/spec.yaml" ]; then continue; fi
+          for spec in modules/*/*/spec.yaml; do
+            module=$(dirname "$spec")
             if output=$(cd "$module" && ../../../lib/hooks/spec-validate.sh 2>&1); then result=pass; else result=fail; fi
             {
               echo
@@ -88,20 +77,19 @@ jobs:
               echo '```'
             } >>"$REPORT_FILE"
           done
-
-      # A comment holds at most 65,536 characters. The job summary holds the full plan.
-      - name: "Report: job summary"
-        if: ${{ !cancelled() && hashFiles('gpu-inference-preview.md') != '' }}
-        run: |
           cat "$REPORT_FILE" >>"$GITHUB_STEP_SUMMARY"
-          if [ "$(wc -c <"$REPORT_FILE")" -gt "$LIMIT" ]; then
-            echo "The mock plan is over $LIMIT characters. Read it in the job summary of the run: $RUN_URL" >"$REPORT_FILE"
-          fi
 
-      # v3.12.0. The fixed message-id makes one comment: each push replaces its text.
+      # gh is on each GitHub runner. --edit-last replaces the last comment of github-actions[bot], so the PR has one plan comment.
+      # shortcut: --edit-last also takes a comment of a different workflow on the same PR; add a marker if two workflows comment on one PR.
+      # A comment holds at most 65,536 characters. A larger plan fails this step; the job summary holds the full plan.
       - name: "Report: comment the plan"
         if: ${{ !cancelled() && hashFiles('gpu-inference-preview.md') != '' }}
-        uses: mshick/add-pr-comment@ec328af66588ab8f77cdeb2c264f14aba45bbf59
-        with:
-          message-id: gpu-inference-preview
-          message-path: ${{ env.REPORT_FILE }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh pr comment "$PR_NUMBER" \
+            --repo "$GITHUB_REPOSITORY" \
+            --edit-last \
+            --create-if-none \
+            --body-file "$REPORT_FILE"
