@@ -3,7 +3,8 @@ set quiet
 kubectl := 'kubectl --context k3d-slo-lab'
 # The version that the pinned kube-prometheus-stack runs in the cluster.
 prometheus := 'quay.io/prometheus/prometheus:v3.10.0'
-export LAB_ADDRESS := `tailscale ip -4 2>/dev/null || echo 127.0.0.1`
+# Only this machine can open the UIs. They have no login.
+export LAB_ADDRESS := env('LAB_ADDRESS', '127.0.0.1')
 
 # List the recipes.
 default:
@@ -28,7 +29,12 @@ notes:
 
     1. Run this once, on the machine with the browser:
 
-       grep -q slo-lab.test /etc/hosts || echo "$LAB_ADDRESS prometheus.slo-lab.test grafana.slo-lab.test" | sudo tee -a /etc/hosts
+       sudo sed -i.bak '/slo-lab.test/d' /etc/hosts
+       echo "$LAB_ADDRESS prometheus.slo-lab.test grafana.slo-lab.test" | sudo tee -a /etc/hosts
+
+       Is the browser on another machine? Also run this there, and keep it open:
+
+       ssh -N -L 8080:$LAB_ADDRESS:8080 <user>@<this host>
 
     2. Run this on the host, to use the lab cluster in kubectl:
 

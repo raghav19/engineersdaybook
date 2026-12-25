@@ -19,7 +19,7 @@ One command makes a local k3s cluster in Docker. It has Traefik, Prometheus, Gra
 
 When the host has no browser, open the lessons from a clone on your laptop.
 
-Traefik serves both UIs on port 8080 of the Tailscale address, or of `127.0.0.1` when the host has no Tailscale. They have no login, so keep the port off the public address.
+Traefik serves both UIs on port 8080 of `127.0.0.1`, because they have no login. From another machine, use the SSH command in the `NOTES`.
 
 ## The loop
 
