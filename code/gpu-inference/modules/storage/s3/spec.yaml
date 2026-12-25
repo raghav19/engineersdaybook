@@ -7,7 +7,7 @@
 # lifecycle and the backend are not checked yet (#708). ADR 0018: each bucket has prevent_destroy, because a variable cannot set it.
 # A module has no backend. ADR 0018: each root has its backend, with use_lockfile.
 # The inputs for the weights bucket come with the storage work: first the spec, then the code.
-# Drafted from the registry docs of hashicorp/aws 6.75.0 (docs/agents/specs.md).
+# Drafted from the registry docs of hashicorp/aws 6.75.0 (code/gpu-inference/docs/agents/spec.md).
 terraform:
   required_providers:
     aws:
