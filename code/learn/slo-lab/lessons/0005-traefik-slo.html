@@ -65,10 +65,10 @@
 just apply 5</code></pre>
 <p><strong>Done when:</strong> the check prints <code>SUCCESS</code>, and the Alerts page shows four inactive alerts.</p>
 <h2>5. Stop Traefik</h2>
-<p>Traefik also serves Prometheus and Grafana. So you see nothing until it is back. The probe and the rules continue to run. Write your guess for each line:</p>
-<ol><li>How long after the stop does <code>TraefikFastBurn</code> fire?</li><li>Does <code>ProductpageFastBurn</code> fire?</li><li>What does the SLI of the app show in the outage, over 2m and over 10m?</li></ol>
+<p>Traefik also serves Prometheus and Grafana. So you see nothing until it is back. The probe and the rules continue to run. The probe must run for at least 10 minutes before this step. Write your guess for each line:</p>
+<ol><li>How long after the stop does <code>TraefikFastBurn</code> fire?</li><li>Which alert fires first, <code>TraefikFastBurn</code> or <code>TraefikNoData</code>?</li><li>Does <code>ProductpageFastBurn</code> fire?</li><li>What does the SLI of the app show in the outage, over 2m and over 10m?</li></ol>
 <pre><code>just break-traefik</code></pre>
-<p>Wait 3 minutes. Then:</p>
+<p>Wait 4 minutes. Then:</p>
 <pre><code>just fix-traefik</code></pre>
 <p>Draw these in the Graph tab, for the last 30 minutes:</p>
 <pre><code>sli:traefik_availability:ratio_2m
@@ -76,7 +76,8 @@ sli:productpage_availability:ratio_rate2m
 sli:productpage_availability:ratio_rate10m
 ALERTS</code></pre>
 <details><summary>Open this after the fix</summary>
-<ol><li><strong>Fast alert:</strong> the line is 14.4 × 0.5 % = 7.2 % of 60 probes. So 5 failed probes are enough, and that takes 40 to 50 seconds. The rules run each 30 seconds. Expect about 1 minute.</li>
+<ol><li><strong>Fast alert:</strong> the line is 14.4 × 0.5 % = 7.2 % of 60 probes. So 5 failed probes are enough, and that takes 40 to 50 seconds. The rules run each 30 seconds. Expect about 1 minute. In a young lab the 10m window holds fewer probes, so the alert fires earlier.</li>
+<li><strong>The order:</strong> the fast alert is first. <code>TraefikNoData</code> waits for 1 minute (<code>for: 1m</code>), so that a restart does not wake a person. Expect 2 to 3 minutes.</li>
 <li><strong>The alert of the app:</strong> no. Traefik counted no failure.</li>
 <li><strong>The SLI of the app:</strong> the 2m line gets a gap. The 10m line stays at 1, because the window still holds the good requests from before the stop. It looks healthy, and that is the trap.</li></ol></details>
 <h2>6. Break the app, and compare</h2>
