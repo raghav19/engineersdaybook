@@ -1,0 +1,19 @@
+# Findings that trivy does not report. The trivy-check hook of prek.toml reads this file.
+# Each entry names its file, so the same finding in another file still fails.
+# Docs: https://github.com/aquasecurity/trivy/blob/v0.77.0/docs/guide/configuration/filtering.md
+misconfigurations:
+  # The ClusterRole sandbox-reader has only get, list and watch on '*' of each group.
+  - id: KSV-0046
+    paths:
+      - platform/addons/sandbox-access/rbac.yaml
+    statement: the reader role reads all resources and writes none
+  # PR 780 binds the ServiceAccount sandbox-admin to cluster-admin on purpose.
+  - id: KSV-0111
+    paths:
+      - platform/addons/sandbox-access/rbac.yaml
+    statement: sandbox-admin is cluster-admin on purpose
+  # k3s reads the HelmChartConfig of its packaged Traefik only in kube-system.
+  - id: KSV-0037
+    paths:
+      - platform/addons/traefik/traefik-config.yaml
+    statement: k3s needs the Traefik config in kube-system

@@ -7,7 +7,16 @@
   "filesystem": { "deny": ["/run/secrets"] },
   "network": {
     "network_profile": "minimal",
-    "allow_domain": ["registry.npmjs.org"],
+    "allow_domain": [
+      "registry.npmjs.org",
+      {
+        "domain": "api.github.com",
+        "endpoints": [
+          { "method": "GET", "path": "/installation/repositories" },
+          { "method": "GET", "path": "/repos/raghav19/engineersdaybook" }
+        ]
+      }
+    ],
     "credentials": ["gh_app"],
     "custom_credentials": {
       "gh_app": {
