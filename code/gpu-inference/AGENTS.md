@@ -33,7 +33,10 @@ The **kept components** (`bootstrap`, `storage`) stay. The **daily components** 
 
 Before you write a resource of the spec, get its registry page from the Terraform MCP server. Call `search_provider_docs` with the provider version in the `.terraform.lock.hcl` of the root, then `get_provider_details`. Use the resource type, the argument names and the block names as that page gives them for that version. The spec uses the same names (`docs/agents/spec.md`).
 
-The skills `terraform-style-guide` and `terraform-test` apply. Two rules below are decisions of this project, and they replace a rule of `terraform-style-guide`: the file `versions.tf` replaces `terraform.tf` and `providers.tf`, and the resource names of ADR 0018 replace the name `main`.
+The skills `terraform-style-guide` and `terraform-test` apply. Two rules below are decisions of this project, and they replace a rule of `terraform-style-guide`:
+
+- The file `versions.tf` replaces `terraform.tf` and `providers.tf`.
+- The resource names of ADR 0018 replace the name `main`.
 
 - In a root, put the `terraform` block, the `backend "s3"` block and the `provider` block in `versions.tf`. In a module, `versions.tf` has only `required_version` and `required_providers`. Use `main.tf` and `variables.tf` for the rest.
 - A new input is a contract change: `variables.tf` and `tests/terraform.tfvars` go in the contract PR. The next code PR sets the input in the module block of each root that calls the module. In `variables.tf`, give it a `type` and a `description`. Give a required input no default. Terraform stops on an argument of a module block that the module does not declare.
