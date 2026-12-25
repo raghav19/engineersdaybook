@@ -7,10 +7,11 @@ cd "$(dirname "$0")"
 credential="$HOME/.config/credstore.encrypted/bws-token"
 # Must equal the secrets and CA mounts in compose.yaml.
 secrets="${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/sandbox-secrets"
-# Must equal the uid of x-proxy in compose.yaml.
-proxy_uid=10001
-# Must equal the uid of secrets-cleanup in compose.yaml.
-cleanup_uid=10002
+# Host uids under rootless Docker: container uid N is host uid 100000 + N - 1 (docs/adr/0006-rootless-docker.md).
+# Container uid 10001 of x-proxy in compose.yaml.
+proxy_uid=110000
+# Container uid 10002 of secrets-cleanup in compose.yaml.
+cleanup_uid=110001
 # Must equal the k3s CA mount in compose.yaml.
 k3s_ca="$XDG_RUNTIME_DIR/sandbox-k3s-ca"
 
@@ -18,6 +19,13 @@ fail() {
     echo "sandbox: $1. See .devcontainer/README.md#prerequisites" >&2
     exit 1
 }
+
+# On rootful Docker, the proxy runs as uid 10001, and the ACLs below give it no access.
+grep -q rootless <<<"$(docker info --format '{{.SecurityOptions}}')" ||
+    fail "Docker is not rootless or does not run. Do docs/host-setup.md"
+# The uids above and host/systemd/user/buildkit.service.d/sandbox-acl.conf need this range.
+[ "$(getsubids "$USER")" = "0: $USER 100000 65536" ] ||
+    fail "the subuid range is not 100000 65536. Do docs/host-setup.md#3-set-the-subuid-and-subgid-range"
 
 # The BuildKit folder of the host, for compose.yaml. Compose reads .env in this folder, which cannot expand $XDG_RUNTIME_DIR.
 # The user runs a rootless buildkitd. README.md#build-images-in-the-sandbox. The file holds no secret.

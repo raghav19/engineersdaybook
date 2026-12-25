@@ -57,7 +57,7 @@ The agent reads the k3s cluster through the agent proxy. The sandbox holds a pla
 |---|---|
 | `extra_hosts` in `compose.yaml` | Points the name `kubernetes` to the host gateway. k3s listens there on port 6443. |
 | `init.sh`, mount and `SSL_CERT_DIR` in `compose.yaml` | `init.sh` copies the CA of k3s from `/etc/rancher/k3s/k3s.yaml`. The proxy then trusts the CA of k3s, and the system CAs. Without k3s, the proxy starts with no k3s CA. |
-| Deny list in `policy/agent.yaml` | Has no entry for `172.16.0.0/12` (the Docker networks). The host gateway `172.17.0.1` is in this range. |
+| Deny list in `policy/agent.yaml` | Has no entry for `172.16.0.0/12` (the Docker networks). The host loopback `172.16.0.2` is in this range. |
 | Rules in `policy/agent.yaml` | Allow `CONNECT`, and `GET` and `HEAD` for the Kubernetes API paths. A write gets `403`. |
 | ClusterRole `sandbox-reader` | Limits what the token can read. It has no Secrets and no write verbs. |
 
@@ -73,14 +73,13 @@ The kubeconfig is `configs/kubeconfig`, a read-only mount. `KUBECONFIG` in `comp
 Do these steps once:
 
 1. Flux applies `code/agent-ops/platform/addons/sandbox-access`. On the host, make the token and store it in Bitwarden as `KUBE_TOKEN`: `kubectl -n sandbox-access create token sandbox-reader --duration=2160h`.
-2. On the host, run `docker run --rm --add-host=kubernetes:host-gateway busybox getent hosts kubernetes`. The address must be inside `172.16.0.0/12`, usually `172.17.0.1`.
-3. If the host runs `ufw`, allow the Docker networks on port 6443: `sudo ufw allow from 172.16.0.0/12 to any port 6443 proto tcp`. Without this rule, `ufw` drops the packets of the proxy and each call waits until it times out.
-4. Merge the image update ([Update the agent image](../README.md#update-the-agent-image)). [Restart the sandbox](../README.md#restart-the-sandbox).
-5. Check it:
+2. On the host, run `docker run --rm --add-host=kubernetes:host-gateway busybox getent hosts kubernetes`. The address must be `172.16.0.2`, the `host-gateway-ip` of [host setup](host-setup.md#daemonjson).
+3. Merge the image update ([Update the agent image](../README.md#update-the-agent-image)). [Restart the sandbox](../README.md#restart-the-sandbox).
+4. Check it:
    - `kubectl get namespaces` lists the namespaces. The placeholder alone gets `401`.
    - `kubectl delete pod -n <ns> <pod>` gets `403` from the proxy.
    - `kubectl get secrets -A` gets `403` from the cluster.
-   - `curl -sS -m 5 -o /dev/null -w '%{http_code}\n' https://172.17.0.2:6443/api` prints `403`. The allowlist rejects an unlisted host.
+   - `curl -sS -m 5 -o /dev/null -w '%{http_code}\n' https://172.16.0.2:6443/api` prints `403`. The allowlist rejects an unlisted host.
    - `curl -sS -m 5 https://kubernetes:9100/metrics` shows the port limit. The node exporter answers if it listens on all interfaces. A path outside the list, for example `/`, gets `403`.
 
    Do not use `kubectl auth whoami` or `kubectl auth can-i`. They send a `POST`, and the proxy refuses it.
