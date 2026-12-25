@@ -5,7 +5,7 @@ Open a PR with the GitHub MCP tool `mcp__github__create_pull_request`. The sandb
 Claude Code defers the GitHub MCP tools. Before step 1, load them with ToolSearch: `select:mcp__github__list_pull_requests,mcp__github__create_pull_request,mcp__github__update_pull_request`.
 
 1. Git identity. Run `git var GIT_AUTHOR_IDENT`. In the sandbox it starts with `engineersdaybook-agent[bot]`, the bot of the agent's GitHub App. `compose.yaml` sets it. Keep it: never set `user.name` or `user.email` with `git config`.
-2. GitHub access. Call `mcp__github__list_pull_requests` with `owner` `raghav19`, `repo` `engineersdaybook`, `state` `open` and `perPage` 1. If it returns an error, stop. Tell the user that the proxy has no valid GitHub token. The fix on the host is `systemctl --user start sandbox-gh-app-token.service`.
+2. GitHub access. Call `mcp__github__list_pull_requests` with `owner` `raghav19`, `repo` `engineersdaybook`, `state` `open` and `perPage` 1. If it returns an error, stop. Tell the user that the proxy has no valid GitHub token. The fix on the host is `systemctl --user restart sandbox-proxy`.
 3. Branch. `git branch --show-current` must not print `main`. If it does, run `git checkout -b <branch>` before you commit.
 4. Update. Commit all changes first. Run `git fetch origin main`. If `git merge-base --is-ancestor origin/main <branch>` exits 0, go to step 5. Otherwise run `git merge origin/main`. Do this step again before each later push to an open PR.
    - If the merge has no conflict, go to step 5.
