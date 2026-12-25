@@ -1,4 +1,4 @@
-# Builds the agent image and pushes it with its layer cache to ghcr.io when a merge changes agent/ or the extension list of devcontainer.json, and each week. Then it opens a PR that pins the new image in compose.yaml.
+# Builds, pushes and pins the agent image when a merge changes agent/, and each week.
 # Same commands as .devcontainer/README.md#update-the-agent-image.
 name: publish-sandbox-image
 
@@ -7,7 +7,6 @@ on:
     branches: [main]
     paths:
       - .devcontainer/agent/**
-      - .devcontainer/devcontainer.json
   # Each Monday: the mise stages get the new releases of the fuzzy versions in agent/tools/.
   schedule:
     - cron: "0 5 * * 1"
@@ -39,12 +38,6 @@ jobs:
       - name: "Set up: buildx"
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
 
-      # v5.2.1. The version of yq comes from mise.toml.
-      - name: "Set up: yq"
-        uses: jdx/mise-action@fc42bcc7ddbf51124c30f95a877a0c5168a3bfde
-        with:
-          install_args: yq
-
       # The token is not the GITHUB_TOKEN: the package is not open to it, as in manifest-diff.yaml.
       - name: "Set up: read the ghcr.io token from Bitwarden"
         id: ghcr_token
@@ -63,10 +56,13 @@ jobs:
           username: raghav19
           password: ${{ steps.ghcr_token.outputs.GHCR_PUSH_TOKEN }}
 
-      # The tag is the sha1 of the git tree sha of agent/ and the blob sha of devcontainer.json. The flags of --output must equal the flags in the README.
+      # The tag is the git tree sha of agent/. The build reads no other folder.
+      # Trap: a pin file in the tag starts a new build after each pin PR.
+      # The flags of --output must equal the flags in the README.
       - name: Build and push
         run: |
-          tag=$(git rev-parse HEAD:.devcontainer/agent HEAD:.devcontainer/devcontainer.json | sha1sum | cut -c1-40)
+          tag=$(git rev-parse HEAD:.devcontainer/agent)
+          echo "TAG=$tag" >> "$GITHUB_ENV"
           docker buildx build \
             -f .devcontainer/agent/Dockerfile \
             -t "$IMG:$tag" \
@@ -101,33 +97,40 @@ jobs:
           permission-contents: write
           permission-pull-requests: write
 
-      # Writes the digest into compose.yaml like the README command, on the branch pin-sandbox-image. One PR stays open: a new run updates it.
-      # The step stops when compose.yaml pins this digest already. The push uses the helper of gh, so the token does not enter the URL.
+      # Writes the pin into each file that names the image, on the branch pin-sandbox-image.
+      # One PR stays open: a new run updates it.
+      # The step stops when each file has this pin already.
+      # The push uses the helper of gh, so the token does not enter the URL.
       - name: Open the pin PR
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ steps.app_token.outputs.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          tag=$(git rev-parse HEAD:.devcontainer/agent HEAD:.devcontainer/devcontainer.json | sha1sum | cut -c1-40)
-          pin=$(docker buildx imagetools inspect "$IMG:$tag" --format '{{.Name}}@{{.Manifest.Digest}}')
+          pin=$(docker buildx imagetools inspect "$IMG:$TAG" --format '{{.Name}}@{{.Manifest.Digest}}')
           echo "Image: \`$pin\`" >> "$GITHUB_STEP_SUMMARY"
           # The pin goes on top of the latest main, which can move during the build.
           git fetch --depth=1 origin main
           git switch -C pin-sandbox-image FETCH_HEAD
-          if [ "$(yq '.services.agent.image' .devcontainer/compose.yaml)" = "$pin" ]; then
-            echo "compose.yaml pins this image already."
+          # sed, not yq: devcontainer.json has comments, and yq damages them.
+          old="$IMG:[0-9a-f]+@sha256:[0-9a-f]{64}"
+          files=$(git grep -lE "$old" -- .devcontainer/compose.yaml .devcontainer/devcontainer.json) || {
+            echo "::error::No pin of $IMG in compose.yaml or devcontainer.json of .devcontainer."
+            exit 1
+          }
+          xargs sed -i -E "s|$old|$pin|" <<< "$files"
+          if git diff --quiet; then
+            echo "Each file pins this image already."
             exit 0
           fi
           git config user.name "engineersdaybook-agent[bot]"
           git config user.email "368294065+engineersdaybook-agent[bot]@users.noreply.github.com"
-          PIN="$pin" yq -i '.services.agent.image = strenv(PIN)' .devcontainer/compose.yaml
-          title="sandbox: pin the agent image ${tag:0:12}"
+          title="sandbox: pin the agent image ${TAG:0:12}"
           body="The workflow publish-sandbox-image pushed this image: \`$pin\`.
-          This change pins it in .devcontainer/compose.yaml.
+          This change pins it in: ${files//$'\n'/, }.
           Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
 
-          After the merge, run \`just sandbox-restart\` on the host."
+          After the merge, restart the sandbox: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/main/.devcontainer/README.md#restart-the-sandbox"
           git commit -q -a -m "$title" -m "$body"
           git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push --force origin pin-sandbox-image
           number=$(gh pr list --head pin-sandbox-image --state open --json number --jq '.[0].number // empty')
