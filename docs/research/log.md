@@ -583,3 +583,7 @@ The pin job of PR #630 now commits with a GitHub App token. The run of each bot 
 - `nono-tcp-port-rules.md`: added a `Related:` line.
 - `nono-docker-socket-block.md`: added a `Related:` line.
 - `nono-native-devcontainer.md`: new note.
+
+## [2026-12-25] ingest | The nono-native spike results
+- `agent-sandbox-single-container.md`: a `Related:` line for the race and the `--isolate net` results.
+- `nono-native-devcontainer.md`: section 9, the spike results.

@@ -2,6 +2,14 @@
 
 Written 2026-12-25 09:40 UTC. Each claim was true at that time. Before you act, check the state again: the branch, the PR, the spike results.
 
+## Update: the spike ran
+
+The spike ran on the host on 2026-12-25 and passes, after one correction of its profile. The results are in section 9 of the [research note](../research/nono-native-devcontainer.md). Next steps 1 and 2 are done. Three results change the planned change:
+
+- Put the endpoint rules on the domain (`allow_domain` with `endpoints`), not only on the credential.
+- Use `cmd://` for the GitHub token. A `file://` token goes stale.
+- The open trade below is now measured: a process outside nono reads the token files and has open egress. The owner must confirm it before the ADR.
+
 ## Goal of the owner
 
 Make the devcontainer simpler, faster and lower-latency, with no loss of security. Remove the iron-proxy container. The agent alone runs in nono. Its only network is the nono proxy: `--isolate net` (a network namespace with only loopback). The nono proxy injects the credentials. The profile is root-owned in the image, so the agent cannot change it. Keep rootful Docker with the default runtime (no rootless).
