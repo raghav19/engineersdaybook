@@ -2,6 +2,8 @@
 status: accepted
 ---
 
+> On 2026-12-25 we put this decision on hold. [ADR 0008](0008-rootless-podman-quadlet-proxy.md) moves the sandbox to rootless Podman with no BuildKit for now. CI builds the images. BuildKit for your shell is later work in #826.
+
 # Host BuildKit for your shell, via the buildx remote driver
 
 You want to run `docker buildx build` in the sandbox. ADR 0003 removed the builder. This decision mounts the Unix socket of a rootless `buildkitd` that runs on the host, and builds with the buildx remote driver. Only the processes outside nono can use it. It replaces the builder part of [ADR 0003](0003-nono-on-runc.md).
