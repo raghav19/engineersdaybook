@@ -1,0 +1,107 @@
+# Posts the mock plan of the spec of each changed module of code/gpu-inference as one pull request comment (ADR 0019).
+# It is a review aid, not a gate: the prek hook spec-validate in checks.yaml runs the same script.
+name: gpu-inference/preview
+
+on:
+  pull_request:
+    paths:
+      - code/gpu-inference/modules/**
+      - code/gpu-inference/lib/hooks/spec-validate.sh
+      - code/gpu-inference/lib/hooks/module.sh
+      - .github/workflows/gpu-inference-preview.yaml
+
+concurrency:
+  group: gpu-inference-preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write # the comment
+
+jobs:
+  preview:
+    # a pull request from a fork has a read-only token: it cannot comment
+    if: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      REPORT_FILE: ${{ github.workspace }}/gpu-inference-preview.md
+      LIMIT: "60000"
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      # The two terraform init runs of spec-validate.sh share one provider download.
+      TF_PLUGIN_CACHE_DIR: ${{ github.workspace }}/.terraform-plugin-cache
+    steps:
+      # v7.0.1. The full history, so that git diff can compare with the base of the pull request.
+      - name: "Set up: checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # The checkout is the merge commit of the pull request into the base branch. Its first parent is the base.
+      # spec-validate.sh also reads BASE.
+      - name: "Set up: the base of the pull request"
+        run: echo "BASE=$(git rev-parse HEAD^1)" >> "$GITHUB_ENV"
+
+      # mise reads ~/.config/mise/conf.d, as the image reads /etc/mise/conf.d.
+      - name: "Set up: the tool lists of the sandbox"
+        run: |
+          mkdir -p ~/.config/mise/conf.d
+          cp .devcontainer/agent/tools/dev.toml .devcontainer/agent/tools/infra.toml .devcontainer/agent/tools/runtimes.toml ~/.config/mise/conf.d/
+
+      # v5.2.1. Only the tools that spec-validate.sh runs.
+      - name: "Set up: tools"
+        uses: jdx/mise-action@fc42bcc7ddbf51124c30f95a877a0c5168a3bfde
+        with:
+          install_args: terraform yq
+
+      # Terraform does not make the cache folder.
+      - name: "Set up: the plugin cache"
+        run: mkdir -p "$TF_PLUGIN_CACHE_DIR"
+
+      # A change of a script or of this file runs all modules: each folder with a spec.yaml.
+      # A failed module does not stop the others. The step passes: the prek gate fails the pull request.
+      - name: Mock plan
+        working-directory: code/gpu-inference
+        run: |
+          if git diff --quiet "$BASE" HEAD -- \
+            lib/hooks/spec-validate.sh \
+            lib/hooks/module.sh \
+            ../../.github/workflows/gpu-inference-preview.yaml; then
+            # A module is the first three parts of a path: modules/<group>/<block>.
+            modules=$(git diff --name-only --relative "$BASE" HEAD -- modules | cut -d/ -f1-3 | sort -u)
+          else
+            modules=$(find modules -name spec.yaml -exec dirname {} \; | sort)
+          fi
+          echo "## Mock plan of the spec (${HEAD_SHA::7})" >"$REPORT_FILE"
+          for module in $modules; do
+            # A deleted module has no spec.yaml.
+            if [ ! -f "$module/spec.yaml" ]; then continue; fi
+            if output=$(cd "$module" && ../../../lib/hooks/spec-validate.sh 2>&1); then result=pass; else result=fail; fi
+            {
+              echo
+              echo "### code/gpu-inference/$module: $result"
+              echo
+              echo '```text'
+              echo "$output"
+              echo '```'
+            } >>"$REPORT_FILE"
+          done
+
+      # A comment holds at most 65,536 characters. The job summary holds the full plan.
+      - name: "Report: job summary"
+        if: ${{ !cancelled() && hashFiles('gpu-inference-preview.md') != '' }}
+        run: |
+          cat "$REPORT_FILE" >>"$GITHUB_STEP_SUMMARY"
+          if [ "$(wc -c <"$REPORT_FILE")" -gt "$LIMIT" ]; then
+            echo "The mock plan is over $LIMIT characters. Read it in the job summary of the run: $RUN_URL" >"$REPORT_FILE"
+          fi
+
+      # v3.12.0. The fixed message-id makes one comment: each push replaces its text.
+      - name: "Report: comment the plan"
+        if: ${{ !cancelled() && hashFiles('gpu-inference-preview.md') != '' }}
+        uses: mshick/add-pr-comment@ec328af66588ab8f77cdeb2c264f14aba45bbf59
+        with:
+          message-id: gpu-inference-preview
+          message-path: ${{ env.REPORT_FILE }}
