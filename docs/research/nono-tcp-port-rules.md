@@ -4,6 +4,7 @@ Question: which nono profile rule lets the agents reach only the agent proxy, an
 Source: tests in the running agent container on 2026-12-07, with nono 0.83.0 on kernel 6.12.121, and the help and the profile schema of that nono (`nono run --help`, `nono profile schema`).
 Related: [nono-enforcement-and-network](nono-enforcement-and-network.md): the enforcement, and why a port rule alone cannot force the proxy.
 Related: [nono-native-devcontainer](nono-native-devcontainer.md): PR #617 removed this port rule. So the agents can reach each TCP listener on the container loopback. `--isolate net,loopback` would close that, but it needs `unshare`, which the Docker seccomp profile blocks.
+Related: [nono-native-devcontainer](nono-native-devcontainer.md), section 12: the port rules do not work with `linux.isolate.network`, and nono ignores the port in `allow_domain`.
 
 ## Answer
 

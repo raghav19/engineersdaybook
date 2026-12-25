@@ -1,0 +1,425 @@
+{
+  "meta": {
+    "name": "agent",
+    "description": "The target profile of the agent, tested as a whole. ../nono-native-devcontainer.md section 12"
+  },
+  "workdir": {"access": "readwrite"},
+  "groups": {
+    "include": ["claude_code_linux", "claude_cache_linux", "node_runtime", "mise_manager", "python_runtime", "git_config"]
+  },
+  "filesystem": {
+    "allow": [
+      "$HOME/engineersdaybook",
+      "$HOME/engineersdaybook.worktrees",
+      "$HOME/.claude",
+      "$HOME/.qwen",
+      "$HOME/.local/state/claude",
+      "$HOME/.local/share/claude",
+      "$HOME/.cache/terraform-providers",
+      "$HOME/.cache/tflint-plugins",
+      "$HOME/.sigstore",
+      "$HOME/.cache/uv",
+      "$HOME/.cache/prek-agent",
+      "$HOME/.cache/claude-cli-nodejs",
+      "$HOME/.npm",
+      "$HOME/.tokeneconomizer",
+      "$HOME/.plannotator",
+      "$HOME/.agents",
+      "$HOME/.config/ponytail",
+      "/tmp/agent"
+    ],
+    "read": ["/opt", "/run/sandbox", "/etc/claude-code", "/etc/qwen-code"],
+    "deny": ["$HOME/.docker", "$HOME/.config/docker", "/run/buildkit"],
+    "unix_socket_dir_bind": ["/tmp/agent/cc-socks"]
+  },
+  "environment": {
+    "set_vars": {
+      "TMPDIR": "/tmp/agent",
+      "EDITOR": "nano",
+      "MISE_CACHE_DIR": "/tmp/agent/mise-cache",
+      "MISE_STATE_DIR": "/tmp/agent/mise-state",
+      "PREK_HOME": "$HOME/.cache/prek-agent",
+      "PLUGIN_UNIX_SOCKET_DIR": "/tmp/agent/cc-socks",
+      "PYTHONPYCACHEPREFIX": "/tmp/agent/pycache",
+      "MISE_TRUSTED_CONFIG_PATHS": "$HOME/engineersdaybook",
+      "AWS_ACCESS_KEY_ID": "placeholder",
+      "AWS_SECRET_ACCESS_KEY": "placeholder"
+    }
+  },
+  "linux": {"af_unix_mediation": "pathname", "isolate": {"network": true, "mounts": true, "extra_masks": ["/run/cred"]}},
+  "security": {"signal_mode": "allow_same_sandbox"},
+  "credential_capture": {
+    "gh": {
+      "command": ["/usr/bin/curl", "-sf", "--unix-socket", "/run/cred/broker.sock", "http://b/GH_TOKEN"],
+      "timeout_secs": 15,
+      "cache_ttl_secs": 300
+    },
+    "gh_basic": {
+      "command": ["/usr/bin/curl", "-sf", "--unix-socket", "/run/cred/broker.sock", "http://b/GH_BASIC"],
+      "timeout_secs": 15,
+      "cache_ttl_secs": 300
+    },
+    "kube": {
+      "command": ["/usr/bin/curl", "-sf", "--unix-socket", "/run/cred/broker.sock", "http://b/KUBE_TOKEN"],
+      "timeout_secs": 15,
+      "cache_ttl_secs": 300
+    },
+    "claude": {
+      "command": ["/usr/bin/curl", "-sf", "--unix-socket", "/run/cred/broker.sock", "http://b/CLAUDE_CODE_OAUTH_TOKEN"],
+      "timeout_secs": 15,
+      "cache_ttl_secs": 900
+    },
+    "qwen": {
+      "command": ["/usr/bin/curl", "-sf", "--unix-socket", "/run/cred/broker.sock", "http://b/QWEN_API_KEY"],
+      "timeout_secs": 15,
+      "cache_ttl_secs": 900
+    }
+  },
+  "network": {
+    "allow_domain": [
+      "api.anthropic.com",
+      "claude.ai",
+      "console.anthropic.com",
+      "platform.claude.com",
+      "code.claude.com",
+      "token-plan.ap-southeast-1.maas.aliyuncs.com",
+      "mcp.draw.io",
+      "schemas.fluxoperator.dev",
+      "registry-1.docker.io",
+      "auth.docker.io",
+      "*.docker.com",
+      "pkg-containers.githubusercontent.com",
+      "proxy.golang.org",
+      "sum.golang.org",
+      "releases.hashicorp.com",
+      "registry.terraform.io",
+      "mise.jdx.dev",
+      "astral.sh",
+      "*.astral.sh",
+      "pypi.org",
+      "files.pythonhosted.org",
+      "registry.npmjs.org",
+      "istio.io",
+      "*.istio.io",
+      "istio-release.storage.googleapis.com",
+      "cr.agentgateway.dev",
+      "quay.io",
+      "*.quay.io",
+      "charts.dexidp.io",
+      "www.schemastore.org",
+      "artifacthub.io",
+      "backstage.io",
+      "kind.sigs.k8s.io",
+      "just.systems",
+      "fluxcd.io",
+      "fluxoperator.dev",
+      "spiffe.github.io",
+      "docs.ansible.com",
+      "argo-cd.readthedocs.io",
+      "pkl-lang.org",
+      "kubernetes.io",
+      "helm.sh",
+      "kubectl.docs.kubernetes.io",
+      "docs.aws.amazon.com",
+      "developer.hashicorp.com",
+      "docs.k3s.io",
+      "agentgateway.dev",
+      "cuelang.org",
+      "spiffe.io",
+      "owasp.org",
+      "fluxcd.control-plane.io",
+      "doc.traefik.io",
+      "herdr.dev",
+      "nono.sh",
+      "keda.sh",
+      "cloud.google.com",
+      "*.substack.com",
+      "sre.google",
+      "prek.j178.dev",
+      "karpenter.sh",
+      "bottlerocket.dev",
+      "grafana.com",
+      "prometheus.io",
+      "docs.github.com",
+      "docs.renovatebot.com",
+      "aws.amazon.com",
+      "docs.nvidia.com",
+      "www.nvidia.com",
+      "resources.nvidia.com",
+      "recipes.vllm.ai",
+      "docs.vllm.ai",
+      "docs.lmcache.ai",
+      "llm-d.ai",
+      "huggingface.co",
+      "crl.microsoft.com",
+      "marketplace.visualstudio.com",
+      "*.gallery.vsassets.io",
+      "update.code.visualstudio.com",
+      {
+        "domain": "*.gallerycdn.vsassets.io",
+        "endpoints": [{"method": "GET", "path": "/**"}, {"method": "HEAD", "path": "/**"}]
+      },
+      {
+        "domain": "*.githubusercontent.com",
+        "endpoints": [{"method": "GET", "path": "/**"}, {"method": "HEAD", "path": "/**"}]
+      },
+      {
+        "domain": "api.github.com",
+        "endpoints": [
+          {"method": "GET", "path": "/**"},
+          {"method": "HEAD", "path": "/**"},
+          {"method": "POST", "path": "/repos/raghav19/engineersdaybook/issues"},
+          {"method": "POST", "path": "/repos/raghav19/engineersdaybook/issues/**"},
+          {"method": "POST", "path": "/repos/raghav19/engineersdaybook/pulls"},
+          {"method": "POST", "path": "/repos/raghav19/engineersdaybook/pulls/**"},
+          {"method": "PATCH", "path": "/repos/raghav19/engineersdaybook/issues"},
+          {"method": "PATCH", "path": "/repos/raghav19/engineersdaybook/issues/**"},
+          {"method": "PATCH", "path": "/repos/raghav19/engineersdaybook/pulls"},
+          {"method": "PATCH", "path": "/repos/raghav19/engineersdaybook/pulls/**"}
+        ]
+      },
+      {
+        "domain": "api.githubcopilot.com",
+        "endpoints": [
+          {"method": "GET", "path": "/mcp"},
+          {"method": "GET", "path": "/mcp/"},
+          {"method": "POST", "path": "/mcp"},
+          {"method": "POST", "path": "/mcp/"},
+          {"method": "DELETE", "path": "/mcp"},
+          {"method": "DELETE", "path": "/mcp/"}
+        ]
+      },
+      {
+        "domain": "ghcr.io",
+        "endpoints": [
+          {"method": "GET", "path": "/token"},
+          {"method": "GET", "path": "/v2/"},
+          {"method": "GET", "path": "/v2/**"},
+          {"method": "HEAD", "path": "/token"},
+          {"method": "HEAD", "path": "/v2/"},
+          {"method": "HEAD", "path": "/v2/**"},
+          {"method": "POST", "path": "/v2/raghav19/**"},
+          {"method": "PATCH", "path": "/v2/raghav19/**"},
+          {"method": "PUT", "path": "/v2/raghav19/**"}
+        ]
+      },
+      {
+        "domain": "github.com",
+        "endpoints": [
+          {"method": "GET", "path": "/**"},
+          {"method": "HEAD", "path": "/**"},
+          {"method": "POST", "path": "/*/*/git-upload-pack"},
+          {"method": "POST", "path": "/raghav19/engineersdaybook/git-receive-pack"},
+          {"method": "POST", "path": "/raghav19/engineersdaybook.git/git-receive-pack"}
+        ]
+      },
+      {
+        "domain": "github.githubassets.com",
+        "endpoints": [{"method": "GET", "path": "/**"}, {"method": "HEAD", "path": "/**"}]
+      },
+      {
+        "domain": "kubernetes:6443",
+        "endpoints": [
+          {"method": "*", "path": "/api"},
+          {"method": "*", "path": "/api/**"},
+          {"method": "*", "path": "/apis"},
+          {"method": "*", "path": "/apis/**"},
+          {"method": "*", "path": "/healthz"},
+          {"method": "*", "path": "/livez"},
+          {"method": "*", "path": "/metrics"},
+          {"method": "*", "path": "/openapi"},
+          {"method": "*", "path": "/openapi/**"},
+          {"method": "*", "path": "/readyz"},
+          {"method": "*", "path": "/version"}
+        ]
+      },
+      {
+        "domain": "tuf-repo-cdn.sigstore.dev",
+        "endpoints": [{"method": "GET", "path": "/**"}, {"method": "HEAD", "path": "/**"}]
+      },
+      {
+        "domain": "www.githubstatus.com",
+        "endpoints": [{"method": "GET", "path": "/**"}, {"method": "HEAD", "path": "/**"}]
+      },
+      {
+        "domain": "*.us-east-1.eks.amazonaws.com",
+        "endpoints": [
+          {"method": "GET", "path": "/api"},
+          {"method": "GET", "path": "/api/**"},
+          {"method": "GET", "path": "/apis"},
+          {"method": "GET", "path": "/apis/**"},
+          {"method": "GET", "path": "/openapi"},
+          {"method": "GET", "path": "/openapi/**"},
+          {"method": "GET", "path": "/version"},
+          {"method": "GET", "path": "/metrics"},
+          {"method": "GET", "path": "/healthz"},
+          {"method": "GET", "path": "/livez"},
+          {"method": "GET", "path": "/readyz"},
+          {"method": "HEAD", "path": "/api"},
+          {"method": "HEAD", "path": "/api/**"},
+          {"method": "HEAD", "path": "/apis"},
+          {"method": "HEAD", "path": "/apis/**"},
+          {"method": "HEAD", "path": "/openapi"},
+          {"method": "HEAD", "path": "/openapi/**"},
+          {"method": "HEAD", "path": "/version"},
+          {"method": "HEAD", "path": "/metrics"},
+          {"method": "HEAD", "path": "/healthz"},
+          {"method": "HEAD", "path": "/livez"},
+          {"method": "HEAD", "path": "/readyz"}
+        ]
+      }
+    ],
+    "credentials": ["gh_api", "gh_mcp", "gh_git", "claude", "qwen", "kube", "ec2", "s3", "s3_bucket", "sts"],
+    "custom_credentials": {
+      "gh_api": {"upstream": "https://api.github.com", "credential_key": "cmd://gh", "env_var": "GH_TOKEN"},
+      "gh_mcp": {"upstream": "https://api.githubcopilot.com", "credential_key": "cmd://gh", "env_var": "GH_MCP_TOKEN"},
+      "gh_git": {
+        "upstream": "https://github.com",
+        "credential_key": "cmd://gh_basic",
+        "env_var": "GH_GIT_TOKEN",
+        "inject_mode": "basic_auth"
+      },
+      "claude": {
+        "upstream": "https://api.anthropic.com",
+        "credential_key": "cmd://claude",
+        "env_var": "CLAUDE_CODE_OAUTH_TOKEN"
+      },
+      "kube": {
+        "upstream": "https://kubernetes:6443",
+        "credential_key": "cmd://kube",
+        "env_var": "KUBE_TOKEN",
+        "tls_ca": "/etc/nono/k3s-ca.crt"
+      },
+      "s3": {
+        "upstream": "https://s3.us-east-1.amazonaws.com",
+        "aws_auth": {"profile": "default"},
+        "endpoint_policy": {
+          "default": {"decision": "deny"},
+          "allow": [{"method": "GET", "path": "/**"}, {"method": "HEAD", "path": "/**"}]
+        }
+      },
+      "sts": {
+        "upstream": "https://sts.us-east-1.amazonaws.com",
+        "aws_auth": {"profile": "default"},
+        "endpoint_policy": {
+          "default": {"decision": "deny"},
+          "allow": [{"method": "*", "path": "/**", "operations": ["GetCallerIdentity"]}]
+        }
+      },
+      "ec2": {
+        "upstream": "https://ec2.us-east-1.amazonaws.com",
+        "aws_auth": {"profile": "default", "service": "ec2"},
+        "endpoint_policy": {
+          "default": {"decision": "deny"},
+          "allow": [{"method": "*", "path": "/**", "operations": ["Describe*", "Get*", "List*"]}]
+        }
+      },
+      "qwen": {
+        "upstream": "https://token-plan.ap-southeast-1.maas.aliyuncs.com",
+        "credential_key": "cmd://qwen",
+        "env_var": "OPENAI_API_KEY"
+      },
+      "s3_bucket": {
+        "upstream": "https://*.s3.us-east-1.amazonaws.com",
+        "aws_auth": {"profile": "default", "region": "us-east-1", "service": "s3"},
+        "endpoint_policy": {
+          "default": {"decision": "deny"},
+          "allow": [{"method": "GET", "path": "/**"}, {"method": "HEAD", "path": "/**"}]
+        }
+      }
+    },
+    "deny_domain": ["github.com:22"]
+  },
+  "commands": {"allow": ["mv", "cp", "chmod", "npm", "pip", "kill", "pkill", "xargs", "rmdir", "truncate"]},
+  "command_policies": {
+    "executable_dirs": ["/run/sandbox/configs/claude-hooks", "/opt/mise/installs/python/3.13/bin", "/usr/lib/git-core"],
+    "credentials": {
+      "s3_cmd": {"type": "proxy", "upstream": "https://s3.us-east-1.amazonaws.com", "aws_auth": {"profile": "default"}},
+      "sts_cmd": {"type": "proxy", "upstream": "https://sts.us-east-1.amazonaws.com", "aws_auth": {"profile": "default"}},
+      "s3_bucket_cmd": {
+        "type": "proxy",
+        "upstream": "https://*.s3.us-east-1.amazonaws.com",
+        "aws_auth": {"profile": "default", "region": "us-east-1", "service": "s3"}
+      }
+    },
+    "commands": {
+      "rm": {"from": {"session": "deny"}},
+      "terraform": {
+        "executable": "/opt/mise/installs/terraform/1.17.3/terraform",
+        "from": {
+          "session": {
+            "invocation_policy": {
+              "default": "allow",
+              "deny": [
+                {"argv": {"contains": ["destroy"]}, "reason": "the agent must not delete resources"},
+                {"argv": {"contains": ["-destroy"]}, "reason": "the agent must not delete resources"},
+                {"argv": {"contains": ["state", "rm"]}, "reason": "the agent must not delete resources"},
+                {"argv": {"contains": ["state", "push"]}, "reason": "the agent must not delete resources"}
+              ]
+            },
+            "sandbox": {
+              "fs_read": [
+                "/usr",
+                "/etc",
+                "/opt",
+                "/run/sandbox",
+                "$HOME/engineersdaybook",
+                "$HOME/engineersdaybook.worktrees",
+                "/tmp/agent",
+                "$HOME/.cache/terraform-providers"
+              ],
+              "fs_write": [
+                "$HOME/engineersdaybook",
+                "$HOME/engineersdaybook.worktrees",
+                "/tmp/agent",
+                "$HOME/.cache/terraform-providers"
+              ],
+              "exec_paths": [
+                "/opt/mise/installs",
+                "$HOME/engineersdaybook",
+                "$HOME/engineersdaybook.worktrees",
+                "$HOME/.cache/terraform-providers"
+              ],
+              "environment": {
+                "allow_vars": ["*"],
+                "set_vars": {"AWS_ACCESS_KEY_ID": "placeholder", "AWS_SECRET_ACCESS_KEY": "placeholder"}
+              },
+              "network": {
+                "allow_domain": [
+                  "registry.terraform.io",
+                  "releases.hashicorp.com",
+                  "s3.us-east-1.amazonaws.com",
+                  "sts.us-east-1.amazonaws.com",
+                  "*.s3.us-east-1.amazonaws.com"
+                ]
+              },
+              "credentials": [
+                {
+                  "name": "s3_cmd",
+                  "endpoint_policy": {
+                    "default": {"decision": "deny"},
+                    "allow": [{"method": "GET", "path": "/**"}, {"method": "HEAD", "path": "/**"}]
+                  }
+                },
+                {
+                  "name": "sts_cmd",
+                  "endpoint_policy": {
+                    "default": {"decision": "deny"},
+                    "allow": [{"method": "*", "path": "/**", "operations": ["GetCallerIdentity"]}]
+                  }
+                },
+                {
+                  "name": "s3_bucket_cmd",
+                  "endpoint_policy": {
+                    "default": {"decision": "deny"},
+                    "allow": [{"method": "GET", "path": "/**"}, {"method": "HEAD", "path": "/**"}]
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

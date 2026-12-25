@@ -6,6 +6,7 @@ Related: [nono-deny-and-buildx-builder](nono-deny-and-buildx-builder.md): the ea
 Related: [agent-sandbox-nono-for-claude](agent-sandbox-nono-for-claude.md): it says that the Unix socket check uses seccomp user notification and that a multi-threaded process can race it. This note gives the kernel source for that limit and the Landlock fix.
 Related: [rootless-runtime-for-sandbox](rootless-runtime-for-sandbox.md): uses the same rootless UID mapping. nono likely runs in a rootless container with the default seccomp profile; spike S4 checks it (2026-12-19).
 Related: [nono-native-devcontainer](nono-native-devcontainer.md): on 2026-12-25, issue #2080 and PR #2391 are still open, and nono 0.84.0 is the latest release.
+Related: [nono-native-devcontainer](nono-native-devcontainer.md), section 12: a mount mask (`linux.isolate.mounts` with `extra_masks`) stops the socket race. The race got 0 hits in 3,000 tries with the mask, and 20 in 78 without it.
 
 ## Answer
 
