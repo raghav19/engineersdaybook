@@ -2,7 +2,7 @@
 status: accepted
 ---
 
-> On 2026-12-25 we put this decision on hold. [ADR 0008](0008-rootless-podman-quadlet-proxy.md) moves the sandbox to rootless Podman with no BuildKit for now. CI builds the images. BuildKit for your shell is later work in #826.
+> On 2026-12-25 we put this decision on hold. The move to rootless Docker does not test BuildKit: [ADR 0009](0009-rootless-docker-again.md). CI builds the images. The files stay.
 
 # Host BuildKit for your shell, via the buildx remote driver
 
