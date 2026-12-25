@@ -7,9 +7,11 @@ set -euo pipefail
 
 # The fixed test file is next to this script. $0 is the path of this script.
 spec_vs_code="$(dirname "$0")/spec-vs-code.tftest.hcl"
-# A generated folder for the spec module and the test output. The trap removes it, also after a failure.
+# A generated folder for the spec module and the test file. The trap removes it, also after a failure.
 work=.spec-check
 trap 'rm -rf "$work"' EXIT
+# The generated folder has no lock file. Without a lock file, init ignores TF_PLUGIN_CACHE_DIR and downloads the provider.
+export TF_PLUGIN_CACHE_MAY_BREAK_DEPENDENCY_LOCK_FILE=true
 
 # --- Steps ---
 
@@ -31,34 +33,22 @@ terraform init \
 
 # Step 2: run "spec" applies the spec into a mock state. Run "code" plans the code against it.
 # Both runs get the values of inputs.tfvars, so only the code can make a difference.
-# A failed run writes no plan. "|| true" goes on, and step 4 then fails and prints the error.
-terraform test \
-  -json \
-  -verbose \
-  -test-directory="$work" \
-  -var-file=inputs.tfvars \
-  >"$work/test.json" ||
-  true
-
-# Step 3: keep the action of each resource in run "code", for example ["no-op"] or ["create"].
-# The JSON has one object on each line. --null-input with "inputs" reads all of them.
-# []? skips the lines with no plan.
-jq \
-  --null-input \
-  '[inputs | select(."@testrun" == "code") | .test_plan.resource_changes[]?.change.actions]' \
-  "$work/test.json" \
-  >"$work/actions.json"
-
-# Step 4: pass when there are actions and each one is no-op.
-# No actions means that the run failed. --exit-status: jq exits 1 when the result is false.
-if ! jq --exit-status 'length > 0 and all(. == ["no-op"])' "$work/actions.json" >/dev/null; then
-  # The text output shows each difference, for example "~ noncurrent_days = 90 -> 30".
+# terraform test passes also when the plan has changes, so step 3 reads the output.
+# A failed run prints its error and no plan. "|| true" goes on, and step 3 then fails.
+output=$(
   terraform test \
     -no-color \
     -verbose \
     -test-directory="$work" \
-    -var-file=inputs.tfvars ||
-    true
+    -var-file=inputs.tfvars \
+    2>&1
+) || true
+
+# Step 3: pass only when the plan of run "code" has no change. Run "spec" is an apply, so it prints no plan.
+# A missing line fails, also when a new Terraform changes the text.
+if ! grep -qF "No changes. Your infrastructure matches the configuration." <<<"$output"; then
+  # The output shows each difference, for example "~ noncurrent_days = 90 -> 30".
+  echo "$output"
   echo "$PWD: the code does not make the end state of spec.yaml. Change the code, not the spec." >&2
   exit 1
 fi

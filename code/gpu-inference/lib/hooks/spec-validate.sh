@@ -8,6 +8,8 @@ set -euo pipefail
 # A generated folder for the spec module. The trap removes it, also after a failure.
 work=.spec-check
 trap 'rm -rf "$work"' EXIT
+# The generated folder has no lock file. Without a lock file, init ignores TF_PLUGIN_CACHE_DIR and downloads the provider.
+export TF_PLUGIN_CACHE_MAY_BREAK_DEPENDENCY_LOCK_FILE=true
 
 # --- Steps ---
 
@@ -19,12 +21,7 @@ echo '*' >"$work/.gitignore"
 yq -o json spec.yaml >"$work/spec/spec.tf.json"
 cp variables.tf "$work/spec/"
 
-# Step 2: use the provider version of the code. A module in phase 2 has no lock file yet.
-if [ -f .terraform.lock.hcl ]; then
-  cp .terraform.lock.hcl "$work/spec/"
-fi
-
-# Step 3: terraform validate checks each key, type and reference against the provider schema.
+# Step 2: terraform validate checks each key, type and reference against the provider schema.
 # -backend=false: no state, so no AWS access.
 terraform -chdir="$work/spec" init \
   -backend=false \
