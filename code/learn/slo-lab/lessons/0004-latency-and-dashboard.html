@@ -30,7 +30,7 @@ just apply 4</code></pre>
 <p>Take your <code>rate10m</code> query and change both windows to <code>[2m]</code>. Plot it over the time of your incident in lesson 3. The line has a gap in the outage.</p>
 <p><strong>Done when:</strong> you explain the gap with Predict 1.</p>
 <h2>4. Build the dashboard</h2>
-<p>Open Grafana on <a href="http://localhost:3000">localhost:3000</a>. Make a new dashboard with these panels. The data source <code>Prometheus</code> is already there.</p>
+<p>Open Grafana on <a href="http://grafana.slo-lab.test:8080">grafana.slo-lab.test:8080</a>. Make a new dashboard with these panels. The data source <code>Prometheus</code> is already there.</p>
 <table><tr><th>Panel</th><th>Type</th><th>Show</th></tr>
 <tr><td>Do we keep the promise?</td><td>Stat</td><td>Both 1d SLIs, as a percentage. Red below 99 % and below 95 %.</td></tr>
 <tr><td>What is left?</td><td>Time series</td><td><code>budget_remaining</code>, with a line at 0</td></tr>

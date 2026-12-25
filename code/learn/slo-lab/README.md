@@ -14,10 +14,12 @@ One command makes a local k3s cluster in Docker. It has Traefik, Prometheus, Gra
    ```
 
    It makes its own cluster `slo-lab` and keeps your current `kubectl` context.
-3. In a second terminal, run `just ui`. Keep it open. Prometheus is on `localhost:9090` and Grafana is on `localhost:3000`.
+3. Add the line that `just up` prints to `/etc/hosts` on the machine with the browser. Then open Prometheus on <http://prometheus.slo-lab.test:8080> and Grafana on <http://grafana.slo-lab.test:8080>.
 4. Open [lesson 1](lessons/0001-availability-sli.html) in a browser.
 
-When the host has no browser, open the lessons from a clone on your laptop. Forward the ports 9090 and 3000 to the laptop in the **Ports** tab of VS Code.
+When the host has no browser, open the lessons from a clone on your laptop.
+
+Traefik serves both UIs on port 8080 of the Tailscale address, or of `127.0.0.1` when the host has no Tailscale. They have no login, so keep the port off the public address.
 
 ## The loop
 
@@ -46,7 +48,7 @@ If `traefik_service_requests_total` is empty, check the path from the load to Pr
 
 1. The load runs: `kubectl --context k3d-slo-lab -n bookinfo get pods`.
 2. Traefik has the route: `kubectl --context k3d-slo-lab -n bookinfo get httproute productpage -o yaml`. The status has `Accepted` with the value `True`.
-3. Prometheus reads Traefik: the target `traefik` is `UP` on `localhost:9090/targets`.
+3. Prometheus reads Traefik: the target `traefik` is `UP` on <http://prometheus.slo-lab.test:8080/targets>.
 
 ## Stop
 

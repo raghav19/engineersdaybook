@@ -25,7 +25,7 @@
 <pre><code>just test 3
 just apply 3</code></pre>
 <p>The check fails if you leave out one of the windows. Try it: remove the short window from the fast alert, and read which moment fails.</p>
-<p><strong>Done when:</strong> the check prints <code>SUCCESS</code>, and <a href="http://localhost:9090/alerts">localhost:9090/alerts</a> shows two inactive alerts.</p>
+<p><strong>Done when:</strong> the check prints <code>SUCCESS</code>, and <a href="http://prometheus.slo-lab.test:8080/alerts">the Alerts page</a> shows two inactive alerts.</p>
 <h2>2. Predict the incident</h2>
 <p>The load must run for at least 10 minutes before this step. You will break the service for 5 minutes. Write your guess for each line:</p>
 <ol><li>How long after the break does the fast alert fire?</li><li>Does the slow alert fire too?</li><li>How long after the fix does the fast alert stop?</li></ol>

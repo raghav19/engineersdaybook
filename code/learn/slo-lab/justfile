@@ -7,6 +7,8 @@ k3s := 'rancher/k3s:v1.37.1-k3s1'
 # The version that the pinned kube-prometheus-stack runs in the cluster.
 prometheus := 'quay.io/prometheus/prometheus:v3.10.0'
 platform := '../../agent-ops/platform'
+# Prometheus and Grafana have no login, so Traefik listens on this address only.
+address := `tailscale ip -4 2>/dev/null || echo 127.0.0.1`
 
 # List the recipes.
 default:
@@ -19,7 +21,8 @@ up: _host
     for t in docker k3d kubectl helm yq; do command -v $t >/dev/null || { echo "missing tool: $t" >&2; exit 1; }; done
     # Your current kubectl context stays as it is.
     k3d cluster get {{ cluster }} >/dev/null 2>&1 \
-      || k3d cluster create {{ cluster }} --image {{ k3s }} --kubeconfig-switch-context=false --wait
+      || k3d cluster create {{ cluster }} --image {{ k3s }} --port {{ address }}:8080:80@loadbalancer \
+           --kubeconfig-switch-context=false --wait
     k3d cluster start {{ cluster }} --wait
     {{ kubectl }} wait --for=create crd/helmchartconfigs.helm.cattle.io --timeout=3m
     {{ kubectl }} apply -k {{ platform }}/addons/traefik
@@ -33,20 +36,15 @@ up: _host
       | helm upgrade --install kube-prometheus-stack oci://ghcr.io/prometheus-community/charts/kube-prometheus-stack \
           --version "$version" --kube-context k3d-{{ cluster }} --namespace monitoring --create-namespace \
           --values - --values lab/prometheus-values.yaml --wait --timeout 10m
+    {{ kubectl }} apply -f lab/routes.yaml
 
     {{ kubectl }} apply -k {{ platform }}/apps/bookinfo
     yq 'select(.kind == "ConfigMap")' {{ platform }}/tests/bookinfo-load/load-test.yaml | {{ kubectl }} apply -f -
     {{ kubectl }} apply -f lab/load.yaml
     {{ kubectl }} -n bookinfo wait --for=condition=Available deployment --all --timeout=10m
-    echo "Ready. Run 'just ui', then open lessons/0001-availability-sli.html"
-
-# Open Prometheus on localhost:9090 and Grafana on localhost:3000. Ctrl+C stops both.
-[script('bash')]
-ui: _host
-    trap 'kill $(jobs -p) 2>/dev/null' EXIT
-    {{ kubectl }} -n monitoring port-forward svc/kube-prometheus-stack-prometheus 9090:9090 &
-    {{ kubectl }} -n monitoring port-forward svc/kube-prometheus-stack-grafana 3000:80 &
-    wait
+    echo "Ready. Add this line to /etc/hosts on the machine with the browser:"
+    echo "{{ address }} prometheus.slo-lab.test grafana.slo-lab.test"
+    echo "Then open http://prometheus.slo-lab.test:8080 and lessons/0001-availability-sli.html"
 
 # Check your rules of one lesson, without the cluster: `just test 1`.
 [script('bash')]

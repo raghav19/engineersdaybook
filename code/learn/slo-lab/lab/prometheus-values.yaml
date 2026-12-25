@@ -19,7 +19,7 @@ kubeScheduler:
   enabled: false
 grafana:
   enabled: true
-  # No login: `just ui` opens Grafana on localhost only.
+  # No login. The recipe `up` keeps the port off the public address.
   grafana.ini:
     auth:
       disable_login_form: true

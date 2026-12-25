@@ -13,10 +13,10 @@
 <p class="meta">20 minutes · you write 4 rules</p>
 <p class="win"><strong>Your win:</strong> You write the availability SLI of a real service from memory, and Prometheus records it.</p>
 <h2>Start the lab</h2>
-<p>Run both commands on the host, in <code>code/learn/slo-lab</code>. Keep the second one open in its own terminal.</p>
-<pre><code>just up
-just ui</code></pre>
-<p><strong>Done when:</strong> <a href="http://localhost:9090">localhost:9090</a> shows Prometheus.</p>
+<p>Run this on the host, in <code>code/learn/slo-lab</code>:</p>
+<pre><code>just up</code></pre>
+<p>At the end it prints one line for <code>/etc/hosts</code>. Add it on the machine with the browser.</p>
+<p><strong>Done when:</strong> <a href="http://prometheus.slo-lab.test:8080">prometheus.slo-lab.test:8080</a> shows Prometheus.</p>
 <h2>Recall</h2>
 <p>Answer from memory. You worked these out in the concept session.</p>
 <div class="quiz" data-answer="0"><p class="q"><span class="label">Recall 1</span>A user asks for a page that does not exist. The service answers 404. What is this event?</p><button type="button">A good and valid event</button><button type="button">A bad but valid event</button><button type="button">A bad and invalid event</button><p class="why" hidden>The service did its work. In this lab, only a 5xx answer is bad.</p></div>
@@ -27,6 +27,7 @@ just ui</code></pre>
 <p>You see one row for each service and code. The name of the Bookinfo service has this form:</p>
 <pre class="out"><code>httproute-bookinfo-productpage-gw-…-svc-bookinfo-productpage-0@kubernetesgateway</code></pre>
 <p>The hash in the name can change, so match the name with a regular expression (<code>=~</code>).</p>
+<p>Prometheus and Grafana also have a row, because you open them through the same Traefik. Your SLI must not count them.</p>
 <p><strong>Done when:</strong> you run the query twice, one minute apart, and the 200 row grows by about 60. Is the result empty? See <a href="../README.md">the README</a>, section “No data”.</p>
 <h2>2. Write the rules</h2>
 <p>Open <a href="../rules/1-sli.yaml"><code>rules/1-sli.yaml</code></a>. Replace each <code>vector(-1)</code> with your query. The SLI is the same in all four rules, and only the window changes:</p>
