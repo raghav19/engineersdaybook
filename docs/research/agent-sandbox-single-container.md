@@ -64,7 +64,7 @@ The test container ran on a normal Docker network with `--cap-drop ALL`, `--cap-
 
 Not tested: iron-proxy with these rules, the root step that starts two users, the token mount, VS Code, and the TCP Fast Open race.
 
-Decision: [ADR 0004](../../.devcontainer/docs/adr/0004-keep-two-containers.md) keeps two containers.
+Decision: [ADR 0004](../../.devcontainer/docs/adr/0004-keep-two-containers.md) keeps two containers. [ADR 0007](../../.devcontainer/docs/adr/0007-nono-proxy-on-the-host.md) replaces it.
 
 ## Facts
 

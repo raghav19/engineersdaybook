@@ -1,0 +1,97 @@
+# Posts the mock plan of the spec of each changed module of code/gpu-inference as one pull request comment (ADR 0019).
+# It is a review aid, not a gate: the prek hook spec-validate in checks.yaml runs the same script.
+name: gpu-inference/preview
+
+on:
+  pull_request:
+    paths:
+      - code/gpu-inference/modules/**
+      - code/gpu-inference/lib/hooks/spec-validate.sh
+      - code/gpu-inference/lib/hooks/module.sh
+      - .github/workflows/gpu-inference-preview.yaml
+
+concurrency:
+  group: gpu-inference-preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write # the comment
+
+jobs:
+  preview:
+    # a pull request from a fork has a read-only token: it cannot comment
+    if: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      REPORT_FILE: ${{ github.workspace }}/gpu-inference-preview.md
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      # The two terraform init runs of spec-validate.sh share one provider download.
+      TF_PLUGIN_CACHE_DIR: ${{ github.workspace }}/.terraform-plugin-cache
+    steps:
+      # v7.0.1. The full history, so that spec-validate.sh can read the spec of the base.
+      - name: "Set up: checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # The checkout is the merge commit of the pull request into the base branch. Its first parent is the base.
+      # spec-validate.sh also reads BASE.
+      - name: "Set up: the base of the pull request"
+        run: echo "BASE=$(git rev-parse HEAD^1)" >> "$GITHUB_ENV"
+
+      # mise reads ~/.config/mise/conf.d, as the image reads /etc/mise/conf.d.
+      - name: "Set up: the tool lists of the sandbox"
+        run: |
+          mkdir -p ~/.config/mise/conf.d
+          cp .devcontainer/agent/tools/dev.toml .devcontainer/agent/tools/infra.toml .devcontainer/agent/tools/runtimes.toml ~/.config/mise/conf.d/
+
+      # v5.2.1. Only the tools that spec-validate.sh runs.
+      - name: "Set up: tools"
+        uses: jdx/mise-action@fc42bcc7ddbf51124c30f95a877a0c5168a3bfde
+        with:
+          install_args: terraform yq
+
+      # Terraform does not make the cache folder.
+      - name: "Set up: the plugin cache"
+        run: mkdir -p "$TF_PLUGIN_CACHE_DIR"
+
+      # Each module runs: each folder modules/<group>/<block> with a spec.yaml.
+      # shortcut: also the modules with no change; select changed modules if the run gets too slow.
+      # A failed module does not stop the others. The step passes: the prek gate fails the pull request.
+      - name: Mock plan
+        working-directory: code/gpu-inference
+        run: |
+          echo "## Mock plan of the spec (${HEAD_SHA::7})" >"$REPORT_FILE"
+          for spec in modules/*/*/spec.yaml; do
+            module=$(dirname "$spec")
+            # The output of the script, with its errors. "|| result=fail" keeps the loop going.
+            result=pass
+            output=$(cd "$module" && ../../../lib/hooks/spec-validate.sh 2>&1) || result=fail
+            {
+              echo
+              echo "### code/gpu-inference/$module: $result"
+              echo
+              echo '```text'
+              echo "$output"
+              echo '```'
+            } >>"$REPORT_FILE"
+          done
+          cat "$REPORT_FILE" >>"$GITHUB_STEP_SUMMARY"
+
+      # gh is on each GitHub runner. --edit-last replaces the last comment of github-actions[bot], so the PR has one plan comment.
+      # shortcut: --edit-last also takes a comment of a different workflow on the same PR; add a marker if two workflows comment on one PR.
+      # A comment holds at most 65,536 characters. A larger plan fails this step; the job summary holds the full plan.
+      - name: "Report: comment the plan"
+        if: ${{ !cancelled() && hashFiles('gpu-inference-preview.md') != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh pr comment "$PR_NUMBER" \
+            --repo "$GITHUB_REPOSITORY" \
+            --edit-last \
+            --create-if-none \
+            --body-file "$REPORT_FILE"

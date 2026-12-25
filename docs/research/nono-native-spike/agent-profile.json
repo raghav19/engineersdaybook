@@ -332,7 +332,7 @@
   },
   "commands": {"allow": ["mv", "cp", "chmod", "npm", "pip", "kill", "pkill", "xargs", "rmdir", "truncate"]},
   "command_policies": {
-    "executable_dirs": ["/run/sandbox/configs/claude-hooks", "/opt/mise/installs/python/3.13/bin", "/usr/lib/git-core"],
+    "executable_dirs": ["/run/sandbox/configs/claude-hooks", "/opt/mise/installs/python/3.13/bin", "/usr/lib/git-core", "/run/sandbox/configs/git-hooks"],
     "credentials": {
       "s3_cmd": {"type": "proxy", "upstream": "https://s3.us-east-1.amazonaws.com", "aws_auth": {"profile": "default"}},
       "sts_cmd": {"type": "proxy", "upstream": "https://sts.us-east-1.amazonaws.com", "aws_auth": {"profile": "default"}},

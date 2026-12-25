@@ -15,16 +15,9 @@ The spike ran on the host on 2026-12-25 and passes, after one correction of its 
 - Section 12 has the target profile, tested as a whole: [`agent-profile.json`](../research/nono-native-spike/agent-profile.json). The build starts from this file.
 - The stored Qwen API key is not valid. The live iron-proxy gets the same `401`.
 
-Decisions of the owner on 2026-12-25:
+The design changed after these results. A planted git config gives a program the credentials when the nono proxy runs in the devcontainer (section 13). So `nono proxy` runs on the host. [ADR 0007](../../.devcontainer/docs/adr/0007-nono-proxy-on-the-host.md) has the decision, and #802 has the pull requests in merge order. The sections below describe the first design.
 
-- Rootful Docker stays. PR #797 (rootless) waits.
-- The credentials come from a service on the host, through a Unix socket. nono asks for each credential when it needs it. No token file stays in the sandbox. `init.sh` makes a new socket at each start.
-- A mount mask hides the socket from the agent. The shell and VS Code use the same service, with no login. The agent has placeholders only.
-- The agent can delete in the local k3s cluster. It cannot delete in an EKS cluster.
-- Full `sandbox-admin` for the agent is the choice for k3s. Open: a pod that the agent starts does not use the nono proxy. Confirm this before the k3s PR.
-- The ports get a separate discussion.
-
-Next: the ADR that supersedes ADR 0004.
+Next: "continue #802".
 
 ## Goal of the owner
 

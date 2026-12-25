@@ -7,7 +7,9 @@ set -euo pipefail
 
 # The spec module, made from spec.yaml. The trap removes it, also after a failure.
 spec=tests/spec
-trap 'rm -rf "$spec"' EXIT
+# init reads tests/spec-change.tftest.hcl, so its tests/base/ must exist, also when empty.
+base=tests/base
+trap 'rm -rf "$spec" "$base"' EXIT
 # The spec module has no lock file. Without a lock file, init ignores TF_PLUGIN_CACHE_DIR and downloads the provider.
 export TF_PLUGIN_CACHE_MAY_BREAK_DEPENDENCY_LOCK_FILE=true
 
@@ -20,6 +22,7 @@ echo '*' >"$spec/.gitignore"
 # Terraform reads a .tf.json file as code. yq writes the YAML spec as JSON.
 yq -o json spec.yaml >"$spec/spec.tf.json"
 cp variables.tf "$spec/"
+mkdir -p "$base"
 # -backend=false: no AWS access.
 terraform init \
   -backend=false \
