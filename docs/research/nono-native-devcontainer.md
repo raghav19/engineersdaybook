@@ -1,7 +1,7 @@
 # nono as the native egress and secret layer of the devcontainer
 
 Question: Can nono 0.84 replace iron-proxy in `.devcontainer/`, and so remove one or more of the three Compose services (`secrets-cleanup`, `proxy`, `agent`)? Which part of nono namespace isolation, network security, credential injection and SPIFFE support helps here?
-Source: read on 2026-12-25. nono releases (GitHub API) and the release notes of `v0.84.0` (2026-12-16). The nono docs at the tag `v0.84.0` on https://github.com/nolabs-ai/nono : `docs/cli/features/namespace-isolation.mdx`, `networking.mdx`, `credential-injection.mdx`, `spiffe.mdx`, `docs/cli/internals/security-model.mdx`, `docs/cli/operations/containers.mdx`. The same four feature docs at `v0.83.0`, for a diff. The nono source at `v0.84.0`: `crates/nono/src/keystore.rs`, `crates/nono-proxy/src/spiffe.rs`. NEP-0004, NEP-0007 and NEP-0012 at `v0.84.0`. The `main` commits after `v0.84.0`. nono issues #2080, #2368 and PR #2391. The Docker default seccomp profile: https://github.com/moby/profiles/blob/main/seccomp/default.json . The installed CLI: `nono --version`, `nono run --help`, `nono proxy --help`, `nono profile schema`. Repo files: `.devcontainer/compose.yaml`, `.devcontainer/policy/agent.yaml`, `.devcontainer/configs/nono-agent.json`, `.devcontainer/gh-app-token.sh`.
+Source: read on 2026-12-25. nono releases (GitHub API) and the release notes of `v0.84.0` (2026-12-16). The nono docs at the tag `v0.84.0` on https://github.com/nolabs-ai/nono : `docs/cli/features/namespace-isolation.mdx`, `networking.mdx`, `credential-injection.mdx`, `spiffe.mdx`, `docs/cli/internals/security-model.mdx`, `docs/cli/operations/containers.mdx`, `docs/cli/internals/containers.mdx`, `docs/cli/usage/troubleshooting.mdx`. The same four feature docs at `v0.83.0`, for a diff. The nono source at `v0.84.0`: `crates/nono/src/keystore.rs`, `crates/nono-proxy/src/spiffe.rs`. NEP-0004, NEP-0007 and NEP-0012 at `v0.84.0`. The `main` commits after `v0.84.0`. nono issues #2080, #2368 and PR #2391. The Docker default seccomp profile: https://github.com/moby/profiles/blob/main/seccomp/default.json . The installed CLI: `nono --version`, `nono run --help`, `nono proxy --help`, `nono profile schema`. Repo files: `.devcontainer/compose.yaml`, `.devcontainer/policy/agent.yaml`, `.devcontainer/configs/nono-agent.json`, `.devcontainer/gh-app-token.sh`.
 Related: [agent-sandbox-single-container](agent-sandbox-single-container.md): this note checks its "keep two containers" verdict against nono 0.84.0. The verdict stays. The `--isolate net` failure is measured again on 0.84.0.
 Related: [agent-sandbox-container-workload-identity](agent-sandbox-container-workload-identity.md): nono supports only JWT-SVIDs, so it cannot hold the X.509 SVID for mTLS. The ghostunnel recommendation stays.
 
@@ -103,6 +103,20 @@ Related: [agent-sandbox-container-workload-identity](agent-sandbox-container-wor
 | `secrets-cleanup` | No. It removes the host tmpfs token files when the sandbox stops. A nono design still needs a host secret source. In one container, the file or env var would be readable by your shell and VS Code. | n/a |
 | `proxy` (iron-proxy) | Only by a move of secret custody into the agent container (rejected, ADR 0004), or by a swap to a `nono proxy` container (same count). | The internal-network wall and the second uid (move). Or `upstream_deny_cidrs`, the `*.amazonaws.com` rule, the token file re-read and the reload API (swap). |
 | `agent` | No. | n/a |
+
+## 8. The nono setup for agents, compared with this devcontainer
+
+Added on 2026-12-25 from `docs/cli/internals/containers.mdx`, `docs/cli/operations/containers.mdx` and `docs/cli/usage/troubleshooting.mdx` at `v0.84.0`.
+
+| Claim | Source |
+|---|---|
+| For "AI coding agents (Claude, Aider, etc.)" the docs recommend "nono (or both for extra isolation)". For "Interactive development" they recommend nono alone. The example is `nono run --allow-cwd -- claude-code` on the host, with no container. | [doc] `internals/containers.mdx`, "Summary" |
+| In this model, the human shell and the editor run on the host, outside nono. nono wraps the agent command only. | [doc] `internals/containers.mdx`, [inference] |
+| The container pattern of the docs is one container for each agent run: `docker run --rm ... ghcr.io/nolabs-ai/nono run --allow-cwd --block-net -- my-agent`, or a Dockerfile with `ENTRYPOINT ["nono", "run", "--allow", "/work"]`. The container holds nono and the agent only. | [doc] `operations/containers.mdx`, "Run an agent", `internals/containers.mdx`, "Using Both Together" |
+| In a container, the credentials come from `env://`, `file://` or `op://`, and the nono proxy injects them so "the agent process never receives it". | [doc] `operations/containers.mdx`, "Credentials in containers" |
+| The two docs do not agree about the capability for domain filtering in Docker. `internals/containers.mdx` says to add `--cap-add=SYS_PTRACE`. `troubleshooting.mdx` says the new handoff "does not use `pidfd_getfd` or require `CAP_SYS_PTRACE`". | [doc] |
+| No doc page describes a long-lived devcontainer where the human shell, VS Code and the agent share one container. This repo uses that model, so the "one container, nono as the wall" pattern of the docs does not map to it directly. | [doc] [inference] |
+| The main reason of ADR 0004 is that the shell, VS Code and Herdr share the container and the uid with the nono supervisor. In the per-agent container pattern of the docs, no other process shares the container, so that reason does not apply. The TCP Fast Open race and the RFC1918 allowance still apply. | [inference] from [agent-sandbox-single-container](agent-sandbox-single-container.md) and section 3 |
 
 ## Not checked
 
