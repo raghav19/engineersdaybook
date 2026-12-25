@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Checks that the code of one module makes exactly the end state of its spec.yaml (#708, phase 3).
-# The prek.toml of each module runs it in the module folder. Needs no AWS access.
+# lib/hooks/each-module.sh runs it in each module folder (code/gpu-inference/prek.toml). Needs no AWS access.
 set -euo pipefail
 
 # --- Variables ---
