@@ -3,6 +3,7 @@
 Question: Which agent skills does HashiCorp supply for Terraform? Which skills help the agent write the HCL of `code/gpu-inference/`, with a local Terraform CLI and no HCP Terraform account? Where does a skill not agree with the conventions of this repo?
 
 Source: read on 2026-12-13. `hashicorp/agent-skills` at commit `5e30fa5c867ba6777c37e4206babfd08049c396f`, through the GitHub MCP tool: `SKILLS.md`, `plugins/terraform/skills/terraform-style-guide/SKILL.md`, `plugins/terraform/skills/terraform-test/SKILL.md` and `plugins/terraform/skills/terraform-policy/SKILL.md`. On 2026-12-13, `terraform-test/references/MOCK_PROVIDERS.md` as installed by #664. The other reference files and `SECURITY.md` were not read in full.
+Related: [terraform-module-minimal-validators](terraform-module-minimal-validators.md): a mock gives a computed value only at apply. `override_during = plan` makes it known at plan.
 
 Related: [terraform-custom-conditions](terraform-custom-conditions.md): a condition on a data source needs `override_data` in these mock tests, and `expect_failures` works best with `command = plan`.
 Related: [tfctl-cli-agent-harness](tfctl-cli-agent-harness.md): the tfctl skill is for the HCP Terraform API. These skills are for the HCL.
