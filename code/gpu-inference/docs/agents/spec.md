@@ -1,6 +1,6 @@
 # The contract of a module
 
-The contract of a module is its end state. The owner approves it in phase 2, before the code exists (ADR 0018, ADR 0019). Paths in this file start at `code/gpu-inference/`, unless the text names the repo root.
+The contract of a module is its end state. The owner approves it in the contract PR, before the code exists (ADR 0018, ADR 0019). Paths in this file start at `code/gpu-inference/`, unless the text names the repo root.
 
 ## The files
 
@@ -15,11 +15,11 @@ The contract of a module is its end state. The owner approves it in phase 2, bef
 
 `prek.toml` runs these hooks in each module that has a changed file (`lib/hooks/module.sh`). A new module gets them with no change to the hook config.
 
-- `spec-validate` (phase 2, `lib/hooks/spec-validate.sh`) runs when `spec.yaml`, `variables.tf`, `tests/terraform.tfvars`, `tests/spec-review.tftest.hcl` or `tests/spec-change.tftest.hcl` changes. It runs `terraform validate` on the spec with `variables.tf`, then prints the mock plan of the spec:
+- `spec-validate` (contract PR, `lib/hooks/spec-validate.sh`) runs when `spec.yaml`, `variables.tf`, `tests/terraform.tfvars`, `tests/spec-review.tftest.hcl` or `tests/spec-change.tftest.hcl` changes. It runs `terraform validate` on the spec with `variables.tf`, then prints the mock plan of the spec:
   - A new module (no `spec.yaml` on `main`) gets `spec-review`: the plan from an empty state.
   - A changed spec gets `spec-change`: a mock apply of the spec of `main`, then a plan of your spec. That plan uses the real provider, fake keys and no refresh. It shows each update, replace and destroy.
   - The workflow `gpu-inference/preview` posts the same plan as one PR comment. The owner reviews it there.
-- `code-validate` (phase 3, `lib/hooks/code-validate.sh`) runs when a `.tf` file of the module or `tests/spec-vs-code.tftest.hcl` changes, but not for `variables.tf` alone. The test run `spec` applies the spec into a mock state, and the test run `code` plans the code against that state. Each change in the plan of the test run `code` is a difference, for example `~ noncurrent_days = 90 -> 30`. Change the Terraform to meet the spec. A new resource gets its spec entry from the owner first, then its code.
+- `code-validate` (code PR, `lib/hooks/code-validate.sh`) runs when a `.tf` file of the module or `tests/spec-vs-code.tftest.hcl` changes, but not for `variables.tf` alone. The test run `spec` applies the spec into a mock state, and the test run `code` plans the code against that state. Each change in the plan of the test run `code` is a difference, for example `~ noncurrent_days = 90 -> 30`. Change the Terraform to meet the spec. A new resource gets its spec entry from the owner first, then its code.
 - `terraform_tflint_module` runs tflint in the module with the values of `tests/terraform.tfvars`, so the AWS rules check real values.
 - No check reads `lifecycle` or the backend yet (#708).
 

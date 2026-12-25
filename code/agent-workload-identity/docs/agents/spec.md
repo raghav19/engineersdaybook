@@ -1,6 +1,6 @@
 # Draft a SPIFFE spec
 
-The steps for the spec of the SPIRE agents of the host (`host/spec.yaml`). The rules for each project are in `docs/agents/specs.md`.
+The steps for the spec of the SPIRE agents of the host (`host/spec.yaml`). The rules for each project are in `docs/agents/spec.md`.
 
 `lib/hooks/check-spec/spiffe.py` compares the output of `spire-server agent list -output json` with the spec. It needs no adapter.
 

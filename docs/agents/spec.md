@@ -8,8 +8,8 @@ Each project with specs has its own steps. Read the steps of your project:
 
 | Project | Steps |
 |---|---|
-| `code/gpu-inference`: the contract of a Terraform module | `code/gpu-inference/docs/agents/contract.md` |
-| `code/agent-workload-identity`: the SPIRE agents of the host | `code/agent-workload-identity/docs/agents/specs.md` |
+| `code/gpu-inference`: the contract of a Terraform module | `code/gpu-inference/docs/agents/spec.md` |
+| `code/agent-workload-identity`: the SPIRE agents of the host | `code/agent-workload-identity/docs/agents/spec.md` |
 
 A project with no row has no spec flow. Ask the owner before you write its first spec.
 
