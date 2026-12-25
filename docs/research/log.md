@@ -575,3 +575,11 @@ The pin job of PR #630 now commits with a GitHub App token. The run of each bot 
 - `terraform-custom-conditions.md`: added a `Related:` line.
 - `hashicorp-terraform-agent-skills.md`: added a `Related:` line.
 - `terraform-module-minimal-validators.md`: new note.
+## [2026-12-25] ingest | nono as the native egress and secret layer of the devcontainer
+
+- `agent-sandbox-single-container.md`: added a `Related:` line.
+- `agent-sandbox-container-workload-identity.md`: added a `Related:` line.
+- `nono-enforcement-and-network.md`: added a `Related:` line.
+- `nono-tcp-port-rules.md`: added a `Related:` line.
+- `nono-docker-socket-block.md`: added a `Related:` line.
+- `nono-native-devcontainer.md`: new note.

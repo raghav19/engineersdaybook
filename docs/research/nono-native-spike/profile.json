@@ -1,0 +1,25 @@
+{
+  "meta": {
+    "name": "nono-native-spike",
+    "description": "The agent alone behind the nono proxy, with a GitHub token from a file. README.md"
+  },
+  "workdir": { "access": "readwrite" },
+  "filesystem": { "deny": ["/run/secrets"] },
+  "network": {
+    "network_profile": "minimal",
+    "allow_domain": ["registry.npmjs.org"],
+    "credentials": ["gh_app"],
+    "custom_credentials": {
+      "gh_app": {
+        "upstream": "https://api.github.com",
+        "credential_key": "file:///run/secrets/GH_TOKEN",
+        "env_var": "GH_TOKEN",
+        "credential_format": "Bearer {}",
+        "endpoint_rules": [
+          { "method": "GET", "path": "/installation/repositories" },
+          { "method": "GET", "path": "/repos/raghav19/engineersdaybook" }
+        ]
+      }
+    }
+  }
+}
