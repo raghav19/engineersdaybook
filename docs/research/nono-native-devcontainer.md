@@ -120,7 +120,7 @@ Added on 2026-12-25 from `docs/cli/internals/containers.mdx`, `docs/cli/operatio
 | No doc page describes a long-lived devcontainer where the human shell, VS Code and the agent share one container. This repo uses that model, so the "one container, nono as the wall" pattern of the docs does not map to it directly. | [doc] [inference] |
 | The main reason of ADR 0004 is that the shell, VS Code and Herdr share the container and the uid with the nono supervisor. In the per-agent container pattern of the docs, no other process shares the container, so that reason does not apply. The TCP Fast Open race and the RFC1918 allowance still apply. | [inference] from [agent-sandbox-single-container](agent-sandbox-single-container.md) and section 3 |
 
-The spike in [nono-native-spike](nono-native-spike/README.md) tests this pattern on rootful Docker: namespace isolation with one seccomp change, credential injection from a file, endpoint rules and the domain allowlist. It ran on 2026-12-25. Sections 9 and 10 have the results.
+The spike in [nono-native-spike](nono-native-spike/README.md) tests this pattern on rootful Docker: namespace isolation with one seccomp change, credential injection from a file, endpoint rules and the domain allowlist. It ran on 2026-12-25. Sections 9 to 11 have the results.
 
 ## 9. Spike results
 
@@ -168,6 +168,31 @@ Measured on 2026-12-25, with the same containers as section 9. A script converte
 | Herdr | It starts, with the default seccomp profile and with the change. |
 | Read of the profile by the agent | `/run/sandbox/configs` and `/opt`: the agent can read it. `/etc/nono`: it cannot. It cannot write in any of them. |
 | `NONO_CAP_FILE` | nono gives the agent this file in `/tmp`. It lists the paths, the allowed domains and the endpoint rules. So a move of the profile does not hide the policy. The agent can also write this file. A rewrite of it opened nothing: the token file, an unlisted domain, a direct connection and a merge stayed blocked. |
+
+## 11. Command and call blocking
+
+Measured on 2026-12-25 with nono 0.84.0, the same containers and `configs/nono-agent.json` plus the network part. Docs: `docs/cli/features/dangerous-command-blocking.mdx` and `tool-sandbox.mdx` at `v0.84.0`. The dangerous calls used a local Git repository, no cluster and false AWS keys.
+
+**Command rules stop a mistake. They are not a boundary.** The rules on the network calls are the boundary, because the proxy sees each call, with any tool.
+
+| Test | Result |
+|---|---|
+| The default list (`rm`, `chmod`, `npm` and more) with no `command_policies` | Applies to the start command only. A child of the agent runs `rm`. [measured] [doc] |
+| `command_policies` with `rm: {from: {session: "deny"}}` | Blocks `rm`, `/usr/bin/rm`, a changed `PATH`, `env rm`, `xargs rm` and a symlink. Claude Code gets the deny message in its Bash tool. |
+| The same rule, other ways to delete | Not blocked: a copy of `rm` in the work folder, `ld.so /usr/bin/rm`, `unlink`, `find -delete`, Python `os.remove`, `git clean`. |
+| Argument rules (`invocation_policy`, `contains`) | Block `git push --force`, `git push -f`, `git -C . push --force`, `kubectl delete`, `terraform destroy`, `terraform apply -destroy`, and the full path of each tool. |
+| The same rules, other forms | Not blocked: `git push origin +HEAD:main`, `--force-with-lease`, and a Git alias. `contains` compares full arguments. |
+| AWS `endpoint_policy` with `default: deny` and `operations: ["Describe*", "Get*", "List*"]` | `describe-instances` goes to AWS. nono gives `403` to `terminate-instances`, `delete-volume` and `run-instances`. |
+| S3 with a deny rule for the method `DELETE` | `403` from nono. |
+
+Traps:
+
+- One entry in `command_policies.commands` also turns on the full default list for each child. List the everyday commands (`cp`, `mv`, `chmod`, `npm`, `pip`, `kill` and more) in `commands.allow`.
+- nono does not run an executable that the group can write. Python in the agent image has mode `775`, so `python3` and `uv` fail. `chmod -R g-w /opt/mise/installs/python` corrects it.
+- nono runs only executables from `PATH`, `executable_dirs` and the work folder. Add `/run/sandbox/configs/claude-hooks` to `executable_dirs`, or the Claude hooks fail.
+- A command with argument rules runs in its own sandbox and does not get the credentials of the session. With the rule on `git`, a push to GitHub failed: "Authentication failed". Such a command needs its own credential route. This was not tested.
+- `ec2` needs `aws_auth.service: "ec2"`. Without it, nono skips the route with a warning.
+- The start time went from 56 ms to 85 ms.
 
 ## Not checked
 

@@ -4,13 +4,14 @@ Written 2026-12-25 09:40 UTC. Each claim was true at that time. Before you act, 
 
 ## Update: the spike ran
 
-The spike ran on the host on 2026-12-25 and passes, after one correction of its profile. The results are in sections 9 and 10 of the [research note](../research/nono-native-devcontainer.md). Next steps 1 and 2 are done. Three results change the planned change:
+The spike ran on the host on 2026-12-25 and passes, after one correction of its profile. The results are in sections 9 to 11 of the [research note](../research/nono-native-devcontainer.md). Next steps 1 and 2 are done. Three results change the planned change:
 
 - Put the endpoint rules on the domain (`allow_domain` with `endpoints`), not only on the credential.
 - Use `cmd://` for the GitHub token. A `file://` token goes stale.
 - The owner confirmed the open trade below on 2026-12-25: only the agent uses the proxy, and all other tools get normal network access.
 - Section 10 of the note has the full policy with methods, `git push`, Claude Code and the MCP servers. It has two traps: name the port of the k3s host (`kubernetes:6443`), and start nono with no AWS key in its environment.
 - Put the profile in `/etc/nono`, not in `/run/sandbox/configs`. The agent can still see the policy in `NONO_CAP_FILE`, but it cannot change what nono enforces.
+- Section 11 has command and call blocking. Put the real limits in the endpoint rules (`operations` for AWS). `command_policies` stops mistakes only, and it needs two corrections: Python with no group write, and the hooks folder in `executable_dirs`.
 - The stored Qwen API key is not valid. The live iron-proxy gets the same `401`.
 
 Next: the ADR that supersedes ADR 0004.
