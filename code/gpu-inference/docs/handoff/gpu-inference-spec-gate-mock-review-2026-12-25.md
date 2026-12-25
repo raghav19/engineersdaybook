@@ -12,7 +12,7 @@ The owner reviews the end state of a module before the code exists. Then a deter
 
 | PR | What | State |
 |---|---|---|
-| #793 | `spec-validate.sh`: no lock file copy. `code-validate.sh`: one text run of `terraform test` and one `grep` for "No changes", no `jq`. Both scripts set `TF_PLUGIN_CACHE_MAY_BREAK_DEPENDENCY_LOCK_FILE=true` | Open. CI `prek` passed. Waits for the owner review |
+| #793 | `spec-validate.sh`: no lock file copy. `code-validate.sh`: one text run of `terraform test` and one `grep` for "No changes", no `jq`. Both scripts set `TF_PLUGIN_CACHE_MAY_BREAK_DEPENDENCY_LOCK_FILE=true` | Merged |
 | This PR | This handoff and the research note `terraform-module-minimal-validators` | Open |
 
 ## How the spec gate works now
@@ -38,7 +38,7 @@ The owner reviews the end state of a module before the code exists. Then a deter
 
 ## Next steps
 
-1. Merge #793 and this PR.
+1. Merge this PR.
 2. Prototype the mock end state in a scratch copy of `modules/storage/s3/`. Show the owner the output before a PR.
    - A mock data file next to the spec, with the computed values that the owner reviews, for example the bucket ARN. Check first if `mock_provider` can load `.tfmock.hcl` files from a folder (`source` argument), and cite the Terraform docs.
    - `spec-validate.sh`: a mock apply of the spec alone, with the mock data. It prints the end state for the review. `terraform test` has no option to select one run, only `-filter` for a test file. So phase 2 needs its own test file with only run `spec`.
