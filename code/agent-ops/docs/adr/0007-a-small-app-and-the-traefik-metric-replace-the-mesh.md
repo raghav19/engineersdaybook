@@ -27,4 +27,4 @@ Scenario 2 needs an app and a metric that sees a run-time fault. The first desig
 
 - No request reaches a pod with a wrong `targetPort`. Only the edge sees the fault, so the metric must come from Traefik and not from the app.
 - The metrics port of the k3s Traefik is not checked. The research note `agent-ops-trigger-contracts.md` lists this item.
-- The images come from `registry.istio.io`. The cluster needs access to it.
+- The images come from Docker Hub (`docker.io/istio`). The cluster needs access to it.
