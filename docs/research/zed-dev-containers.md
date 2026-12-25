@@ -3,6 +3,7 @@
 Question: Can Zed open the agent sandbox (`.devcontainer/`) the way VS Code does? The config uses Compose, a workspace that is a clone in a volume, an `initializeCommand` on the host, and an egress proxy.
 Research date: 2026-12-09. Zed `v1.32.0` (released 2026-12-09). This repo at `86e8d9e`.
 Source: the Zed docs page `docs/src/dev-containers.md` and the crates `dev_container` and `remote` in `zed-industries/zed` at tag `v1.32.0`, read from `raw.githubusercontent.com`. Also the live pages `zed.dev/docs/dev-containers` and `zed.dev/docs/remote-development`, read on 2026-12-09 after the user allowed `zed.dev` in the proxy.
+Related: [podman-quadlet-devcontainer](podman-quadlet-devcontainer.md): adds the Podman path of Zed `v1.33.0`: `use_podman`, `runArgs`, `workspaceMount` and the missing `containerUser` (2026-12-25).
 
 Evidence tags: [doc] the docs say it. [src] the code says it. [measured] I ran a read-only command in the sandbox. [inference] my own conclusion. UNVERIFIED: no source and no test.
 
