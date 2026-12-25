@@ -17,13 +17,13 @@ files = '\.ya?ml$'
 repo = "local"
 
 # Builds each Flux folder with kustomize and checks the result against the Kubernetes and Flux schemas.
-# kustomize builds a folder, not a file, so the hook checks all folders when one manifest changes.
+# kustomize builds a folder, not a file, so the hook checks all folders when one manifest changes. A change of this file runs it too.
 [[repos.hooks]]
 id = "flux-schema-check"
 name = "kubernetes manifests match the schemas"
 language = "system"
 entry = "just check"
-files = '^(justfile|(platform|clusters)/.*\.ya?ml)$'
+files = '^(justfile|prek\.toml|(platform|clusters)/.*\.ya?ml)$'
 pass_filenames = false
 
 # Scans the manifests in Git for security gaps. The upstream Bookinfo manifest is a URL, not a file, so trivy does not scan it.
@@ -34,5 +34,5 @@ id = "trivy-check"
 name = "kubernetes manifests pass trivy"
 language = "system"
 entry = "trivy config --misconfig-scanners=kubernetes --exit-code 1 --ignorefile=.trivyignore.yaml --skip-check-update --skip-version-check --disable-telemetry --quiet ."
-files = '^((platform|clusters)/.*\.ya?ml|\.trivyignore\.yaml)$'
+files = '^(prek\.toml|\.trivyignore\.yaml|(platform|clusters)/.*\.ya?ml)$'
 pass_filenames = false
