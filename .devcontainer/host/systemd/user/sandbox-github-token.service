@@ -1,0 +1,10 @@
+# Writes a new GitHub App token for the proxy. The old one lives 1 hour.
+[Unit]
+Description=GitHub token of the agent sandbox proxy
+# Without the proxy, there is nothing to renew.
+Requisite=sandbox-proxy.service
+After=sandbox-proxy.service
+
+[Service]
+Type=oneshot
+ExecStart=%E/sandbox/gh-app-token.sh

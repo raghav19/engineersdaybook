@@ -1,0 +1,8 @@
+# Runs only while the proxy runs.
+[Unit]
+Description=Renews the GitHub token of the agent sandbox proxy
+# No After=: timers start before each service, so systemd reports a cycle.
+BindsTo=sandbox-proxy.service
+
+[Timer]
+OnCalendar=*:0/30

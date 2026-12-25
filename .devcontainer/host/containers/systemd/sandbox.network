@@ -1,0 +1,10 @@
+# The internal network between the agent and the proxy.
+# Docs: https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html
+[Network]
+NetworkName=sandbox
+# Blocks calls to the internet.
+Internal=true
+# With DNS on, the proxy uses the network resolver and finds no external name.
+DisableDNS=true
+# Fixed IPs: policy/agent.yaml and devcontainer.json name the proxy by IP.
+Subnet=10.200.0.0/29

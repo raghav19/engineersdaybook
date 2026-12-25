@@ -1,0 +1,66 @@
+# The only way out of the agent sandbox. The initializeCommand of devcontainer.json starts it.
+# Docs: https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html
+[Unit]
+Description=Egress proxy of the agent sandbox
+Wants=sandbox-github-token.timer
+# Stops the retries after 5 starts in 60 s. Slower failures retry without end.
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Container]
+ContainerName=sandbox-proxy
+Image=docker.io/ironsh/iron-proxy:0.61.0@sha256:973b7adf44a12ded3b58cf67af35a80a8304d82bef0fb943e6467fe4f4020573
+Exec=-config /etc/iron-proxy/agent.yaml
+# Host uid 110000. Must equal proxy_uid in host/fetch-secrets.sh.
+# Trap: without this line, the proxy runs as your host user.
+User=10001
+Group=10001
+ReadOnly=true
+ReadOnlyTmpfs=false
+DropCapability=all
+NoNewPrivileges=true
+RunInit=true
+Tmpfs=/tmp:size=16m,mode=1777,noexec,nosuid,nodev,notmpcopyup
+WorkingDir=/tmp
+PidsLimit=256
+Memory=256m
+# Swap would put real tokens on disk. Quadlet has no key for it.
+PodmanArgs=--memory-swap=256m
+# No core dumps. A dump would put real tokens on the host disk.
+Ulimit=core=0
+Environment=HOME=/tmp
+Environment=SSL_CERT_DIR=/etc/ssl/certs:/run/secrets/k3s-ca
+# The role credentials of the transform aws_auth. policy/aws-config
+Environment=AWS_CONFIG_FILE=/etc/iron-proxy/aws-config
+# The key of the reload API. host/fetch-secrets.sh writes this file.
+EnvironmentFile=%t/sandbox-egress/proxy.env
+# Trap: mount a folder. A file mount shows old content after an editor replaces agent.yaml.
+Volume=%E/sandbox/policy:/etc/iron-proxy:ro
+Volume=%t/sandbox-egress:/run/secrets:ro
+# Every k3s certificate holds the name kubernetes. The host is 169.254.1.2 in rootless Podman.
+AddHost=kubernetes:host-gateway
+Network=podman
+# Must equal tunnel_listen in policy/agent.yaml and HTTPS_PROXY in devcontainer.json.
+Network=sandbox.network:ip=10.200.0.2
+HealthCmd=wget -q -O /dev/null http://127.0.0.1:18083/healthz
+HealthInterval=30s
+HealthStartupCmd=wget -q -O /dev/null http://127.0.0.1:18083/healthz
+HealthStartupInterval=1s
+HealthStartupRetries=60
+# systemctl start returns only when the proxy answers.
+Notify=healthy
+
+[Service]
+# The CA and the real tokens, in RAM. A stop of the proxy deletes them.
+RuntimeDirectory=sandbox-egress
+# Trap: systemd sets this mode before each command.
+# With 0700, the ACL of the proxy stops working.
+RuntimeDirectoryMode=0750
+# A restart keeps the CA, so a running agent keeps its access.
+RuntimeDirectoryPreserve=restart
+ExecStartPre=%E/sandbox/host/fetch-secrets.sh
+ExecStartPre=%E/sandbox/gh-app-token.sh
+Restart=on-failure
+RestartSec=5
+# Covers the first pull of the image.
+TimeoutStartSec=300
