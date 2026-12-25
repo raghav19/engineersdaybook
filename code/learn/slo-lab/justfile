@@ -30,12 +30,16 @@ notes:
 
        grep -q slo-lab.test /etc/hosts || echo "$LAB_ADDRESS prometheus.slo-lab.test grafana.slo-lab.test" | sudo tee -a /etc/hosts
 
-    2. Open:
+    2. Run this on the host, to use the lab cluster in kubectl:
+
+       kubectl config use-context k3d-slo-lab
+
+    3. Open:
 
        Prometheus  http://prometheus.slo-lab.test:8080
        Grafana     http://grafana.slo-lab.test:8080
 
-    3. Start lesson 1: lessons/0001-availability-sli.html
+    4. Start lesson 1: lessons/0001-availability-sli.html
     EOF
 
 # Check your rules of one lesson, without the cluster: `just test 1`.
