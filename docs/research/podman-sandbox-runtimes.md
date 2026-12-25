@@ -8,6 +8,7 @@ Related: [microvm-vs-gvisor-agent-sandbox](microvm-vs-gvisor-agent-sandbox.md): 
 Related: [agent-sandbox-container-workload-identity](agent-sandbox-container-workload-identity.md): uses the spike D1 result of the `docker` attestor for `runc`, and puts the SVID in a ghostunnel helper container, not in the sandbox.
 Related: [rootless-runtime-for-sandbox](rootless-runtime-for-sandbox.md): the limits failed only under gVisor. On `runc`, rootless Docker enforces `cpus`, `mem_limit` and `pids_limit` with cgroup v2 and systemd. gVisor now documents `--device-cgroup=best-effort` to keep limits rootless (2026-12-19).
 Related: [rootless-docker-for-the-sandbox](rootless-docker-for-the-sandbox.md): rootless Docker enforces `pids_limit`, `mem_limit` and `cpus` with cgroup v2, systemd and delegation of the `cpu` controller.
+Related: [podman-quadlet-devcontainer](podman-quadlet-devcontainer.md): rootless Podman 6.2 with `crun`, not gVisor. Only the proxy is a Quadlet unit, and the devcontainer CLI creates the agent (2026-12-25).
 
 Evidence tags: **[repo]** is a file in this repo. **[doc]** is an official documentation page. **[src]** is source code at the tag above. **[spec]** is a specification. **[issue]** is a GitHub issue or pull request. **[secondary]** is a blog or forum post. I use none as proof. **[inference]** is my own conclusion. **[spike]** is a test result. No spike ran (see "Not tested").
 

@@ -5,6 +5,7 @@ Question: Does a ready-made, spec-driven manifest standard exist that describes 
 Research date: 2026-11-25. Local repo state: `main` at `a49cd73`. Host: Podman 6.1.4, `runsc` in `/usr/local/bin`, `podman-compose` present.
 
 Source: Primary sources only, unless a line says **[secondary]**. Podman tag `v6.1.4` (source and docs). `docker/compose` tag `v5.8.0`. `containers/podman-compose` tag `v1.6.0`. `compose-spec/compose-spec` `main` at `6b3a2a9`. `docker/sandbox-kit-spec` `main` (pushed 2026-11-25). `containers/podlet` `main` (release `v0.3.2`). `devcontainers/spec` and `devcontainers/cli` `main`. `opencontainers/image-spec` `v1.1.1` and `main`. `kubernetes-sigs/agent-sandbox` `v1.0.12`. Nothing ran on the host. I read the sources and the local `podman ... --help` text only.
+Related: [podman-quadlet-devcontainer](podman-quadlet-devcontainer.md): adds the behavior of the devcontainer CLI with Podman, and the systemd credentials of a Quadlet unit (2026-12-25).
 
 Evidence tags: **[repo]** is a file in this repo. **[doc]** is an official documentation page. **[src]** is source code at the stated tag. **[spec]** is a specification text. **[secondary]** is a news or blog page. **[inference]** is my own conclusion. "Not found in the sources checked" means I searched and found no text. It does not prove that the feature is absent.
 

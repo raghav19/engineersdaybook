@@ -598,3 +598,12 @@ The pin job of PR #630 now commits with a GitHub App token. The run of each bot 
 
 - `agent-sandbox-single-container.md`: the decision line says that ADR 0007 is rejected.
 - `nono-native-devcontainer.md`: section 15, the comparison of the proxy on the host.
+
+## [2026-12-25] ingest | Rootless Podman, a Quadlet proxy and the devcontainer
+
+- `rootless-runtime-for-sandbox.md`: added a `Related:` line. It corrects the `keep-id` and `inhibit_ipv4` points.
+- `podman-sandbox-runtimes.md`: added a `Related:` line.
+- `zed-dev-containers.md`: added a `Related:` line.
+- `agent-sandbox-manifest-spec.md`: added a `Related:` line.
+- `nono-native-devcontainer.md`: added a `Related:` line for the seccomp profile.
+- `podman-quadlet-devcontainer.md`: new note.

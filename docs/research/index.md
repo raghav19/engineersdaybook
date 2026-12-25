@@ -46,6 +46,7 @@ Search the notes with the commands in the Search section of that guide.
 - [sandbox-least-privilege-kubeconfig](sandbox-least-privilege-kubeconfig.md): Remove the admin kubeconfig. Give the agent one ServiceAccount with a custom ClusterRole and short-lived tokens.
 - [rootless-runtime-for-sandbox](rootless-runtime-for-sandbox.md): Move to rootless Docker on `runc`. Compose, the devcontainer CLI and VS Code stay. Limits work on `runc` with cgroup v2 and systemd. Docker has no `keep-id`, so the agent becomes a subuid that owns no host file. The secret ACLs, the k3s path, the BuildKit socket and the volumes need work. Kiri is rootful.
 - [rootless-docker-host-files](rootless-docker-host-files.md): `docker-rootless-extras` ships the user units `docker.service` and `docker.socket`. The Docker docs give `Delegate=cpu cpuset io memory pids`. `host-gateway-ip` is a legacy key that still works.
+- [podman-quadlet-devcontainer](podman-quadlet-devcontainer.md): iron-proxy can be a Quadlet unit on rootless Podman while the devcontainer CLI, VS Code or Zed creates the agent. Use `--userns=host` in `runArgs`. The open bug #1236 can hang `devcontainer up`. VS Code does not officially support Podman.
 
 ## Identity
 
