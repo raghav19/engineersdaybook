@@ -7,6 +7,8 @@ Related: [agent-sandbox-container-workload-identity](agent-sandbox-container-wor
 
 ## Answer
 
+This answer is for nono around the whole container. For nono around the agent only, section 9 has the spike results of 2026-12-25: `--isolate net` works with one seccomp change.
+
 **Keep the three containers. nono 0.84.0 does not change the verdict of [agent-sandbox-single-container](agent-sandbox-single-container.md).**
 
 1. **Nothing important changed since 2026-12-07.** nono `v0.84.0` (2026-12-16) is the latest release. `main` has no feature commit after it (checked 2026-12-25). The namespace isolation, SPIFFE, `aws_auth` and `nono proxy` docs are the same at `v0.83.0` and `v0.84.0`. The only additions in this area are `nono proxy --connection-info` and a split supervisor for microVM guests (`nono run --host vsock://...`, NEP-0007). [primary] [doc] [measured]
@@ -118,13 +120,44 @@ Added on 2026-12-25 from `docs/cli/internals/containers.mdx`, `docs/cli/operatio
 | No doc page describes a long-lived devcontainer where the human shell, VS Code and the agent share one container. This repo uses that model, so the "one container, nono as the wall" pattern of the docs does not map to it directly. | [doc] [inference] |
 | The main reason of ADR 0004 is that the shell, VS Code and Herdr share the container and the uid with the nono supervisor. In the per-agent container pattern of the docs, no other process shares the container, so that reason does not apply. The TCP Fast Open race and the RFC1918 allowance still apply. | [inference] from [agent-sandbox-single-container](agent-sandbox-single-container.md) and section 3 |
 
-The spike in [nono-native-spike](nono-native-spike/README.md) tests this pattern on rootful Docker: namespace isolation with one seccomp change, credential injection from a file, endpoint rules and the domain allowlist. It did not run yet.
+The spike in [nono-native-spike](nono-native-spike/README.md) tests this pattern on rootful Docker: namespace isolation with one seccomp change, credential injection from a file, endpoint rules and the domain allowlist. It ran on 2026-12-25. Section 9 has the results.
+
+## 9. Spike results
+
+Measured on 2026-12-25 on the host: kernel 7.3.10, Docker 29.10.1 (rootful, `runc`), nono 0.84.0, the agent image of `compose.yaml`. The containers were throwaway, on the default bridge network, with `cap_drop: [ALL]`, `no-new-privileges` and a read-only root. All rows are [measured]. The files in [nono-native-spike](nono-native-spike/README.md) give the first two rows. The other rows come from extra scripts that are not in the repo.
+
+**The design works for the agent.** With `unshare` and `setns` added to the Docker default seccomp profile, `nono run --isolate net` starts, and the nono proxy is the only network of the agent.
+
+| Test | Result |
+|---|---|
+| Tests 0 to 10, corrected profile | All pass, in both runs. Test 1 gives `ISOLATE-FAILED` with the default seccomp profile and `ISOLATE-OK` with the change. |
+| Test 5, first profile | **Failed.** `https://api.github.com/rate_limit` gave `200`. A credential route opens its host. `endpoint_rules` limit only the credential: a request that matches no rule goes to the host without the credential. An anonymous `POST /markdown` also gave `200`. With an `allow_domain` entry that has `endpoints`, both gave `403`. |
+| The network namespace of the agent | Its own namespace, with only `lo` and no route. |
+| Direct egress from the agent | All blocked: TCP to a private and a public address, UDP DNS, a TCP Fast Open send, raw ICMP, a listener on the container loopback, an abstract Unix socket, and `setns` to the namespace of the supervisor. Outside nono, the TCP, DNS, loopback and abstract socket controls worked. nono with no `--isolate` blocked the same list. |
+| TCP Fast Open race (section "Measured" of [agent-sandbox-single-container](agent-sandbox-single-container.md)) | 0 hits in 20,000 tries with `--isolate net`, and 0 in 20,000 without it. The control outside nono got 256 hits in 630 tries. The older test got 3 in 20,000 on kernel 6.12.38, so 0 hits without `--isolate` does not prove that the race is gone. |
+| A private address through the proxy | `200` when the address, or a name that resolves to it, is on the allowlist. `403` when it is not. So test 7 shows the allowlist, not a deny of private addresses. nono has no equal of `upstream_deny_cidrs`. |
+| Token refresh | The token file changed during a session. A `file://` route stayed at `401`. A `cmd://` route (`cat`, `cache_ttl_secs: 5`) went from `401` to `200`. |
+| Git over HTTPS, `inject_mode: basic_auth` | `git ls-remote` works. The refs of `git-receive-pack` gave `200`, also with no login and with a false login. Without nono, both gave `401`. So nono adds the credential to each request that matches the rules: the rules are the gate, not the phantom token. Nothing was pushed. |
+| `configs/nono-agent.json` with this network part and `linux.isolate.network` | Starts. `node` `fetch` gave `200`. `claude -p` with a false token got the `401` of the Anthropic API, so the path works. |
+| Two nono sessions at the same time | Both work. |
+| Start time of `nono run -- true` | About 50 ms, with and without `--isolate net`. |
+
+What the design costs:
+
+| Fact | Effect |
+|---|---|
+| A process of uid `agent` outside nono reads `/run/secrets/GH_TOKEN`. It cannot read `environ`, `maps` or `mem` of the supervisor. | The shell, VS Code and Herdr can read each token file. Today only the uid of iron-proxy can. |
+| A process outside nono has open egress. | Today the `internal: true` network stops it. |
+| With the seccomp change, `unshare -Urn` works for each process in the container. Before, it failed. | More of the kernel is open to the container. |
+
+Correction to section 5: the 0.84 schema has `tls_client_cert` and `tls_client_key` on a credential route. So nono can send a client certificate from a file. It cannot get an X.509-SVID from the Workload API.
 
 ## Not checked
 
 - `https://nono.sh/llms.txt` gave 404. The docs came from the same `.mdx` files in the GitHub repo at the tag `v0.84.0`. No host was blocked.
-- The spike above did not run. The sandbox has no Docker API.
+- The hybrid spike in the Answer section did not run. The spike of section 9 tests a different design, with no iron-proxy.
+- A real `git push`, AWS signing, k3s with `tls_ca`, Qwen Code, the MCP servers, and a full Claude session with a real token through the nono proxy.
 - Whether `--upstream-proxy` works with `--isolate net` in one session. The docs do not list it as a rejected combination.
 - Whether `nono proxy` has a reload or management API like iron-proxy `management.listen`.
 - Whether agentgateway can accept a JWT-SVID as a bearer token for the `source.spiffeId` policy.
-- A custom seccomp profile for the agent container, and its effect on the other processes of the container.
+- VS Code and Herdr in a container with the custom seccomp profile.

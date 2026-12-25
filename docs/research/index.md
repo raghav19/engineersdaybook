@@ -22,7 +22,7 @@ Search the notes with the commands in the Search section of that guide.
 - [nono-docker-socket-block](nono-docker-socket-block.md): nono 0.83 blocks a host Unix socket (Docker, BuildKit) with a seccomp notifier, not Landlock; a live race won ~25%; the kernel fix (ABI 9) waits for nono #2080 and PR #2391.
 - [nono-tcp-port-rules](nono-tcp-port-rules.md): `connect_port` limits the agents to the proxy port, and `listen_port` alone limits nothing.
 - [agent-sandbox-single-container](agent-sandbox-single-container.md): keep two containers; nono cannot replace iron-proxy and the internal network.
-- [nono-native-devcontainer](nono-native-devcontainer.md): nono 0.84.0 cannot replace iron-proxy or a container. `--isolate` needs `unshare`. SPIFFE is JWT-SVID only. `nono proxy` loses three controls.
+- [nono-native-devcontainer](nono-native-devcontainer.md): a spike on rootful Docker passes: the agent alone in nono `--isolate net`, with the nono proxy as its only network and one seccomp change. The cost: your shell can read the tokens and has open egress. Not a replacement for a wall around the whole container.
 - [iron-proxy-secret-sources](iron-proxy-secret-sources.md): no Bitwarden source; each source caches the value in memory, with an optional `ttl` refresh; no fetch per request.
 - [iron-proxy-aws-auth](iron-proxy-aws-auth.md): the transform `aws_auth` signs AWS calls again. `credential_process` gives it Identity Center role credentials.
 - [aws-mcp-server-through-iron-proxy](aws-mcp-server-through-iron-proxy.md): `mcp-proxy-for-aws-cli` signs with the placeholder keys; `aws_auth` signs again for `aws-mcp.us-east-1.api.aws`; the role needs no extra IAM action.
