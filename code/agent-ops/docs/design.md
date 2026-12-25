@@ -59,7 +59,7 @@ On the host:
 On GitHub:
 
 - **`main`**: the desired state of the cluster. A branch rule protects it.
-- **CI `agent-ops`**: runs `just check` on each PR.
+- **CI `checks`**: runs the prek hooks of `prek.toml` on each PR. For agent-ops, the hook `flux-schema-check` runs `just check`.
 - **Renovate**: opens the PR that bumps the cert-manager chart.
 
 In the cluster:
@@ -286,6 +286,8 @@ A paused thread holds no process, no memory and no Claude call. It is rows in Po
 ```text
 code/agent-ops/
 ├── justfile                    # check: every manifest against the Kubernetes and Flux schemas
+├── prek.toml                   # the hooks of the manifests: no Secret, the schemas (just check), trivy
+├── .trivyignore.yaml           # the trivy findings that are on purpose, each with its file and reason
 ├── clusters/k3s/               # the host side, outside the folder that Flux syncs
 │   ├── flux-instance.yaml      # Flux with 4 controllers, synced from main
 │   └── justfile                # up and down
@@ -307,7 +309,7 @@ code/agent-ops/
 │       └── bookinfo-load/      # the k6 load test of Bookinfo, a TestRun
 ├── docs/                       # this doc, the ADRs and the diagram
 └── agent/, platform/agent/     # the agent and its manifests, in a later PR
-.github/workflows/agent-ops.yaml   # CI: just check on each PR
+.github/workflows/checks.yaml      # CI: the prek hooks on each PR
 ```
 
 Each folder under `addons/` and `apps/` is one Flux Kustomization, named in `platform/sync.yaml`. `addons-traefik` goes first, and `apps-bookinfo` waits for it. `addons-postgres` waits for `addons-cnpg`, because the operator installs the CRD of the `Cluster`. The other four Kustomizations have no dependency.
@@ -316,7 +318,7 @@ Each folder under `addons/` and `apps/` is one Flux Kustomization, named in `pla
 |---|---|
 | Cluster start and Flux | [`clusters/k3s/`](../clusters/k3s/) |
 | The folder that Flux syncs | [`platform/`](../platform/) |
-| CI | [`.github/workflows/agent-ops.yaml`](../../../.github/workflows/agent-ops.yaml) |
+| Commit and CI checks | [`prek.toml`](../prek.toml), [`.github/workflows/checks.yaml`](../../../.github/workflows/checks.yaml) |
 
 ## What comes next
 
