@@ -3,6 +3,7 @@
 Question: When does a Terraform `precondition`, `postcondition` or `check` block help the components of `code/gpu-inference/`? Where in the design does each kind fit? How do the mock tests prove that each condition works?
 
 Source: read on 2026-12-13. https://developer.hashicorp.com/terraform/language/expressions/custom-conditions and https://developer.hashicorp.com/terraform/language/tests. The AWS facts come from `code/gpu-inference/docs/handoff/gpu-inference-phase1-review-2026-12-11.md`, "AWS facts of 2026-12-11".
+Related: [terraform-module-minimal-validators](terraform-module-minimal-validators.md): uses `expect_failures = [var.<name>]` runs to prove each input validation of a module.
 
 Related: [hashicorp-terraform-agent-skills](hashicorp-terraform-agent-skills.md): the mock tests of this repo use `mock_provider` with `command = plan`. A condition on a data source needs `override_data` in the same tests.
 Related: [agent-harness-controls](agent-harness-controls.md): its `check` row agrees: a failed `check` assert is a warning only, and a `postcondition` blocks.
