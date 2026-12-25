@@ -7,6 +7,7 @@ set -euo pipefail
 # prek runs this hook in code/gpu-inference/, so $PWD is that folder.
 # $PWD/$1 is the full path of the script. It still works after the cd below.
 script="$PWD/$1"
+# shift drops $1, so "$@" now holds only the changed paths.
 shift
 
 # A module is the first three parts of a path: modules/<group>/<block>.

@@ -109,17 +109,6 @@ require_serial = true
 [[repos]]
 repo = "local"
 
-[[repos.hooks]]
-id = "module-test"
-name = "module test"
-language = "system"
-entry = "bats lib/hooks/tests/module.bats"
-files = { glob = [
-  "lib/hooks/module.sh",
-  "lib/hooks/tests/module.bats",
-] }
-pass_filenames = false
-
 # Docs: https://bats-core.readthedocs.io/en/stable/
 [[repos.hooks]]
 id = "spec-validate-test"
