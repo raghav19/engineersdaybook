@@ -4,6 +4,8 @@ Question: Which fields do an Alertmanager webhook and a Flux event carry, and ca
 
 Source: the Alertmanager `docs/configuration.md` at `main` (section `webhook_config`), the Flux notification events page, and the Bookinfo and Online Boutique manifests. Research date: 2026-12-01. Local repo state: `main` at `84bb17d`.
 
+Related: [agent-ops-trigger-payloads](agent-ops-trigger-payloads.md): closes the gap of the HelmRelease group key (the event has no commit) and corrects finding 5 (the revision is `main@sha1:<hash>`).
+
 Evidence tags: **[doc]** is an official doc page. **[repo]** is a file of this repo. **[inference]** is my own conclusion. **UNVERIFIED** means that no source or test checks the claim.
 
 The proxy of the sandbox refused `prometheus.io`. I read the same page from its GitHub source at `raw.githubusercontent.com`. The host `prometheus.io` would check the page text.

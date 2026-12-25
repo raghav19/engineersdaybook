@@ -589,3 +589,7 @@ The pin job of PR #630 now commits with a GitHub App token. The run of each bot 
 - `nono-docker-socket-block.md`: a `Related:` line for the mount mask.
 - `nono-tcp-port-rules.md`: a `Related:` line for the ports in the nono proxy.
 - `nono-native-devcontainer.md`: sections 9 to 12, the spike results.
+
+## [2026-12-25] ingest | The payloads of the agent-ops triggers
+- `agent-ops-trigger-contracts.md`: a `Related:` line for the HelmRelease key and the revision format.
+- `agent-ops-trigger-payloads.md`: new note.
