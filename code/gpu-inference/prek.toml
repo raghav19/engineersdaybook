@@ -30,6 +30,14 @@ name = "terraform has no inline trivy:ignore"
 args = ['trivy:ignore']
 files = '\.tf$'
 
+# ADR 0016: ESO makes each Secret in the cluster. No Secret object goes into Git. A nested `kind: Secret` (indented) is not an object.
+[[repos.hooks]]
+id = "deny-pattern"
+alias = "k8s-no-secret"
+name = "kubernetes manifest has no Secret"
+args = ['''^kind:\s*["']?Secret["']?\s*$''']
+files = '\.ya?ml$'
+
 # The Terraform hooks of pre-commit-terraform. Each hook runs in the folder of each changed file.
 # terraform_validate runs `terraform init -backend=false` first, so it needs no AWS access. terraform_tflint runs `tflint --init` first.
 # Docs: https://github.com/antonbabenko/pre-commit-terraform
