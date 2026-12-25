@@ -1,6 +1,8 @@
 ---
-status: superseded by ADR-0007
+status: accepted
 ---
+
+> On 2026-12-25 we checked this decision again, with `nono proxy` and iron-proxy as services on the host. Both remove containers and add no protection. The decision stays. [ADR 0007](0007-nono-proxy-on-the-host.md) has the rejected option.
 
 # Keep the proxy in its own container
 

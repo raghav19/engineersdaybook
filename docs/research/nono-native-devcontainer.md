@@ -7,7 +7,7 @@ Related: [agent-sandbox-container-workload-identity](agent-sandbox-container-wor
 
 ## Answer
 
-This answer is for nono around the whole container. For nono around the agent only, sections 9 to 12 have the spike results of 2026-12-25. `--isolate net` works with one seccomp change. Section 12 has the target profile and the credential service. Section 13 has a way around nono: the shared clone. Section 14 has the design that ADR 0007 uses: `nono proxy` outside the devcontainer.
+This answer is for nono around the whole container. For nono around the agent only, sections 9 to 12 have the spike results of 2026-12-25. `--isolate net` works with one seccomp change. Section 12 has the target profile and the credential service. Section 13 has a way around nono: the shared clone. Section 14 has the design of ADR 0007: `nono proxy` outside the devcontainer. Section 15 has the result: the owner rejected ADR 0007 and keeps iron-proxy in its container.
 
 **Keep the three containers. nono 0.84.0 does not change the verdict of [agent-sandbox-single-container](agent-sandbox-single-container.md).**
 
@@ -263,7 +263,7 @@ Measured on 2026-12-25 with the target profile and a dummy token. The agent and 
 - `man git`, SECURITY: "it is not safe to run Git commands in a .git directory (or the working tree that surrounds it) when that .git directory itself comes from an untrusted source." [doc]
 - git is one example. Other files that the user or VS Code runs from the clone can have the same effect. [inference]
 - nono on the host has the same problem. There, the program runs as the host user. [inference]
-- Decision: [ADR 0007](../../.devcontainer/docs/adr/0007-nono-proxy-on-the-host.md) puts the proxy outside the devcontainer (section 14).
+- Decision: the proxy stays outside the devcontainer, in its own container ([ADR 0004](../../.devcontainer/docs/adr/0004-keep-two-containers.md)). [ADR 0007](../../.devcontainer/docs/adr/0007-nono-proxy-on-the-host.md) put it on the host. The owner rejected it (section 15).
 
 ## 14. `nono proxy` outside the devcontainer
 
@@ -285,11 +285,45 @@ Measured on 2026-12-25. A container in the place of the host ran `nono proxy` wi
 - `--no-auth` is refused on an address that is not loopback. `--proxy-ca-cert` needs an ECDSA P-256 key. [doc]
 - The nono docs name the problem of section 13 "Host-Side Persistence Risk": nono "has no way to intervene there". [doc] `security-model.mdx`
 
+## 15. The proxy stays in its container
+
+Run on the host on 2026-12-25. Result: the owner keeps iron-proxy in its own container ([ADR 0004](../../.devcontainer/docs/adr/0004-keep-two-containers.md)). `nono proxy` on the host is slower and needs a long AWS list. iron-proxy on the host is as fast as in the container. But the proxy then runs as the host user, and only `ufw` keeps the agent from the other host ports. Both designs remove containers. Neither adds protection against the planted git config of section 13. iron-proxy in its container already gives that program placeholders only, and no direct way out.
+
+The test commands: The same 46 commands went through each pair of proxies. The commands cover git, the GitHub API, npm, uv, mise, `crane`, `helm`, `terraform init`, the MCP servers, Claude Code and the AWS CLI with false keys.
+
+**`nono proxy` 0.84.0 on the host** passes the security tests, but it loses to iron-proxy 0.61.0 on these points:
+
+| Point | nono 0.84.0 | iron-proxy 0.61.0 |
+|---|---|---|
+| `git ls-remote` on GitHub, median | 1.2 s | 0.7 s |
+| GitHub API call, median | 0.61 s | 0.49 s |
+| AWS | One route for each service, about 140 names | One rule, `*.amazonaws.com` |
+
+nono opens a new connection to the host for each checked request. HTTP/2 did not change the times. Two notes on this run: some rows ran one time only, and the iron-proxy was the live one under load.
+
+**iron-proxy 0.65.0 on the host**, as a systemd user service, against iron-proxy 0.61.0 in its container. Both were test copies. The order alternated, with 5 to 15 runs of each timed row:
+
+| Row | Host service | Container |
+|---|---|---|
+| GitHub API call, median | 607 ms | 610 ms |
+| `git ls-remote`, median | 788 ms | 794 ms |
+| `claude -p`, median | 1.78 s | 1.78 s |
+| Shallow clone, 5 runs | 2.0 to 2.6 s | 1.6 to 3.5 s |
+| 400 requests at the same time | 400 × `200` | 400 × `200` |
+
+- All rows gave the same result, with one exception. The Kubernetes MCP server got an error at once from the host service, and no answer in 45 s from the container. No k3s ran.
+- The binary of release 0.61.0 has the same SHA-256 as the binary in the Docker image.
+- The key `ports` of a rule is new in 0.65.0 (PR #343, "support rule ports"). 0.61.0 ignores the port: it accepts `CONNECT kubernetes:16080`. On the host this matters, because `ufw` does not filter the loopback. With `ports: [6443]`, each other port gets `403`. [primary] `internal/hostmatch/rule.go` at `v0.65.0`
+- `LoadCredentialEncrypted=` works in a user unit with `ProtectSystem=strict`. `RuntimeDirectory=` is empty after `kill -9`. The service answers again in 6 s, with the same CA.
+- An image pull from ECR works through neither proxy. nono gives no connection. iron-proxy 0.65.0 gives `400 missing_sigv4`, because the registry login is not a SigV4 signature.
+- `mise exec` in the unit needs a cache that it can write: `MISE_CACHE_DIR=/tmp/mise`.
+- A container on an internal network gets no answer from the host address of the bridge until `ufw` allows the port.
+
 ## Not checked
 
 - `https://nono.sh/llms.txt` gave 404. The docs came from the same `.mdx` files in the GitHub repo at the tag `v0.84.0`. No host was blocked.
 - The hybrid spike in the Answer section did not run. The spike of section 9 tests a different design, with no iron-proxy.
-- `nono proxy` as a real service on the host, with Bitwarden and the firewall rule.
+- A proxy service on the host with the real Bitwarden project and the `ufw` rule.
 - AWS with real credentials, the AWS MCP server, the real k3s API, Qwen Code with a valid key, `crane` to ghcr.io, and a long interactive Claude session.
 - Whether `--upstream-proxy` works with `--isolate net` in one session. The docs do not list it as a rejected combination.
 - Whether `nono proxy` has a reload or management API like iron-proxy `management.listen`.
