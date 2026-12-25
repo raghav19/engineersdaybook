@@ -45,4 +45,4 @@ Run 1 runs tests 2 to 10 without `--isolate`. Compare test 6 in both runs: run 1
 
 - The seccomp profile is `seccomp/v0.3.0` of `moby/profiles`. The engine on the host can embed a different version.
 - A host with AppArmor can also block `unshare`. Arch Linux does not turn on AppArmor by default.
-- A real `git push`, AWS signing, k3s, and a Claude session with a real token.
+- The full policy, `git push`, the agents and the MCP servers. Section 10 of the note has these tests.

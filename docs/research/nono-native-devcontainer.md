@@ -120,7 +120,7 @@ Added on 2026-12-25 from `docs/cli/internals/containers.mdx`, `docs/cli/operatio
 | No doc page describes a long-lived devcontainer where the human shell, VS Code and the agent share one container. This repo uses that model, so the "one container, nono as the wall" pattern of the docs does not map to it directly. | [doc] [inference] |
 | The main reason of ADR 0004 is that the shell, VS Code and Herdr share the container and the uid with the nono supervisor. In the per-agent container pattern of the docs, no other process shares the container, so that reason does not apply. The TCP Fast Open race and the RFC1918 allowance still apply. | [inference] from [agent-sandbox-single-container](agent-sandbox-single-container.md) and section 3 |
 
-The spike in [nono-native-spike](nono-native-spike/README.md) tests this pattern on rootful Docker: namespace isolation with one seccomp change, credential injection from a file, endpoint rules and the domain allowlist. It ran on 2026-12-25. Section 9 has the results.
+The spike in [nono-native-spike](nono-native-spike/README.md) tests this pattern on rootful Docker: namespace isolation with one seccomp change, credential injection from a file, endpoint rules and the domain allowlist. It ran on 2026-12-25. Sections 9 and 10 have the results.
 
 ## 9. Spike results
 
@@ -152,12 +152,29 @@ What the design costs:
 
 Correction to section 5: the 0.84 schema has `tls_client_cert` and `tls_client_key` on a credential route. So nono can send a client certificate from a file. It cannot get an X.509-SVID from the Workload API.
 
+## 10. The full policy in nono
+
+Measured on 2026-12-25, with the same containers as section 9. A script converted all of `policy/agent.yaml` to `allow_domain`: 88 domains, 10 of them with method and path rules. The profile was `configs/nono-agent.json` plus this network part and `linux.isolate.network`. All rows are [measured].
+
+| Test | Result |
+|---|---|
+| Methods on `api.github.com` | `GET` on each repository, and `POST` and `PATCH` on the issues and pulls of this repository, go to GitHub. nono gives `403` to a merge (`PUT`), `DELETE`, a file write, GraphQL, a gist and an issue in another repository. |
+| `git push` | A clone, a commit with the hooks, a push of a new branch and its deletion work. The token came from `cmd://` with `inject_mode: basic_auth`. For another repository, `POST .../git-receive-pack` gets `403` from nono. |
+| Claude Code with the real token | A `claude -p` session works, with the Bash tool. In the session, `git` works and a direct connection fails. |
+| MCP servers | GitHub, drawio and the Flux schema catalog connect (`qwen mcp list`). Terraform answers a tool call in Claude Code. The Kubernetes server starts. The AWS server stayed at `pending`, with no AWS credentials. |
+| Qwen Code | The call gets to the API, which answers `401 Invalid API-key`. The live iron-proxy gets the same answer, so the stored key is not valid. |
+| k3s, with a mock API server and a private CA | `tls_ca` and the token injection work. **Trap:** the domain `kubernetes` with rules does not cover port 6443, and `DELETE` and `POST` got `200`. With the domain `kubernetes:6443`, they get `403`. |
+| AWS, with false keys | nono signs again. **Trap:** a key in the environment of nono wins over `aws_auth.profile`. nono signed with the placeholder of `compose.yaml`. With no key in the environment of nono, it used the profile. |
+| Herdr | It starts, with the default seccomp profile and with the change. |
+| Read of the profile by the agent | `/run/sandbox/configs` and `/opt`: the agent can read it. `/etc/nono`: it cannot. It cannot write in any of them. |
+| `NONO_CAP_FILE` | nono gives the agent this file in `/tmp`. It lists the paths, the allowed domains and the endpoint rules. So a move of the profile does not hide the policy. The agent can also write this file. A rewrite of it opened nothing: the token file, an unlisted domain, a direct connection and a merge stayed blocked. |
+
 ## Not checked
 
 - `https://nono.sh/llms.txt` gave 404. The docs came from the same `.mdx` files in the GitHub repo at the tag `v0.84.0`. No host was blocked.
 - The hybrid spike in the Answer section did not run. The spike of section 9 tests a different design, with no iron-proxy.
-- A real `git push`, AWS signing, k3s with `tls_ca`, Qwen Code, the MCP servers, and a full Claude session with a real token through the nono proxy.
+- AWS with real credentials, the AWS MCP server, the real k3s API, Qwen Code with a valid key, `crane` to ghcr.io, and a long interactive Claude session.
 - Whether `--upstream-proxy` works with `--isolate net` in one session. The docs do not list it as a rejected combination.
 - Whether `nono proxy` has a reload or management API like iron-proxy `management.listen`.
 - Whether agentgateway can accept a JWT-SVID as a bearer token for the `source.spiffeId` policy.
-- VS Code and Herdr in a container with the custom seccomp profile.
+- VS Code in a container with the custom seccomp profile.
