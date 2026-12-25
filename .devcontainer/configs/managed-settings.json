@@ -32,6 +32,7 @@
       "Edit(jactionlint.yaml)",
       "Edit(.yamlfmt.yaml)",
       "Edit(.trivyignore)",
+      "Edit(.trivyignore.yaml)",
       "Edit(.gitleaks.toml)",
       "Edit(**/.github/workflows/**)",
       "Edit(**/lib/hooks/**)",
@@ -39,8 +40,7 @@
       "Edit(.devcontainer/configs/managed-settings.json)",
       "Edit(**/tests/**)",
       "Edit(**/*.tftest.hcl)",
-      "Edit(**/modules/**/variables.tf)",
-      "Edit(**/inputs.tfvars)"
+      "Edit(**/modules/**/variables.tf)"
     ],
     "additionalDirectories": [
       "/home/agent/.claude",
