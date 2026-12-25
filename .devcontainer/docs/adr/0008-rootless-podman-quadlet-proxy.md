@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by ADR-0009
 ---
 
 # Rootless Podman, with the proxy as a Quadlet unit

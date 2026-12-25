@@ -1,5 +1,5 @@
 ---
-status: superseded by ADR-0008
+status: accepted
 ---
 
 # Docker Compose and the devcontainer CLI, not Quadlet units
