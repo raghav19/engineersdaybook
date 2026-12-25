@@ -4,20 +4,20 @@ A spec (`spec.yaml`) is the end state of one module, as data. The owner approves
 
 ## Draft a Terraform contract
 
-The contract of a Terraform module is four files in `modules/<group>/<block>/`. The owner approves them in phase 2, before the code exists.
+The contract of a Terraform module is these files in `modules/<group>/<block>/` (ADR 0019). The owner approves them in phase 2, before the code exists.
 
 | File | Holds |
 |---|---|
 | `spec.yaml` | the resources only: the end state, a Terraform module in the shape of Terraform JSON syntax, written in YAML |
 | `variables.tf` | each input with its `type`, and a `validation` block for each house rule, for example the ADR 0017 prefix |
-| `inputs.tfvars` | one set of good input values |
-| `prek.toml` | the hooks of the module. Copy `code/gpu-inference/modules/storage/s3/prek.toml`. |
+| `tests/terraform.tfvars` | one set of good input values. Only fake or public values: a secret gets a fake value. `terraform test` loads this file by itself. |
+| `tests/spec-review.tftest.hcl`, `tests/spec-change.tftest.hcl`, `tests/spec-vs-code.tftest.hcl` | the mock tests that the hooks run |
 
-The `prek.toml` of the module runs three hooks in the module folder. The `AGENTS.md` of the project tells what each hook does.
+`code/gpu-inference/prek.toml` runs three hooks in each module that has a changed file. The `AGENTS.md` of the project tells what each hook does.
 
-- `spec-validate` (phase 2): `terraform validate` checks each key, each type and each reference of the spec, with `variables.tf`.
-- `code-validate` (phase 3): the spec-vs-code test, with the values of `inputs.tfvars`. The code must make exactly the end state of the spec.
-- `terraform_tflint`: the AWS rules check the values of `inputs.tfvars`.
+- `spec-validate` (phase 2): `terraform validate` checks each key, each type and each reference of the spec, with `variables.tf`. Then the hook prints the mock plan of the spec. The owner reviews that plan in the PR comment of the workflow `gpu-inference/preview`.
+- `code-validate` (phase 3): the spec-vs-code test. The code must make exactly the end state of the spec.
+- `terraform_tflint_module`: the AWS rules check the values of `tests/terraform.tfvars`.
 
 So the spec is complete. It has each argument that the code sets, and each required argument. An argument in the code that the spec does not have is a difference.
 
@@ -37,10 +37,11 @@ Draft each name from the registry docs of the pinned provider, as an infra devel
    - `lifecycle` and the backend: write the decision in the top comment. No check reads them yet (#708).
    → done: each key of the spec is an argument on its registry page. Each value has its rule from step 4, and comes from a decision of step 1.
 6. Write `variables.tf`: one `variable` block for each `${var.<name>}` of the spec, with its `type`. Add a `validation` block for each house rule that the ADRs of step 1 set for the input. → done: each `${var.<name>}` of the spec has its block, and each house rule has its `validation`.
-7. Write `inputs.tfvars`: one good value for each variable, from the decisions of step 1. → done: each variable has a value, and each value passes each `validation`.
-8. Copy `prek.toml` from `code/gpu-inference/modules/storage/s3/`. In `code/gpu-inference/prek.toml`, add the hook `tf-names-<group>-<block>` with the resource names of the spec. → done: the module has its `prek.toml`, and the names hook lists each resource name of the spec.
-9. From the repo root, run `prek run --files <path of spec.yaml> <path of variables.tf> <path of inputs.tfvars>`. `terraform validate` reports some errors only after you fix the first errors, so run it again after each fix. → done: exit 0.
-10. Open one pull request with the contract and its ADR only. The ADR gives the reason and the decision. The owner reviews each contract entry against its ADR. The code comes in the next pull request. For a new component, that pull request writes `versions.tf` and the lock file.
+7. Write `tests/terraform.tfvars`: one good value for each variable, from the decisions of step 1. Give a secret a fake value, for example `mock-not-a-secret`. → done: each variable has a value, and each value passes each `validation`.
+8. Copy the three test files from `code/gpu-inference/modules/storage/s3/tests/`. In `spec-change.tftest.hcl`, write one `mock_resource` block for each resource type of the spec. Give each computed attribute a fixed value that the real provider accepts, for example `region = "us-east-1"`. In `code/gpu-inference/prek.toml`, add the hook `tf-names-<group>-<block>` with the resource names of the spec. → done: `tests/` has the three files, each resource type has its `mock_resource` block, and the names hook lists each resource name of the spec.
+9. From the repo root, run `prek run --files <path of spec.yaml> <path of variables.tf> <path of tests/terraform.tfvars>`. `terraform validate` reports some errors only after you fix the first errors, so run it again after each fix. → done: exit 0.
+10. A new spec gets `spec-review` in prek, so `spec-change` does not run yet. Commit, then run `BASE=HEAD ../../../lib/hooks/spec-validate.sh` in the module folder. This runs `spec-change` with your spec as the base. → done: exit 0 and `No changes.` An error such as `Invalid String Enum Value` names a computed attribute that needs a fixed value in step 8.
+11. Open one pull request with the contract and its ADR only. The ADR gives the reason and the decision. The owner reviews each contract entry against its ADR. The code comes in the next pull request. For a new component, that pull request writes `versions.tf` and the lock file.
 
 ## Draft a SPIFFE spec
 
