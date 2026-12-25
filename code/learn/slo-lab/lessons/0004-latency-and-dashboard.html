@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 4: The latency SLI and the dashboard</title>
+<link rel="stylesheet" href="../../../karpenter-kwok/assets/lesson.css">
+<script src="../../../karpenter-kwok/assets/quiz.js" defer></script>
+</head>
+<body>
+<nav><a href="../README.md">Lab</a><a href="../MISSION.md">Mission</a><a href="0003-burn-rate-alerts.html">← Previous</a></nav>
+<h1>Lesson 4: The latency SLI and the dashboard</h1>
+<p class="meta">30 minutes · you write 3 rules and 4 panels</p>
+<p class="win"><strong>Your win:</strong> You measure “fast enough”, and you put the whole SLO on one Grafana page.</p>
+<h2>Predict</h2>
+<div class="quiz" data-answer="2"><p class="q"><span class="label">Predict 1</span>A service answers each request with a 502 in 2 ms. What must the latency SLI say?</p><button type="button">All requests are fast</button><button type="button">No requests are fast</button><button type="button">It has no answer</button><p class="why" hidden>The latency SLI counts successful requests only. There are none, so it is 0 / 0. The availability SLI reports this incident.</p></div>
+<h2>1. Look at the buckets</h2>
+<pre><code>sum by (le) (rate(traefik_service_request_duration_seconds_bucket{service=~&quot;.*productpage.*&quot;}[5m]))</code></pre>
+<p>The buckets are cumulative: <code>le="0.3"</code> counts each request of 300 ms or less.</p>
+<p><strong>Done when:</strong> you say why <code>+Inf</code> is about 1.</p>
+<h2>2. Write the rules</h2>
+<p>Open <a href="../rules/4-latency.yaml"><code>rules/4-latency.yaml</code></a>. The SLO: 95 % of the successful requests finish in 300 ms, over 1 day.</p>
+<details><summary>Hint 1</summary><p>It is the same form as lesson 1: good / valid. Good is a bucket. Valid is <code>_count</code>.</p></details>
+<details><summary>Hint 2</summary><p>Put the 5xx filter on both sides.</p></details>
+<details><summary>Hint 3</summary><p>The allowed share is not 0.01 this time.</p></details>
+<pre><code>just test 4
+just apply 4</code></pre>
+<p><strong>Done when:</strong> the check prints <code>SUCCESS</code>, and the live value is between 0 and 1.</p>
+<h2>3. See the gap</h2>
+<p>Take your <code>rate10m</code> query and change both windows to <code>[2m]</code>. Plot it over the time of your incident in lesson 3. The line has a gap in the outage.</p>
+<p><strong>Done when:</strong> you explain the gap with Predict 1.</p>
+<h2>4. Build the dashboard</h2>
+<p>Open Grafana on <a href="http://localhost:3000">localhost:3000</a>. Make a new dashboard with these panels. The data source <code>Prometheus</code> is already there.</p>
+<table><tr><th>Panel</th><th>Type</th><th>Show</th></tr>
+<tr><td>Do we keep the promise?</td><td>Stat</td><td>Both 1d SLIs, as a percentage. Red below 99 % and below 95 %.</td></tr>
+<tr><td>What is left?</td><td>Time series</td><td><code>budget_remaining</code>, with a line at 0</td></tr>
+<tr><td>How fast does it go?</td><td>Time series</td><td>The three burn rates, with lines at 14.4 and 3</td></tr>
+<tr><td>Where are the errors?</td><td>Time series</td><td>Requests per second, by <code>code</code></td></tr></table>
+<p>Grafana keeps no data after its pod restarts. Export the dashboard as JSON and save it as <code>lab/dashboard.json</code>.</p>
+<p><strong>Done when:</strong> you run <code>just break</code> for 3 minutes, then <code>just fix</code>, and you tell the story of the incident from the four panels only.</p>
+<h2>Check yourself</h2>
+<div class="quiz" data-answer="1"><p class="q"><span class="label">Question 1</span>The product team wants a 500 ms target. What must you change first?</p><button type="button">The Prometheus scrape interval</button><button type="button">The Traefik histogram buckets</button><button type="button">The SLO time window</button><p class="why" hidden>The default buckets are 0.1, 0.3, 1.2 and 5 seconds. Without a bucket at 0.5, this query returns nothing.</p></div>
+<div class="quiz" data-answer="1"><p class="q"><span class="label">Question 2</span>How many slow requests does the latency SLO allow each day?</p><button type="button">It allows 864</button><button type="button">It allows 4,320</button><button type="button">It allows 8,640</button><p class="why" hidden>5 % of 86,400 = 4,320. Each SLO has its own budget.</p></div>
+<p class="sources">Sources: <a href="https://prometheus.io/docs/practices/histograms/">Prometheus: Histograms and summaries</a> (a query for 300 ms needs a bucket boundary at 0.3) · <a href="https://doc.traefik.io/traefik/reference/install-configuration/observability/metrics/">Traefik: Metrics</a> (the default buckets)</p>
+<p class="score"></p>
+<div class="box"><strong>Read next:</strong> <a href="https://prometheus.io/docs/practices/histograms/">Prometheus: Histograms and summaries</a>. It uses the same example: 95 % of the requests within 300 ms.</div>
+<div class="box"><strong>Ask your teacher.</strong> Run <code>/teach</code> in <code>code/learn/slo-lab</code>. Paste your rule and the output of the check. You get a hint, not the answer.</div>
+<nav><a href="../README.md">Lab</a><a href="../MISSION.md">Mission</a><a href="0003-burn-rate-alerts.html">← Previous</a></nav>
+</body>
+</html>

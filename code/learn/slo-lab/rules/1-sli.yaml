@@ -1,0 +1,22 @@
+# Lesson 1: the availability SLI of productpage, over the four windows.
+# Flow: README.md#the-loop
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: slo-lab-sli
+  namespace: monitoring
+  labels:
+    # Prometheus loads only the rules with this label.
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: slo-lab-sli
+      rules:
+        - record: sli:productpage_availability:ratio_rate2m
+          expr: vector(-1) # you write this
+        - record: sli:productpage_availability:ratio_rate10m
+          expr: vector(-1) # you write this
+        - record: sli:productpage_availability:ratio_rate2h
+          expr: vector(-1) # you write this
+        - record: sli:productpage_availability:ratio_1d
+          expr: vector(-1) # you write this

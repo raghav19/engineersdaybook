@@ -1,0 +1,48 @@
+# The done check of lesson 4.
+# Format: https://prometheus.io/docs/prometheus/latest/configuration/unit_testing_rules/
+rule_files:
+  - ../.build/4-latency.yaml
+evaluation_interval: 30s
+tests:
+  - name: 4 % of the good answers are slow, and half of all requests fail fast
+    interval: 30s
+    input_series:
+      - series: 'traefik_service_request_duration_seconds_bucket{service="httproute-bookinfo-productpage-gw-kube-system-traefik-gateway-ep-web-0-0123456789-svc-bookinfo-productpage-0@kubernetesgateway", code="200", le="0.3"}'
+        values: '0+28.8x2880'
+      - series: 'traefik_service_request_duration_seconds_bucket{service="httproute-bookinfo-productpage-gw-kube-system-traefik-gateway-ep-web-0-0123456789-svc-bookinfo-productpage-0@kubernetesgateway", code="200", le="1.2"}'
+        values: '0+30x2880'
+      - series: 'traefik_service_request_duration_seconds_bucket{service="httproute-bookinfo-productpage-gw-kube-system-traefik-gateway-ep-web-0-0123456789-svc-bookinfo-productpage-0@kubernetesgateway", code="200", le="+Inf"}'
+        values: '0+30x2880'
+      - series: 'traefik_service_request_duration_seconds_count{service="httproute-bookinfo-productpage-gw-kube-system-traefik-gateway-ep-web-0-0123456789-svc-bookinfo-productpage-0@kubernetesgateway", code="200"}'
+        values: '0+30x2880'
+      - series: 'traefik_service_request_duration_seconds_bucket{service="httproute-bookinfo-productpage-gw-kube-system-traefik-gateway-ep-web-0-0123456789-svc-bookinfo-productpage-0@kubernetesgateway", code="502", le="0.3"}'
+        values: '0+30x2880'
+      - series: 'traefik_service_request_duration_seconds_bucket{service="httproute-bookinfo-productpage-gw-kube-system-traefik-gateway-ep-web-0-0123456789-svc-bookinfo-productpage-0@kubernetesgateway", code="502", le="1.2"}'
+        values: '0+30x2880'
+      - series: 'traefik_service_request_duration_seconds_bucket{service="httproute-bookinfo-productpage-gw-kube-system-traefik-gateway-ep-web-0-0123456789-svc-bookinfo-productpage-0@kubernetesgateway", code="502", le="+Inf"}'
+        values: '0+30x2880'
+      - series: 'traefik_service_request_duration_seconds_count{service="httproute-bookinfo-productpage-gw-kube-system-traefik-gateway-ep-web-0-0123456789-svc-bookinfo-productpage-0@kubernetesgateway", code="502"}'
+        values: '0+30x2880'
+      - series: 'traefik_service_request_duration_seconds_bucket{service="httproute-monitoring-prometheus-gw-kube-system-traefik-gateway-ep-web-0-0123456789-svc-monitoring-kube-prometheus-stack-prometheus-0@kubernetesgateway", code="200", le="0.3"}'
+        values: '0+0x2880'
+      - series: 'traefik_service_request_duration_seconds_bucket{service="httproute-monitoring-prometheus-gw-kube-system-traefik-gateway-ep-web-0-0123456789-svc-monitoring-kube-prometheus-stack-prometheus-0@kubernetesgateway", code="200", le="1.2"}'
+        values: '0+30x2880'
+      - series: 'traefik_service_request_duration_seconds_bucket{service="httproute-monitoring-prometheus-gw-kube-system-traefik-gateway-ep-web-0-0123456789-svc-monitoring-kube-prometheus-stack-prometheus-0@kubernetesgateway", code="200", le="+Inf"}'
+        values: '0+30x2880'
+      - series: 'traefik_service_request_duration_seconds_count{service="httproute-monitoring-prometheus-gw-kube-system-traefik-gateway-ep-web-0-0123456789-svc-monitoring-kube-prometheus-stack-prometheus-0@kubernetesgateway", code="200"}'
+        values: '0+30x2880'
+    promql_expr_test:
+      # A fast 502 is not a good answer, and it is not a valid event.
+      - expr: round(sli:productpage_latency:ratio_rate10m, 0.001)
+        eval_time: 1d
+        exp_samples:
+          - value: 0.96
+      - expr: round(sli:productpage_latency:ratio_1d, 0.001)
+        eval_time: 1d
+        exp_samples:
+          - value: 0.96
+      # 4 % are slow, and 5 % may be slow.
+      - expr: round(slo:productpage_latency:budget_used, 0.01)
+        eval_time: 1d
+        exp_samples:
+          - value: 0.8

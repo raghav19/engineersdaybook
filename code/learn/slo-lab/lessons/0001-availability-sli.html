@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 1: The availability SLI</title>
+<link rel="stylesheet" href="../../../karpenter-kwok/assets/lesson.css">
+<script src="../../../karpenter-kwok/assets/quiz.js" defer></script>
+</head>
+<body>
+<nav><a href="../README.md">Lab</a><a href="../MISSION.md">Mission</a><a class="next" href="0002-error-budget-and-burn-rate.html">Next →</a></nav>
+<h1>Lesson 1: The availability SLI</h1>
+<p class="meta">20 minutes · you write 4 rules</p>
+<p class="win"><strong>Your win:</strong> You write the availability SLI of a real service from memory, and Prometheus records it.</p>
+<h2>Start the lab</h2>
+<p>Run both commands on the host, in <code>code/learn/slo-lab</code>. Keep the second one open in its own terminal.</p>
+<pre><code>just up
+just ui</code></pre>
+<p><strong>Done when:</strong> <a href="http://localhost:9090">localhost:9090</a> shows Prometheus.</p>
+<h2>Recall</h2>
+<p>Answer from memory. You worked these out in the concept session.</p>
+<div class="quiz" data-answer="0"><p class="q"><span class="label">Recall 1</span>A user asks for a page that does not exist. The service answers 404. What is this event?</p><button type="button">A good and valid event</button><button type="button">A bad but valid event</button><button type="button">A bad and invalid event</button><p class="why" hidden>The service did its work. In this lab, only a 5xx answer is bad.</p></div>
+<div class="quiz" data-answer="1"><p class="q"><span class="label">Recall 2</span>Where do you count the requests?</p><button type="button">At the pod of productpage</button><button type="button">At the first HTTP hop</button><button type="button">At the network load balancer</button><p class="why" hidden>Traefik is the first hop that reads HTTP. It also counts the requests that never reach the pod.</p></div>
+<h2>1. Find the service</h2>
+<p>In the Table tab of Prometheus, run:</p>
+<pre><code>sum by (service, code) (traefik_service_requests_total)</code></pre>
+<p>You see one row for each service and code. The name of the Bookinfo service has this form:</p>
+<pre class="out"><code>httproute-bookinfo-productpage-gw-…-svc-bookinfo-productpage-0@kubernetesgateway</code></pre>
+<p>The hash in the name can change, so match the name with a regular expression (<code>=~</code>).</p>
+<p><strong>Done when:</strong> you run the query twice, one minute apart, and the 200 row grows by about 60. Is the result empty? See <a href="../README.md">the README</a>, section “No data”.</p>
+<h2>2. Write the rules</h2>
+<p>Open <a href="../rules/1-sli.yaml"><code>rules/1-sli.yaml</code></a>. Replace each <code>vector(-1)</code> with your query. The SLI is the same in all four rules, and only the window changes:</p>
+<table><tr><th>Rule ends in</th><th>Window</th><th>You use it for</th></tr>
+<tr><td><code>ratio_rate2m</code></td><td>2 minutes</td><td>Is it still broken?</td></tr>
+<tr><td><code>ratio_rate10m</code></td><td>10 minutes</td><td>The fast alert</td></tr>
+<tr><td><code>ratio_rate2h</code></td><td>2 hours</td><td>The slow alert</td></tr>
+<tr><td><code>ratio_1d</code></td><td>1 day</td><td>The SLO and the budget</td></tr></table>
+<p>Write the first rule, then check it before you write the others.</p>
+<details><summary>Hint 1</summary><p>Say it in words first: good requests, divided by all valid requests. That is two sums with a division between them.</p></details>
+<details><summary>Hint 2</summary><p>The metric is a counter. You need its growth in the window, and not its value. The <code>1d</code> rule can use <code>increase()</code>.</p></details>
+<details><summary>Hint 3</summary><p>The two sums differ in one label matcher. <code>!~</code> means “does not match”.</p></details>
+<h2>3. Check them</h2>
+<pre><code>just test 1</code></pre>
+<p>The check gives your rules three days of fake traffic. <code>exp</code> is the correct value, and <code>got</code> is yours.</p>
+<table><tr><th>You see</th><th>Probable cause</th></tr>
+<tr><td><code>got: {} -1</code></td><td>You did not write this rule yet.</td></tr>
+<tr><td><code>got: nil</code> on the day with no failure</td><td>You count the 5xx answers. With no failure, that series does not exist, and the result is empty.</td></tr>
+<tr><td>A value that is too low on the 2 % day</td><td>You count 404 as bad, or you count another service.</td></tr>
+<tr><td>The same value for each window</td><td>You did not change the window.</td></tr></table>
+<p><strong>Done when:</strong> the check prints <code>SUCCESS</code>.</p>
+<h2>4. Run them on the live service</h2>
+<pre><code>just apply 1</code></pre>
+<p>Wait two minutes. Then plot <code>{__name__=~"sli:.*"}</code> in the Graph tab.</p>
+<p><strong>Done when:</strong> you see four lines at 1.</p>
+<h2>Check yourself</h2>
+<div class="quiz" data-answer="1"><p class="q"><span class="label">Question 1</span>Why do you write good / valid, and not 1 − bad / valid?</p><button type="button">It needs one less division</button><button type="button">It works before any failure</button><button type="button">It counts the slow requests</button><p class="why" hidden>Before the first 5xx, the bad series does not exist. A query on it returns nothing, and an empty SLI looks like a broken monitor.</p></div>
+<div class="quiz" data-answer="1"><p class="q"><span class="label">Question 2</span>The cluster is 15 minutes old. What does the 1d rule show now?</p><button type="button">No value for one day</button><button type="button">The SLI of 15 minutes</button><button type="button">The value zero until tomorrow</button><p class="why" hidden>The window holds only the data that exists. Remember this in lesson 2: a young window makes each failure look large.</p></div>
+<p class="sources">Sources: <a href="https://sre.google/workbook/implementing-slos/">SRE Workbook, chapter 2</a> (the SLI as good events divided by total events) · <a href="https://prometheus.io/docs/practices/rules/">Prometheus: Recording rules</a> (add up both sides, then divide) · <a href="https://doc.traefik.io/traefik/reference/install-configuration/observability/metrics/">Traefik: Metrics</a> · <a href="https://prometheus.io/docs/prometheus/latest/configuration/unit_testing_rules/">Prometheus: Unit testing for rules</a></p>
+<p class="score"></p>
+<div class="box"><strong>Read next:</strong> <a href="https://sre.google/workbook/implementing-slos/">SRE Workbook, chapter 2</a>. Read “What to Measure: Using SLIs”. It gives the reason for the good / valid form.</div>
+<div class="box"><strong>Ask your teacher.</strong> Run <code>/teach</code> in <code>code/learn/slo-lab</code>. Paste your rule and the output of the check. You get a hint, not the answer.</div>
+<nav><a href="../README.md">Lab</a><a href="../MISSION.md">Mission</a><a class="next" href="0002-error-budget-and-burn-rate.html">Next →</a></nav>
+</body>
+</html>

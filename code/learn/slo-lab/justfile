@@ -1,0 +1,76 @@
+set quiet
+
+cluster := 'slo-lab'
+kubectl := 'kubectl --context k3d-' + cluster
+# The k3s version of code/agent-ops/README.md.
+k3s := 'rancher/k3s:v1.37.1-k3s1'
+# The version that the pinned kube-prometheus-stack runs in the cluster.
+prometheus := 'quay.io/prometheus/prometheus:v3.10.0'
+platform := '../../agent-ops/platform'
+
+# List the recipes.
+default:
+    just --list --unsorted
+
+# Make the local cluster with Traefik, Prometheus, Grafana, Bookinfo and the load. You can run it again.
+[script('bash')]
+up: _host
+    set -euo pipefail
+    for t in docker k3d kubectl helm yq; do command -v $t >/dev/null || { echo "missing tool: $t" >&2; exit 1; }; done
+    # Your current kubectl context stays as it is.
+    k3d cluster get {{ cluster }} >/dev/null 2>&1 \
+      || k3d cluster create {{ cluster }} --image {{ k3s }} --kubeconfig-switch-context=false --wait
+    k3d cluster start {{ cluster }} --wait
+    {{ kubectl }} wait --for=create crd/helmchartconfigs.helm.cattle.io --timeout=3m
+    {{ kubectl }} apply -k {{ platform }}/addons/traefik
+    {{ kubectl }} wait --for=create crd/gateways.gateway.networking.k8s.io --timeout=5m
+    {{ kubectl }} -n kube-system wait --for=create gateway/traefik-gateway --timeout=5m
+
+    # The chart version and the Traefik scrape job come from the HelmRelease of agent-ops.
+    release={{ platform }}/addons/observability/kube-prometheus-stack.yaml
+    version=$(yq 'select(.kind == "HelmRelease") | .spec.chart.spec.version' $release)
+    yq 'select(.kind == "HelmRelease") | .spec.values' $release \
+      | helm upgrade --install kube-prometheus-stack oci://ghcr.io/prometheus-community/charts/kube-prometheus-stack \
+          --version "$version" --kube-context k3d-{{ cluster }} --namespace monitoring --create-namespace \
+          --values - --values lab/prometheus-values.yaml --wait --timeout 10m
+
+    {{ kubectl }} apply -k {{ platform }}/apps/bookinfo
+    yq 'select(.kind == "ConfigMap")' {{ platform }}/tests/bookinfo-load/load-test.yaml | {{ kubectl }} apply -f -
+    {{ kubectl }} apply -f lab/load.yaml
+    {{ kubectl }} -n bookinfo wait --for=condition=Available deployment --all --timeout=10m
+    echo "Ready. Run 'just ui', then open lessons/0001-availability-sli.html"
+
+# Open Prometheus on localhost:9090 and Grafana on localhost:3000. Ctrl+C stops both.
+[script('bash')]
+ui: _host
+    trap 'kill $(jobs -p) 2>/dev/null' EXIT
+    {{ kubectl }} -n monitoring port-forward svc/kube-prometheus-stack-prometheus 9090:9090 &
+    {{ kubectl }} -n monitoring port-forward svc/kube-prometheus-stack-grafana 3000:80 &
+    wait
+
+# Check your rules of one lesson, without the cluster: `just test 1`.
+[script('bash')]
+test lesson:
+    set -euo pipefail
+    mkdir -p .build
+    # promtool reads plain rule files, so take the spec out of each PrometheusRule.
+    for f in 1-sli 2-budget 3-alerts 4-latency; do yq '.spec' "rules/$f.yaml" > ".build/$f.yaml"; done
+    docker run --rm --volume "$PWD:/lab:ro" --workdir /lab --entrypoint promtool {{ prometheus }} \
+      test rules tests/{{ lesson }}-*.yaml
+
+# Load the rules of one lesson into Prometheus, after their check passes: `just apply 1`.
+apply lesson: _host (test lesson)
+    {{ kubectl }} apply -f rules/{{ lesson }}-*.yaml
+
+# Break productpage: its Service sends traffic to a port that nothing listens on.
+break: _host
+    {{ kubectl }} -n bookinfo patch service productpage -p '{"spec":{"ports":[{"port":9080,"targetPort":9999}]}}'
+    date '+broken at %T'
+
+# Send the traffic to the correct port again.
+fix: _host
+    {{ kubectl }} -n bookinfo patch service productpage -p '{"spec":{"ports":[{"port":9080,"targetPort":9080}]}}'
+    date '+fixed at %T'
+
+_host:
+    [ -z "${SANDBOX_NAME:-}" ] || { echo "Run this on the host, not in the sandbox ($SANDBOX_NAME)." >&2; exit 1; }

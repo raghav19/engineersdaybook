@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 3: Break it: burn-rate alerts</title>
+<link rel="stylesheet" href="../../../karpenter-kwok/assets/lesson.css">
+<script src="../../../karpenter-kwok/assets/quiz.js" defer></script>
+</head>
+<body>
+<nav><a href="../README.md">Lab</a><a href="../MISSION.md">Mission</a><a href="0002-error-budget-and-burn-rate.html">← Previous</a><a class="next" href="0004-latency-and-dashboard.html">Next →</a></nav>
+<h1>Lesson 3: Break it: burn-rate alerts</h1>
+<p class="meta">35 minutes · you write 2 alerts, then cause an incident</p>
+<p class="win"><strong>Your win:</strong> You write two alerts, break the real service, and predict what fires and when.</p>
+<h2>Recall</h2>
+<p>Write both lines on paper before you open the file: <em>line = budget share × SLO window / long window</em>. The fast alert fires at 10 % of the budget, and its long window is 10 minutes. The slow alert fires at 25 %, and its long window is 2 hours.</p>
+<details><summary>Compare your numbers</summary><p>Fast: 0.10 × 1,440 min / 10 min = 14.4. Slow: 0.25 × 24 h / 2 h = 3.</p></details>
+<h2>1. Write the alerts</h2>
+<p>Open <a href="../rules/3-alerts.yaml"><code>rules/3-alerts.yaml</code></a>. Write only the two <code>expr</code> lines.</p>
+<table><tr><th>Alert</th><th>Long window</th><th>Short window</th><th>Line</th></tr>
+<tr><td>Fast, wakes a person</td><td>10m</td><td>2m</td><td>14.4</td></tr>
+<tr><td>Slow, makes a ticket</td><td>2h</td><td>10m</td><td>3</td></tr></table>
+<details><summary>Hint 1</summary><p>The long window says: this is large enough to matter. The short window says: it still happens now. Both must agree.</p></details>
+<details><summary>Hint 2</summary><p>PromQL has the operators <code>and</code> and <code>or</code> between two comparisons.</p></details>
+<pre><code>just test 3
+just apply 3</code></pre>
+<p>The check fails if you leave out one of the windows. Try it: remove the short window from the fast alert, and read which moment fails.</p>
+<p><strong>Done when:</strong> the check prints <code>SUCCESS</code>, and <a href="http://localhost:9090/alerts">localhost:9090/alerts</a> shows two inactive alerts.</p>
+<h2>2. Predict the incident</h2>
+<p>The load must run for at least 10 minutes before this step. You will break the service for 5 minutes. Write your guess for each line:</p>
+<ol><li>How long after the break does the fast alert fire?</li><li>Does the slow alert fire too?</li><li>How long after the fix does the fast alert stop?</li></ol>
+<h2>3. Break it</h2>
+<p>Plot the three burn rates in the Graph tab: <code>{__name__=~"slo:.*burnrate.*"}</code>. Then:</p>
+<pre><code>just break</code></pre>
+<p>The Service now sends traffic to port 9999, and nothing listens there. The pods stay healthy. Only the SLI sees the problem. Look at the Alerts page and write down the time of each change. After 5 minutes:</p>
+<pre><code>just fix</code></pre>
+<h2>4. Compare</h2>
+<details><summary>Open this after the fix</summary>
+<ol><li><strong>Fast alert:</strong> 14.4 % of 10 minutes is 86 seconds. Prometheus reads the metric and runs the rules each 30 seconds, so expect about 2 to 3 minutes.</li>
+<li><strong>Slow alert:</strong> yes. 300 failures / 7,200 requests = 4.2 %, a burn rate of 4.2. In a young lab the 2h window holds less data, so the alert fires earlier.</li>
+<li><strong>The end:</strong> the fast alert stops about 2 to 3 minutes after the fix, when the 2m window is clean. The 10m burn rate is still high then. The slow alert needs about 10 minutes more.</li></ol></details>
+<p><strong>Done when:</strong> you explain each difference between your guess and the graph in one sentence.</p>
+<h2>Check yourself</h2>
+<div class="quiz" data-answer="1"><p class="q"><span class="label">Question 1</span>You remove the 2m window from the fast alert. What changes?</p><button type="button">It fires earlier than before</button><button type="button">It stops later than before</button><button type="button">It never fires at all</button><p class="why" hidden>The 10m window stays above the line for minutes after the fix. The person on call looks for a fault that is gone.</p></div>
+<div class="quiz" data-answer="1"><p class="q"><span class="label">Question 2</span>Traefik itself is down. What does your fast alert do?</p><button type="button">It fires within two minutes</button><button type="button">It stays silent all day</button><button type="button">It fires as a ticket</button><p class="why" hidden>A hop that is down counts nothing, so the SLI has no new data. That is why Traefik needs its own probe.</p></div>
+<p class="sources">Sources: <a href="https://sre.google/workbook/alerting-on-slos/">SRE Workbook, chapter 5: Alerting on SLOs</a> (a long and a short window). The lab scales its numbers from 30 days to 1 day.</p>
+<p class="score"></p>
+<div class="box"><strong>Read next:</strong> <a href="https://sre.google/workbook/alerting-on-slos/">SRE Workbook, chapter 5: Alerting on SLOs</a>. Read approaches 1 to 6 in order. Each one solves a problem of the one before it, and you wrote number 6.</div>
+<div class="box"><strong>Ask your teacher.</strong> Run <code>/teach</code> in <code>code/learn/slo-lab</code>. Paste your rule and the output of the check. You get a hint, not the answer.</div>
+<nav><a href="../README.md">Lab</a><a href="../MISSION.md">Mission</a><a href="0002-error-budget-and-burn-rate.html">← Previous</a><a class="next" href="0004-latency-and-dashboard.html">Next →</a></nav>
+</body>
+</html>

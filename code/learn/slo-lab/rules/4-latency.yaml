@@ -1,0 +1,20 @@
+# Lesson 4: the latency SLI (300 ms) and its error budget (SLO 95 %).
+# Flow: README.md#the-loop
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: slo-lab-latency
+  namespace: monitoring
+  labels:
+    # Prometheus loads only the rules with this label.
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: slo-lab-latency
+      rules:
+        - record: sli:productpage_latency:ratio_rate10m
+          expr: vector(-1) # you write this
+        - record: sli:productpage_latency:ratio_1d
+          expr: vector(-1) # you write this
+        - record: slo:productpage_latency:budget_used
+          expr: vector(-1) # you write this

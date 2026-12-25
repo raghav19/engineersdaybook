@@ -1,0 +1,78 @@
+# The done check of lesson 2.
+# Format: https://prometheus.io/docs/prometheus/latest/configuration/unit_testing_rules/
+rule_files:
+  - ../.build/1-sli.yaml
+  - ../.build/2-budget.yaml
+evaluation_interval: 30s
+tests:
+  - name: a quiet day
+    interval: 30s
+    input_series:
+      - series: 'traefik_service_requests_total{service="httproute-bookinfo-productpage-gw-kube-system-traefik-gateway-ep-web-0-0123456789-svc-bookinfo-productpage-0@kubernetesgateway", code="200"}'
+        values: '0+30x2880'
+    promql_expr_test:
+      - expr: round(slo:productpage_availability:target, 0.001)
+        eval_time: 1d
+        exp_samples:
+          - value: 0.99
+      - expr: round(slo:productpage_availability:burnrate2m, 0.001)
+        eval_time: 1d
+        exp_samples:
+          - value: 0
+      - expr: round(slo:productpage_availability:budget_used, 0.001)
+        eval_time: 1d
+        exp_samples:
+          - value: 0
+      - expr: round(slo:productpage_availability:budget_remaining, 0.001)
+        eval_time: 1d
+        exp_samples:
+          - value: 1
+
+  - name: a full outage in the last 10 minutes of the day
+    interval: 30s
+    input_series:
+      - series: 'traefik_service_requests_total{service="httproute-bookinfo-productpage-gw-kube-system-traefik-gateway-ep-web-0-0123456789-svc-bookinfo-productpage-0@kubernetesgateway", code="200"}'
+        values: '0+30x2860 85800x20'
+      - series: 'traefik_service_requests_total{service="httproute-bookinfo-productpage-gw-kube-system-traefik-gateway-ep-web-0-0123456789-svc-bookinfo-productpage-0@kubernetesgateway", code="502"}'
+        values: '0+0x2860 30+30x19'
+    promql_expr_test:
+      - expr: round(slo:productpage_availability:burnrate2m, 0.1)
+        eval_time: 1d
+        exp_samples:
+          - value: 100
+      - expr: round(slo:productpage_availability:burnrate10m, 0.1)
+        eval_time: 1d
+        exp_samples:
+          - value: 100
+      # 600 of 7,200 requests failed.
+      - expr: round(slo:productpage_availability:burnrate2h, 0.1)
+        eval_time: 1d
+        exp_samples:
+          - value: 8.3
+      # 600 of the 864 allowed failures.
+      - expr: round(slo:productpage_availability:budget_used, 0.01)
+        eval_time: 1d
+        exp_samples:
+          - value: 0.69
+      - expr: round(slo:productpage_availability:budget_remaining, 0.01)
+        eval_time: 1d
+        exp_samples:
+          - value: 0.31
+
+  - name: 2 % of the requests fail all day
+    interval: 30s
+    input_series:
+      - series: 'traefik_service_requests_total{service="httproute-bookinfo-productpage-gw-kube-system-traefik-gateway-ep-web-0-0123456789-svc-bookinfo-productpage-0@kubernetesgateway", code="200"}'
+        values: '0+29.4x2880'
+      - series: 'traefik_service_requests_total{service="httproute-bookinfo-productpage-gw-kube-system-traefik-gateway-ep-web-0-0123456789-svc-bookinfo-productpage-0@kubernetesgateway", code="502"}'
+        values: '0+0.6x2880'
+    promql_expr_test:
+      - expr: round(slo:productpage_availability:burnrate2h, 0.1)
+        eval_time: 1d
+        exp_samples:
+          - value: 2
+      # The budget is overspent, so the value is below 0.
+      - expr: round(slo:productpage_availability:budget_remaining, 0.1)
+        eval_time: 1d
+        exp_samples:
+          - value: -1

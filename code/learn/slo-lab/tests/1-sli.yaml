@@ -1,0 +1,82 @@
+# The done check of lesson 1. One sample each 30 s, so 1 request per second adds 30.
+# Format: https://prometheus.io/docs/prometheus/latest/configuration/unit_testing_rules/
+rule_files:
+  - ../.build/1-sli.yaml
+evaluation_interval: 30s
+tests:
+  - name: no request ever failed, so no 5xx series exists
+    interval: 30s
+    input_series:
+      - series: 'traefik_service_requests_total{service="httproute-bookinfo-productpage-gw-kube-system-traefik-gateway-ep-web-0-0123456789-svc-bookinfo-productpage-0@kubernetesgateway", code="200"}'
+        values: '0+30x2880'
+    promql_expr_test:
+      - expr: round(sli:productpage_availability:ratio_rate2m, 0.001)
+        eval_time: 1d
+        exp_samples:
+          - value: 1
+      - expr: round(sli:productpage_availability:ratio_rate10m, 0.001)
+        eval_time: 1d
+        exp_samples:
+          - value: 1
+      - expr: round(sli:productpage_availability:ratio_rate2h, 0.001)
+        eval_time: 1d
+        exp_samples:
+          - value: 1
+      - expr: round(sli:productpage_availability:ratio_1d, 0.001)
+        eval_time: 1d
+        exp_samples:
+          - value: 1
+
+  - name: 2 % answer 502, and another service is down
+    interval: 30s
+    input_series:
+      - series: 'traefik_service_requests_total{service="httproute-bookinfo-productpage-gw-kube-system-traefik-gateway-ep-web-0-0123456789-svc-bookinfo-productpage-0@kubernetesgateway", code="200"}'
+        values: '0+28x2880'
+      - series: 'traefik_service_requests_total{service="httproute-bookinfo-productpage-gw-kube-system-traefik-gateway-ep-web-0-0123456789-svc-bookinfo-productpage-0@kubernetesgateway", code="404"}'
+        values: '0+1.4x2880'
+      - series: 'traefik_service_requests_total{service="httproute-bookinfo-productpage-gw-kube-system-traefik-gateway-ep-web-0-0123456789-svc-bookinfo-productpage-0@kubernetesgateway", code="502"}'
+        values: '0+0.6x2880'
+      - series: 'traefik_service_requests_total{service="httproute-monitoring-prometheus-gw-kube-system-traefik-gateway-ep-web-0-0123456789-svc-monitoring-kube-prometheus-stack-prometheus-0@kubernetesgateway", code="502"}'
+        values: '0+30x2880'
+    promql_expr_test:
+      # A 404 is a good answer. The other service must not count.
+      - expr: round(sli:productpage_availability:ratio_rate2m, 0.001)
+        eval_time: 1d
+        exp_samples:
+          - value: 0.98
+      - expr: round(sli:productpage_availability:ratio_rate10m, 0.001)
+        eval_time: 1d
+        exp_samples:
+          - value: 0.98
+      - expr: round(sli:productpage_availability:ratio_rate2h, 0.001)
+        eval_time: 1d
+        exp_samples:
+          - value: 0.98
+      - expr: round(sli:productpage_availability:ratio_1d, 0.001)
+        eval_time: 1d
+        exp_samples:
+          - value: 0.98
+
+  - name: a full outage in the last 10 minutes of the day
+    interval: 30s
+    input_series:
+      - series: 'traefik_service_requests_total{service="httproute-bookinfo-productpage-gw-kube-system-traefik-gateway-ep-web-0-0123456789-svc-bookinfo-productpage-0@kubernetesgateway", code="200"}'
+        values: '0+30x2860 85800x20'
+      - series: 'traefik_service_requests_total{service="httproute-bookinfo-productpage-gw-kube-system-traefik-gateway-ep-web-0-0123456789-svc-bookinfo-productpage-0@kubernetesgateway", code="502"}'
+        values: '0+0x2860 30+30x19'
+    promql_expr_test:
+      # Every request of the last 2 minutes failed.
+      - expr: round(sli:productpage_availability:ratio_rate2m, 0.001)
+        eval_time: 1d
+        exp_samples:
+          - value: 0
+      # 600 of 7,200 requests failed.
+      - expr: round(sli:productpage_availability:ratio_rate2h, 0.001)
+        eval_time: 1d
+        exp_samples:
+          - value: 0.917
+      # 600 of 86,400 requests failed.
+      - expr: round(sli:productpage_availability:ratio_1d, 0.001)
+        eval_time: 1d
+        exp_samples:
+          - value: 0.993

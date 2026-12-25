@@ -1,0 +1,27 @@
+# One request each second to Bookinfo, through Traefik.
+# The script is the ConfigMap `load-script` of code/agent-ops/platform/tests/bookinfo-load.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: load
+  namespace: bookinfo
+spec:
+  selector:
+    matchLabels:
+      app: load
+  template:
+    metadata:
+      labels:
+        app: load
+    spec:
+      containers:
+        - name: k6
+          image: grafana/k6:2.3.0
+          args: [run, --quiet, /scripts/load.js]
+          volumeMounts:
+            - name: script
+              mountPath: /scripts
+      volumes:
+        - name: script
+          configMap:
+            name: load-script

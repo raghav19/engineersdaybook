@@ -1,0 +1,26 @@
+# Lesson 2: the SLO target, the burn rates and the error budget.
+# Flow: README.md#the-loop
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: slo-lab-budget
+  namespace: monitoring
+  labels:
+    # Prometheus loads only the rules with this label.
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: slo-lab-budget
+      rules:
+        - record: slo:productpage_availability:target
+          expr: vector(-1) # you write this
+        - record: slo:productpage_availability:burnrate2m
+          expr: vector(-1) # you write this
+        - record: slo:productpage_availability:burnrate10m
+          expr: vector(-1) # you write this
+        - record: slo:productpage_availability:burnrate2h
+          expr: vector(-1) # you write this
+        - record: slo:productpage_availability:budget_used
+          expr: vector(-1) # you write this
+        - record: slo:productpage_availability:budget_remaining
+          expr: vector(-1) # you write this

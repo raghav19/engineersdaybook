@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 2: The error budget and the burn rate</title>
+<link rel="stylesheet" href="../../../karpenter-kwok/assets/lesson.css">
+<script src="../../../karpenter-kwok/assets/quiz.js" defer></script>
+</head>
+<body>
+<nav><a href="../README.md">Lab</a><a href="../MISSION.md">Mission</a><a href="0001-availability-sli.html">← Previous</a><a class="next" href="0003-burn-rate-alerts.html">Next →</a></nav>
+<h1>Lesson 2: The error budget and the burn rate</h1>
+<p class="meta">15 minutes · you write 6 rules</p>
+<p class="win"><strong>Your win:</strong> You turn the SLI into two numbers: how much budget is left, and how fast it goes.</p>
+<h2>Predict</h2>
+<p>Do the arithmetic on paper first. The SLO is 99 % over 1 day, at 1 request per second.</p>
+<div class="quiz" data-answer="1"><p class="q"><span class="label">Predict 1</span>Every request fails for 5 minutes. How much of the budget of the day is gone?</p><button type="button">About 5 percent</button><button type="button">About 35 percent</button><button type="button">About 69 percent</button><p class="why" hidden>300 failed requests / 864 allowed = 35 %. The 10-minute outage used 69 %.</p></div>
+<div class="quiz" data-answer="1"><p class="q"><span class="label">Predict 2</span>Every request fails. What is the burn rate over 2 minutes?</p><button type="button">It is 14.4</button><button type="button">It is 100</button><button type="button">It is 864</button><p class="why" hidden>The share that fails is 1, and the share that may fail is 0.01. 1 / 0.01 = 100. This is the highest burn rate that a 99 % SLO can have.</p></div>
+<h2>1. Write the rules</h2>
+<p>Open <a href="../rules/2-budget.yaml"><code>rules/2-budget.yaml</code></a>. Use the names of your lesson 1 rules. Do not write the Traefik metric again.</p>
+<table><tr><th>Rule ends in</th><th>Question</th></tr>
+<tr><td><code>target</code></td><td>What did we promise? (0.99)</td></tr>
+<tr><td><code>burnrate2m</code>, <code>10m</code>, <code>2h</code></td><td>How many times too fast do we fail in this window?</td></tr>
+<tr><td><code>budget_used</code></td><td>Which share of the 864 failures is gone?</td></tr>
+<tr><td><code>budget_remaining</code></td><td>Which share is left?</td></tr></table>
+<details><summary>Hint 1</summary><p>Failed share = 1 − SLI. Allowed share = 1 − SLO. All the burn rates divide the first by the second.</p></details>
+<details><summary>Hint 2</summary><p>You said it yourself: “same one, instead of 1d if we do for 2m, that is burn rate”. So <code>budget_used</code> has the same formula, over 1 day.</p></details>
+<details><summary>Hint 3</summary><p>A rule needs a query, and 0.99 is only a number. <code>vector()</code> turns a number into a query result.</p></details>
+<h2>2. Check and apply</h2>
+<pre><code>just test 2
+just apply 2</code></pre>
+<p>The check has your own example: a full outage for 10 minutes. It expects 0.69 used and 0.31 left.</p>
+<p><strong>Done when:</strong> the check prints <code>SUCCESS</code>. In Prometheus, <code>slo:productpage_availability:budget_remaining</code> is 1, and each burn rate is 0.</p>
+<h2>Check yourself</h2>
+<div class="quiz" data-answer="1"><p class="q"><span class="label">Question 1</span>2 % of the requests fail, all day. What is budget_remaining at the end?</p><button type="button">Exactly zero</button><button type="button">Minus one</button><button type="button">Plus one</button><p class="why" hidden>The burn rate is 2, so the service used the budget twice. 1 − 2 = −1. The negative value shows how far you overspent.</p></div>
+<div class="quiz" data-answer="1"><p class="q"><span class="label">Question 2</span>The lab is 30 minutes old. A 3-minute outage shows budget_used = 10. What happened?</p><button type="button">The formula is wrong here</button><button type="button">The window is still young</button><button type="button">The counter had a reset</button><p class="why" hidden>3 of 30 minutes is 10 % of the traffic so far, and 10 % / 1 % = 10. After a full day, the same outage is 180 / 864 = 21 %.</p></div>
+<p class="sources">Sources: <a href="https://sre.google/workbook/implementing-slos/">SRE Workbook, chapter 2</a> (the error budget is 100 % minus the SLO) · <a href="https://sre.google/workbook/alerting-on-slos/">SRE Workbook, chapter 5: Alerting on SLOs</a> (the burn rate) · <a href="https://prometheus.io/docs/prometheus/latest/querying/functions/">Prometheus: Query functions</a> (<code>vector</code>)</p>
+<p class="score"></p>
+<div class="box"><strong>Read next:</strong> <a href="https://sre.google/workbook/implementing-slos/">SRE Workbook, chapter 2</a>. Read how a team decides what to do when the budget is gone. An SLO without that decision is only a graph.</div>
+<div class="box"><strong>Ask your teacher.</strong> Run <code>/teach</code> in <code>code/learn/slo-lab</code>. Paste your rule and the output of the check. You get a hint, not the answer.</div>
+<nav><a href="../README.md">Lab</a><a href="../MISSION.md">Mission</a><a href="0001-availability-sli.html">← Previous</a><a class="next" href="0003-burn-rate-alerts.html">Next →</a></nav>
+</body>
+</html>

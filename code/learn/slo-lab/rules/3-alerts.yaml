@@ -1,0 +1,28 @@
+# Lesson 3: the two burn-rate alerts.
+# Flow: README.md#the-loop
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: slo-lab-alerts
+  namespace: monitoring
+  labels:
+    # Prometheus loads only the rules with this label.
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: slo-lab-alerts
+      rules:
+        - alert: ProductpageFastBurn
+          expr: vector(0) > 1 # you write this
+          labels:
+            severity: page
+            purpose: practice
+          annotations:
+            summary: productpage burns its error budget fast
+        - alert: ProductpageSlowBurn
+          expr: vector(0) > 1 # you write this
+          labels:
+            severity: ticket
+            purpose: practice
+          annotations:
+            summary: productpage leaks its error budget

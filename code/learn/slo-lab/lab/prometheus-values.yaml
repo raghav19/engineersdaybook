@@ -1,0 +1,28 @@
+# The lab changes to the kube-prometheus-stack values of code/agent-ops.
+# The recipe `up` in the justfile puts them on top of the agent-ops values.
+alertmanager:
+  enabled: false
+# Only your own alerts show on the Alerts page.
+defaultRules:
+  create: false
+# Node exporter needs a shared mount of /, and a k3d node has none.
+nodeExporter:
+  enabled: false
+# k3s runs these parts in one process, so their targets stay down.
+kubeControllerManager:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeProxy:
+  enabled: false
+kubeScheduler:
+  enabled: false
+grafana:
+  enabled: true
+  # No login: `just ui` opens Grafana on localhost only.
+  grafana.ini:
+    auth:
+      disable_login_form: true
+    auth.anonymous:
+      enabled: true
+      org_role: Admin

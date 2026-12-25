@@ -1,0 +1,76 @@
+# The done check of lesson 3. Each outage starts 3 hours after the start of the data.
+# Format: https://prometheus.io/docs/prometheus/latest/configuration/unit_testing_rules/
+rule_files:
+  - ../.build/1-sli.yaml
+  - ../.build/2-budget.yaml
+  - ../.build/3-alerts.yaml
+evaluation_interval: 30s
+tests:
+  - name: a full outage of 3 minutes, then a fix
+    interval: 30s
+    input_series:
+      - series: 'traefik_service_requests_total{service="httproute-bookinfo-productpage-gw-kube-system-traefik-gateway-ep-web-0-0123456789-svc-bookinfo-productpage-0@kubernetesgateway", code="200"}'
+        values: '0+30x360 10800x6 10830+30x60'
+      - series: 'traefik_service_requests_total{service="httproute-bookinfo-productpage-gw-kube-system-traefik-gateway-ep-web-0-0123456789-svc-bookinfo-productpage-0@kubernetesgateway", code="502"}'
+        values: '0+0x360 30+30x5 180x61'
+    promql_expr_test:
+      # After 1 minute, 10 % of the 10m window failed. The line is 14.4 %.
+      - expr: count(ALERTS{alertname="ProductpageFastBurn", alertstate="firing"})
+        eval_time: 3h1m
+        exp_samples: []
+      # After 2 minutes, 20 % failed.
+      - expr: count(ALERTS{alertname="ProductpageFastBurn", alertstate="firing"})
+        eval_time: 3h2m
+        exp_samples:
+          - value: 1
+      # 4 minutes after the fix, the 10m burn rate is still 30. The 2m window stops the alert.
+      - expr: count(ALERTS{alertname="ProductpageFastBurn", alertstate="firing"})
+        eval_time: 3h7m
+        exp_samples: []
+
+  - name: 5 % of the requests fail for 2 hours
+    interval: 30s
+    input_series:
+      - series: 'traefik_service_requests_total{service="httproute-bookinfo-productpage-gw-kube-system-traefik-gateway-ep-web-0-0123456789-svc-bookinfo-productpage-0@kubernetesgateway", code="200"}'
+        values: '0+30x360 10828.5+28.5x240'
+      - series: 'traefik_service_requests_total{service="httproute-bookinfo-productpage-gw-kube-system-traefik-gateway-ep-web-0-0123456789-svc-bookinfo-productpage-0@kubernetesgateway", code="502"}'
+        values: '0+0x360 1.5+1.5x240'
+    promql_expr_test:
+      # The burn rate is 5: above 3 and below 14.4.
+      - expr: count(ALERTS{alertname="ProductpageSlowBurn", alertstate="firing"})
+        eval_time: 5h
+        exp_samples:
+          - value: 1
+      - expr: count(ALERTS{alertname="ProductpageFastBurn", alertstate="firing"})
+        eval_time: 5h
+        exp_samples: []
+
+  - name: 10 % fail for 1 hour, then a fix
+    interval: 30s
+    input_series:
+      - series: 'traefik_service_requests_total{service="httproute-bookinfo-productpage-gw-kube-system-traefik-gateway-ep-web-0-0123456789-svc-bookinfo-productpage-0@kubernetesgateway", code="200"}'
+        values: '0+30x360 10827+27x119 14070+30x60'
+      - series: 'traefik_service_requests_total{service="httproute-bookinfo-productpage-gw-kube-system-traefik-gateway-ep-web-0-0123456789-svc-bookinfo-productpage-0@kubernetesgateway", code="502"}'
+        values: '0+0x360 3+3x119 360x61'
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="ProductpageSlowBurn", alertstate="firing"})
+        eval_time: 4h
+        exp_samples:
+          - value: 1
+      # The 2h burn rate is still 5. The 10m window stops the alert.
+      - expr: count(ALERTS{alertname="ProductpageSlowBurn", alertstate="firing"})
+        eval_time: 4h20m
+        exp_samples: []
+
+  - name: no failure
+    interval: 30s
+    input_series:
+      - series: 'traefik_service_requests_total{service="httproute-bookinfo-productpage-gw-kube-system-traefik-gateway-ep-web-0-0123456789-svc-bookinfo-productpage-0@kubernetesgateway", code="200"}'
+        values: '0+30x720'
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="ProductpageFastBurn", alertstate="firing"})
+        eval_time: 6h
+        exp_samples: []
+      - expr: count(ALERTS{alertname="ProductpageSlowBurn", alertstate="firing"})
+        eval_time: 6h
+        exp_samples: []
