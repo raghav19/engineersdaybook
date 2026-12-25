@@ -7,6 +7,8 @@ Related: [agent-sandbox-container-workload-identity](agent-sandbox-container-wor
 
 ## Answer
 
+This answer is for nono around the whole container. For nono around the agent only, sections 9 to 12 have the spike results of 2026-12-25. `--isolate net` works with one seccomp change. Section 12 has the target profile and the credential service.
+
 **Keep the three containers. nono 0.84.0 does not change the verdict of [agent-sandbox-single-container](agent-sandbox-single-container.md).**
 
 1. **Nothing important changed since 2026-12-07.** nono `v0.84.0` (2026-12-16) is the latest release. `main` has no feature commit after it (checked 2026-12-25). The namespace isolation, SPIFFE, `aws_auth` and `nono proxy` docs are the same at `v0.83.0` and `v0.84.0`. The only additions in this area are `nono proxy --connection-info` and a split supervisor for microVM guests (`nono run --host vsock://...`, NEP-0007). [primary] [doc] [measured]
@@ -118,13 +120,137 @@ Added on 2026-12-25 from `docs/cli/internals/containers.mdx`, `docs/cli/operatio
 | No doc page describes a long-lived devcontainer where the human shell, VS Code and the agent share one container. This repo uses that model, so the "one container, nono as the wall" pattern of the docs does not map to it directly. | [doc] [inference] |
 | The main reason of ADR 0004 is that the shell, VS Code and Herdr share the container and the uid with the nono supervisor. In the per-agent container pattern of the docs, no other process shares the container, so that reason does not apply. The TCP Fast Open race and the RFC1918 allowance still apply. | [inference] from [agent-sandbox-single-container](agent-sandbox-single-container.md) and section 3 |
 
-The spike in [nono-native-spike](nono-native-spike/README.md) tests this pattern on rootful Docker: namespace isolation with one seccomp change, credential injection from a file, endpoint rules and the domain allowlist. It did not run yet.
+The spike in [nono-native-spike](nono-native-spike/README.md) tests this pattern on rootful Docker: namespace isolation with one seccomp change, credential injection from a file, endpoint rules and the domain allowlist. It ran on 2026-12-25. Sections 9 to 12 have the results.
+
+## 9. Spike results
+
+Measured on 2026-12-25 on the host: kernel 7.3.10, Docker 29.10.1 (rootful, `runc`), nono 0.84.0, the agent image of `compose.yaml`. The containers were throwaway, on the default bridge network, with `cap_drop: [ALL]`, `no-new-privileges` and a read-only root. All rows are [measured]. The files in [nono-native-spike](nono-native-spike/README.md) give the first two rows. The other rows come from extra scripts that are not in the repo.
+
+**The design works for the agent.** With `unshare` and `setns` added to the Docker default seccomp profile, `nono run --isolate net` starts, and the nono proxy is the only network of the agent.
+
+| Test | Result |
+|---|---|
+| Tests 0 to 10, corrected profile | All pass, in both runs. Test 1 gives `ISOLATE-FAILED` with the default seccomp profile and `ISOLATE-OK` with the change. |
+| Test 5, first profile | **Failed.** `https://api.github.com/rate_limit` gave `200`. A credential route opens its host. `endpoint_rules` limit only the credential: a request that matches no rule goes to the host without the credential. An anonymous `POST /markdown` also gave `200`. With an `allow_domain` entry that has `endpoints`, both gave `403`. |
+| The network namespace of the agent | Its own namespace, with only `lo` and no route. |
+| Direct egress from the agent | All blocked: TCP to a private and a public address, UDP DNS, a TCP Fast Open send, raw ICMP, a listener on the container loopback, an abstract Unix socket, and `setns` to the namespace of the supervisor. Outside nono, the TCP, DNS, loopback and abstract socket controls worked. nono with no `--isolate` blocked the same list. |
+| TCP Fast Open race (section "Measured" of [agent-sandbox-single-container](agent-sandbox-single-container.md)) | 0 hits in 20,000 tries with `--isolate net`, and 0 in 20,000 without it. The control outside nono got 256 hits in 630 tries. The older test got 3 in 20,000 on kernel 6.12.38, so 0 hits without `--isolate` does not prove that the race is gone. |
+| A private address through the proxy | `200` when the address, or a name that resolves to it, is on the allowlist. `403` when it is not. So test 7 shows the allowlist, not a deny of private addresses. nono has no equal of `upstream_deny_cidrs`. |
+| Token refresh | The token file changed during a session. A `file://` route stayed at `401`. A `cmd://` route (`cat`, `cache_ttl_secs: 5`) went from `401` to `200`. |
+| Git over HTTPS, `inject_mode: basic_auth` | `git ls-remote` works. The refs of `git-receive-pack` gave `200`, also with no login and with a false login. Without nono, both gave `401`. So nono adds the credential to each request that matches the rules: the rules are the gate, not the phantom token. Nothing was pushed. |
+| `configs/nono-agent.json` with this network part and `linux.isolate.network` | Starts. `node` `fetch` gave `200`. `claude -p` with a false token got the `401` of the Anthropic API, so the path works. |
+| Two nono sessions at the same time | Both work. |
+| Start time of `nono run -- true` | About 50 ms, with and without `--isolate net`. |
+
+What the design costs:
+
+| Fact | Effect |
+|---|---|
+| A process of uid `agent` outside nono reads `/run/secrets/GH_TOKEN`. It cannot read `environ`, `maps` or `mem` of the supervisor. | The shell, VS Code and Herdr can read each token file. Today only the uid of iron-proxy can. |
+| A process outside nono has open egress. | Today the `internal: true` network stops it. |
+| With the seccomp change, `unshare -Urn` works for each process in the container. Before, it failed. | More of the kernel is open to the container. |
+
+Correction to section 5: the 0.84 schema has `tls_client_cert` and `tls_client_key` on a credential route. So nono can send a client certificate from a file. It cannot get an X.509-SVID from the Workload API.
+
+## 10. The full policy in nono
+
+Measured on 2026-12-25, with the same containers as section 9. A script converted all of `policy/agent.yaml` to `allow_domain`: 88 domains, 10 of them with method and path rules. The profile was `configs/nono-agent.json` plus this network part and `linux.isolate.network`. All rows are [measured].
+
+| Test | Result |
+|---|---|
+| Methods on `api.github.com` | `GET` on each repository, and `POST` and `PATCH` on the issues and pulls of this repository, go to GitHub. nono gives `403` to a merge (`PUT`), `DELETE`, a file write, GraphQL, a gist and an issue in another repository. |
+| `git push` | A clone, a commit with the hooks, a push of a new branch and its deletion work. The token came from `cmd://` with `inject_mode: basic_auth`. For another repository, `POST .../git-receive-pack` gets `403` from nono. |
+| Claude Code with the real token | A `claude -p` session works, with the Bash tool. In the session, `git` works and a direct connection fails. |
+| MCP servers | GitHub, drawio and the Flux schema catalog connect (`qwen mcp list`). Terraform answers a tool call in Claude Code. The Kubernetes server starts. The AWS server stayed at `pending`, with no AWS credentials. |
+| Qwen Code | The call gets to the API, which answers `401 Invalid API-key`. The live iron-proxy gets the same answer, so the stored key is not valid. |
+| k3s, with a mock API server and a private CA | `tls_ca` and the token injection work. **Trap:** the domain `kubernetes` with rules does not cover port 6443, and `DELETE` and `POST` got `200`. With the domain `kubernetes:6443`, they get `403`. The other ports stay open (section 12). |
+| AWS, with false keys | nono signs again. **Trap:** a key in the environment of nono wins over `aws_auth.profile`. nono signed with the placeholder of `compose.yaml`. With no key in the environment of nono, it used the profile. |
+| Herdr | It starts, with the default seccomp profile and with the change. |
+| Read of the profile by the agent | `/run/sandbox/configs` and `/opt`: the agent can read it. `/etc/nono`: it cannot. It cannot write in any of them. |
+| `NONO_CAP_FILE` | nono gives the agent this file in `/tmp`. It lists the paths, the allowed domains and the endpoint rules. So a move of the profile does not hide the policy. The agent can also write this file. A rewrite of it opened nothing: the token file, an unlisted domain, a direct connection and a merge stayed blocked. |
+
+## 11. Command and call blocking
+
+Measured on 2026-12-25 with nono 0.84.0, the same containers and `configs/nono-agent.json` plus the network part. Docs: `docs/cli/features/dangerous-command-blocking.mdx` and `tool-sandbox.mdx` at `v0.84.0`. The dangerous calls used a local Git repository, no cluster and false AWS keys.
+
+**Command rules stop a mistake. They are not a boundary.** The rules on the network calls are the boundary, because the proxy sees each call, with any tool.
+
+| Test | Result |
+|---|---|
+| The default list (`rm`, `chmod`, `npm` and more) with no `command_policies` | Applies to the start command only. A child of the agent runs `rm`. [measured] [doc] |
+| `command_policies` with `rm: {from: {session: "deny"}}` | Blocks `rm`, `/usr/bin/rm`, a changed `PATH`, `env rm`, `xargs rm` and a symlink. Claude Code gets the deny message in its Bash tool. |
+| The same rule, other ways to delete | Not blocked: a copy of `rm` in the work folder, `ld.so /usr/bin/rm`, `unlink`, `find -delete`, Python `os.remove`, `git clean`. |
+| Argument rules (`invocation_policy`, `contains`) | Block `git push --force`, `git push -f`, `git -C . push --force`, `kubectl delete`, `terraform destroy`, `terraform apply -destroy`, and the full path of each tool. |
+| The same rules, other forms | Not blocked: `git push origin +HEAD:main`, `--force-with-lease`, and a Git alias. `contains` compares full arguments. |
+| AWS `endpoint_policy` with `default: deny` and `operations: ["Describe*", "Get*", "List*"]` | `describe-instances` goes to AWS. nono gives `403` to `terminate-instances`, `delete-volume` and `run-instances`. |
+| S3 with a deny rule for the method `DELETE` | `403` from nono. |
+
+Traps:
+
+- One entry in `command_policies.commands` also turns on the full default list for each child. List the everyday commands (`cp`, `mv`, `chmod`, `npm`, `pip`, `kill` and more) in `commands.allow`.
+- nono does not run an executable that the group can write. Python in the agent image has mode `775`, so `python3` and `uv` fail. `chmod -R g-w /opt/mise/installs/python` corrects it.
+- nono runs only executables from `PATH`, `executable_dirs` and the work folder. Add `/run/sandbox/configs/claude-hooks` to `executable_dirs`, or the Claude hooks fail.
+- A command with argument rules runs in its own sandbox and does not get the credentials of the session. With the rule on `git`, a push to GitHub failed: "Authentication failed". Such a command needs its own credential route. This was not tested.
+- `ec2` needs `aws_auth.service: "ec2"`. Without it, nono skips the route with a warning.
+- The start time went from 56 ms to 85 ms.
+
+## 12. The target profile, tested as a whole
+
+Measured on 2026-12-25 with [agent-profile.json](nono-native-spike/agent-profile.json), nono 0.84.0 and the agent image. This profile holds the decisions of the owner. The proxy rules are the limit. The command rules are an extra layer. The credentials come from a service on a Unix socket. The AWS keys and the k3s API were false. The service was a small stand-in in the test container, not a service on the host.
+
+| Test | Result |
+|---|---|
+| Claude Code with the real token | A session works, with Bash, `git` and a Terraform MCP call. The Kubernetes server connects. The AWS server stays at `pending`. |
+| GitHub, drawio and Flux MCP servers | Connected |
+| `git push --dry-run`, Python, the Claude hooks | Work |
+| k3s: get, delete, create | Pass. A path outside the API paths gets `403`. |
+| EKS host: `DELETE`, `POST` | `403` from nono. A `GET` passes the rules. The host was not real. |
+| AWS reads (EC2, STS, S3) | nono signs them with the key of the service |
+| EC2 terminate, S3 delete | `403` from nono |
+| `rm`, `terraform destroy`, `apply -destroy`, `state rm` | Blocked by the command rules |
+| Direct connection, SSH port of `github.com` | Blocked |
+| Herdr and `curl` to the socket, outside nono | Work |
+
+Traps:
+
+- An S3 bucket host needs its own route with the region in `upstream`, `aws_auth.region` and `aws_auth.service: "s3"`. The form `https://*.s3.*.amazonaws.com` did not open the bucket hosts. A domain rule with no route sends the request with the placeholder key.
+- `command_policies` needs `/usr/lib/git-core` in `executable_dirs`, or `git` fails with "cannot exec 'remote-https'".
+- `kubectl` has no command rule. nono cannot see the cluster in the arguments. The proxy rule for each host does that.
+- An agent with `cluster-admin` on k3s can start a pod. That pod has its own network, so it does not use the nono proxy. [inference]
+
+### Credentials from a socket
+
+`credential_capture` runs `curl --unix-socket /run/cred/broker.sock http://b/<name>` in the supervisor, outside the sandbox. nono keeps the value in memory and adds it to the request.
+
+| Test, with dummy secrets | Result |
+|---|---|
+| Time for one request | 33 to 35 ms with a call to the service, 7 to 14 ms from the cache |
+| A new secret from the service | nono uses it after `cache_ttl_secs` |
+| The service fails or is slow | The agent gets `503`. nono does not use an old value. |
+| Secret on the disk of the container | None, during and after the session |
+| The agent opens the socket, with `af_unix_mediation` only | Blocked, but a race got the secret in 20 of 78 tries |
+| The same race with `linux.isolate.mounts` and `extra_masks: ["/run/cred"]` | 0 in 3,000 tries |
+| The agent tries `umount`, new namespaces, `nsenter` and `/proc/<parent>/root` | All fail |
+
+- The mask needs more system calls in the seccomp profile: `mount`, `umount`, `umount2`, `fsopen`, `fsconfig`, `fsmount`, `fspick`, `move_mount`, `open_tree`, `open_tree_attr`, `mount_setattr` and `pivot_root`. This list works. A shorter list was not tested.
+- The agent can see that the mask exists, in its mount list and in `NONO_CAP_FILE`. It cannot see the socket.
+- `cache_ttl_secs: 0` stops the reuse of a value. nono keeps each value in memory until the session ends. [src]
+- A process outside nono with the uid of the agent can use the socket. The owner accepts this for the shell and VS Code.
+
+### Ports
+
+- nono ignores the port in `allow_domain`. With `kubernetes:6443`, ports 8080, 8443 and 9100 of that host also answered. The rules and the token apply to port 6443 only.
+- An allowed domain is open on each port: `CONNECT github.com:22` got the SSH banner. `deny_domain: ["github.com:22"]` blocks it. nono refuses `*:22`.
+- `connect_port`, `open_port` and `listen_port` do not work with `linux.isolate.network`. They control direct connections only.
+- For the k3s host, `ufw` on the host blocks the other ports. A container got a timeout on a test port of the host, and the host got `200`.
 
 ## Not checked
 
 - `https://nono.sh/llms.txt` gave 404. The docs came from the same `.mdx` files in the GitHub repo at the tag `v0.84.0`. No host was blocked.
-- The spike above did not run. The sandbox has no Docker API.
+- The hybrid spike in the Answer section did not run. The spike of section 9 tests a different design, with no iron-proxy.
+- A credential service on the host, with Bitwarden.
+- AWS with real credentials, the AWS MCP server, the real k3s API, Qwen Code with a valid key, `crane` to ghcr.io, and a long interactive Claude session.
 - Whether `--upstream-proxy` works with `--isolate net` in one session. The docs do not list it as a rejected combination.
 - Whether `nono proxy` has a reload or management API like iron-proxy `management.listen`.
 - Whether agentgateway can accept a JWT-SVID as a bearer token for the `source.spiffeId` policy.
-- A custom seccomp profile for the agent container, and its effect on the other processes of the container.
+- VS Code in a container with the custom seccomp profile.

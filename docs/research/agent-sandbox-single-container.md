@@ -9,6 +9,7 @@ Related: [agent-sandbox-devcontainer-spike](agent-sandbox-devcontainer-spike.md)
 Related: [agent-sandbox-read-egress-scope](agent-sandbox-read-egress-scope.md): iron-proxy's `upstream_deny_cidrs` rule and its redirect and path checks. This note uses those as the baseline for comparing nono's network filter.
 Related: [nono-tcp-port-rules](nono-tcp-port-rules.md): `configs/nono-agent.json` now has a `network` section that limits TCP to the proxy port.
 Related: [nono-native-devcontainer](nono-native-devcontainer.md): checks this verdict against nono 0.84.0 (2026-12-25). The verdict stays. `--isolate net` still fails in the agent container, and nono docs name "the container itself" as the outside namespace.
+Related: [nono-native-devcontainer](nono-native-devcontainer.md), section 9: `--isolate net` starts in the container with `unshare` and `setns` allowed. The TCP Fast Open race got 0 hits in 20,000 tries on kernel 7.3.10.
 
 ## Answer
 
