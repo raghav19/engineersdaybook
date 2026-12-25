@@ -10,7 +10,7 @@
 <body>
 <nav><a href="../README.md">Lab</a><a href="../MISSION.md">Mission</a><a class="next" href="0002-error-budget-and-burn-rate.html">Next →</a></nav>
 <h1>Lesson 1: The availability SLI</h1>
-<p class="meta">20 minutes · you write 4 rules</p>
+<p class="meta">35 minutes · you write 4 rules</p>
 <p class="win"><strong>Your win:</strong> You write the availability SLI of a real service from memory, and Prometheus records it.</p>
 <h2>Start the lab</h2>
 <p>Run this on the host, in <code>code/learn/slo-lab</code>:</p>
@@ -29,7 +29,34 @@
 <p>The hash in the name can change, so match the name with a regular expression (<code>=~</code>).</p>
 <p>Prometheus and Grafana also have a row, because you open them through the same Traefik. Your SLI must not count them.</p>
 <p><strong>Done when:</strong> you run the query twice, one minute apart, and the 200 row grows by about 60. Is the result empty? See <a href="../README.md">the README</a>, section “No data”.</p>
-<h2>2. Write the rules</h2>
+<h2>2. Practice the queries</h2>
+<p>Run each query in the Table tab of Prometheus. Each one adds one idea. Say what you expect, then open the answer.</p>
+<ol>
+<li><p><strong>The raw counter.</strong> Traefik counts each request since its start.</p>
+<pre><code>traefik_service_requests_total</code></pre>
+<details><summary>What you see</summary><p>One row for each set of labels. The value only grows. It tells you nothing about now.</p></details></li>
+<li><p><strong>One service.</strong> A matcher in <code>{}</code> keeps only the rows that you want.</p>
+<pre><code>traefik_service_requests_total{service=~"httproute-bookinfo-productpage-.*"}</code></pre>
+<details><summary>What you see</summary><p>One row for each code of productpage. Prometheus and Grafana are gone.</p></details></li>
+<li><p><strong>A window.</strong> <code>[2m]</code> asks for all samples of the last 2 minutes.</p>
+<pre><code>traefik_service_requests_total{service=~"httproute-bookinfo-productpage-.*"}[2m]</code></pre>
+<details><summary>What you see</summary><p>About four values in each row, one for each 30 seconds. The Graph tab gives an error, because it cannot draw a list of samples.</p></details></li>
+<li><p><strong>The speed.</strong> <code>rate()</code> turns the samples of a window into a growth per second.</p>
+<pre><code>rate(traefik_service_requests_total{service=~"httproute-bookinfo-productpage-.*"}[2m])</code></pre>
+<details><summary>What you see</summary><p>About 1, because the load sends 1 request each second.</p></details></li>
+<li><p><strong>One number.</strong> <code>sum()</code> adds the rows and drops the labels.</p>
+<pre><code>sum(rate(traefik_service_requests_total{service=~"httproute-bookinfo-productpage-.*"}[2m]))</code></pre>
+<details><summary>What you see</summary><p>One row with the empty label set <code>{}</code>. You need this form on both sides of a division.</p></details></li>
+<li><p><strong>Split by code.</strong> First make some 404 answers. Run the first command on the host, and wait 2 minutes until it ends. Then run the query.</p>
+<pre><code>for i in $(seq 120); do curl -s -o /dev/null http://127.0.0.1:8080/nope; sleep 1; done</code></pre>
+<pre><code>sum by (code) (rate(traefik_service_requests_total{service=~"httproute-bookinfo-productpage-.*"}[2m]))</code></pre>
+<details><summary>What you see</summary><p>A row for 200 and a row for 404, each near 1. There is no row for 502, because no request failed yet.</p></details></li>
+<li><p><strong>A count.</strong> <code>increase()</code> is the rate multiplied by the length of the window.</p>
+<pre><code>sum(increase(traefik_service_requests_total{service=~"httproute-bookinfo-productpage-.*"}[10m]))</code></pre>
+<details><summary>What you see</summary><p>About 600 from the load, and up to 120 more from the 404 answers. In the first 10 minutes of the lab, you see less. The value is not a whole number, because Prometheus estimates the edges of the window.</p></details></li>
+</ol>
+<p><strong>Now you:</strong> write one query for the share of good requests in the last 2 minutes. Run the 404 loop again at the same time. The result must have one row, and its value must stay 1.</p>
+<h2>3. Write the rules</h2>
 <p>Open <a href="../rules/1-sli.yaml"><code>rules/1-sli.yaml</code></a>. Replace each <code>vector(-1)</code> with your query. The SLI is the same in all four rules, and only the window changes:</p>
 <table><tr><th>Rule ends in</th><th>Window</th><th>You use it for</th></tr>
 <tr><td><code>ratio_rate2m</code></td><td>2 minutes</td><td>Is it still broken?</td></tr>
@@ -40,7 +67,7 @@
 <details><summary>Hint 1</summary><p>Say it in words first: good requests, divided by all valid requests. That is two sums with a division between them.</p></details>
 <details><summary>Hint 2</summary><p>The metric is a counter. You need its growth in the window, and not its value. The <code>1d</code> rule can use <code>increase()</code>.</p></details>
 <details><summary>Hint 3</summary><p>The two sums differ in one label matcher. <code>!~</code> means “does not match”.</p></details>
-<h2>3. Check them</h2>
+<h2>4. Check them</h2>
 <pre><code>just test 1</code></pre>
 <p>The check gives your rules three days of fake traffic. <code>exp</code> is the correct value, and <code>got</code> is yours.</p>
 <table><tr><th>You see</th><th>Probable cause</th></tr>
@@ -49,14 +76,14 @@
 <tr><td>A value that is too low on the 2 % day</td><td>You count 404 as bad, or you count another service.</td></tr>
 <tr><td>The same value for each window</td><td>You did not change the window.</td></tr></table>
 <p><strong>Done when:</strong> the check prints <code>SUCCESS</code>.</p>
-<h2>4. Run them on the live service</h2>
+<h2>5. Run them on the live service</h2>
 <pre><code>just apply 1</code></pre>
 <p>Wait two minutes. Then plot <code>{__name__=~"sli:.*"}</code> in the Graph tab.</p>
 <p><strong>Done when:</strong> you see four lines at 1.</p>
 <h2>Check yourself</h2>
 <div class="quiz" data-answer="1"><p class="q"><span class="label">Question 1</span>Why do you write good / valid, and not 1 − bad / valid?</p><button type="button">It needs one less division</button><button type="button">It works before any failure</button><button type="button">It counts the slow requests</button><p class="why" hidden>Before the first 5xx, the bad series does not exist. A query on it returns nothing, and an empty SLI looks like a broken monitor.</p></div>
 <div class="quiz" data-answer="1"><p class="q"><span class="label">Question 2</span>The cluster is 15 minutes old. What does the 1d rule show now?</p><button type="button">No value for one day</button><button type="button">The SLI of 15 minutes</button><button type="button">The value zero until tomorrow</button><p class="why" hidden>The window holds only the data that exists. Remember this in lesson 2: a young window makes each failure look large.</p></div>
-<p class="sources">Sources: <a href="https://sre.google/workbook/implementing-slos/">SRE Workbook, chapter 2</a> (the SLI as good events divided by total events) · <a href="https://prometheus.io/docs/practices/rules/">Prometheus: Recording rules</a> (add up both sides, then divide) · <a href="https://doc.traefik.io/traefik/reference/install-configuration/observability/metrics/">Traefik: Metrics</a> · <a href="https://prometheus.io/docs/prometheus/latest/configuration/unit_testing_rules/">Prometheus: Unit testing for rules</a></p>
+<p class="sources">Sources: <a href="https://sre.google/workbook/implementing-slos/">SRE Workbook, chapter 2</a> (the SLI as good events divided by total events) · <a href="https://prometheus.io/docs/practices/rules/">Prometheus: Recording rules</a> (add up both sides, then divide) · <a href="https://prometheus.io/docs/prometheus/latest/querying/functions/">Prometheus: Query functions</a> (<code>rate</code> and <code>increase</code>) · <a href="https://doc.traefik.io/traefik/reference/install-configuration/observability/metrics/">Traefik: Metrics</a> · <a href="https://prometheus.io/docs/prometheus/latest/configuration/unit_testing_rules/">Prometheus: Unit testing for rules</a></p>
 <p class="score"></p>
 <div class="box"><strong>Read next:</strong> <a href="https://sre.google/workbook/implementing-slos/">SRE Workbook, chapter 2</a>. Read “What to Measure: Using SLIs”. It gives the reason for the good / valid form.</div>
 <div class="box"><strong>Ask your teacher.</strong> Run <code>/teach</code> in <code>code/learn/slo-lab</code>. Paste your rule and the output of the check. You get a hint, not the answer.</div>

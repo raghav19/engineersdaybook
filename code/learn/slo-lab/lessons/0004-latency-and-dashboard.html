@@ -8,16 +8,32 @@
 <script src="../../../karpenter-kwok/assets/quiz.js" defer></script>
 </head>
 <body>
-<nav><a href="../README.md">Lab</a><a href="../MISSION.md">Mission</a><a href="0003-burn-rate-alerts.html">← Previous</a></nav>
+<nav><a href="../README.md">Lab</a><a href="../MISSION.md">Mission</a><a href="0003-burn-rate-alerts.html">← Previous</a><a class="next" href="0005-traefik-slo.html">Next →</a></nav>
 <h1>Lesson 4: The latency SLI and the dashboard</h1>
-<p class="meta">30 minutes · you write 3 rules and 4 panels</p>
+<p class="meta">40 minutes · you write 3 rules and 4 panels</p>
 <p class="win"><strong>Your win:</strong> You measure “fast enough”, and you put the whole SLO on one Grafana page.</p>
 <h2>Predict</h2>
 <div class="quiz" data-answer="2"><p class="q"><span class="label">Predict 1</span>A service answers each request with a 502 in 2 ms. What must the latency SLI say?</p><button type="button">All requests are fast</button><button type="button">No requests are fast</button><button type="button">It has no answer</button><p class="why" hidden>The latency SLI counts successful requests only. There are none, so it is 0 / 0. The availability SLI reports this incident.</p></div>
-<h2>1. Look at the buckets</h2>
-<pre><code>sum by (le) (rate(traefik_service_request_duration_seconds_bucket{service=~&quot;.*productpage.*&quot;}[5m]))</code></pre>
-<p>The buckets are cumulative: <code>le="0.3"</code> counts each request of 300 ms or less.</p>
-<p><strong>Done when:</strong> you say why <code>+Inf</code> is about 1.</p>
+<h2>1. Practice the queries</h2>
+<p>Run each query in the Table tab of Prometheus. Each one adds one idea. Say what you expect, then open the answer.</p>
+<ol>
+<li><p><strong>The requests.</strong> <code>_count</code> counts each request with a duration.</p>
+<pre><code>sum(rate(traefik_service_request_duration_seconds_count{service=~"httproute-bookinfo-productpage-.*"}[5m]))</code></pre>
+<details><summary>What you see</summary><p>About 1 each second: the same as in lesson 1.</p></details></li>
+<li><p><strong>The buckets.</strong> Each bucket has the label <code>le</code>: less than or equal, in seconds.</p>
+<pre><code>sum by (le) (rate(traefik_service_request_duration_seconds_bucket{service=~"httproute-bookinfo-productpage-.*"}[5m]))</code></pre>
+<details><summary>What you see</summary><p>Five rows. The buckets are cumulative: <code>0.3</code> also holds the requests of <code>0.1</code>. <code>+Inf</code> holds all of them, so it is about 1.</p></details></li>
+<li><p><strong>One bucket.</strong> Keep only the requests of 300 ms or less.</p>
+<pre><code>sum(rate(traefik_service_request_duration_seconds_bucket{service=~"httproute-bookinfo-productpage-.*", le="0.3"}[5m]))</code></pre>
+<details><summary>What you see</summary><p>A little less than <code>_count</code>, or the same. The difference is the slow requests.</p></details></li>
+<li><p><strong>The average.</strong> <code>_sum</code> adds up all durations.</p>
+<pre><code>sum(rate(traefik_service_request_duration_seconds_sum{service=~"httproute-bookinfo-productpage-.*"}[5m])) / sum(rate(traefik_service_request_duration_seconds_count{service=~"httproute-bookinfo-productpage-.*"}[5m]))</code></pre>
+<details><summary>What you see</summary><p>The average in seconds. One very slow request can hide in it, so it is not a good SLI.</p></details></li>
+<li><p><strong>The 95th percentile.</strong> The time that 95 % of the requests do not exceed.</p>
+<pre><code>histogram_quantile(0.95, sum by (le) (rate(traefik_service_request_duration_seconds_bucket{service=~"httproute-bookinfo-productpage-.*"}[5m])))</code></pre>
+<details><summary>What you see</summary><p>A time in seconds. Prometheus estimates it inside one bucket. Your SLI asks the reverse question: which share is within 300 ms?</p></details></li>
+</ol>
+<p><strong>Now you:</strong> write the share of the requests of the last 5 minutes that finished in 300 ms. Then count only the successful requests, on both sides.</p>
 <h2>2. Write the rules</h2>
 <p>Open <a href="../rules/4-latency.yaml"><code>rules/4-latency.yaml</code></a>. The SLO: 95 % of the successful requests finish in 300 ms, over 1 day.</p>
 <details><summary>Hint 1</summary><p>It is the same form as lesson 1: good / valid. Good is a bucket. Valid is <code>_count</code>.</p></details>
@@ -41,10 +57,10 @@ just apply 4</code></pre>
 <h2>Check yourself</h2>
 <div class="quiz" data-answer="1"><p class="q"><span class="label">Question 1</span>The product team wants a 500 ms target. What must you change first?</p><button type="button">The Prometheus scrape interval</button><button type="button">The Traefik histogram buckets</button><button type="button">The SLO time window</button><p class="why" hidden>The default buckets are 0.1, 0.3, 1.2 and 5 seconds. Without a bucket at 0.5, this query returns nothing.</p></div>
 <div class="quiz" data-answer="1"><p class="q"><span class="label">Question 2</span>How many slow requests does the latency SLO allow each day?</p><button type="button">It allows 864</button><button type="button">It allows 4,320</button><button type="button">It allows 8,640</button><p class="why" hidden>5 % of 86,400 = 4,320. Each SLO has its own budget.</p></div>
-<p class="sources">Sources: <a href="https://prometheus.io/docs/practices/histograms/">Prometheus: Histograms and summaries</a> (a query for 300 ms needs a bucket boundary at 0.3) · <a href="https://doc.traefik.io/traefik/reference/install-configuration/observability/metrics/">Traefik: Metrics</a> (the default buckets)</p>
+<p class="sources">Sources: <a href="https://prometheus.io/docs/practices/histograms/">Prometheus: Histograms and summaries</a> (a query for 300 ms needs a bucket boundary at 0.3) · <a href="https://doc.traefik.io/traefik/reference/install-configuration/observability/metrics/">Traefik: Metrics</a> (the default buckets) · <a href="https://prometheus.io/docs/prometheus/latest/querying/functions/">Prometheus: Query functions</a> (<code>histogram_quantile</code>)</p>
 <p class="score"></p>
 <div class="box"><strong>Read next:</strong> <a href="https://prometheus.io/docs/practices/histograms/">Prometheus: Histograms and summaries</a>. It uses the same example: 95 % of the requests within 300 ms.</div>
 <div class="box"><strong>Ask your teacher.</strong> Run <code>/teach</code> in <code>code/learn/slo-lab</code>. Paste your rule and the output of the check. You get a hint, not the answer.</div>
-<nav><a href="../README.md">Lab</a><a href="../MISSION.md">Mission</a><a href="0003-burn-rate-alerts.html">← Previous</a></nav>
+<nav><a href="../README.md">Lab</a><a href="../MISSION.md">Mission</a><a href="0003-burn-rate-alerts.html">← Previous</a><a class="next" href="0005-traefik-slo.html">Next →</a></nav>
 </body>
 </html>

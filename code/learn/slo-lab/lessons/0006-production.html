@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 6: How a production team does it</title>
+<link rel="stylesheet" href="../../../karpenter-kwok/assets/lesson.css">
+<script src="../../../karpenter-kwok/assets/quiz.js" defer></script>
+</head>
+<body>
+<nav><a href="../README.md">Lab</a><a href="../MISSION.md">Mission</a><a href="0005-traefik-slo.html">← Previous</a></nav>
+<h1>Lesson 6: How a production team does it</h1>
+<p class="meta">40 minutes · you read, you decide, and you write one page</p>
+<p class="win"><strong>Your win:</strong> You explain how a production team uses the same SLO, and you write the SLO document of productpage.</p>
+<h2>1. The same formulas, with larger windows</h2>
+<table><tr><th></th><th>Your lab</th><th>A production team</th></tr>
+<tr><td>SLO window</td><td>1 day, so that you see a result today</td><td>Four weeks, rolling. Each window then has the same number of weekends.</td></tr>
+<tr><td>Traffic</td><td>A script</td><td>Users, and probes for the quiet hours</td></tr>
+<tr><td>An alert</td><td>A row on the Alerts page</td><td>A page to the person on call, or a ticket for the next working day</td></tr>
+<tr><td>No budget left</td><td>Nothing happens</td><td>The team stops its releases</td></tr></table>
+<p>The SRE Workbook gives these numbers to start with, for a window of 30 days. Calculate each line yourself: <em>line = budget share × SLO window / long window</em>.</p>
+<table><tr><th>Alert</th><th>Budget used</th><th>Long window</th><th>Short window</th><th>Line</th></tr>
+<tr><td>Page</td><td>2 %</td><td>1 hour</td><td>5 minutes</td><td>?</td></tr>
+<tr><td>Page</td><td>5 %</td><td>6 hours</td><td>30 minutes</td><td>?</td></tr>
+<tr><td>Ticket</td><td>10 %</td><td>3 days</td><td>6 hours</td><td>?</td></tr></table>
+<details><summary>Compare your numbers</summary><p>0.02 × 720 h / 1 h = <strong>14.4</strong>. 0.05 × 720 h / 6 h = <strong>6</strong>. 0.10 × 30 d / 3 d = <strong>1</strong>. The short window is 1/12 of the long one.</p></details>
+<div class="quiz" data-answer="1"><p class="q"><span class="label">Question 1</span>Your lab also uses 14.4. Which share of the budget does your fast alert use before it fires?</p><button type="button">It uses 2 percent</button><button type="button">It uses 10 percent</button><button type="button">It uses 14 percent</button><p class="why" hidden>14.4 × 10 min / 1,440 min = 10 %. The same burn rate over a different window is a different share of the budget. Always say both.</p></div>
+<h2>2. What happens when the budget is gone</h2>
+<p>An SLO needs an <em>error budget policy</em>: a page that says what the team does, agreed before the incident. The example policy of the SRE Workbook says:</p>
+<ul><li>The service keeps its SLO: releases continue.</li>
+<li>The budget of the last four weeks is gone: stop all changes and releases, except P0 issues and security fixes. Continue when the service is back within its SLO.</li>
+<li>One incident used more than 20 % of the budget: write a postmortem, with at least one P0 action for the cause.</li>
+<li>People do not agree on the numbers: a named person decides. In the example, it is the CTO.</li></ul>
+<p>The policy is not a punishment. It gives the team the permission to work on reliability.</p>
+<div class="quiz" data-answer="0"><p class="q"><span class="label">Question 2</span>The budget is gone. A fix for a security hole is ready. What does the policy say?</p><button type="button">Release the fix now</button><button type="button">Wait for more budget</button><button type="button">Ask the product owner</button><p class="why" hidden>P0 issues and security fixes are the exceptions. All other changes wait.</p></div>
+<div class="quiz" data-answer="0"><p class="q"><span class="label">Question 3</span>Take the numbers of your lab. A full outage of productpage lasts 5 minutes. Is a postmortem necessary?</p><button type="button">Yes, 35 percent is gone</button><button type="button">No, some budget is left</button><button type="button">No, only 5 percent failed</button><p class="why" hidden>300 / 864 = 35 %, and that is above 20 %. The rule looks at one incident, and not at the budget that is left.</p></div>
+<h2>3. Who owns the SLO</h2>
+<p>The owner is a person who can choose between new features and reliability. In a large company, that is usually the product owner. In a small one, it can be the CTO. The product manager, the developers and the SREs must all agree to the SLO and to the policy.</p>
+<p>In your lab there are two SLOs, and in a company they often have two owners:</p>
+<table><tr><th>SLO</th><th>Probable owner</th><th>Who gets the page</th></tr>
+<tr><td>productpage, 99 %</td><td>The team of the app</td><td>The app on-call, when the app gives errors</td></tr>
+<tr><td>Traefik, 99.5 %</td><td>The platform team</td><td>The platform on-call, when Traefik does not answer</td></tr></table>
+<p>This is why the probe accepts a 502. Without that, a fault of the app behind the probe wakes the platform team.</p>
+<p>The two are not independent. When Traefik is down, the users of productpage also get errors. The example policy has a rule for this. If another team caused the outage and stopped its own releases to fix it, your team may continue with its features.</p>
+<h2>4. Who watches the monitoring</h2>
+<p>In lesson 5, Prometheus and Traefik were in the same cluster. If the cluster stops, the probe, the rules and the alerts stop with it. A team adds two things:</p>
+<ul><li><strong>A probe from outside.</strong> It runs in a different place, and it uses the public address. So it also sees DNS, the certificate and the load balancer.</li>
+<li><strong>An alert that always fires.</strong> The chart of your lab has one with the name <code>Watchdog</code>. An outside service expects it all the time. When it stops, that service wakes a person. So silence is the alarm, and the chain ends there.</li></ul>
+<p>The lab has the default alerts off, so you do not see <code>Watchdog</code> on your Alerts page.</p>
+<h2>5. When there is little traffic</h2>
+<p>A service gets 10 requests per hour, with an SLO of 99.9 %. One request fails. The failed share of that hour is 10 %, so the burn rate is 10 % / 0.1 % = 100. A person wakes up for one request. (The workbook page says 1,000 here, but its other number, 13.9 % of the budget, fits 100.)</p>
+<p>The SRE Workbook gives these options:</p>
+<ul><li>Add artificial traffic. Your k6 script and your probe do this.</li>
+<li>Combine small services that belong together into one SLO.</li>
+<li>Let the client try again, so that one failure does not hurt the user.</li>
+<li>Use a lower SLO or a longer window, if the users accept it.</li></ul>
+<div class="quiz" data-answer="0"><p class="q"><span class="label">Question 4</span>You add artificial traffic. What is the risk?</p><button type="button">It hides the errors of users</button><button type="button">It uses all the error budget</button><button type="button">It makes the alerts too slow</button><p class="why" hidden>If the good artificial requests are many, a problem that only users see is a small share. Then no alert fires.</p></div>
+<h2>6. Write the SLO document</h2>
+<p>Make the file <code>docs/slo.md</code> in the lab. Write one page for productpage, and answer these points. They come from the list in the SRE Workbook:</p>
+<ol><li>The service, in two sentences.</li><li>The author, the reviewer and the approver, with the date and the date of the next review.</li><li>Each SLI in words, and where you count it.</li><li>Each SLO, its window and its budget as a number of requests.</li><li>Why you chose these numbers. If you guessed, say so.</li><li>What you do when the budget is gone, and who decides when people do not agree.</li></ol>
+<p><strong>Done when:</strong> a person who does not know the lab can say from your page alone what is good, what is bad, and what happens at 0 % budget. Ask your teacher to play that person.</p>
+<p class="sources">Sources: <a href="https://sre.google/workbook/implementing-slos/">SRE Workbook, chapter 2</a> (the four-week window, the owner, the content of the document) · <a href="https://sre.google/workbook/alerting-on-slos/">SRE Workbook, chapter 5</a> (the start numbers, services with little traffic) · <a href="https://sre.google/workbook/error-budget-policy/">SRE Workbook: Example error budget policy</a> · <a href="https://prometheus.io/docs/practices/alerting/">Prometheus: Alerting</a> (monitor the monitoring). The table in section 3 and the outside probe on the public address are advice of this lesson, and not of a source.</p>
+<p class="score"></p>
+<div class="box"><strong>Read next:</strong> <a href="https://sre.google/workbook/slo-document/">SRE Workbook: Example SLO document</a>. Read it after you write your own page, and compare the two.</div>
+<div class="box"><strong>Ask your teacher.</strong> Run <code>/teach</code> in <code>code/learn/slo-lab</code>. Paste your document. You get questions, not a finished text.</div>
+<nav><a href="../README.md">Lab</a><a href="../MISSION.md">Mission</a><a href="0005-traefik-slo.html">← Previous</a></nav>
+</body>
+</html>

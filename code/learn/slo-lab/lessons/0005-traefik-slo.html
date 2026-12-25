@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 5: The SLO of Traefik itself</title>
+<link rel="stylesheet" href="../../../karpenter-kwok/assets/lesson.css">
+<script src="../../../karpenter-kwok/assets/quiz.js" defer></script>
+</head>
+<body>
+<nav><a href="../README.md">Lab</a><a href="../MISSION.md">Mission</a><a href="0004-latency-and-dashboard.html">← Previous</a><a class="next" href="0006-production.html">Next →</a></nav>
+<h1>Lesson 5: The SLO of Traefik itself</h1>
+<p class="meta">45 minutes · you write 4 rules and 2 alerts, then stop Traefik</p>
+<p class="win"><strong>Your win:</strong> You measure Traefik from outside Traefik, and you know in one look which part is broken.</p>
+<h2>The problem</h2>
+<p>Traefik counts the requests of your SLI. When Traefik is down, nobody counts. The users get errors, and your SLI shows none of them.</p>
+<p>So something else must ask Traefik for a page. That is a <em>probe</em>. The lab uses the blackbox exporter: it asks each 10 seconds and gives Prometheus the result.</p>
+<pre class="out"><code>blackbox exporter → Traefik → Grafana
+       ↑
+  Prometheus</code></pre>
+<p>The question of the probe is: <strong>did Traefik answer?</strong> A 502 is an answer. It says that the app behind Traefik is broken, and that Traefik works. So the probe accepts 200, 500, 502, 503 and 504. See <a href="../lab/blackbox-values.yaml"><code>lab/blackbox-values.yaml</code></a>.</p>
+<p>The probe asks for the health page of Grafana, and not for productpage. A probe of productpage has a side effect: Traefik counts each probe as a request of a user, and the 864 of your first budget is wrong.</p>
+<h2>1. Add the probe</h2>
+<p>Run this again on the host. It adds the new parts and keeps your rules:</p>
+<pre><code>just up</code></pre>
+<p><strong>Done when:</strong> the target <code>traefik-probe</code> is <code>UP</code> on <a href="http://prometheus.slo-lab.test:8080/targets">the Targets page</a>.</p>
+<h2>2. Predict</h2>
+<p>Many services use Traefik, so its promise must be stricter than the promise of one app. Its SLO is 99.5 % over 1 day. One probe each 10 seconds makes 8,640 probes per day.</p>
+<div class="quiz" data-answer="1"><p class="q"><span class="label">Predict 1</span>How many probes may fail each day?</p><button type="button">About 9 probes</button><button type="button">About 43 probes</button><button type="button">About 86 probes</button><p class="why" hidden>0.5 % of 8,640 = 43.2. That is 7.2 minutes of outage.</p></div>
+<div class="quiz" data-answer="1"><p class="q"><span class="label">Predict 2</span>Traefik is down for 3 minutes. How much of its budget is gone?</p><button type="button">About 21 percent</button><button type="button">About 42 percent</button><button type="button">About 69 percent</button><p class="why" hidden>18 failed probes / 43.2 allowed = 42 %. For the 99 % SLO of the app, 3 minutes is 180 / 864 = 21 %.</p></div>
+<h2>3. Practice the queries</h2>
+<p>Run each query in the Table tab of Prometheus. Say what you expect, then open the answer.</p>
+<ol>
+<li><p><strong>The result of the probe.</strong> This metric is a gauge, and not a counter.</p>
+<pre><code>probe_success</code></pre>
+<details><summary>What you see</summary><p>1: the last probe got a good answer. 0 is a failure. So you need no <code>rate()</code>.</p></details></li>
+<li><p><strong>The reason.</strong> The exporter also gives the HTTP code.</p>
+<pre><code>probe_http_status_code</code></pre>
+<details><summary>What you see</summary><p>200. If Grafana is broken, you see 502 or 503 here, and <code>probe_success</code> stays 1.</p></details></li>
+<li><p><strong>The good probes.</strong> Add all values of a window.</p>
+<pre><code>sum_over_time(probe_success[2m])</code></pre>
+<details><summary>What you see</summary><p>12, because each good probe adds 1.</p></details></li>
+<li><p><strong>All probes.</strong> Count the values, good and bad.</p>
+<pre><code>count_over_time(probe_success[2m])</code></pre>
+<details><summary>What you see</summary><p>12 again: 6 probes per minute.</p></details></li>
+<li><p><strong>Is the target there?</strong> Prometheus makes <code>up</code> for each target: 1 when it can read the metrics, and 0 when it cannot.</p>
+<pre><code>up</code></pre>
+<details><summary>What you see</summary><p>One row for each target. The job <code>traefik</code> is the source of your first SLI.</p></details></li>
+<li><p><strong>No data.</strong> <code>absent()</code> gives a row only when its input is empty.</p>
+<pre><code>absent(up{{job="nope"}})</code></pre>
+<details><summary>What you see</summary><p>1, because no such job exists. Now use <code>job="traefik"</code>: the result is empty, because the job is there.</p></details></li>
+</ol>
+<p><strong>Now you:</strong> write the share of good probes in the last 2 minutes. It must be 1. One function of the <code>_over_time</code> family does it alone. Find it in <a href="https://prometheus.io/docs/prometheus/latest/querying/functions/">the list of functions</a>.</p>
+<h2>4. Write the rules</h2>
+<p>Open <a href="../rules/5-traefik.yaml"><code>rules/5-traefik.yaml</code></a>.</p>
+<table><tr><th>Rule</th><th>Question</th></tr>
+<tr><td><code>ratio_2m</code>, <code>10m</code>, <code>1d</code></td><td>Which share of the probes got an answer?</td></tr>
+<tr><td><code>budget_used</code></td><td>Which share of the 43 failures is gone?</td></tr>
+<tr><td><code>TraefikFastBurn</code></td><td>Is the burn rate above 14.4 over 10m and over 2m?</td></tr>
+<tr><td><code>TraefikNoData</code></td><td>Is there no target <code>traefik</code> that Prometheus can read?</td></tr></table>
+<details><summary>Hint 1</summary><p>The average of a list of 0 and 1 is the share of the 1 values.</p></details>
+<details><summary>Hint 2</summary><p>The allowed share is not 0.01 this time.</p></details>
+<details><summary>Hint 3</summary><p>When the pod goes away, its <code>up</code> goes away too. It does not become 0. When the pod is there and does not answer, <code>up</code> is 0. Your alert must fire in both cases. So keep only the good rows first, and then ask if something is left.</p></details>
+<pre><code>just test 5
+just apply 5</code></pre>
+<p><strong>Done when:</strong> the check prints <code>SUCCESS</code>, and the Alerts page shows four inactive alerts.</p>
+<h2>5. Stop Traefik</h2>
+<p>Traefik also serves Prometheus and Grafana. So you see nothing until it is back. The probe and the rules continue to run. Write your guess for each line:</p>
+<ol><li>How long after the stop does <code>TraefikFastBurn</code> fire?</li><li>Does <code>ProductpageFastBurn</code> fire?</li><li>What does the SLI of the app show in the outage, over 2m and over 10m?</li></ol>
+<pre><code>just break-traefik</code></pre>
+<p>Wait 3 minutes. Then:</p>
+<pre><code>just fix-traefik</code></pre>
+<p>Draw these in the Graph tab, for the last 30 minutes:</p>
+<pre><code>sli:traefik_availability:ratio_2m
+sli:productpage_availability:ratio_rate2m
+sli:productpage_availability:ratio_rate10m
+ALERTS</code></pre>
+<details><summary>Open this after the fix</summary>
+<ol><li><strong>Fast alert:</strong> the line is 14.4 × 0.5 % = 7.2 % of 60 probes. So 5 failed probes are enough, and that takes 40 to 50 seconds. The rules run each 30 seconds. Expect about 1 minute.</li>
+<li><strong>The alert of the app:</strong> no. Traefik counted no failure.</li>
+<li><strong>The SLI of the app:</strong> the 2m line gets a gap. The 10m line stays at 1, because the window still holds the good requests from before the stop. It looks healthy, and that is the trap.</li></ol></details>
+<h2>6. Break the app, and compare</h2>
+<p>Run <code>just break</code>, wait 3 minutes, and run <code>just fix</code>. This time, watch the graph live. Then fill in this table on paper before you open the answer:</p>
+<table><tr><th>Probe</th><th>SLI of the app (2m)</th><th>What is broken?</th></tr>
+<tr><td>good</td><td>good</td><td>?</td></tr>
+<tr><td>good</td><td>bad</td><td>?</td></tr>
+<tr><td>bad</td><td>no data</td><td>?</td></tr>
+<tr><td>good</td><td>no data</td><td>?</td></tr></table>
+<details><summary>Compare</summary>
+<ol><li>Nothing.</li><li>The app. Traefik works, and it answers the users with a 502.</li><li>Traefik.</li><li>Traefik works. Prometheus cannot read its metrics, or no request comes in. <code>TraefikNoData</code> separates the two.</li></ol></details>
+<p><strong>Done when:</strong> you name the broken part from the graph alone, for both incidents.</p>
+<h2>Check yourself</h2>
+<div class="quiz" data-answer="1"><p class="q"><span class="label">Question 1</span>Grafana is down for 10 minutes, and Traefik answers each probe with a 502. What happens to the budget of Traefik?</p><button type="button">It drops by 69 percent</button><button type="button">It stays where it is</button><button type="button">It drops below the zero</button><p class="why" hidden>The probe accepts a 502, because Traefik did its work. The fault belongs to the SLO of Grafana, if it has one.</p></div>
+<div class="quiz" data-answer="2"><p class="q"><span class="label">Question 2</span>The blackbox exporter itself is down. What does the SLI of Traefik do?</p><button type="button">It falls to zero</button><button type="button">It stays at one</button><button type="button">It has no value</button><p class="why" hidden>Nobody asks, so there is no sample. It is the same trap again, one step further out. Lesson 6 shows how a team ends this chain.</p></div>
+<p class="sources">Sources: <a href="https://prometheus.io/docs/guides/multi-target-exporter/">Prometheus: Multi-target exporter</a> (how Prometheus asks the blackbox exporter) · <a href="https://prometheus.io/docs/prometheus/latest/querying/functions/">Prometheus: Query functions</a> (<code>absent</code> and <code>_over_time</code>) · <a href="https://prometheus.io/docs/practices/alerting/">Prometheus: Alerting</a> (black-box checks find problems that the internal metrics cannot show)</p>
+<p class="score"></p>
+<div class="box"><strong>Read next:</strong> <a href="https://prometheus.io/docs/guides/multi-target-exporter/">Prometheus: Multi-target exporter</a>. It shows by hand what the <code>Probe</code> in <a href="../lab/probe.yaml"><code>lab/probe.yaml</code></a> does for you.</div>
+<div class="box"><strong>Ask your teacher.</strong> Run <code>/teach</code> in <code>code/learn/slo-lab</code>. Paste your rule and the output of the check. You get a hint, not the answer.</div>
+<nav><a href="../README.md">Lab</a><a href="../MISSION.md">Mission</a><a href="0004-latency-and-dashboard.html">← Previous</a><a class="next" href="0006-production.html">Next →</a></nav>
+</body>
+</html>

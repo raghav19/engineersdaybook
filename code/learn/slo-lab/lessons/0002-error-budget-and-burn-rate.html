@@ -10,13 +10,47 @@
 <body>
 <nav><a href="../README.md">Lab</a><a href="../MISSION.md">Mission</a><a href="0001-availability-sli.html">← Previous</a><a class="next" href="0003-burn-rate-alerts.html">Next →</a></nav>
 <h1>Lesson 2: The error budget and the burn rate</h1>
-<p class="meta">15 minutes · you write 6 rules</p>
+<p class="meta">30 minutes · you write 6 rules</p>
 <p class="win"><strong>Your win:</strong> You turn the SLI into two numbers: how much budget is left, and how fast it goes.</p>
 <h2>Predict</h2>
 <p>Do the arithmetic on paper first. The SLO is 99 % over 1 day, at 1 request per second.</p>
 <div class="quiz" data-answer="1"><p class="q"><span class="label">Predict 1</span>Every request fails for 5 minutes. How much of the budget of the day is gone?</p><button type="button">About 5 percent</button><button type="button">About 35 percent</button><button type="button">About 69 percent</button><p class="why" hidden>300 failed requests / 864 allowed = 35 %. The 10-minute outage used 69 %.</p></div>
 <div class="quiz" data-answer="1"><p class="q"><span class="label">Predict 2</span>Every request fails. What is the burn rate over 2 minutes?</p><button type="button">It is 14.4</button><button type="button">It is 100</button><button type="button">It is 864</button><p class="why" hidden>The share that fails is 1, and the share that may fail is 0.01. 1 / 0.01 = 100. This is the highest burn rate that a 99 % SLO can have.</p></div>
-<h2>1. Write the rules</h2>
+<h2>1. The error budget, and how much is used</h2>
+<p><strong>The budget comes from the SLO only:</strong> error budget = 1 − SLO = 1 − 0.99 = 1 %. You know it before anything fails. Multiply it by the size of the window to get a number that you can count:</p>
+<table><tr><th>The budget as</th><th>Formula</th><th>99 % over 1 day</th></tr>
+<tr><td>Share</td><td>1 − SLO</td><td>1 %</td></tr>
+<tr><td>Requests</td><td>1 % × all requests of the window</td><td>0.01 × 86,400 = 864</td></tr>
+<tr><td>Minutes of full outage</td><td>1 % × all minutes of the window</td><td>0.01 × 1,440 = 14.4</td></tr></table>
+<p>These 14.4 minutes are not the 14.4 of the fast alert in lesson 3. That one is a burn rate. The numbers are equal by coincidence.</p>
+<p><strong>The budget used comes from the SLI.</strong> Every request fails for 10 minutes, at 1 request per second. So 600 of the 86,400 requests of the day fail.</p>
+<table><tr><th>Step</th><th>Calculation</th><th>Result</th></tr>
+<tr><td>The SLI over 1 day</td><td>85,800 / 86,400</td><td>0.9931</td></tr>
+<tr><td>The share that failed</td><td>1 − 0.9931</td><td>0.0069</td></tr>
+<tr><td>The share that may fail</td><td>1 − 0.99</td><td>0.01</td></tr>
+<tr><td>The budget used</td><td>0.0069 / 0.01</td><td>0.69 = 69 %</td></tr></table>
+<p>There are two divisions. The first one gives a share of <em>all requests</em>: 0.69 % failed. The second one gives a share of the <em>budget</em>: 69 % is gone.</p>
+<p>Counts and minutes give the same answer: 600 / 864 requests = 10 / 14.4 minutes = 69 %.</p>
+<p><strong>Now you:</strong> take an SLO of 99.9 % and the same outage. What is the budget in minutes? How much of it is used?</p>
+<details><summary>Compare</summary><p>The budget is 0.1 % of 1,440 minutes = 1.44 minutes. The share that failed stays 0.0069, so the budget used is 0.0069 / 0.001 = 6.9. The outage used almost seven budgets.</p></details>
+<h2>2. Practice the queries</h2>
+<p>Run each query in the Table tab of Prometheus. Each one adds one idea. Say what you expect, then open the answer. The rules of lesson 1 must be in Prometheus.</p>
+<ol>
+<li><p><strong>The share that failed.</strong> Your SLI is the good share. The rest failed.</p>
+<pre><code>1 - sli:productpage_availability:ratio_rate10m</code></pre>
+<details><summary>What you see</summary><p>0 on a healthy service.</p></details></li>
+<li><p><strong>The allowed failures, as a count.</strong> 1 % of all requests of the window.</p>
+<pre><code>0.01 * sum(increase(traefik_service_requests_total{service=~"httproute-bookinfo-productpage-.*"}[1d]))</code></pre>
+<details><summary>What you see</summary><p>About 864 when the lab is one day old. A young lab shows less, because the window holds less data.</p></details></li>
+<li><p><strong>The failures, as a count.</strong> Look at the result with care.</p>
+<pre><code>sum(increase(traefik_service_requests_total{service=~"httproute-bookinfo-productpage-.*", code=~"5.."}[1d]))</code></pre>
+<details><summary>What you see</summary><p>An empty result, and not 0. No request failed yet, so the 5xx series does not exist. For this reason, your rules use the SLI and not this query.</p></details></li>
+<li><p><strong>A pretend SLI.</strong> <code>vector()</code> turns a number into a query result. So you can try a formula with no outage.</p>
+<pre><code>1 - vector(0.97)</code></pre>
+<details><summary>What you see</summary><p>0.03: 3 % of the requests failed.</p></details></li>
+</ol>
+<p><strong>Now you:</strong> use <code>vector(0.97)</code> as the SLI, and write the burn rate for the SLO of 99 %. The result must be 3. Then use the SLI 0.9931, and get 0.69.</p>
+<h2>3. Write the rules</h2>
 <p>Open <a href="../rules/2-budget.yaml"><code>rules/2-budget.yaml</code></a>. Use the names of your lesson 1 rules. Do not write the Traefik metric again.</p>
 <table><tr><th>Rule ends in</th><th>Question</th></tr>
 <tr><td><code>target</code></td><td>What did we promise? (0.99)</td></tr>
@@ -26,7 +60,7 @@
 <details><summary>Hint 1</summary><p>Failed share = 1 − SLI. Allowed share = 1 − SLO. All the burn rates divide the first by the second.</p></details>
 <details><summary>Hint 2</summary><p>You said it yourself: “same one, instead of 1d if we do for 2m, that is burn rate”. So <code>budget_used</code> has the same formula, over 1 day.</p></details>
 <details><summary>Hint 3</summary><p>A rule needs a query, and 0.99 is only a number. <code>vector()</code> turns a number into a query result.</p></details>
-<h2>2. Check and apply</h2>
+<h2>4. Check and apply</h2>
 <pre><code>just test 2
 just apply 2</code></pre>
 <p>The check has your own example: a full outage for 10 minutes. It expects 0.69 used and 0.31 left.</p>

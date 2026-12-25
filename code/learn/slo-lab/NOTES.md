@@ -5,6 +5,7 @@ How the learner works:
 - The learner understands the concepts. Start from practice, and do not explain the definitions again. See `learning-records/0001-concepts-known.md`.
 - Give one step and at most one question in each message.
 - Give a hint when asked, and never the finished rule. The repo holds no solution.
+- On 2026-12-25 the learner asked how to get the error budget itself, and how many minutes 99 % allows. Always start from budget = 1 − SLO, and then show it as requests and as minutes. Lesson 2 does this now.
 
 Working notes:
 
@@ -16,5 +17,4 @@ Working notes:
 
 Ideas for later lessons:
 
-- A probe for Traefik. When Traefik is down, the SLI has no data and no alert fires.
 - Partial failures and slow answers with go-httpbin (`/unstable`, `/delay`).

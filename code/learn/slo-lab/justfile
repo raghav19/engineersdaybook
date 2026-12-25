@@ -62,7 +62,7 @@ test lesson:
     set -euo pipefail
     mkdir -p .build
     # promtool reads plain rule files, so take the spec out of each PrometheusRule.
-    for f in 1-sli 2-budget 3-alerts 4-latency; do yq '.spec' "rules/$f.yaml" > ".build/$f.yaml"; done
+    for f in 1-sli 2-budget 3-alerts 4-latency 5-traefik; do yq '.spec' "rules/$f.yaml" > ".build/$f.yaml"; done
     docker run --rm --volume "$PWD:/lab:ro" --workdir /lab --entrypoint promtool {{ prometheus }} \
       test rules tests/{{ lesson }}-*.yaml
 
@@ -79,6 +79,17 @@ break: _host
 fix: _host
     {{ kubectl }} -n bookinfo patch service productpage -p '{"spec":{"ports":[{"port":9080,"targetPort":9080}]}}'
     date '+fixed at %T'
+
+# Stop Traefik. Prometheus and Grafana are also away until `just fix-traefik`, because Traefik serves them.
+break-traefik: _host
+    {{ kubectl }} -n kube-system scale deployment traefik --replicas=0
+    date '+Traefik stopped at %T'
+
+# Start Traefik again.
+fix-traefik: _host
+    {{ kubectl }} -n kube-system scale deployment traefik --replicas=1
+    {{ kubectl }} -n kube-system rollout status deployment traefik --timeout=2m
+    date '+Traefik started at %T'
 
 _host:
     [ -z "${SANDBOX_NAME:-}" ] || { echo "Run this on the host, not in the sandbox ($SANDBOX_NAME)." >&2; exit 1; }

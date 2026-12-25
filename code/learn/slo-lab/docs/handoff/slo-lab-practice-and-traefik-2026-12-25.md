@@ -2,6 +2,8 @@
 
 Written: 2026-12-25 19:55 UTC.
 
+**Update, later on 2026-12-25:** next steps 2 to 5 are complete. Lessons 1 to 4 have practice queries, and lessons 5 and 6 exist. Step 1 is still open. Two parts differ from the design below. The probe uses the route of Grafana, because a probe of productpage adds 10 % to the requests of the app. The probe also accepts a 500.
+
 Each claim below was true at that time. The state can have changed since then. Check the branch, `main` and the cluster before you act on them.
 
 ## Goal of the next session

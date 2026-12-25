@@ -10,12 +10,32 @@
 <body>
 <nav><a href="../README.md">Lab</a><a href="../MISSION.md">Mission</a><a href="0002-error-budget-and-burn-rate.html">← Previous</a><a class="next" href="0004-latency-and-dashboard.html">Next →</a></nav>
 <h1>Lesson 3: Break it: burn-rate alerts</h1>
-<p class="meta">35 minutes · you write 2 alerts, then cause an incident</p>
+<p class="meta">45 minutes · you write 2 alerts, then cause an incident</p>
 <p class="win"><strong>Your win:</strong> You write two alerts, break the real service, and predict what fires and when.</p>
 <h2>Recall</h2>
 <p>Write both lines on paper before you open the file: <em>line = budget share × SLO window / long window</em>. The fast alert fires at 10 % of the budget, and its long window is 10 minutes. The slow alert fires at 25 %, and its long window is 2 hours.</p>
 <details><summary>Compare your numbers</summary><p>Fast: 0.10 × 1,440 min / 10 min = 14.4. Slow: 0.25 × 24 h / 2 h = 3.</p></details>
-<h2>1. Write the alerts</h2>
+<h2>1. Practice the queries</h2>
+<p>Run each query in the Table tab of Prometheus. Each one adds one idea. Say what you expect, then open the answer.</p>
+<ol>
+<li><p><strong>A line.</strong> A comparison is a filter. It keeps the rows that pass.</p>
+<pre><code>slo:productpage_availability:burnrate10m &gt; 14.4</code></pre>
+<details><summary>What you see</summary><p>An empty result, because the service is healthy. An alert fires for each row that stays, so empty means no alert.</p></details></li>
+<li><p><strong>Yes or no.</strong> <code>bool</code> gives 0 or 1, and keeps each row.</p>
+<pre><code>slo:productpage_availability:burnrate10m &gt; bool 14.4</code></pre>
+<details><summary>What you see</summary><p>0. Do not use this form in an alert: the row is always there, so the alert always fires.</p></details></li>
+<li><p><strong>A row that passes.</strong> Pretend that the burn rate is 20.</p>
+<pre><code>vector(20) &gt; 14.4</code></pre>
+<details><summary>What you see</summary><p>20, and not 1. The filter keeps the value.</p></details></li>
+<li><p><strong>Two lines together.</strong> Pretend that one window burns at 20 and another at 5. Run it with <code>and</code>, then with <code>or</code>.</p>
+<pre><code>vector(20) &gt; 14.4 and vector(5) &gt; 14.4</code></pre>
+<details><summary>What you see</summary><p>With <code>and</code>: empty, because only one side passes. With <code>or</code>: 20.</p></details></li>
+<li><p><strong>The alerts as data.</strong> Prometheus also records each alert as a series.</p>
+<pre><code>ALERTS</code></pre>
+<details><summary>What you see</summary><p>Empty now. Run it again in the incident, and draw it in the Graph tab after the fix.</p></details></li>
+</ol>
+<p><strong>Now you:</strong> write the slow alert in the query box, with the names of your burn rates. It must be empty. Then change both lines to −1. Now it must show one row.</p>
+<h2>2. Write the alerts</h2>
 <p>Open <a href="../rules/3-alerts.yaml"><code>rules/3-alerts.yaml</code></a>. Write only the two <code>expr</code> lines.</p>
 <table><tr><th>Alert</th><th>Long window</th><th>Short window</th><th>Line</th></tr>
 <tr><td>Fast, wakes a person</td><td>10m</td><td>2m</td><td>14.4</td></tr>
@@ -26,15 +46,15 @@
 just apply 3</code></pre>
 <p>The check fails if you leave out one of the windows. Try it: remove the short window from the fast alert, and read which moment fails.</p>
 <p><strong>Done when:</strong> the check prints <code>SUCCESS</code>, and <a href="http://prometheus.slo-lab.test:8080/alerts">the Alerts page</a> shows two inactive alerts.</p>
-<h2>2. Predict the incident</h2>
+<h2>3. Predict the incident</h2>
 <p>The load must run for at least 10 minutes before this step. You will break the service for 5 minutes. Write your guess for each line:</p>
 <ol><li>How long after the break does the fast alert fire?</li><li>Does the slow alert fire too?</li><li>How long after the fix does the fast alert stop?</li></ol>
-<h2>3. Break it</h2>
+<h2>4. Break it</h2>
 <p>Plot the three burn rates in the Graph tab: <code>{__name__=~"slo:.*burnrate.*"}</code>. Then:</p>
 <pre><code>just break</code></pre>
 <p>The Service now sends traffic to port 9999, and nothing listens there. The pods stay healthy. Only the SLI sees the problem. Look at the Alerts page and write down the time of each change. After 5 minutes:</p>
 <pre><code>just fix</code></pre>
-<h2>4. Compare</h2>
+<h2>5. Compare</h2>
 <details><summary>Open this after the fix</summary>
 <ol><li><strong>Fast alert:</strong> 14.4 % of 10 minutes is 86 seconds. Prometheus reads the metric and runs the rules each 30 seconds, so expect about 2 to 3 minutes.</li>
 <li><strong>Slow alert:</strong> yes. 300 failures / 7,200 requests = 4.2 %, a burn rate of 4.2. In a young lab the 2h window holds less data, so the alert fires earlier.</li>
@@ -42,7 +62,7 @@ just apply 3</code></pre>
 <p><strong>Done when:</strong> you explain each difference between your guess and the graph in one sentence.</p>
 <h2>Check yourself</h2>
 <div class="quiz" data-answer="1"><p class="q"><span class="label">Question 1</span>You remove the 2m window from the fast alert. What changes?</p><button type="button">It fires earlier than before</button><button type="button">It stops later than before</button><button type="button">It never fires at all</button><p class="why" hidden>The 10m window stays above the line for minutes after the fix. The person on call looks for a fault that is gone.</p></div>
-<div class="quiz" data-answer="1"><p class="q"><span class="label">Question 2</span>Traefik itself is down. What does your fast alert do?</p><button type="button">It fires within two minutes</button><button type="button">It stays silent all day</button><button type="button">It fires as a ticket</button><p class="why" hidden>A hop that is down counts nothing, so the SLI has no new data. That is why Traefik needs its own probe.</p></div>
+<div class="quiz" data-answer="1"><p class="q"><span class="label">Question 2</span>Traefik itself is down. What does your fast alert do?</p><button type="button">It fires within two minutes</button><button type="button">It stays silent all day</button><button type="button">It fires as a ticket</button><p class="why" hidden>A hop that is down counts nothing, so the SLI has no new data. That is why Traefik needs its own probe. You make it in <a href="0005-traefik-slo.html">lesson 5</a>.</p></div>
 <p class="sources">Sources: <a href="https://sre.google/workbook/alerting-on-slos/">SRE Workbook, chapter 5: Alerting on SLOs</a> (a long and a short window). The lab scales its numbers from 30 days to 1 day.</p>
 <p class="score"></p>
 <div class="box"><strong>Read next:</strong> <a href="https://sre.google/workbook/alerting-on-slos/">SRE Workbook, chapter 5: Alerting on SLOs</a>. Read approaches 1 to 6 in order. Each one solves a problem of the one before it, and you wrote number 6.</div>

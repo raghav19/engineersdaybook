@@ -1,0 +1,116 @@
+# The done check of lesson 5. One probe each 10 s, so 6 probes per minute and 8,640 per day.
+# Format: https://prometheus.io/docs/prometheus/latest/configuration/unit_testing_rules/
+# The sum() lets your rule keep the labels of the probe.
+rule_files:
+  - ../.build/5-traefik.yaml
+evaluation_interval: 30s
+tests:
+  - name: a quiet day
+    interval: 10s
+    input_series:
+      - series: 'probe_success{job="traefik-probe", instance="http://traefik.kube-system.svc/api/health"}'
+        values: '1+0x8640'
+      - series: 'up{job="traefik", instance="10.42.0.8:9100"}'
+        values: '1+0x8640'
+    promql_expr_test:
+      - expr: round(sum(sli:traefik_availability:ratio_2m), 0.001)
+        eval_time: 1d
+        exp_samples:
+          - value: 1
+      - expr: round(sum(sli:traefik_availability:ratio_10m), 0.001)
+        eval_time: 1d
+        exp_samples:
+          - value: 1
+      - expr: round(sum(sli:traefik_availability:ratio_1d), 0.001)
+        eval_time: 1d
+        exp_samples:
+          - value: 1
+      - expr: round(sum(slo:traefik_availability:budget_used), 0.001)
+        eval_time: 1d
+        exp_samples:
+          - value: 0
+      - expr: count(ALERTS)
+        eval_time: 1d
+        exp_samples: []
+
+  - name: Traefik is down for the last 3 minutes of the day, and another probe is good
+    interval: 10s
+    input_series:
+      - series: 'probe_success{job="traefik-probe", instance="http://traefik.kube-system.svc/api/health"}'
+        values: '1+0x8622 0+0x17'
+      - series: 'probe_success{job="other-probe", instance="http://other.test/"}'
+        values: '1+0x8640'
+    promql_expr_test:
+      # The last 12 probes failed.
+      - expr: round(sum(sli:traefik_availability:ratio_2m), 0.001)
+        eval_time: 1d
+        exp_samples:
+          - value: 0
+      # 18 of 60 probes failed.
+      - expr: round(sum(sli:traefik_availability:ratio_10m), 0.001)
+        eval_time: 1d
+        exp_samples:
+          - value: 0.7
+      # 18 of 8,640 probes failed.
+      - expr: round(sum(sli:traefik_availability:ratio_1d), 0.0001)
+        eval_time: 1d
+        exp_samples:
+          - value: 0.9979
+      # 18 of the 43.2 allowed failures.
+      - expr: round(sum(slo:traefik_availability:budget_used), 0.01)
+        eval_time: 1d
+        exp_samples:
+          - value: 0.42
+
+  - name: Traefik is down for 3 minutes, then it starts as a new pod
+    interval: 10s
+    input_series:
+      - series: 'probe_success{job="traefik-probe", instance="http://traefik.kube-system.svc/api/health"}'
+        values: '1+0x360 0+0x17 1+0x90'
+      # The target goes away with the pod, so `up` stops. It does not become 0.
+      - series: 'up{job="traefik", instance="10.42.0.8:9100"}'
+        values: '1+0x360 stale'
+      - series: 'up{job="traefik", instance="10.42.0.9:9100"}'
+        values: '_x378 1+0x90'
+      # The other targets of Prometheus stay up.
+      - series: 'up{job="traefik-probe", instance="http://traefik.kube-system.svc/api/health"}'
+        values: '1+0x468'
+    promql_expr_test:
+      # After 30 seconds, 3 of 60 probes failed. That is 5 %, and the line is 7.2 %.
+      - expr: count(ALERTS{alertname="TraefikFastBurn", alertstate="firing"})
+        eval_time: 1h30s
+        exp_samples: []
+      # After 1 minute, 6 of 60 failed.
+      - expr: count(ALERTS{alertname="TraefikFastBurn", alertstate="firing"})
+        eval_time: 1h1m
+        exp_samples:
+          - value: 1
+      - expr: count(ALERTS{alertname="TraefikNoData", alertstate="firing"})
+        eval_time: 1h2m
+        exp_samples:
+          - value: 1
+      # 4 minutes after the start, the 10m window still has the outage. The 2m window stops the alert.
+      - expr: count(ALERTS{alertname="TraefikFastBurn", alertstate="firing"})
+        eval_time: 1h7m
+        exp_samples: []
+      - expr: count(ALERTS{alertname="TraefikNoData"})
+        eval_time: 1h7m
+        exp_samples: []
+
+  - name: Traefik answers, but Prometheus cannot read its metrics
+    interval: 10s
+    input_series:
+      - series: 'probe_success{job="traefik-probe", instance="http://traefik.kube-system.svc/api/health"}'
+        values: '1+0x540'
+      - series: 'up{job="traefik", instance="10.42.0.8:9100"}'
+        values: '1+0x360 0+0x179'
+      - series: 'up{job="traefik-probe", instance="http://traefik.kube-system.svc/api/health"}'
+        values: '1+0x540'
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="TraefikNoData", alertstate="firing"})
+        eval_time: 1h5m
+        exp_samples:
+          - value: 1
+      - expr: count(ALERTS{alertname="TraefikFastBurn"})
+        eval_time: 1h5m
+        exp_samples: []

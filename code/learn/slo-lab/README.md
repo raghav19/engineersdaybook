@@ -1,8 +1,8 @@
 # SLO lab
 
-Write the SLIs, the error budget and the burn-rate alerts of a real service by hand. Then break the service and watch them react.
+Write the SLIs, the error budget and the burn-rate alerts of a real service by hand. Then break the service, and Traefik in front of it, and watch them react.
 
-One command makes a local k3s cluster in Docker. It has Traefik, Prometheus, Grafana, the Bookinfo app and a load of 1 request each second. [`lab/kustomization.yaml`](lab/kustomization.yaml) declares all of it. Traefik, Bookinfo and the load script come from [`code/agent-ops`](../../agent-ops/README.md).
+One command makes a local k3s cluster in Docker. It has Traefik, Prometheus, Grafana, the Bookinfo app, a load of 1 request each second and a probe of Traefik. [`lab/kustomization.yaml`](lab/kustomization.yaml) declares all of it. Traefik, Bookinfo and the load script come from [`code/agent-ops`](../../agent-ops/README.md).
 
 ## Start
 
@@ -35,12 +35,16 @@ Every check fails until you write the rules. The repo has no solution. Ask for a
 
 | Lesson | You write | Time |
 |---|---|---|
-| [1. The availability SLI](lessons/0001-availability-sli.html) | 4 rules | 20 min |
-| [2. The error budget and the burn rate](lessons/0002-error-budget-and-burn-rate.html) | 6 rules | 15 min |
-| [3. Break it: burn-rate alerts](lessons/0003-burn-rate-alerts.html) | 2 alerts | 35 min |
-| [4. The latency SLI and the dashboard](lessons/0004-latency-and-dashboard.html) | 3 rules, 4 panels | 30 min |
+| [1. The availability SLI](lessons/0001-availability-sli.html) | 4 rules | 35 min |
+| [2. The error budget and the burn rate](lessons/0002-error-budget-and-burn-rate.html) | 6 rules | 30 min |
+| [3. Break it: burn-rate alerts](lessons/0003-burn-rate-alerts.html) | 2 alerts | 45 min |
+| [4. The latency SLI and the dashboard](lessons/0004-latency-and-dashboard.html) | 3 rules, 4 panels | 40 min |
+| [5. The SLO of Traefik itself](lessons/0005-traefik-slo.html) | 4 rules, 2 alerts | 45 min |
+| [6. How a production team does it](lessons/0006-production.html) | the SLO document | 40 min |
 
-The SLOs are 99 % availability and 95 % latency (300 ms or less). Both have a window of 1 day.
+Lessons 1 to 5 have practice queries for Prometheus, from one metric to the full idea. Lesson 6 needs no cluster and has no check.
+
+The SLOs of the app are 99 % availability and 95 % latency (300 ms or less). The SLO of Traefik is 99.5 % availability. All have a window of 1 day.
 
 ## No data
 

@@ -1,0 +1,21 @@
+# Lesson 5: ask Traefik for a page each 10 seconds, from outside Traefik.
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: traefik
+  namespace: monitoring
+  labels:
+    # Prometheus loads only the probes with this label.
+    release: kube-prometheus-stack
+spec:
+  jobName: traefik-probe
+  interval: 10s
+  scrapeTimeout: 6s
+  module: traefik_answers
+  prober:
+    url: prometheus-blackbox-exporter.monitoring.svc:9115
+  targets:
+    staticConfig:
+      static:
+        # The health page of Grafana. blackbox-values.yaml sets the Host header.
+        - http://traefik.kube-system.svc/api/health

@@ -1,0 +1,14 @@
+# The prometheus-blackbox-exporter values of the lab. Each one differs from the chart default.
+config:
+  modules:
+    # The question is: did Traefik answer? A failure of the app behind it is still an answer.
+    # A 404 is not in the list: then Traefik lost the route.
+    traefik_answers:
+      prober: http
+      timeout: 5s
+      http:
+        preferred_ip_protocol: ip4
+        valid_status_codes: [200, 500, 502, 503, 504]
+        # The route of Grafana. A probe of productpage counts in the SLI of the app.
+        headers:
+          Host: grafana.slo-lab.test

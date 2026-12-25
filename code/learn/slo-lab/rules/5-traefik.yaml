@@ -1,0 +1,38 @@
+# Lesson 5: the SLO of Traefik itself (99.5 %), measured by a probe from outside Traefik.
+# Flow: README.md#the-loop
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: slo-lab-traefik
+  namespace: monitoring
+  labels:
+    # Prometheus loads only the rules with this label.
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: slo-lab-traefik
+      rules:
+        - record: sli:traefik_availability:ratio_2m
+          expr: vector(-1) # you write this
+        - record: sli:traefik_availability:ratio_10m
+          expr: vector(-1) # you write this
+        - record: sli:traefik_availability:ratio_1d
+          expr: vector(-1) # you write this
+        - record: slo:traefik_availability:budget_used
+          expr: vector(-1) # you write this
+        - alert: TraefikFastBurn
+          expr: vector(0) > 1 # you write this
+          labels:
+            severity: page
+            purpose: practice
+          annotations:
+            summary: Traefik burns its error budget fast
+        - alert: TraefikNoData
+          expr: vector(0) > 1 # you write this
+          # A short gap, such as a restart of Traefik, must not wake a person.
+          for: 1m
+          labels:
+            severity: page
+            purpose: practice
+          annotations:
+            summary: Prometheus gets no metrics from Traefik, so the SLI of productpage is blind

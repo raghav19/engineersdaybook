@@ -1,4 +1,4 @@
-# The platform of the lab: Traefik, Prometheus, Grafana, Bookinfo and the load.
+# The platform of the lab: Traefik, Prometheus, Grafana, Bookinfo, the load and the probe.
 # Read the result: kubectl kustomize --enable-helm lab
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
@@ -8,6 +8,7 @@ resources:
   - ../../../agent-ops/platform/tests/bookinfo-load
   - namespace.yaml
   - load.yaml
+  - probe.yaml
   - routes.yaml
 helmCharts:
   - name: kube-prometheus-stack
@@ -18,6 +19,12 @@ helmCharts:
     namespace: monitoring
     includeCRDs: true
     valuesFile: prometheus-values.yaml
+  - name: prometheus-blackbox-exporter
+    repo: oci://ghcr.io/prometheus-community/charts
+    version: 12.2.0
+    releaseName: prometheus-blackbox-exporter
+    namespace: monitoring
+    valuesFile: blackbox-values.yaml
 patches:
   # The Deployment in load.yaml runs the script, so the lab needs no k6 operator.
   - target:
