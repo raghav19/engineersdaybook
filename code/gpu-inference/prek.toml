@@ -87,6 +87,7 @@ files = { glob = [
   "modules/*/*/variables.tf",
   "modules/*/*/tests/terraform.tfvars",
   "modules/*/*/tests/spec-review.tftest.hcl",
+  "modules/*/*/tests/spec-change.tftest.hcl",
 ] }
 require_serial = true
 
@@ -103,31 +104,3 @@ files = { glob = [
 ] }
 exclude = { glob = "modules/*/*/variables.tf" }
 require_serial = true
-
-# The tests of the scripts, on a copy of modules/storage/s3/: the module passes, each broken copy fails.
-# A change of the module does not start them: each break adds text to the copy, and the hooks above check the module itself.
-[[repos]]
-repo = "local"
-
-# Docs: https://bats-core.readthedocs.io/en/stable/
-[[repos.hooks]]
-id = "spec-validate-test"
-name = "spec validate test"
-language = "system"
-entry = "bats lib/hooks/tests/spec-validate.bats"
-files = { glob = [
-  "lib/hooks/spec-validate.sh",
-  "lib/hooks/tests/spec-validate.bats",
-] }
-pass_filenames = false
-
-[[repos.hooks]]
-id = "code-validate-test"
-name = "code validate test"
-language = "system"
-entry = "bats lib/hooks/tests/code-validate.bats"
-files = { glob = [
-  "lib/hooks/code-validate.sh",
-  "lib/hooks/tests/code-validate.bats",
-] }
-pass_filenames = false

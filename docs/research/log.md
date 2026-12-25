@@ -593,3 +593,6 @@ The pin job of PR #630 now commits with a GitHub App token. The run of each bot 
 ## [2026-12-25] ingest | The payloads of the agent-ops triggers
 - `agent-ops-trigger-contracts.md`: a `Related:` line for the HelmRelease key and the revision format.
 - `agent-ops-trigger-payloads.md`: new note.
+## [2026-12-25] ingest | The shared clone as a way around nono
+- `agent-sandbox-single-container.md`: the decision line names ADR 0007.
+- `nono-native-devcontainer.md`: section 13, and section 14 (`nono proxy` outside the devcontainer).

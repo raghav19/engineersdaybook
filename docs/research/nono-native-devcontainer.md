@@ -7,7 +7,7 @@ Related: [agent-sandbox-container-workload-identity](agent-sandbox-container-wor
 
 ## Answer
 
-This answer is for nono around the whole container. For nono around the agent only, sections 9 to 12 have the spike results of 2026-12-25. `--isolate net` works with one seccomp change. Section 12 has the target profile and the credential service.
+This answer is for nono around the whole container. For nono around the agent only, sections 9 to 12 have the spike results of 2026-12-25. `--isolate net` works with one seccomp change. Section 12 has the target profile and the credential service. Section 13 has a way around nono: the shared clone. Section 14 has the design that ADR 0007 uses: `nono proxy` outside the devcontainer.
 
 **Keep the three containers. nono 0.84.0 does not change the verdict of [agent-sandbox-single-container](agent-sandbox-single-container.md).**
 
@@ -214,7 +214,7 @@ Measured on 2026-12-25 with [agent-profile.json](nono-native-spike/agent-profile
 Traps:
 
 - An S3 bucket host needs its own route with the region in `upstream`, `aws_auth.region` and `aws_auth.service: "s3"`. The form `https://*.s3.*.amazonaws.com` did not open the bucket hosts. A domain rule with no route sends the request with the placeholder key.
-- `command_policies` needs `/usr/lib/git-core` in `executable_dirs`, or `git` fails with "cannot exec 'remote-https'".
+- `command_policies` needs `/usr/lib/git-core` in `executable_dirs`, or `git` fails with "cannot exec 'remote-https'". It also needs `/run/sandbox/configs/git-hooks`, or a commit fails with "cannot exec" for the `pre-commit` hook.
 - `kubectl` has no command rule. nono cannot see the cluster in the arguments. The proxy rule for each host does that.
 - An agent with `cluster-admin` on k3s can start a pod. That pod has its own network, so it does not use the nono proxy. [inference]
 
@@ -244,11 +244,52 @@ Traps:
 - `connect_port`, `open_port` and `listen_port` do not work with `linux.isolate.network`. They control direct connections only.
 - For the k3s host, `ufw` on the host blocks the other ports. A container got a timeout on a test port of the host, and the host got `200`.
 
+## 13. The shared clone is a way around nono
+
+Measured on 2026-12-25 with the target profile and a dummy token. The agent and the shell of the user share one clone. The agent writes a git config that starts a program. Then `git status` runs outside nono, in the shell.
+
+| Test | Result |
+|---|---|
+| `core.fsmonitor` in `.git/config`, then `git status` in the shell | The program ran outside nono. It got the token from the socket and had a direct network connection. |
+| The same, with `core.fsmonitor=false` in the environment of the shell | Stopped. A `filter` driver in `.git/config` still ran the program. |
+| `filesystem.deny` on `.git/config` | nono refuses to start: "Landlock deny-overlap is not enforceable on Linux" |
+| `extra_masks` on `.git/config` | The agent cannot write the file. But git fails for the agent: "unknown error occurred while reading the configuration files". |
+| Ways around the mask: a new `.git` folder, a new repository in a subfolder, a changed `.git` file of a worktree | Each one ran the program in the shell |
+| `git` of the shell in nono, through a wrapper | The program ran with no token and no network. `git status`: 126 ms, not 1 ms. |
+| A second clone for the agent, outside the clone of the user | The agent cannot read or write the clone of the user. `git fetch` and `git switch` ran nothing. |
+
+- So the mount mask of section 12 stops only the agent itself. It does not stop a program that the agent plants for the tools of the user.
+- Herdr: a pane in the folder of the planted config ran nothing in 14 seconds. VS Code was not tested.
+- `man git`, SECURITY: "it is not safe to run Git commands in a .git directory (or the working tree that surrounds it) when that .git directory itself comes from an untrusted source." [doc]
+- git is one example. Other files that the user or VS Code runs from the clone can have the same effect. [inference]
+- nono on the host has the same problem. There, the program runs as the host user. [inference]
+- Decision: [ADR 0007](../../.devcontainer/docs/adr/0007-nono-proxy-on-the-host.md) puts the proxy outside the devcontainer (section 14).
+
+## 14. `nono proxy` outside the devcontainer
+
+Measured on 2026-12-25. A container in the place of the host ran `nono proxy` with the credentials (`cmd://`), a fixed CA and a password. A copy of the devcontainer was on an internal network, with the default seccomp profile of Docker and the live `configs/nono-agent.json` for the agent.
+
+| Test | Shell | Agent in nono |
+|---|---|---|
+| GitHub call that needs the real token, with a placeholder | `200` | `200` |
+| GitHub `DELETE`, and a merge | `403` | `403` |
+| A host that is not in the allowlist, and a direct connection | Blocked | Blocked |
+| `git ls-remote` and `git push --dry-run` | Work | Work |
+| `claude -p` with the real token, with a `git` command | Not tested | Works |
+
+- The planted git config of section 13: the program ran in the shell, with no real token and no direct network. An unlisted host and a merge got `403`.
+- A wrong proxy password gets `407`.
+- `git` needs `GIT_HTTP_PROXY_AUTHMETHOD=basic`. Without it, a chained nono proxy gave "Proxy CONNECT aborted".
+- The output of the proxy had the denied requests only. No log of the allowed requests was seen.
+- The docs give this use: "workloads that provide their own OS-level isolation, such as Docker containers". `cmd://` routes work "exactly as they do under `nono run`". [doc] `networking.mdx`, "Standalone Proxy"
+- `--no-auth` is refused on an address that is not loopback. `--proxy-ca-cert` needs an ECDSA P-256 key. [doc]
+- The nono docs name the problem of section 13 "Host-Side Persistence Risk": nono "has no way to intervene there". [doc] `security-model.mdx`
+
 ## Not checked
 
 - `https://nono.sh/llms.txt` gave 404. The docs came from the same `.mdx` files in the GitHub repo at the tag `v0.84.0`. No host was blocked.
 - The hybrid spike in the Answer section did not run. The spike of section 9 tests a different design, with no iron-proxy.
-- A credential service on the host, with Bitwarden.
+- `nono proxy` as a real service on the host, with Bitwarden and the firewall rule.
 - AWS with real credentials, the AWS MCP server, the real k3s API, Qwen Code with a valid key, `crane` to ghcr.io, and a long interactive Claude session.
 - Whether `--upstream-proxy` works with `--isolate net` in one session. The docs do not list it as a rejected combination.
 - Whether `nono proxy` has a reload or management API like iron-proxy `management.listen`.
