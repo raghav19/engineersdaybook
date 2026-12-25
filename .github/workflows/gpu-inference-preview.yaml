@@ -67,7 +67,9 @@ jobs:
           echo "## Mock plan of the spec (${HEAD_SHA::7})" >"$REPORT_FILE"
           for spec in modules/*/*/spec.yaml; do
             module=$(dirname "$spec")
-            if output=$(cd "$module" && ../../../lib/hooks/spec-validate.sh 2>&1); then result=pass; else result=fail; fi
+            # The output of the script, with its errors. "|| result=fail" keeps the loop going.
+            result=pass
+            output=$(cd "$module" && ../../../lib/hooks/spec-validate.sh 2>&1) || result=fail
             {
               echo
               echo "### code/gpu-inference/$module: $result"
