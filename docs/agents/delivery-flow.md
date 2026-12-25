@@ -5,7 +5,7 @@ Each piece of work in a project under `code/` goes through these three phases, i
 | Phase | The agent does | Output | Pull request | Check |
 |---|---|---|---|---|
 | 1. Design | Works in plan mode with the owner. | `code/<project>/docs/design.md` | Design only | Owner review |
-| 2. Decision | Writes the ADR with the skill `domain-modeling`, in `code/<project>/docs/adr/`. Writes the spec from the ADR, as `docs/agents/specs.md` says. For a Terraform module, the spec is a contract of four files. | ADR and spec | ADR and spec together | The owner reviews each spec entry against its ADR |
+| 2. Decision | Writes the ADR with the skill `domain-modeling`, in `code/<project>/docs/adr/`. Writes the spec from the ADR, as `docs/agents/specs.md` says. | ADR and spec | ADR and spec together | The owner reviews each spec entry against its ADR |
 | 3. Build | Writes the code from the spec, as the `AGENTS.md` of the project says. | Code | Code only | The hooks, CI, and owner review |
 
 The part of the agent ends when the last pull request of phase 3 merges. The `AGENTS.md` of the project tells how the change goes live and how to check it.
