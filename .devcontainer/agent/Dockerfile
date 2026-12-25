@@ -29,7 +29,9 @@ COPY agent/tools/runtimes.toml /etc/mise/conf.d/runtimes.toml
 # A new week runs mise install again, so "2.1" gets the newest 2.1.x.
 # Must equal the --build-arg in publish-sandbox-image.yaml.
 ARG TOOLS_WEEK
-RUN mise install --yes && rm -rf /opt/mise/installs/node/*/include
+# nono command rules refuse to run a program that the group can write.
+RUN mise install --yes && rm -rf /opt/mise/installs/node/*/include \
+ && chmod -R g-w /opt/mise/installs/python
 
 FROM stage1-base AS stage4-infra
 COPY agent/tools/infra.toml /etc/mise/conf.d/infra.toml

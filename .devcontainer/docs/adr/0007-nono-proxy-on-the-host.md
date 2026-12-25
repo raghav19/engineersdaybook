@@ -1,6 +1,8 @@
 ---
-status: accepted
+status: rejected
 ---
+
+> Rejected on 2026-12-25, after a test on the host. `nono proxy` was slower than iron-proxy, and it needs one AWS route for each service. iron-proxy in its container already stops the planted git config: the program gets placeholders only. iron-proxy stays in its container: [ADR 0004](0004-keep-two-containers.md). The results are in section 15 of the research note.
 
 # The nono proxy on the host replaces iron-proxy
 

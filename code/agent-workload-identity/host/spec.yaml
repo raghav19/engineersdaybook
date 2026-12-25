@@ -6,7 +6,7 @@
 #   - Each selector below is a selector of the agent. The agent can have more.
 # The serial number, the expiry time and the fingerprint selectors change with each certificate, so they are not here.
 # The checks that agent list cannot show are in ADR 0003, section "Checks of the owner".
-# Drafted from spiffe/spire-api-sdk v1.16.0, proto/spire/api/types/agent.proto (docs/agents/specs.md).
+# Drafted from spiffe/spire-api-sdk v1.16.0, proto/spire/api/types/agent.proto (code/agent-workload-identity/docs/agents/spec.md).
 node-attestation:
   agents:
     spiffe://mcp.local/spire/agent/x509pop/cn/omarchy:
