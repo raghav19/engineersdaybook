@@ -10,7 +10,7 @@ default:
     just --list --unsorted
 
 # Make the cluster of lab/k3d.yaml and apply lab/kustomization.yaml. You can run it again.
-up: _host
+up: _host && notes
     k3d cluster get slo-lab >/dev/null 2>&1 || k3d cluster create --config lab/k3d.yaml
     mkdir -p .build && kubectl kustomize --enable-helm lab > .build/lab.yaml
     # The first tries print errors, until k3s and the chart register their types.
@@ -18,8 +18,25 @@ up: _host
     echo "Waiting for the pods. The first run downloads the images. To look: {{ kubectl }} get pods -A"
     {{ kubectl }} wait --for=condition=Available deployment --all --all-namespaces --timeout=15m
     {{ kubectl }} -n monitoring wait --for=condition=Available prometheus --all --timeout=10m
-    echo "Ready. Add this line to /etc/hosts on the machine with the browser:"
-    echo "$LAB_ADDRESS prometheus.slo-lab.test grafana.slo-lab.test"
+
+# Print the next steps again.
+[script('bash')]
+notes:
+    cat <<EOF
+
+    NOTES
+
+    1. Run this once, on the machine with the browser:
+
+       grep -q slo-lab.test /etc/hosts || echo "$LAB_ADDRESS prometheus.slo-lab.test grafana.slo-lab.test" | sudo tee -a /etc/hosts
+
+    2. Open:
+
+       Prometheus  http://prometheus.slo-lab.test:8080
+       Grafana     http://grafana.slo-lab.test:8080
+
+    3. Start lesson 1: lessons/0001-availability-sli.html
+    EOF
 
 # Check your rules of one lesson, without the cluster: `just test 1`.
 [script('bash')]
