@@ -18,7 +18,7 @@ setup() {
   # .terraform/ stays out, so each copy starts clean.
   cp modules/storage/s3/*.tf modules/storage/s3/spec.yaml "$work/"
   mkdir "$work/tests"
-  cp modules/storage/s3/tests/terraform.tfvars modules/storage/s3/tests/spec-vs-code.tftest.hcl "$work/tests/"
+  cp modules/storage/s3/tests/terraform.tfvars modules/storage/s3/tests/*.tftest.hcl "$work/tests/"
   cd "$work"
 }
 

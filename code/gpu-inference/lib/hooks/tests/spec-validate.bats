@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 # Tests lib/hooks/spec-validate.sh (#708, phase 2) on a copy of the real module modules/storage/s3/.
-# The script reads spec.yaml, variables.tf, tests/terraform.tfvars and tests/spec-review.tftest.hcl.
-#   - Positive case: the copy of the module passes, and prints the mock plan.
+# The script reads spec.yaml, variables.tf, tests/terraform.tfvars and the tests/*.tftest.hcl files.
+#   - Positive cases: the copy of the module passes, and prints the mock plan. A changed spec prints the change.
 #   - Negative cases: spec.yaml and variables.tf each get an extra entry and an empty copy. Each must fail, with the error of Terraform.
 #     tests/terraform.tfvars has only the empty case: only the mock plan reads it.
 # Each break adds text or empties a file, and changes no line of the module, so a later change of the module does not break this test.
@@ -17,7 +17,7 @@ setup() {
   work=$(mktemp -d -p "$PWD/lib/hooks/tests")
   cp modules/storage/s3/spec.yaml modules/storage/s3/variables.tf "$work/"
   mkdir "$work/tests"
-  cp modules/storage/s3/tests/terraform.tfvars modules/storage/s3/tests/spec-review.tftest.hcl "$work/tests/"
+  cp modules/storage/s3/tests/terraform.tfvars modules/storage/s3/tests/*.tftest.hcl "$work/tests/"
   cd "$work"
 }
 
@@ -33,6 +33,22 @@ teardown() {
   [[ "$output" == *"aws_s3_bucket.bucket will be created"* ]]
   # The script removes its generated folder.
   [ ! -d tests/spec ]
+}
+
+# The base commit has no copy of the module, so the other cases get the plan of a new module.
+# Here a git tree of the copy is the base.
+@test "spec-validate shows a replace for a new bucket name" {
+  # The commit hook sets these for the outer repo. git add must not write there.
+  unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE
+  git init -q
+  git add .
+  export BASE
+  BASE=$(git write-tree)
+  # Only the line "bucket: ${var.bucket}" ends with "bucket}".
+  sed -i 's/bucket}$/bucket}-new/' spec.yaml
+  run -0 "$script"
+  [[ "$output" == *"aws_s3_bucket.bucket must be replaced"* ]]
+  [ ! -d tests/base ]
 }
 
 # terraform validate does not read tests/terraform.tfvars. Only the mock plan catches this.
