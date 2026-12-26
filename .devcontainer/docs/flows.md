@@ -3,7 +3,7 @@
 ## The idea
 
 - A workflow builds the agent image after each change of `agent/` and each Monday.
-- Each session starts with `devcontainer up`. `init.sh` runs first, on the host.
+- Each session starts with `devcontainer up`. `initializeCommand` runs first, on the host.
 - Each request of a tool goes through the proxy. Only the proxy holds tokens.
 - A new host needs one edit of `policy/agent.yaml` and one reload call. No container restarts.
 - Each AI agent starts in nono, from a shell alias.
@@ -42,30 +42,28 @@ A new `TOOLS_WEEK` runs `mise install` again, so a fuzzy version such as `claude
 
 ### Start flow
 
-`devcontainer up` runs `init.sh` on the host, then starts the containers.
+`devcontainer up` runs `initializeCommand` on the host, then starts the containers in order.
 
 ```mermaid
 sequenceDiagram
     participant You
     participant CLI as devcontainer CLI
-    participant Init as init.sh
-    participant BW as Bitwarden
     participant Compose as Docker Compose
+    participant Secrets as secrets
+    participant BW as Bitwarden
+    participant GH as GitHub
     participant Agent as agent sandbox
     You->>CLI: devcontainer up
-    CLI->>Init: initializeCommand, on the host
-    Init->>Init: find the BuildKit socket, write its folder to .env. No socket or an old buildkitd: stop.
-    alt the agent proxy runs
-        Init-->>CLI: exit, the proxy has its CA, tokens and key
-    else no agent proxy runs
-        Init->>Init: decrypt the access token with systemd-creds
-        Init->>Init: make the secrets folder, a new CA and the k3s CA folder
-        Init->>BW: bws secret list, with the access token
-        BW-->>Init: the API tokens
-        Init->>Init: write one file for each token, then a key for the reload API
-    end
+    CLI->>CLI: initializeCommand on the host: decrypt the access token, copy the cluster CAs, check BuildKit
     CLI->>Compose: up
-    Compose->>Compose: start secrets-cleanup and the proxy, wait until the proxy is healthy
+    Compose->>Secrets: start
+    Secrets->>Secrets: make a CA and a key for the reload API
+    Secrets->>BW: bws secret list, with the access token
+    BW-->>Secrets: the API tokens
+    Secrets->>GH: ask for a token of the GitHub App
+    GH-->>Secrets: a token that lives 1 hour
+    Secrets-->>Compose: healthy, all files are in the volume tokens
+    Compose->>Compose: start the proxy, wait until it is healthy
     Compose->>Agent: start
     opt a new container
         CLI->>Agent: lifecycle/on-create.sh: home files, clone
@@ -177,14 +175,16 @@ sequenceDiagram
 
 ## Lifetimes
 
-- **CA and tokens:** `init.sh` writes them for each new agent proxy. A running proxy keeps what it read at its start. A stop of the sandbox deletes the files, through the service `secrets-cleanup`.
+- **CA and tokens:** the service `secrets` writes them into a tmpfs volume at each start. The files are gone when no container uses the volume: after a stop, and after a hard kill.
+- **GitHub token:** it lives 1 hour. The service `secrets` makes a new one each 30 minutes, and the proxy reads it within 5 minutes.
 - **Volume `sandbox-home`:** the clone, the logins and the histories. `docker compose -p sandbox down` keeps it.
 - **Volume `sandbox-cache`:** the tool caches. `docker compose -p sandbox down` keeps it.
 - **`/tmp/agent`:** the temp files and mise state of the agents. A restart of the container wipes it.
 
 ## Where each part is in the repo
 
-- `../init.sh`: the CA and the tokens.
+- `../devcontainer.json`: `initializeCommand`, the commands on the host.
+- `../secrets.sh`: the CA and the tokens.
 - `../compose.yaml`: the containers, the networks and the mounts.
 - `../lifecycle/`: `on-create.sh`.
 - `../policy/agent.yaml`: the rules of the proxy.

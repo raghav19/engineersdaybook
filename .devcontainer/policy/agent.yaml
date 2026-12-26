@@ -2,7 +2,7 @@
 # Add a host: ../README.md#allow-a-host
 # An unlisted host gets 403. A private address gets 403, except the Docker networks.
 # The sandbox holds placeholders. The proxy swaps each for a real value from /run/secrets.
-# This file holds names, never values. init.sh writes the value files.
+# This file holds names, never values. The service secrets writes the value files.
 # Each placeholder in ../compose.yaml and ../configs/ must equal a proxy_value below.
 # Only the tunnel listens on the internal network.
 # iron-proxy requires the DNS, HTTP and HTTPS listeners. They stay on the loopback.
@@ -31,7 +31,7 @@ proxy:
     - "fc00::/7"
     - "fe80::/10"
 tls:
-  # init.sh writes both files for each new proxy.
+  # The service secrets writes both files at each start.
   ca_cert: /run/secrets/ca.crt
   ca_key: /run/secrets/ca.key
 metrics:
@@ -193,7 +193,7 @@ transforms:
     config:
       secrets:
         # GitHub: git (Basic authentication), the API and the GitHub MCP server.
-        # A GitHub App token that lives 1 hour (../gh-app-token.sh). The ttl reads each new token with no reload.
+        # A GitHub App token that lives 1 hour (../secrets.sh). The ttl reads each new token with no reload.
         - source: {type: file, path: /run/secrets/GH_TOKEN, ttl: 5m}
           replace: {proxy_value: sandbox-placeholder-GH_TOKEN, match_headers: [Authorization]}
           rules:

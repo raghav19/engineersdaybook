@@ -1,4 +1,4 @@
-# init.sh, on the host, gives this to bws: no login state on disk.
+# The service secrets gives this to bws: no login state on disk.
 [profiles.default]
 # A profile must name both servers. For the EU cloud, use bitwarden.eu.
 server_api = "https://api.bitwarden.com"

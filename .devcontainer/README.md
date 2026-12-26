@@ -41,7 +41,7 @@ This sandbox applies each concept as follows:
 | 1 The wall | A Docker container on `runc`. The root file system is read-only. The container has no capabilities. Inside it, nono limits each agent to the paths, sockets and processes of its profile. |
 | 2 Workspace | A private clone of the repo. The `.git` folder of your checkout is a read-only mount. |
 | 3 Network gate | An internal Docker network leads only to the agent proxy. The proxy allows listed hosts, methods and paths, and it refuses private addresses, except the Docker networks for the k3s API ([Read the cluster](#read-the-cluster)). An unlisted host gets 403. |
-| 4 Key holder | Bitwarden Secrets Manager, outside the host, holds the real tokens. `init.sh` gets them into `$XDG_RUNTIME_DIR/sandbox-secrets`, a tmpfs, and the agent proxy swaps a placeholder for the real token. |
+| 4 Key holder | Bitwarden Secrets Manager, outside the host, holds the real tokens. The service `secrets` gets them into the volume `tokens`, a tmpfs, and the agent proxy swaps a placeholder for the real token. |
 | 5 Saved state | The volume `sandbox-home` keeps the clone, the logins and the histories. Herdr restores the panes. |
 | 6 You | You approve tool calls in Claude Code and follow the panes in Herdr and the audit log. `docker compose -p sandbox stop` stops the sandbox. Each task has its own worktree and branch. |
 
@@ -70,9 +70,9 @@ The sandbox has three limits of its own:
 
 The numbers follow one session:
 
-1. `init.sh` gets the API tokens from Bitwarden.
-2. `init.sh` writes a new CA, the tokens and a key for the reload API into `$XDG_RUNTIME_DIR/sandbox-secrets`.
-3. The proxy reads the CA and the tokens at `/run/secrets`. The agent reads only `ca.crt`.
+1. `initializeCommand` decrypts the Bitwarden access token on the host. The service `secrets` gets the API tokens from Bitwarden.
+2. The service `secrets` writes a new CA, the tokens and a key for the reload API into the volume `tokens`, a tmpfs. It makes a new GitHub token each 30 minutes.
+3. The proxy reads the CA and the tokens at `/run/secrets`. The agent reads only the public CA, from the volume `proxy-ca`.
 4. `lifecycle/on-create.sh` clones the repo into the volume `sandbox-home`.
 5. You open Herdr in the agent with `devcontainer exec`. `claude` starts the agent in nono.
 6. A tool sends each request to the proxy through `HTTPS_PROXY`.
@@ -89,6 +89,7 @@ More detail:
 - [ADR 0003](docs/adr/0003-nono-on-runc.md): why nono on `runc` replaces gVisor.
 - [ADR 0005](docs/adr/0005-host-buildkit-for-your-shell.md): host BuildKit for your shell, and why the agents cannot use it.
 - [ADR 0006](docs/adr/0006-rootless-docker.md) and [ADR 0009](docs/adr/0009-rootless-docker-again.md): why the sandbox moves to rootless Docker, and why not to rootless Podman.
+- [ADR 0010](docs/adr/0010-secrets-sidecar.md): why a sidecar gets the tokens.
 - [Host setup](docs/host-setup.md): the one-time host setup for rootless Docker, with a command and a check for each step.
 
 ### Files
@@ -98,15 +99,14 @@ A file in `agent/` goes into the agent image. Every other file stays in your che
 ```text
 .devcontainer/
 ├── devcontainer.json    # run config of the agent: VS Code and Zed read this file
-├── init.sh              # host: a new CA, the API tokens and the reload key in a tmpfs, for a new proxy.
-│                        #   The service secrets-cleanup of compose.yaml deletes them at stop
+├── secrets.sh           # service secrets: a new CA, the API tokens, the reload key and the GitHub token
 ├── compose.yaml         # the containers, the networks, the limits and the mounts
 ├── policy/
 │   ├── agent.yaml       # agent proxy: allowlist, path rules, token swap, AWS signing
 │   └── aws-config       # agent proxy: credential_process reads the file of `just aws-creds`
 ├── lifecycle/           # on-create.sh, a read-only mount in the agent
 ├── configs/             # tool and agent settings, a read-only mount in the agent
-│   ├── bws.toml         # init.sh, on the host: bws saves no login state
+│   ├── bws.toml         # service secrets: bws saves no login state
 │   ├── nono-agent.json  # nono profile of the agents
 │   ├── git-hooks/       # read-only git hooks: core.hooksPath
 │   └── claude-hooks/    # Claude Code hooks of managed-settings.json: prek on Stop and on a .tf edit, ask before a hook skip, deny a delete
@@ -127,18 +127,18 @@ What the setup assumes:
 
 - The image registry is `ghcr.io`. The secret manager is Bitwarden Secrets Manager.
 - The Bitwarden project holds `GH_APP_AGENT_PRIVATE_KEY`, `CLAUDE_CODE_OAUTH_TOKEN`, `QWEN_API_KEY` and `GITHUB_TOKEN`. `GITHUB_TOKEN` has the scope `write:packages`.
-- The GitHub App `engineersdaybook-agent` is installed on this repository only. `GH_APP_AGENT_PRIVATE_KEY` is its private key. `init.sh` and the systemd user timer `sandbox-gh-app-token.timer` run `gh-app-token.sh`. The script makes a token that lives 1 hour, so the agent pushes and opens pull requests as `engineersdaybook-agent[bot]`. The key stays on the host, and only the token goes to the proxy.
+- The GitHub App `engineersdaybook-agent` is installed on this repository only. `GH_APP_AGENT_PRIVATE_KEY` is its private key. The service `secrets` makes a token that lives 1 hour, so the agent pushes and opens pull requests as `engineersdaybook-agent[bot]`. The key stays in the service `secrets`, and only the token goes to the proxy.
 - You have the access token of a machine account that can only read that project.
 - The host is Arch Linux with a systemd user manager.
 - The host has 6.5 GB of free memory: 6 GB for the agent sandbox and 256 MB for the proxy.
 
-For another registry or secret manager, change `policy/agent.yaml`, `init.sh` and the commands in [Update the agent image](#update-the-agent-image).
+For another registry or secret manager, change `policy/agent.yaml`, `secrets.sh` and the commands in [Update the agent image](#update-the-agent-image).
 
 Do these steps once, in your main checkout.
 
 1. **Docker Engine** with Compose and buildx: [install](https://docs.docker.com/engine/install/), then [the post-install steps for Linux](https://docs.docker.com/engine/install/linux-postinstall/).
 2. **mise**: [getting started](https://mise.jdx.dev/getting-started.html). Then run `mise install` in the repo.
-3. **acl and openssl**: the Arch packages `acl` and `openssl`.
+3. **acl**: the Arch package `acl`, for the BuildKit socket.
 4. **Bitwarden token**, encrypted with systemd-creds. `systemd-creds --user` binds the file to this host and your user. Each process of your host user can decrypt it. Run this in a host terminal, in the repo:
 
    ```shell
@@ -158,14 +158,14 @@ Do these steps once, in your main checkout.
 
 ## Quick start
 
-Run these commands in your main checkout. `init.sh` runs first: it gives a new proxy a new CA and its tokens.
+Run these commands in your main checkout. The service `secrets` starts first: it gives the proxy its CA and its tokens.
 
 ```shell
 devcontainer up --workspace-folder .              # pull the agent image if needed, then start the agent and its proxy
 devcontainer exec --workspace-folder . herdr      # open Herdr, a terminal workspace manager
 ```
 
-`docker compose -p sandbox ps` then shows three services: `secrets-cleanup`, `proxy` and `agent`.
+`docker compose -p sandbox ps` then shows three services: `secrets`, `proxy` and `agent`.
 
 A close of the VS Code window stops the sandbox. Run `devcontainer up` again, then open an editor: [Edit in VS Code](#edit-in-vs-code) or [Edit in Zed](#edit-in-zed).
 
@@ -276,7 +276,7 @@ Limits:
 
 Zed opens the same sandbox as VS Code. Use either editor. Zed must run on the machine that runs Docker. Zed `v1.32.0` cannot open a dev container over SSH: [#59500](https://github.com/zed-industries/zed/issues/59500). The facts are in [zed-dev-containers](../docs/research/zed-dev-containers.md).
 
-1. Open the folder of your checkout in Zed. Choose "Open in Container". Zed runs `init.sh`, starts the Compose project `sandbox`, and attaches to the agent. The step is complete when the terminal of Zed shows `/home/agent/engineersdaybook`.
+1. Open the folder of your checkout in Zed. Choose "Open in Container". Zed runs `initializeCommand`, starts the Compose project `sandbox`, and attaches to the agent. The step is complete when the terminal of Zed shows `/home/agent/engineersdaybook`.
 2. Run Herdr in a terminal: `herdr`.
 
 Zed settings and panels:
@@ -391,9 +391,9 @@ getfacl "$XDG_RUNTIME_DIR/buildkit" "$XDG_RUNTIME_DIR/buildkit/buildkitd.sock"  
 
 On rootful Docker, no process has uid `100999`, so the ACL has no effect. You can install it before the switch.
 
-Then start or restart the sandbox. `init.sh` finds the socket and writes its folder into `.devcontainer/.env`. It needs `buildkitd` and `buildctl` on your PATH.
+Then start or restart the sandbox. `initializeCommand` checks the socket. It needs `buildkitd` and `buildctl` on your PATH.
 
-**Upgrade.** After you upgrade `buildkitd`, restart it: `systemctl --user restart buildkit.service`. The sandbox needs no restart. If you forget, `init.sh` stops the next sandbox start and tells you to restart it: [ADR 0005](docs/adr/0005-host-buildkit-for-your-shell.md).
+**Upgrade.** After you upgrade `buildkitd`, restart it: `systemctl --user restart buildkit.service`. The sandbox needs no restart. If you forget, `initializeCommand` stops the next sandbox start and tells you to restart it: [ADR 0005](docs/adr/0005-host-buildkit-for-your-shell.md).
 
 **Build and push.** The remote driver cannot `--load` (no local daemon), and a `--push` would send the ghcr.io placeholder past the proxy. So build to a file, then push with `crane`, which goes through the proxy:
 
@@ -417,7 +417,7 @@ In a `claude` session, `docker build` and a connect to the socket fail, because 
 
 ## Restart the sandbox
 
-Run this on the host, in your main checkout. It applies an edit of `compose.yaml`, `devcontainer.json`, a policy, `init.sh` or a file in `lifecycle/` or `configs/`. It also applies a new agent image pin.
+Run this on the host, in your main checkout. It applies an edit of `compose.yaml`, `devcontainer.json`, a policy, `secrets.sh` or a file in `lifecycle/` or `configs/`. It also applies a new agent image pin.
 
 ```shell
 docker compose -p sandbox down && devcontainer up --workspace-folder .
@@ -485,14 +485,13 @@ The proxy reads the file again and swaps in the new policy. The agent can retry 
 | Symptom | Fix |
 |---|---|
 | `devcontainer up` stops at the start | Run `docker compose -p sandbox ps -a` and `docker compose -p sandbox logs proxy`. If the agent image is missing, see [Update the agent image](#update-the-agent-image). |
-| The proxy log says `reading CA cert: open /run/secrets/ca.crt: no such file or directory` | A recreate of the containers ran `secrets-cleanup`, which deleted the files. Run `devcontainer up --workspace-folder .` again. |
-| `bind source path does not exist: .../sandbox-secrets` | `init.sh` did not run. Start the sandbox with `devcontainer up`, not with `docker compose up`. |
-| Compose cannot find `proxy.env` | `init.sh` skips a running proxy, so it wrote no key. [Restart the sandbox](#restart-the-sandbox). |
+| `dependency failed to start: container sandbox-secrets-1 exited` | Run `docker logs sandbox-secrets-1`. The last line names the step. |
+| `bind source path does not exist: .../sandbox-bws-token` | `initializeCommand` did not run. Start the sandbox with `devcontainer up`, not with `docker compose up`. |
 | `Failed to read encrypted credential data: No such file or directory` | The file `~/.config/credstore.encrypted/bws-token` is missing or unreadable. Do [step 4](#prerequisites) again. |
 | `Failed to read encrypted credential data: Invalid argument` | `bws-token` is not a systemd-creds file. Delete it, then do [step 4](#prerequisites) again. |
-| `init.sh` says `cannot open the Bitwarden token` | systemd-creds cannot decrypt the file, for example a file from another host or user. Read the systemd-creds error above it. Delete `~/.config/credstore.encrypted/bws-token`, then do [step 4](#prerequisites) again. |
-| `init.sh` says `bws cannot read the secrets` | The access token is wrong or expired, or the file still holds the age-encrypted token of the old step 4. Delete `~/.config/credstore.encrypted/bws-token`, then do [step 4](#prerequisites) again with the new token. |
-| `init.sh` says `Bitwarden has no secret <name>` | The Bitwarden project has no secret of that name. Add it, or change the names in `init.sh` and `policy/agent.yaml`. |
+| `devcontainer up` stops with `systemd-creds ... decrypt` in the error | systemd-creds cannot decrypt the file, for example a file from another host or user. Read the systemd-creds error above it. Delete `~/.config/credstore.encrypted/bws-token`, then do [step 4](#prerequisites) again. |
+| The log of `sandbox-secrets-1` says `bws cannot read the secrets` | The access token is wrong or expired. Delete `~/.config/credstore.encrypted/bws-token`, then do [step 4](#prerequisites) again with the new token. |
+| The log of `sandbox-secrets-1` says `Bitwarden has no secret <name>` | The Bitwarden project has no secret of that name. Add it, or change the names in `secrets.sh` and `policy/agent.yaml`. |
 | `docker compose -p sandbox ps` shows the proxy as `unhealthy` | Run `docker logs sandbox-proxy-1`. The agent starts only after the proxy is healthy. |
 | An AWS call in the agent gets `502` with `credential_unavailable`, or `ExpiredToken`. The AWS CLI shows `Unable to parse response ... invalid XML` above the JSON of the proxy. | The proxy has no role credentials, or they expired. Run `just aws-creds` on the host: [Use AWS](#use-aws). |
 | A tool, download or API call in the agent gets `403` | The host is not in `policy/agent.yaml`. Add it, then call the reload API: [Allow a host](#allow-a-host). |
@@ -505,6 +504,7 @@ The proxy reads the file again and swaps in the new policy. The agent can retry 
 | The agent gets `Permission denied` | nono blocks a path outside the profile. See [The agent in nono](#the-agent-in-nono). |
 | `nono: Sandbox initialization failed` with `overlaps` | A grant in `configs/nono-agent.json` holds a path that nono always denies. Grant a smaller folder. |
 | mise says a config is not trusted | `MISE_PARANOID` needs a new trust after each edit of the file. Read the diff of the file, then run `mise trust <file>`. |
+| GitHub calls get `401` after 1 hour | Run `docker logs sandbox-secrets-1`. The service tries again each minute. |
 
 ## Commands
 
@@ -512,7 +512,7 @@ The proxy reads the file again and swaps in the new policy. The agent can retry 
 |---|---|
 | `devcontainer up --workspace-folder .` | Starts the sandbox. On stopped containers, it starts them as they were. |
 | `devcontainer exec --workspace-folder . <command>` | Runs your command in the agent sandbox. |
-| `docker compose -p sandbox stop` | Stops the containers and deletes the token files. A close of the VS Code window does the same, and ends the agent sessions. `devcontainer up` starts them again, and `init.sh` gives the proxy a new CA and its tokens. |
+| `docker compose -p sandbox stop` | Stops the containers and deletes the token files. A close of the VS Code window does the same, and ends the agent sessions. `devcontainer up` starts them again, with a new CA and new token files. |
 | `docker compose -p sandbox down` | Deletes the token files, the containers and the networks. The volumes stay. Never add `-v`: it deletes the clone and the logins. |
 | `docker volume rm sandbox-cache` | Clears the tool caches, after a `down`. The clone and the logins stay. |
 | `docker compose -p sandbox down && devcontainer up --workspace-folder .` | Applies an edit of `compose.yaml`, `devcontainer.json` or a policy. See [Restart the sandbox](#restart-the-sandbox). |

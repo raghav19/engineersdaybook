@@ -56,7 +56,7 @@ The agent reads the k3s cluster through the agent proxy. The sandbox holds a pla
 | Part | What it does |
 |---|---|
 | `extra_hosts` in `compose.yaml` | Points the name `kubernetes` to the host gateway. k3s listens there on port 6443. |
-| `init.sh`, mount and `SSL_CERT_DIR` in `compose.yaml` | `init.sh` copies the CA of k3s from `/etc/rancher/k3s/k3s.yaml`. The proxy then trusts the CA of k3s, and the system CAs. Without k3s, the proxy starts with no k3s CA. |
+| `initializeCommand`, mount and `SSL_CERT_DIR` in `compose.yaml` | `initializeCommand` copies the public CA of each local k3s or k3d cluster from `~/.kube/config` and `/etc/rancher/k3s/k3s.yaml`. The proxy then trusts these CAs and the system CAs. It skips remote clusters, for example EKS. |
 | Deny list in `policy/agent.yaml` | Has no entry for `172.16.0.0/12` (the Docker networks). The host gateway `172.17.0.1` is in this range. |
 | Rules in `policy/agent.yaml` | Allow `CONNECT`, and `GET` and `HEAD` for the Kubernetes API paths. A write gets `403`. |
 | ClusterRole `sandbox-reader` | Limits what the token can read. It has no Secrets and no write verbs. |
@@ -100,7 +100,7 @@ The agent runs the AWS CLI, Terraform and the AWS MCP server through the agent p
 | Rule `aws-mcp.us-east-1.api.aws` in `policy/agent.yaml` | Allows all methods to the AWS MCP server. |
 | Transform `aws_auth` in `policy/agent.yaml` | Reads the region and the service from the placeholder signature, and signs again. It signs the AWS APIs and the AWS MCP server. |
 | `policy/aws-config` and `AWS_CONFIG_FILE` | Give the transform the credentials: `credential_process` reads `/run/secrets/AWS_CREDENTIALS`. |
-| Recipe `aws-creds` in the `justfile` | On the host, writes the role credentials of an AWS profile to `$XDG_RUNTIME_DIR/sandbox-secrets/AWS_CREDENTIALS`. |
+| Recipe `aws-creds` in the `justfile` | On the host, gets the role credentials of an AWS profile. The service `secrets` writes them to `AWS_CREDENTIALS` in the volume `tokens`. |
 
 Limits to know:
 

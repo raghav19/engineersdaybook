@@ -1,6 +1,6 @@
 # Host setup for rootless Docker
 
-> `init.sh` supports rootless Docker after #774 PR 5. Until then, keep rootful Docker.
+> #797 moves the sandbox to rootless Docker. Until then, keep rootful Docker.
 
 Do these steps one time, on the host, in your main checkout. The host is Arch Linux (Omarchy) with a systemd user manager. The reasons for the move are in [ADR 0006](adr/0006-rootless-docker.md).
 
@@ -258,7 +258,6 @@ sudo rm -r ~/sandbox-move
 
 These checks are the spikes S1 to S8 of [rootless-runtime-for-sandbox](../../docs/research/rootless-runtime-for-sandbox.md#open-questions-spike-on-the-host).
 
-- Do the checks with the branch of #774 PR 5 checked out in your main checkout. `init.sh` needs the new uids before the sandbox starts.
 - S3 also needs the BuildKit drop-in of #774 PR 4.
 - Start the sandbox with `devcontainer up --workspace-folder .`.
 - "In the sandbox" means a shell in the agent container, outside nono.
