@@ -54,7 +54,7 @@ sequenceDiagram
     participant GH as GitHub
     participant Agent as agent sandbox
     You->>CLI: devcontainer up
-    CLI->>CLI: initialize.sh on the host: decrypt the access token, start the k3d cluster, write its admin token
+    CLI->>CLI: initialize.sh on the host: decrypt the access token, get the token of the k3d cluster
     CLI->>Compose: up
     Compose->>Secrets: start
     Secrets->>Secrets: make a CA and a key for the reload API

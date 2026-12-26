@@ -89,7 +89,7 @@ More detail:
 - [ADR 0003](docs/adr/0003-nono-on-runc.md): why nono on `runc` replaces gVisor.
 - [ADR 0006](docs/adr/0006-rootless-docker.md) and [ADR 0009](docs/adr/0009-rootless-docker-again.md): why the sandbox moves to rootless Docker, and why not to rootless Podman.
 - [ADR 0010](docs/adr/0010-secrets-sidecar.md): why a sidecar gets the tokens.
-- [ADR 0011](docs/adr/0011-k3d-cluster.md): why the cluster is behind the proxy, on a closed network.
+- [ADR 0011](docs/adr/0011-k3d-cluster.md): an optional k3d cluster, with admin access through the proxy.
 - [Host setup](docs/host-setup.md): the one-time host setup for rootless Docker, with a command and a check for each step.
 
 ### Files
@@ -99,15 +99,14 @@ A file in `agent/` goes into the agent image. Every other file stays in your che
 ```text
 .devcontainer/
 ├── devcontainer.json    # run config of the agent: VS Code and Zed read this file
-├── initialize.sh        # host, before each start: decrypt the Bitwarden access token, start the k3d cluster
+├── initialize.sh        # host, before each start: decrypt the Bitwarden access token, get the token of the k3d cluster
 ├── secrets.sh           # service secrets: a new CA, one file for each token
 ├── github-app-token.sh  # service secrets: a GitHub token that lives 1 hour
 ├── compose.yaml         # the containers, the networks, the limits and the mounts
 ├── policy/
 │   ├── agent.yaml       # agent proxy: allowlist, path rules, token swap, AWS signing
-│   ├── registries.yaml  # registry proxy: the image registries of the k3d nodes
 │   └── aws-config       # agent proxy: credential_process reads the file of `just aws-creds`
-├── k3d/                 # the local cluster: its config, its admin account and a start script of the nodes
+├── k3d.yaml             # optional: the local cluster and its admin account
 ├── lifecycle/           # on-create.sh, a read-only mount in the agent
 ├── configs/             # tool and agent settings, a read-only mount in the agent
 │   ├── bws.toml         # service secrets: bws saves no login state
@@ -417,13 +416,16 @@ Herdr passes only Kitty graphics, so the `image` mode of the plugin works only o
 
 ## Use the cluster
 
-The cluster is optional. If [k3d](https://k3d.io/stable/#installation) is on the host, `devcontainer up` also starts a local cluster of 2 nodes. Run `kubectl` in the sandbox: you and the agents are admin. The first start takes about 30 seconds, and the images come after it.
+A local k3d cluster is optional: 1 control plane and 2 workers. You and the agents are admin with `kubectl`, through the agent proxy. It needs rootless Docker.
 
-- Without k3d, the sandbox starts with no cluster.
-- It needs rootless Docker. On rootful Docker, the sandbox starts with no cluster.
-- A pod has no Internet. Images come from Docker Hub, GHCR and Quay.
+With the sandbox started, run these commands on the host, in your main checkout. Then [restart the sandbox](#restart-the-sandbox):
 
-New cluster, more registries and the limits: [The k3d cluster](docs/networking.md#the-k3d-cluster).
+```shell
+k3d cluster create --config .devcontainer/k3d.yaml
+docker network connect sandbox-k3d-api k3d-sandbox-serverlb
+```
+
+A pod has open Internet, so it is a way out that the proxy does not see. The checks and the limits: [The k3d cluster](docs/networking.md#the-k3d-cluster).
 
 ## Use AWS
 

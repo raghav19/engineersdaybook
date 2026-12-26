@@ -3,7 +3,7 @@
 ## The idea
 
 - Each container has its own set of controls.
-- The proxy is the only way out, for the agents and for your shell. It allows listed hosts only. An unlisted host gets `403`.
+- The proxy is the only way out, for the agents and for your shell. The optional k3d cluster is the exception. It allows listed hosts only. An unlisted host gets `403`.
 - nono runs each AI agent inside the container. The agent reaches only the paths of its profile.
 - The real tokens stay in the agent proxy. The agent holds placeholders.
 
@@ -22,7 +22,7 @@ The diagram shows each control in the container that has it.
 - **Git credentials.** `compose.yaml` clears all git credential helpers, then adds one that gives the `GH_TOKEN` placeholder. A helper that Zed or VS Code writes into the git config does not run. So no editor can give a host credential to git in the container.
 - **Path rules.** The agent proxy checks the path of each URL. A merge, a file removal, a gist, a fork and GraphQL get `403`.
 - **Private addresses.** The agent proxy refuses to connect to the loopback, the LAN, the host and the cloud metadata address. The list is `upstream_deny_cidrs` in `policy/agent.yaml`.
-- **Cluster.** The agent is admin of the local k3d cluster. A pod cannot reach the Internet, the host or the agent proxy. The nodes get images through `registry-proxy`, which has no token. A pod can send data to a listed registry, as the agent can. On rootless Docker, root in a privileged node is not root on the host.
+- **Cluster.** With the optional k3d cluster, the agent is admin. A pod has open Internet, so it is a second way out that the proxy does not see. A pod cannot reach the agent or the agent proxy. On rootless Docker, root in a privileged node is not root on the host.
 - **TLS.** Each new proxy gets a new CA. The agent trusts only this CA.
 - **Tokens.** The tokens are files in the volume `tokens`, a tmpfs. The service `secrets` writes them. The proxy mounts the volume read-only. The agent container does not mount it. It gets only the public CA, from the volume `proxy-ca`. Docker deletes the files when no container uses the volume. This covers a stop, a close of the VS Code window and a hard kill. Root on the host can read them while the sandbox runs. On rootful Docker, each user of the `docker` group can too.
 - **Bitwarden login state.** `bws` saves none: the service `secrets` gives it `configs/bws.toml`. On disk, the access token is only in the file of systemd-creds, bound to this host and your user. `initialize.sh` decrypts it to `$XDG_RUNTIME_DIR/sandbox-bws-token`, in RAM. Only your user and root can open that folder. The file stays there until a reboot. Each process of your host user can also decrypt the token. Only the service `secrets` mounts it.

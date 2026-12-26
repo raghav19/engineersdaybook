@@ -14,10 +14,14 @@ networks:
     # Fixed IPs: HTTPS_PROXY and tunnel_listen in policy/agent.yaml name the proxy by IP.
     ipam:
       config: [{subnet: 10.200.0.0/29}]
-  # The closed network of the k3d cluster. initialize.sh creates it, because the cluster starts first.
-  k3d:
-    name: k3d-sandbox
-    external: true
+  # The proxy and the API load balancer of the optional k3d cluster (k3d.yaml).
+  # Trap: never add a k3d node. A privileged pod could then use the proxy and its tokens.
+  k3d-api:
+    name: sandbox-k3d-api
+    internal: true
+    # The fixed range matches policy/agent.yaml.
+    ipam:
+      config: [{subnet: 172.30.0.0/24}]
 volumes:
   # Holds the clone, the logins and the Herdr sessions. Never run `down` with -v.
   sandbox-home:
@@ -44,8 +48,6 @@ x-proxy: &proxy
   cap_drop: [ALL]
   security_opt: ['no-new-privileges:true']
   init: true
-  # The proxies are in two networks. A pod must not use them as a router.
-  sysctls: {net.ipv4.ip_forward: 0}
   # No start at boot: a reboot empties the tokens volume (RAM). devcontainer up starts them.
   restart: "no"
   tmpfs: ["/tmp:size=16m,mode=1777,noexec,nosuid,nodev"]
@@ -107,15 +109,7 @@ services:
       # Must equal tunnel_listen in policy/agent.yaml and HTTPS_PROXY of the agent.
       sandbox: {ipv4_address: 10.200.0.2}
       # The way to the API of the cluster. The tunnel does not listen here.
-      k3d: {}
-  # The way of the k3d nodes to the image registries. No token, no CA.
-  registry-proxy:
-    <<: *proxy
-    command: ["-config", "/etc/iron-proxy/registries.yaml"]
-    mem_limit: 64m
-    memswap_limit: 64m
-    volumes: ["./policy:/etc/iron-proxy:ro"]
-    networks: {default: {}, k3d: {}}
+      k3d-api: {}
   agent:
     # The tag is the sha1 of the git tree sha of agent/ and the blob sha of devcontainer.json. The digest pins the content.
     # Update: README.md#update-the-agent-image. yq -i writes this line, so keep the yq format.

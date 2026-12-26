@@ -19,8 +19,8 @@ On the host:
 | Part | Job |
 |---|---|
 | Network `sandbox` | Internal, 10.200.0.0/29. The agent and the proxy. |
-| Network `default` | The Compose bridge. The proxies and the service `secrets`. Their way to the Internet. |
-| Network `k3d-sandbox` | Internal, 172.30.0.0/24. The k3d nodes and the two proxies. |
+| Network `default` | The Compose bridge. The proxy and the service `secrets`. Their way to the Internet. |
+| Network `sandbox-k3d-api` | Internal, 172.30.0.0/24. The proxy and the API load balancer of the optional k3d cluster. |
 
 The containers:
 
@@ -46,41 +46,39 @@ The internal network is a /29, a block of 8 addresses. The gateway takes the fir
 
 ## Lifetimes
 
-- `docker compose -p sandbox down` removes the networks `sandbox` and `default`. The network `k3d-sandbox` and the cluster stay. `devcontainer up` makes the networks again.
+- `docker compose -p sandbox down` removes the networks. With a k3d cluster that runs, `sandbox-k3d-api` stays and Compose prints `Resource is still in use`. `devcontainer up` makes the networks again.
 - The addresses on the internal network are fixed. Docker picks the address of the proxy on `default` from its pool.
 
 ## The k3d cluster
 
-If k3d is on the host, `devcontainer up` creates a local cluster of 2 nodes and starts it. Your shell and the agents have full admin access with `kubectl`, through the agent proxy. The reasons are in [ADR 0011](adr/0011-k3d-cluster.md).
+The cluster is optional. It is a normal k3d cluster on the host: 1 control plane and 2 workers. In the sandbox, your shell and the agents are admin. `kubectl` goes through the agent proxy, which holds the admin token. The reasons are in [ADR 0011](adr/0011-k3d-cluster.md).
 
-```text
-agent       -> proxy (admin token)  -> API of the cluster
-k3d nodes   -> registry-proxy       -> image registries
-pods        -> no way out
-```
+Add it, on the host, in your main checkout:
+
+1. Start the sandbox one time. Compose makes the network `sandbox-k3d-api`.
+2. Run `k3d cluster create --config .devcontainer/k3d.yaml`.
+3. Run `docker network connect sandbox-k3d-api k3d-sandbox-serverlb`. The proxy can then reach the API.
+4. [Restart the sandbox](../README.md#restart-the-sandbox). `initialize.sh` then gets the admin token and the CA of the cluster.
+5. Check it: `kubectl get nodes` in the sandbox lists 3 nodes.
 
 | Part | What it does |
 |---|---|
-| `initialize.sh` | Creates the network and the cluster if they are absent. Writes a new admin token and the CA of the cluster to `$XDG_RUNTIME_DIR` at each start. |
-| `k3d/cluster.yaml` | The nodes, the k3s image and the network. |
-| Network `k3d-sandbox` | Internal, 172.30.0.0/24. The nodes and the two proxies. No host address. |
+| `k3d.yaml` | The nodes, the k3s image, the API port and the admin account. |
+| `initialize.sh` | Writes a new admin token and the CA to `$XDG_RUNTIME_DIR` at each start. Both files are empty without the cluster. |
+| Network `sandbox-k3d-api` | The proxy and the API load balancer. No node is on it: a privileged pod could then use the agent proxy and its tokens. |
 | `policy/agent.yaml` | Allows `k3d-sandbox-serverlb` with each method, and swaps the placeholder for the admin token. |
-| Service `registry-proxy` and `policy/registries.yaml` | The registries for image pulls. This proxy has no token. |
 
-Work with it:
+If you stop the cluster and then remove the sandbox, the network goes too. To repair it, start the sandbox, then run `docker network disconnect -f sandbox-k3d-api k3d-sandbox-serverlb` and step 3 again. Then run `k3d cluster start sandbox` and restart the sandbox.
 
-- **Free its memory:** run `k3d cluster stop sandbox` on the host. The next start of the sandbox starts it again.
-- **Make a new cluster:** on the host, run `k3d cluster delete sandbox`, then [restart the sandbox](../README.md#restart-the-sandbox). The proxy reads the CA only at its start.
-- **Open a web app:** run `kubectl port-forward` in the VS Code terminal. VS Code opens the port on the host.
-- **Allow an image registry:** add its host to `policy/registries.yaml`, then run `docker restart sandbox-registry-proxy-1`.
+Remove it with `k3d cluster delete sandbox`. After a new cluster, restart the sandbox: the proxy reads the CA only at its start.
 
 Limits to know:
 
-- The cluster needs rootless Docker. On rootful Docker, `initialize.sh` skips it: a k3d node is privileged, so a cluster admin could become root on the host.
-- A pod has no Internet. An app that calls an outside service does not work.
-- `kubectl logs -f` shows the lines late and in blocks. The proxy holds a stream until its buffer is full. `kubectl logs` works.
+- **A pod has open Internet.** An agent that is admin can start a pod that sends data out, and the proxy does not see it. A pod also reaches your home network and the ports of your machine on it.
+- **Only on rootless Docker.** A k3d node is privileged. On rootful Docker, a cluster admin can become root on the host.
+- A pod cannot reach the agent, or the agent proxy with its tokens.
+- `kubectl logs -f`, `kubectl get -w`, `kubectl rollout status` and `kubectl wait` can hang, because the proxy holds a stream until its buffer is full. Use `kubectl get` and `kubectl logs`. The fix is in the iron-proxy source, after 0.65.0 ([#234](https://github.com/ironsh/iron-proxy/pull/234)).
 - `kubectl exec`, `cp` and `port-forward` use WebSocket. A client that has only SPDY fails.
-- The admin token lives 30 days. Each start of the sandbox makes a new one.
 - The hook `deny-delete.sh` still stops `kubectl delete` of an agent.
 
 ## The AWS API
@@ -127,8 +125,7 @@ Do these steps after each sandbox start, and when the role session expires:
 
 - `../compose.yaml`: the networks, the fixed IPs and `HTTPS_PROXY`.
 - `../policy/agent.yaml`: `tunnel_listen`, the address of the tunnel, the rule for the cluster and the transform `aws_auth`.
-- `../k3d/`: the cluster, its admin account and the route of the nodes.
-- `../policy/registries.yaml`: the registries for the k3d nodes.
+- `../k3d.yaml`: the optional cluster and its admin account.
 - `../configs/kubeconfig`: the kubeconfig with the placeholder token.
 - `../policy/aws-config`: the AWS config of the proxy, with `credential_process`.
 - `../../justfile`: the recipe `aws-creds`.

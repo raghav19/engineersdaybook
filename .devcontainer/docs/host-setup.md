@@ -152,7 +152,9 @@ Then do the checks in [Check the sandbox on rootless Docker](#check-the-sandbox-
 
 To go back, stop the sandbox, run `docker context use default`, and check out the commit before the switch.
 
-The sandbox makes its own k3d cluster: [The k3d cluster](networking.md#the-k3d-cluster). Your other k3d clusters do not move. Create them again.
+The k3d clusters do not move. Create them again. For the cluster of the sandbox, see [The k3d cluster](networking.md#the-k3d-cluster).
+
+Trap: rootless Docker does not open the ports 32768 to 60999 on the host, and k3d selects its API port from this range. Set a port, for example `--api-port 127.0.0.1:6444`.
 
 Trap: a k3s image such as 1.35 stops with `open /dev/kmsg: operation not permitted`. Use `--image rancher/k3s:v1.37.1-k3s1`, or add `--k3s-arg '--kubelet-arg=feature-gates=KubeletInUserNamespace=true@server:*'`.
 
@@ -213,17 +215,17 @@ Expected: the first command prints an HTTP status, not `000`. It goes through th
 
 ### S2. The k3d cluster
 
-In the sandbox:
+Only with the optional cluster. In the sandbox:
 
 ```shell
 kubectl get nodes
 kubectl auth can-i '*' '*' -A
 kubectl run web --image=nginx:1.29-alpine
-kubectl wait --for=condition=Ready pod/web --timeout=120s
-kubectl exec web -- wget -T 4 -qO- http://1.1.1.1
+kubectl get pod web # Repeat until the status is Running.
+kubectl exec web -- hostname
 ```
 
-Expected: 2 nodes with `Ready`, then `yes`. The pod starts, so the image came through `registry-proxy`. The last command fails with a timeout or `Network unreachable`: a pod has no Internet.
+Expected: 3 nodes with `Ready`, then `yes`. The pod starts, and the last command prints its name.
 
 ### S4. nono
 
