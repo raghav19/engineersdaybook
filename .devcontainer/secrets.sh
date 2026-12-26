@@ -15,7 +15,7 @@ fi
 cp ca.crt /proxy-ca/ca-certificates.crt
 
 # One file for each token. Must equal the file sources in policy/agent.yaml.
-for name in CLAUDE_CODE_OAUTH_TOKEN QWEN_API_KEY GITHUB_TOKEN KUBE_TOKEN; do
+for name in CLAUDE_CODE_OAUTH_TOKEN QWEN_API_KEY GITHUB_TOKEN; do
     [ -n "${!name:-}" ] || { echo "secrets: Bitwarden has no secret $name" >&2; exit 1; }
     printf %s "${!name}" >"$name"
 done

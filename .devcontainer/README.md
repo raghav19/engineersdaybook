@@ -24,7 +24,7 @@ The sandbox keeps the agent useful and limits what a fooled agent can do. It has
 |---|---|
 | Private data | The agent works in a private clone. It holds placeholders, not real tokens. The real tokens stay in the agent proxy. |
 | Untrusted content | The sandbox cannot stop it, because the agent must read. The other two steps limit the damage. |
-| Outside communication | The agent is on an internal Docker network with no route out. The only address that it can reach is the agent proxy. The proxy allows listed hosts, methods and paths, and it refuses private addresses, except the Docker networks for the k3s API ([Read the cluster](#read-the-cluster)). An unlisted host gets 403. You add a host with one command: [Allow a host](#allow-a-host). |
+| Outside communication | The agent is on an internal Docker network with no route out. The only address that it can reach is the agent proxy. The proxy allows listed hosts, methods and paths, and it refuses private addresses, except the network of the [local cluster](#use-the-cluster). An unlisted host gets 403. You add a host with one command: [Allow a host](#allow-a-host). |
 
 The [sandbox of Claude Code](https://www.anthropic.com/engineering/claude-code-sandboxing) uses the same idea: a proxy outside the sandbox is the only way out, and it enforces approved domains.
 
@@ -40,7 +40,7 @@ This sandbox applies each concept as follows:
 |---|---|
 | 1 The wall | A Docker container on `runc`. The root file system is read-only. The container has no capabilities. Inside it, nono limits each agent to the paths, sockets and processes of its profile. |
 | 2 Workspace | A private clone of the repo. The `.git` folder of your checkout is a read-only mount. |
-| 3 Network gate | An internal Docker network leads only to the agent proxy. The proxy allows listed hosts, methods and paths, and it refuses private addresses, except the Docker networks for the k3s API ([Read the cluster](#read-the-cluster)). An unlisted host gets 403. |
+| 3 Network gate | An internal Docker network leads only to the agent proxy. The proxy allows listed hosts, methods and paths, and it refuses private addresses, except the network of the [local cluster](#use-the-cluster). An unlisted host gets 403. |
 | 4 Key holder | Bitwarden Secrets Manager, outside the host, holds the real tokens. The service `secrets` gets them into the volume `tokens`, a tmpfs, and the agent proxy swaps a placeholder for the real token. |
 | 5 Saved state | The volume `sandbox-home` keeps the clone, the logins and the histories. Herdr restores the panes. |
 | 6 You | You approve tool calls in Claude Code and follow the panes in Herdr and the audit log. `docker compose -p sandbox stop` stops the sandbox. Each task has its own worktree and branch. |
@@ -89,6 +89,7 @@ More detail:
 - [ADR 0003](docs/adr/0003-nono-on-runc.md): why nono on `runc` replaces gVisor.
 - [ADR 0006](docs/adr/0006-rootless-docker.md) and [ADR 0009](docs/adr/0009-rootless-docker-again.md): why the sandbox moves to rootless Docker, and why not to rootless Podman.
 - [ADR 0010](docs/adr/0010-secrets-sidecar.md): why a sidecar gets the tokens.
+- [ADR 0011](docs/adr/0011-k3d-cluster.md): why the cluster is behind the proxy, on a closed network.
 - [Host setup](docs/host-setup.md): the one-time host setup for rootless Docker, with a command and a check for each step.
 
 ### Files
@@ -98,13 +99,15 @@ A file in `agent/` goes into the agent image. Every other file stays in your che
 ```text
 .devcontainer/
 ├── devcontainer.json    # run config of the agent: VS Code and Zed read this file
-├── initialize.sh        # host, before each start: decrypt the Bitwarden access token, copy the cluster CAs
+├── initialize.sh        # host, before each start: decrypt the Bitwarden access token, start the k3d cluster
 ├── secrets.sh           # service secrets: a new CA, one file for each token
 ├── github-app-token.sh  # service secrets: a GitHub token that lives 1 hour
 ├── compose.yaml         # the containers, the networks, the limits and the mounts
 ├── policy/
 │   ├── agent.yaml       # agent proxy: allowlist, path rules, token swap, AWS signing
+│   ├── registries.yaml  # registry proxy: the image registries of the k3d nodes
 │   └── aws-config       # agent proxy: credential_process reads the file of `just aws-creds`
+├── k3d/                 # the local cluster: its config, its admin account and a start script of the nodes
 ├── lifecycle/           # on-create.sh, a read-only mount in the agent
 ├── configs/             # tool and agent settings, a read-only mount in the agent
 │   ├── bws.toml         # service secrets: bws saves no login state
@@ -161,8 +164,7 @@ Do these steps once, in your main checkout.
 The Docker daemon runs as your user, not as root. If the agent escapes its container, it is a host uid that owns no file.
 
 1. On Arch, [get the two scripts of Docker](docs/host-setup.md#2-get-the-scripts-of-docker). Other packages of Docker hold them.
-2. [Link our two settings](docs/host-setup.md#4-link-our-settings).
-3. Follow the official guide: [Rootless mode](https://docs.docker.com/engine/security/rootless/). While rootful Docker runs, use [these options](docs/host-setup.md#5-install-the-daemon).
+2. Follow the official guide: [Rootless mode](https://docs.docker.com/engine/security/rootless/). While rootful Docker runs, use [these options](docs/host-setup.md#4-install-the-daemon).
 
 Do not select the Docker context `rootless` yet: the sandbox supports it after #797. The switch and the way back are in [Host setup](docs/host-setup.md).
 
@@ -413,9 +415,15 @@ Herdr passes only Kitty graphics, so the `image` mode of the plugin works only o
 
 `configs/managed-settings.json` holds the security settings of Claude Code. `compose.yaml` mounts it read-only, so the agent cannot change it. Each setting, the case that it stops, and its gaps: [Claude Code settings](docs/security-controls.md#claude-code-settings).
 
-## Read the cluster
+## Use the cluster
 
-The agent reads the k3s cluster through the agent proxy, with a placeholder token. The setup steps, the checks and the limits: [The k3s API](docs/networking.md#the-k3s-api).
+`devcontainer up` also starts a local k3d cluster of 2 nodes. Run `kubectl` in the sandbox: you and the agents are admin. The first start takes about 30 seconds, and the images come after it.
+
+- Turn it off: `SANDBOX_K3D=0 devcontainer up --workspace-folder .`
+- It needs rootless Docker. On rootful Docker, the sandbox starts with no cluster.
+- A pod has no Internet. Images come from Docker Hub, GHCR and Quay.
+
+New cluster, more registries and the limits: [The k3d cluster](docs/networking.md#the-k3d-cluster).
 
 ## Use AWS
 

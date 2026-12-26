@@ -5,7 +5,7 @@
 - The agent must not reach the Internet or the host directly.
 - It gets out only through its proxy.
 - A Docker internal network gives this: a container on it has no route out.
-- The proxy is on two networks: the internal network and the Compose network `default`.
+- The proxy is on three networks: the internal network, the network of the k3d cluster and the Compose network `default`.
 - nono does not change the network. An agent in nono uses the same proxy as your shell.
 
 ## The picture
@@ -19,7 +19,8 @@ On the host:
 | Part | Job |
 |---|---|
 | Network `sandbox` | Internal, 10.200.0.0/29. The agent and the proxy. |
-| Network `default` | The Compose bridge. Only the proxy. Its way to the Internet. |
+| Network `default` | The Compose bridge. The proxies and the service `secrets`. Their way to the Internet. |
+| Network `k3d-sandbox` | Internal, 172.30.0.0/24. The k3d nodes and the two proxies. |
 
 The containers:
 
@@ -45,46 +46,42 @@ The internal network is a /29, a block of 8 addresses. The gateway takes the fir
 
 ## Lifetimes
 
-- `docker compose -p sandbox down` removes the networks. `devcontainer up` makes them again.
+- `docker compose -p sandbox down` removes the networks `sandbox` and `default`. The network `k3d-sandbox` and the cluster stay. `devcontainer up` makes the networks again.
 - The addresses on the internal network are fixed. Docker picks the address of the proxy on `default` from its pool.
 
-## The k3s API
+## The k3d cluster
 
-The agent reads the k3s cluster through the agent proxy. The sandbox holds a placeholder token. The proxy replaces it with the real token (`KUBE_TOKEN`, from Bitwarden) for the name `kubernetes` only.
+`devcontainer up` creates a local k3d cluster of 2 nodes and starts it. Your shell and the agents have full admin access with `kubectl`, through the agent proxy. The reasons are in [ADR 0011](adr/0011-k3d-cluster.md).
+
+```text
+agent       -> proxy (admin token)  -> API of the cluster
+k3d nodes   -> registry-proxy       -> image registries
+pods        -> no way out
+```
 
 | Part | What it does |
 |---|---|
-| `extra_hosts` in `compose.yaml` | Points the name `kubernetes` to the host gateway. k3s listens there on port 6443. |
-| `initialize.sh`, mount and `SSL_CERT_DIR` in `compose.yaml` | `initialize.sh` copies the public CA of each local k3d cluster with `k3d kubeconfig get --all`. The proxy then trusts these CAs and the system CAs. A new cluster has a new CA, so restart the sandbox after `k3d cluster create`. |
-| Deny list in `policy/agent.yaml` | Has no entry for `172.16.0.0/12` (the Docker networks). The host gateway `172.17.0.1` is in this range. |
-| Rules in `policy/agent.yaml` | Allow `CONNECT`, and `GET` and `HEAD` for the Kubernetes API paths. A write gets `403`. |
-| ClusterRole `sandbox-reader` | Limits what the token can read. It has no Secrets and no write verbs. |
+| `initialize.sh` | Creates the network and the cluster if they are absent. Writes a new admin token and the CA of the cluster to `$XDG_RUNTIME_DIR` at each start. |
+| `k3d/cluster.yaml` | The nodes, the k3s image and the network. |
+| Network `k3d-sandbox` | Internal, 172.30.0.0/24. The nodes and the two proxies. No host address. |
+| `policy/agent.yaml` | Allows `k3d-sandbox-serverlb` with each method, and swaps the placeholder for the admin token. |
+| Service `registry-proxy` and `policy/registries.yaml` | The registries for image pulls. This proxy has no token. |
+
+Work with it:
+
+- **Turn it off:** `SANDBOX_K3D=0 devcontainer up --workspace-folder .` starts the sandbox with no cluster access. To stop the nodes, run `k3d cluster stop sandbox` on the host.
+- **Make a new cluster:** on the host, run `k3d cluster delete sandbox`, then [restart the sandbox](../README.md#restart-the-sandbox). The proxy reads the CA only at its start.
+- **Open a web app:** run `kubectl port-forward` in the VS Code terminal. VS Code opens the port on the host.
+- **Allow an image registry:** add its host to `policy/registries.yaml`, then run `docker restart sandbox-registry-proxy-1`.
 
 Limits to know:
 
-- The agent has no direct route to the host. The proxy connects for the agent after the allowlist accepts the request.
-- The allowlist is default deny. A request to an IP address gets `403`.
-- The deny list no longer covers the Docker networks. Only a name that resolves into them can use this. Today that is `kubernetes`.
-- The proxy cannot match a port. A rule for `kubernetes` matches every port of the host gateway. The path rules limit the other ports. `/metrics` also matches the node exporter on port 9100.
-
-The kubeconfig is `configs/kubeconfig`, a read-only mount. `KUBECONFIG` in `compose.yaml` points to it, for `kubectl` and for the MCP server. It holds the placeholder, so the agent cannot change the server or the user.
-
-Do these steps once:
-
-1. Flux applies `code/agent-ops/platform/addons/sandbox-access`. On the host, make the token and store it in Bitwarden as `KUBE_TOKEN`: `kubectl -n sandbox-access create token sandbox-reader --duration=2160h`.
-2. On the host, run `docker run --rm --add-host=kubernetes:host-gateway busybox getent hosts kubernetes`. The address must be inside `172.16.0.0/12`, usually `172.17.0.1`.
-3. If the host runs `ufw`, allow the Docker networks on port 6443: `sudo ufw allow from 172.16.0.0/12 to any port 6443 proto tcp`. Without this rule, `ufw` drops the packets of the proxy and each call waits until it times out.
-4. Merge the image update ([Update the agent image](../README.md#update-the-agent-image)). [Restart the sandbox](../README.md#restart-the-sandbox).
-5. Check it:
-   - `kubectl get namespaces` lists the namespaces. The placeholder alone gets `401`.
-   - `kubectl delete pod -n <ns> <pod>` gets `403` from the proxy.
-   - `kubectl get secrets -A` gets `403` from the cluster.
-   - `curl -sS -m 5 -o /dev/null -w '%{http_code}\n' https://172.17.0.2:6443/api` prints `403`. The allowlist rejects an unlisted host.
-   - `curl -sS -m 5 https://kubernetes:9100/metrics` shows the port limit. The node exporter answers if it listens on all interfaces. A path outside the list, for example `/`, gets `403`.
-
-   Do not use `kubectl auth whoami` or `kubectl auth can-i`. They send a `POST`, and the proxy refuses it.
-
-The token expires after 90 days, and the API then returns `401`. To rotate it, make a new token, update `KUBE_TOKEN` in Bitwarden, and [restart the sandbox](../README.md#restart-the-sandbox). To see a refused call, run `docker logs sandbox-proxy-1 2>&1 | grep rejected_by`.
+- The cluster needs rootless Docker. On rootful Docker, `initialize.sh` skips it: a k3d node is privileged, so a cluster admin could become root on the host.
+- A pod has no Internet. An app that calls an outside service does not work.
+- `kubectl logs -f` shows the lines late and in blocks. The proxy holds a stream until its buffer is full. `kubectl logs` works.
+- `kubectl exec`, `cp` and `port-forward` use WebSocket. A client that has only SPDY fails.
+- The admin token lives 30 days. Each start of the sandbox makes a new one.
+- The hook `deny-delete.sh` still stops `kubectl delete` of an agent.
 
 ## The AWS API
 
@@ -129,7 +126,9 @@ Do these steps after each sandbox start, and when the role session expires:
 ## Where each part is in the repo
 
 - `../compose.yaml`: the networks, the fixed IPs and `HTTPS_PROXY`.
-- `../policy/agent.yaml`: `tunnel_listen`, the address of the tunnel, the k3s rules and the transform `aws_auth`.
+- `../policy/agent.yaml`: `tunnel_listen`, the address of the tunnel, the rule for the cluster and the transform `aws_auth`.
+- `../k3d/`: the cluster, its admin account and the route of the nodes.
+- `../policy/registries.yaml`: the registries for the k3d nodes.
 - `../configs/kubeconfig`: the kubeconfig with the placeholder token.
 - `../policy/aws-config`: the AWS config of the proxy, with `credential_process`.
 - `../../justfile`: the recipe `aws-creds`.

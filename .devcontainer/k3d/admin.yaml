@@ -1,0 +1,19 @@
+# The admin account of the sandbox. The proxy holds its token.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sandbox-admin
+  namespace: kube-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: sandbox-admin
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cluster-admin
+subjects:
+  - kind: ServiceAccount
+    name: sandbox-admin
+    namespace: kube-system

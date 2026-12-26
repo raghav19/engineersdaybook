@@ -1,7 +1,7 @@
 # Access for the agent sandbox. The proxy replaces a placeholder with the token of `sandbox-admin`.
 # `sandbox-admin` has cluster-admin, so a privileged pod is root on the host. ADR: .devcontainer/docs/adr/0006-rootless-docker.md
 # Delete the ServiceAccount `sandbox-admin` to stop the admin access.
-# `sandbox-reader` is read-only. Steps to make its token: .devcontainer/README.md#read-the-cluster
+# `sandbox-reader` is read-only. The sandbox now uses its own k3d cluster: .devcontainer/docs/adr/0011-k3d-cluster.md
 # The ClusterRole is the real limit: no Secrets, no write verbs. It extends the `reader` role in ../mcp/kubernetes-mcp-server.yaml.
 # When you install a new operator, run `kubectl get crd` and add its API group to the rule of CRD groups.
 # The Prometheus Role is in ../observability/sandbox-reader-rbac.yaml. Delete the ServiceAccount `sandbox-reader` to stop its access.

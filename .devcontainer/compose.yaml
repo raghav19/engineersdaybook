@@ -14,6 +14,10 @@ networks:
     # Fixed IPs: HTTPS_PROXY and tunnel_listen in policy/agent.yaml name the proxy by IP.
     ipam:
       config: [{subnet: 10.200.0.0/29}]
+  # The closed network of the k3d cluster. initialize.sh creates it, because the cluster starts first.
+  k3d:
+    name: k3d-sandbox
+    external: true
 volumes:
   # Holds the clone, the logins and the Herdr sessions. Never run `down` with -v.
   sandbox-home:
@@ -40,6 +44,8 @@ x-proxy: &proxy
   cap_drop: [ALL]
   security_opt: ['no-new-privileges:true']
   init: true
+  # The proxies are in two networks. A pod must not use them as a router.
+  sysctls: {net.ipv4.ip_forward: 0}
   # No start at boot: a reboot empties the tokens volume (RAM). devcontainer up starts them.
   restart: "no"
   tmpfs: ["/tmp:size=16m,mode=1777,noexec,nosuid,nodev"]
@@ -68,11 +74,6 @@ services:
     entrypoint: ["sh", "-c", 'IRON_MANAGEMENT_API_KEY=$$(cat /run/secrets/management-key) exec iron-proxy -config /etc/iron-proxy/agent.yaml']
     depends_on:
       secrets: {condition: service_healthy}
-    # Points the name kubernetes to the host gateway, where the k3d API listens.
-    # Must match policy/agent.yaml: it has no deny entry for the Docker networks. README.md#read-the-cluster
-    # Trap: the name must be in the certificate of the API.
-    # Every k3d certificate holds `kubernetes`. Another name needs tls-san.
-    extra_hosts: ["kubernetes:host-gateway"]
     # Adds the CAs of the local clusters to the system CAs of the proxy.
     # Trap: this map replaces the environment of x-proxy, so it repeats HOME.
     environment:
@@ -89,17 +90,32 @@ services:
       - ./policy:/etc/iron-proxy:ro
       # The CA and the API tokens, one file each.
       - tokens:/run/secrets:ro
-      # The public CAs of your k3d clusters. Empty without a cluster.
-      # initialize.sh writes the file.
+      # The public CA and the admin token of the k3d cluster. Empty without a cluster.
+      # initialize.sh writes both files.
       - type: bind
         source: ${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/sandbox-kube-ca.crt
         target: /etc/kube-ca/ca.crt
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/sandbox-kube-token
+        target: /etc/kube-token
         read_only: true
         bind: {create_host_path: false}
     networks:
       default: {}
       # Must equal tunnel_listen in policy/agent.yaml and HTTPS_PROXY of the agent.
       sandbox: {ipv4_address: 10.200.0.2}
+      # The way to the API of the cluster. The tunnel does not listen here.
+      k3d: {}
+  # The way of the k3d nodes to the image registries. No token, no CA.
+  registry-proxy:
+    <<: *proxy
+    command: ["-config", "/etc/iron-proxy/registries.yaml"]
+    mem_limit: 64m
+    memswap_limit: 64m
+    volumes: ["./policy:/etc/iron-proxy:ro"]
+    networks: {default: {}, k3d: {}}
   agent:
     # The tag is the sha1 of the git tree sha of agent/ and the blob sha of devcontainer.json. The digest pins the content.
     # Update: README.md#update-the-agent-image. yq -i writes this line, so keep the yq format.
