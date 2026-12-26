@@ -1,4 +1,4 @@
-# Herdr config. Fixed Fireside palette from omarchy-fireside-theme.
+# Herdr config. The colors come from the palette of the host terminal.
 
 # Skips the first-run dialog. A top-level key must come before the first table.
 onboarding = false
@@ -6,16 +6,12 @@ onboarding = false
 [theme]
 name = "terminal"
 
-# Fireside palette mapped to herdr tokens. Overrides the terminal theme.
+# Use color names only. A hex color ignores the theme of the host terminal.
 [theme.custom]
-accent = "#b8b8b6"
-panel_bg = "#0a1220"
-sidebar_bg = "#080e18"
-selection_bg = "#111f37"
-red = "#e06b58"
-yellow = "#b8b5a2"
-green = "#889889"
-blue = "#b8b8b6"
+# Keeps the active tab readable. Omarchy sets black to the background color.
+panel_bg = "black"
+# Removes the gray fill of the active row. It hides the arrow of the git status.
+active_row_bg = "reset"
 
 # Herdr resumes an agent with a plain `claude --resume`, which can skip the nono alias.
 [session]
@@ -32,12 +28,12 @@ directory = "/home/agent/engineersdaybook.worktrees"
 
 # Token usage plugin (pseudovar.token-usage). Its rows show the usage of each agent pane.
 # `tu setup --apply` adds more settings (tab bar, workspace rows, toasts). The image skips them.
-# Trap: a rule accepts only hex colors. These Fireside colors are hardcoded and ignore the terminal theme.
+# Trap: a rule accepts only hex colors. Use bold and dim, which follow the terminal theme.
 [ui.sidebar.agents]
 rows = [
   ["state_icon", "machine", "workspace", "tab"],
   ["agent", { token = "$tu_sub", dim = true }],
-  [{ token = "$tu", rules = [{ starts_with = "■", fg = "#e06b58", bold = true }, { starts_with = "▲", fg = "#b8b5a2" }, { starts_with = "▽", fg = "#889889" }] }],
+  [{ token = "$tu", rules = [{ starts_with = "■", bold = true }, { starts_with = "▽", dim = true }] }],
   [{ token = "$tu_more", dim = true }],
 ]
 
