@@ -1,6 +1,6 @@
 # Host setup for rootless Docker
 
-> You can do steps 1 to 5 now: rootful Docker stays the default. Do steps 6 to 9 after #832 and #797 merge.
+> You can do steps 1 to 5 now: rootful Docker stays the default. Do steps 6 to 9 after #797 merges.
 
 Do these steps one time, on the host, in your main checkout. The host is Arch Linux (Omarchy) with a systemd user manager. The reasons for the move are in [ADR 0006](adr/0006-rootless-docker.md) and [ADR 0009](adr/0009-rootless-docker-again.md).
 
@@ -80,7 +80,7 @@ getsubids "$USER"
 getsubids -g "$USER"
 ```
 
-Check: each line starts with `0: <user> 100000`, and the count is 65536 or more. Container uid 1000 of the agent is then host uid `100999`. The BuildKit drop-in uses this mapping.
+Check: each line starts with `0: <user> 100000`, and the count is 65536 or more. Container uid 1000 of the agent is then host uid `100999`.
 
 If you have no range, add one:
 
@@ -223,10 +223,9 @@ Then reboot. With linger, a logout does not restart your user manager. The drop-
 
 ## Check the sandbox on rootless Docker
 
-These checks are the spikes S1 to S8 of [rootless-runtime-for-sandbox](../../docs/research/rootless-runtime-for-sandbox.md#open-questions-spike-on-the-host).
+These checks are the spikes of [rootless-runtime-for-sandbox](../../docs/research/rootless-runtime-for-sandbox.md#open-questions-spike-on-the-host).
 
 - Do the checks after step 8.
-- S3 also needs the BuildKit drop-in of #774 PR 4.
 - Start the sandbox with `devcontainer up --workspace-folder .`.
 - "In the sandbox" means a shell in the agent container, outside nono.
 
@@ -269,35 +268,13 @@ Expected:
 
 The rules for `kubernetes` have no port limit. A listed path, for example `/metrics`, on another host loopback port can answer.
 
-### S3. The BuildKit socket
-
-On the host:
-
-```shell
-getfacl $XDG_RUNTIME_DIR/buildkit{,/buildkitd.sock}
-```
-
-Expected: the folder has `user:100999:--x`. The socket has `user:100999:rw-`.
-
-In the sandbox:
-
-```shell
-mkdir -p ~/.cache/s3
-printf 'FROM scratch\nCOPY Dockerfile /\n' > ~/.cache/s3/Dockerfile
-docker build --output type=docker,dest=$HOME/.cache/s3.tar ~/.cache/s3
-```
-
-Expected: the build completes and writes `~/.cache/s3.tar`.
-
-Then run `systemctl --user restart buildkit` on the host. Do the `getfacl` and the `docker build` again. Expected: the same ACLs, and the build completes.
-
 ### S4. nono
 
 In the sandbox:
 
 ```shell
 nono run --profile /run/sandbox/configs/nono-agent.json -- true
-nono run --profile /run/sandbox/configs/nono-agent.json -- curl -sS --unix-socket /run/buildkit/buildkitd.sock http://localhost/
+nono run --profile /run/sandbox/configs/nono-agent.json -- cat ~/.config/docker/config.json
 ```
 
 Expected: the first command exits with `0`. The second command fails with `Permission denied` (`EACCES`).

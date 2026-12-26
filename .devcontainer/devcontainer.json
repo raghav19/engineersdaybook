@@ -5,7 +5,7 @@
   "name": "sandbox",
   "dockerComposeFile": "./compose.yaml",
   "service": "agent",
-  "runServices": ["secrets-cleanup", "proxy", "agent"],
+  "runServices": ["secrets", "proxy", "agent"],
   // The clone. The image makes the empty folder, because the CLI enters it before on-create.sh.
   // Must equal SANDBOX_WORKSPACE in compose.yaml.
   "workspaceFolder": "/home/agent/engineersdaybook",
@@ -16,8 +16,8 @@
   "overrideCommand": false,
   // Keeps mise on PATH. The CLI login-shell probe resets PATH without /opt/mise.
   "remoteEnv": { "PATH": "${containerEnv:PATH}" },
-  // Runs on the host, in the repo root.
-  "initializeCommand": ".devcontainer/init.sh",
+  // Runs on the host before each start, in the repo root.
+  "initializeCommand": ".devcontainer/initialize.sh",
   // The scripts come from the read-only lifecycle/ mount in compose.yaml.
   // Runs once in each new container.
   "onCreateCommand": "bash /run/sandbox/lifecycle/on-create.sh",

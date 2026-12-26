@@ -2,6 +2,8 @@
 status: accepted
 ---
 
+> On 2026-12-26 we removed BuildKit from the sandbox: [ADR 0005](0005-host-buildkit-for-your-shell.md). The parts on the BuildKit socket below describe the old state.
+
 > On 2026-12-25 [ADR 0008](0008-rootless-podman-quadlet-proxy.md) replaced this decision. On the same day [ADR 0009](0009-rootless-docker-again.md) made it valid again, with changes.
 
 # Rootless Docker for the sandbox
