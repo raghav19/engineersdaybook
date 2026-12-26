@@ -1,4 +1,4 @@
-# Optional: a local cluster for the sandbox, 1 control plane and 2 workers. Only on rootless Docker.
+# Optional: a local cluster for the sandbox, 1 control plane and 2 workers. Only on the isolated rootless Docker (docs/host-setup.md).
 # Commands and docs: docs/networking.md#the-k3d-cluster. Format: https://k3d.io/stable/usage/configfile/
 apiVersion: k3d.io/v1alpha5
 kind: Simple

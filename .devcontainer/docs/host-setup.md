@@ -6,9 +6,9 @@ Do these steps one time, on the host, in your main checkout. The host is Arch Li
 
 ## The idea
 
-- The Docker daemon runs as your user, not as root. A container escape lands on a subuid that owns no host file.
+- The Docker daemon runs as your user, not as root. Root in a container is your user on the host. Each other container uid is a subuid that owns no host file.
 - A subuid range that starts at 100000 gives each container uid a fixed host uid. A host file can then hold a plain number.
-- The daemon uses the defaults of Docker. The repo has no setting for it.
+- The daemon uses the defaults of Docker, with one addition: a start script hides the host devices and the local network from containers.
 
 ## The cast
 
@@ -20,6 +20,7 @@ On the host, owned by root:
 On the host, owned by your user:
 
 - `~/.config/systemd/user/docker.service`: the user unit. The setup tool of Docker writes it.
+- `~/.config/systemd/user/docker.service.d/rootless.conf` and `~/.local/bin/dockerd-isolated`: links to our drop-in and our start script.
 - The Docker context `rootless`: points the `docker` CLI to the socket of your daemon.
 
 ## Steps
@@ -79,6 +80,18 @@ sudo usermod --add-subuids 100000-165535 --add-subgids 100000-165535 "$USER"
 If your range starts at another number, change it. Trap: rootless Podman keeps its files with the uids of the old range. Run `podman system reset` first if you do not need them.
 
 ### 4. Install the daemon
+
+First link the start script and its drop-in. Run this in your main checkout:
+
+```shell
+mkdir -p ~/.config/systemd/user/docker.service.d
+ln -sfn "$PWD/.devcontainer/host/docker/dockerd-isolated.sh" ~/.local/bin/dockerd-isolated
+ln -sfn "$PWD/.devcontainer/host/systemd/user/docker.service.d/rootless.conf" ~/.config/systemd/user/docker.service.d/rootless.conf
+```
+
+The links follow the branch of your main checkout. After a change, run `systemctl --user daemon-reload && systemctl --user restart docker.service`. This stops the containers.
+
+Then install the daemon:
 
 ```shell
 dockerd-rootless-setuptool.sh install --force
@@ -288,6 +301,26 @@ docker context show
 ```
 
 Expected: `rootless`. Then "Dev Containers: Reopen in Container" in VS Code attaches to the agent. Zed opens the same sandbox: [Edit in Zed](../README.md#edit-in-zed).
+
+## The isolated daemon
+
+Root in a rootless container is your user on the host. A k3d node is privileged, so Docker gives it each device in `/dev`. Your user can open `/dev/uinput`, the virtual keyboard. In a test, a k3d node opened it too, so a pod could type commands as you.
+
+[`dockerd-isolated.sh`](../host/docker/dockerd-isolated.sh) runs before `dockerd` and makes two changes, only for the daemon and its containers:
+
+- **Devices.** It gives the daemon a `/dev` with only the devices that containers need. A container cannot get the others back, because they are not in its mount namespace.
+- **Network.** It stops traffic from containers to private addresses outside Docker. Thus a pod cannot reach the ports of this machine or your home network. It also stops IPv6 to the outside.
+
+A container that needs a webcam, a GPU or a machine on your local network does not work on this daemon.
+
+Check, on the host:
+
+```shell
+docker --context rootless run --rm --privileged busybox ls /dev
+docker --context rootless run --rm busybox nc -w 3 -z "$(ip -4 route show default | awk '{print $3; exit}')" 53 && echo open || echo blocked
+```
+
+Expected: about 20 names with no `uinput`, `video0` or `nvme`. Then `blocked`.
 
 ## Why the design looks like this
 

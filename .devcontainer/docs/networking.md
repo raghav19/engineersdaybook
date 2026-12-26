@@ -74,9 +74,10 @@ Remove it with `k3d cluster delete sandbox`. After a new cluster, restart the sa
 
 Limits to know:
 
-- **A pod has open Internet.** An agent that is admin can start a pod that sends data out, and the proxy does not see it. A pod also reaches your home network and the ports of your machine on it.
-- **Only on rootless Docker.** A k3d node is privileged. On rootful Docker, a cluster admin can become root on the host.
+- **A pod has open Internet.** An agent that is admin can start a pod that sends data out, and the proxy does not see it.
+- **Only on the isolated rootless daemon.** A k3d node is privileged, so an admin can become root in it. The [isolated daemon](host-setup.md#the-isolated-daemon) stops the way from there to your machine and your local network. On rootful Docker, a cluster admin can become root on the host.
 - A pod cannot reach the agent, or the agent proxy with its tokens.
+- **The sandbox cannot delete the cluster.** It has no Docker socket, and only Docker on the host can remove the nodes. An admin can still delete or break all that is in the cluster. Then create it again.
 - `kubectl logs -f`, `kubectl get -w`, `kubectl rollout status` and `kubectl wait` can hang, because the proxy holds a stream until its buffer is full. Use `kubectl get` and `kubectl logs`. The fix is in the iron-proxy source, after 0.65.0 ([#234](https://github.com/ironsh/iron-proxy/pull/234)).
 - `kubectl exec`, `cp` and `port-forward` use WebSocket. A client that has only SPDY fails.
 - The hook `deny-delete.sh` still stops `kubectl delete` of an agent.

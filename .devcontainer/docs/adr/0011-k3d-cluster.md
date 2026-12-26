@@ -10,6 +10,8 @@ The sandbox can use a local k3d cluster of 3 nodes on the host. The agents are a
 
 - **Opt-in.** You create the cluster with one command and `k3d.yaml`. Without it, the sandbox works and has no cluster.
 - **A normal k3d cluster.** It runs next to the devcontainer, not in it. Pods have open Internet.
+- **The daemon is isolated.** `dockerd-isolated.sh` hides the host devices and the private networks from all containers. Without it, a pod could open the virtual keyboard of the host and type as your user.
+- **The sandbox cannot delete the cluster.** Only Docker on the host can, and the sandbox has no Docker socket.
 - **The API goes through the agent proxy.** The proxy holds the admin token. The sandbox holds a placeholder.
 - **Compose declares the network of the API.** Only the proxy and the API load balancer of k3d are on it. The nodes and the agent are not.
 
@@ -23,6 +25,7 @@ The sandbox can use a local k3d cluster of 3 nodes on the host. The agents are a
 
 - **The proxy on the network of the nodes.** One command less, but a privileged pod can use the tokens of the agent proxy.
 - **A closed network for the cluster.** Pods have no way out, so an admin cannot go around the proxy. It needs a second proxy for the images and a route script for the nodes. The owner rejected it: too many parts.
+- **Block privileged pods in the cluster.** An admin can change or go around each rule in the cluster, so the limit must be outside it.
 - **The admin kubeconfig in the sandbox.** The agent can read the credential, and the proxy logs no request.
 - **k3d in the devcontainer.** It needs Docker in Docker and more privileges.
 
