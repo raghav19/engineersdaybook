@@ -193,7 +193,7 @@ transforms:
     config:
       secrets:
         # GitHub: git (Basic authentication), the API and the GitHub MCP server.
-        # A GitHub App token that lives 1 hour (../secrets.sh). The ttl reads each new token with no reload.
+        # A GitHub App token that lives 1 hour (../github-app-token.sh). The ttl reads each new token with no reload.
         - source: {type: file, path: /run/secrets/GH_TOKEN, ttl: 5m}
           replace: {proxy_value: sandbox-placeholder-GH_TOKEN, match_headers: [Authorization]}
           rules:

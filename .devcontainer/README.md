@@ -70,7 +70,7 @@ The sandbox has three limits of its own:
 
 The numbers follow one session:
 
-1. `initializeCommand` decrypts the Bitwarden access token on the host. The service `secrets` gets the API tokens from Bitwarden.
+1. `initialize.sh` decrypts the Bitwarden access token on the host. The service `secrets` gets the API tokens from Bitwarden.
 2. The service `secrets` writes a new CA, the tokens and a key for the reload API into the volume `tokens`, a tmpfs. It makes a new GitHub token each 30 minutes.
 3. The proxy reads the CA and the tokens at `/run/secrets`. The agent reads only the public CA, from the volume `proxy-ca`.
 4. `lifecycle/on-create.sh` clones the repo into the volume `sandbox-home`.
@@ -99,7 +99,9 @@ A file in `agent/` goes into the agent image. Every other file stays in your che
 ```text
 .devcontainer/
 ├── devcontainer.json    # run config of the agent: VS Code and Zed read this file
-├── secrets.sh           # service secrets: a new CA, the API tokens, the reload key and the GitHub token
+├── initialize.sh        # host, before each start: decrypt the Bitwarden access token, copy the cluster CAs, check BuildKit
+├── secrets.sh           # service secrets: a new CA, one file for each token
+├── github-app-token.sh  # service secrets: a GitHub token that lives 1 hour
 ├── compose.yaml         # the containers, the networks, the limits and the mounts
 ├── policy/
 │   ├── agent.yaml       # agent proxy: allowlist, path rules, token swap, AWS signing
@@ -276,7 +278,7 @@ Limits:
 
 Zed opens the same sandbox as VS Code. Use either editor. Zed must run on the machine that runs Docker. Zed `v1.32.0` cannot open a dev container over SSH: [#59500](https://github.com/zed-industries/zed/issues/59500). The facts are in [zed-dev-containers](../docs/research/zed-dev-containers.md).
 
-1. Open the folder of your checkout in Zed. Choose "Open in Container". Zed runs `initializeCommand`, starts the Compose project `sandbox`, and attaches to the agent. The step is complete when the terminal of Zed shows `/home/agent/engineersdaybook`.
+1. Open the folder of your checkout in Zed. Choose "Open in Container". Zed runs `initialize.sh`, starts the Compose project `sandbox`, and attaches to the agent. The step is complete when the terminal of Zed shows `/home/agent/engineersdaybook`.
 2. Run Herdr in a terminal: `herdr`.
 
 Zed settings and panels:
@@ -391,9 +393,9 @@ getfacl "$XDG_RUNTIME_DIR/buildkit" "$XDG_RUNTIME_DIR/buildkit/buildkitd.sock"  
 
 On rootful Docker, no process has uid `100999`, so the ACL has no effect. You can install it before the switch.
 
-Then start or restart the sandbox. `initializeCommand` checks the socket. It needs `buildkitd` and `buildctl` on your PATH.
+Then start or restart the sandbox. `initialize.sh` checks the socket. It needs `buildkitd` and `buildctl` on your PATH.
 
-**Upgrade.** After you upgrade `buildkitd`, restart it: `systemctl --user restart buildkit.service`. The sandbox needs no restart. If you forget, `initializeCommand` stops the next sandbox start and tells you to restart it: [ADR 0005](docs/adr/0005-host-buildkit-for-your-shell.md).
+**Upgrade.** After you upgrade `buildkitd`, restart it: `systemctl --user restart buildkit.service`. The sandbox needs no restart. If you forget, `initialize.sh` stops the next sandbox start and tells you to restart it: [ADR 0005](docs/adr/0005-host-buildkit-for-your-shell.md).
 
 **Build and push.** The remote driver cannot `--load` (no local daemon), and a `--push` would send the ghcr.io placeholder past the proxy. So build to a file, then push with `crane`, which goes through the proxy:
 
@@ -486,11 +488,11 @@ The proxy reads the file again and swaps in the new policy. The agent can retry 
 |---|---|
 | `devcontainer up` stops at the start | Run `docker compose -p sandbox ps -a` and `docker compose -p sandbox logs proxy`. If the agent image is missing, see [Update the agent image](#update-the-agent-image). |
 | `dependency failed to start: container sandbox-secrets-1 exited` | Run `docker logs sandbox-secrets-1`. The last line names the step. |
-| `bind source path does not exist: .../sandbox-bws-token` | `initializeCommand` did not run. Start the sandbox with `devcontainer up`, not with `docker compose up`. |
+| `bind source path does not exist: .../sandbox-bws-token` | `initialize.sh` did not run. Start the sandbox with `devcontainer up`, not with `docker compose up`. |
 | `Failed to read encrypted credential data: No such file or directory` | The file `~/.config/credstore.encrypted/bws-token` is missing or unreadable. Do [step 4](#prerequisites) again. |
 | `Failed to read encrypted credential data: Invalid argument` | `bws-token` is not a systemd-creds file. Delete it, then do [step 4](#prerequisites) again. |
 | `devcontainer up` stops with `systemd-creds ... decrypt` in the error | systemd-creds cannot decrypt the file, for example a file from another host or user. Read the systemd-creds error above it. Delete `~/.config/credstore.encrypted/bws-token`, then do [step 4](#prerequisites) again. |
-| The log of `sandbox-secrets-1` says `bws cannot read the secrets` | The access token is wrong or expired. Delete `~/.config/credstore.encrypted/bws-token`, then do [step 4](#prerequisites) again with the new token. |
+| The log of `sandbox-secrets-1` says `invalid_client` or `decryption key` | The access token is wrong or expired. Delete `~/.config/credstore.encrypted/bws-token`, then do [step 4](#prerequisites) again with the new token. |
 | The log of `sandbox-secrets-1` says `Bitwarden has no secret <name>` | The Bitwarden project has no secret of that name. Add it, or change the names in `secrets.sh` and `policy/agent.yaml`. |
 | `docker compose -p sandbox ps` shows the proxy as `unhealthy` | Run `docker logs sandbox-proxy-1`. The agent starts only after the proxy is healthy. |
 | An AWS call in the agent gets `502` with `credential_unavailable`, or `ExpiredToken`. The AWS CLI shows `Unable to parse response ... invalid XML` above the JSON of the proxy. | The proxy has no role credentials, or they expired. Run `just aws-creds` on the host: [Use AWS](#use-aws). |
@@ -504,7 +506,7 @@ The proxy reads the file again and swaps in the new policy. The agent can retry 
 | The agent gets `Permission denied` | nono blocks a path outside the profile. See [The agent in nono](#the-agent-in-nono). |
 | `nono: Sandbox initialization failed` with `overlaps` | A grant in `configs/nono-agent.json` holds a path that nono always denies. Grant a smaller folder. |
 | mise says a config is not trusted | `MISE_PARANOID` needs a new trust after each edit of the file. Read the diff of the file, then run `mise trust <file>`. |
-| GitHub calls get `401` after 1 hour | Run `docker logs sandbox-secrets-1`. The service tries again each minute. |
+| The log of `sandbox-secrets-1` says `GitHub gave no token` | The line above it has the error of `curl`. At the start, the sandbox stops. Later, the service tries again each minute. |
 
 ## Commands
 

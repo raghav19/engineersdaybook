@@ -3,7 +3,7 @@
 ## The idea
 
 - A workflow builds the agent image after each change of `agent/` and each Monday.
-- Each session starts with `devcontainer up`. `initializeCommand` runs first, on the host.
+- Each session starts with `devcontainer up`. `initialize.sh` runs first, on the host.
 - Each request of a tool goes through the proxy. Only the proxy holds tokens.
 - A new host needs one edit of `policy/agent.yaml` and one reload call. No container restarts.
 - Each AI agent starts in nono, from a shell alias.
@@ -42,7 +42,7 @@ A new `TOOLS_WEEK` runs `mise install` again, so a fuzzy version such as `claude
 
 ### Start flow
 
-`devcontainer up` runs `initializeCommand` on the host, then starts the containers in order.
+`devcontainer up` runs `initialize.sh` on the host, then starts the containers in order.
 
 ```mermaid
 sequenceDiagram
@@ -54,7 +54,7 @@ sequenceDiagram
     participant GH as GitHub
     participant Agent as agent sandbox
     You->>CLI: devcontainer up
-    CLI->>CLI: initializeCommand on the host: decrypt the access token, copy the cluster CAs, check BuildKit
+    CLI->>CLI: initialize.sh on the host: decrypt the access token, copy the cluster CAs, check BuildKit
     CLI->>Compose: up
     Compose->>Secrets: start
     Secrets->>Secrets: make a CA and a key for the reload API
@@ -183,7 +183,7 @@ sequenceDiagram
 
 ## Where each part is in the repo
 
-- `../devcontainer.json`: `initializeCommand`, the commands on the host.
+- `../initialize.sh`: the work on the host.
 - `../secrets.sh`: the CA and the tokens.
 - `../compose.yaml`: the containers, the networks and the mounts.
 - `../lifecycle/`: `on-create.sh`.

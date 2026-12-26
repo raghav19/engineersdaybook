@@ -8,9 +8,9 @@ The service `secrets` in `compose.yaml` gets the tokens of the proxy. It replace
 
 ## Decision
 
-- **The sidecar does the work.** `secrets.sh` gets the tokens from Bitwarden, makes the CA, and makes a new GitHub token each 30 minutes.
+- **The sidecar does the work.** `bws run` gets the secrets and gives them to `secrets.sh` as variables. The script makes the CA, writes one file for each token, and gets a new GitHub token each 30 minutes.
 - **The tokens are in a tmpfs volume.** Docker deletes the content when no container uses the volume. The options of the volume set the owner and the mode, so no ACL is necessary.
-- **The host does what a container cannot do.** `initializeCommand` in `devcontainer.json` has three commands: decrypt the Bitwarden access token, copy the public CAs of the local clusters, and check the version of BuildKit.
+- **The host does what a container cannot do.** `initialize.sh` has three steps: decrypt the Bitwarden access token, copy the public CAs of the local clusters, and check the version of BuildKit.
 - **No image of our own.** The sidecar runs the agent image. Compose mounts the official image of the Bitwarden CLI into it.
 
 ## Why
@@ -23,12 +23,13 @@ The service `secrets` in `compose.yaml` gets the tokens of the proxy. It replace
 
 - **A container that gets the tokens and exits.** The volume is empty when the proxy starts, because no container uses it between the two. The GitHub token also needs a timer on the host.
 - **iron-proxy reads Bitwarden.** Version 0.65.0 has no such source.
-- **A systemd service on the host.** The owner wants one tool, Compose.
+- **A systemd service on the host.** The owner wants one tool, Compose. Docker and Compose cannot read a systemd credential.
+- **The GitHub CLI for the token.** `gh` 2.106.0 cannot make a token of a GitHub App. An extension of a third party can, but it gets the private key.
 
 ## Consequences
 
 - The Bitwarden access token is in RAM in clear text, in `$XDG_RUNTIME_DIR/sandbox-bws-token`, until a reboot. Only your user and root can open the folder. Your user could already decrypt the token at each time.
-- The sidecar holds the access token and has a direct way to the Internet. The agent has no route to it. The proxy does not mount the access token.
-- Only `devcontainer up`, VS Code and Zed run `initializeCommand`. After a reboot, `docker compose up` alone fails.
+- The sidecar mounts the access token, keeps the secrets in its memory, and has a direct way to the Internet. The agent has no route to it. The proxy does not mount the access token.
+- Only `devcontainer up`, VS Code and Zed run `initialize.sh`. After a reboot, `docker compose up` alone fails.
 
 Tracking issue: #826.

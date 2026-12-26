@@ -29,7 +29,7 @@ volumes:
   proxy-ca:
     driver_opts: {type: tmpfs, device: tmpfs, o: "size=1m,mode=0755,uid=10002,gid=10001"}
 secrets:
-  # initializeCommand in devcontainer.json decrypts it into RAM.
+  # initialize.sh decrypts it into RAM.
   bws-token:
     file: ${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/sandbox-bws-token
 # The base of the services proxy and secrets.
@@ -90,7 +90,7 @@ services:
       # The CA and the API tokens, one file each.
       - tokens:/run/secrets:ro
       # The public CAs of the local k3s and k3d clusters. Empty without a cluster.
-      # initializeCommand in devcontainer.json writes the file.
+      # initialize.sh writes the file.
       - type: bind
         source: ${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/sandbox-kube-ca.crt
         target: /etc/kube-ca/ca.crt
@@ -205,7 +205,7 @@ services:
       DOCKER_CONFIG: /home/agent/.config/docker
       # The buildx builder name. on-create.sh creates the builder.
       BUILDX_BUILDER: sandbox
-      # The builder socket: the host BuildKit mount below. Must equal the socket name in devcontainer.json.
+      # The builder socket: the host BuildKit mount below. Must equal the socket name in initialize.sh.
       BUILDKIT_HOST: unix:///run/buildkit/buildkitd.sock
       # Read-only: Herdr cannot change its config. The session stays in ~/.config/herdr.
       HERDR_CONFIG_PATH: /run/sandbox/configs/herdr-config.toml
@@ -255,13 +255,16 @@ services:
     # The agent image has bash, curl and openssl.
     image: *agent-image
     user: "10002:10001"
-    entrypoint: ["bash", "/run/secrets.sh"]
-    # The direct path of jq: a mise shim needs a writable home.
+    # bws gets all secrets and gives them to the script. It removes its own access token first.
+    entrypoint: ["sh", "-c", "BWS_ACCESS_TOKEN=$$(cat /run/secrets/bws-token) exec bws run -- /run/secrets.sh"]
     environment:
       HOME: /tmp
+      BWS_CONFIG_FILE: /etc/bws.toml
+      # The direct path of jq: a mise shim needs a writable home.
       PATH: /opt/mise/installs/jq/latest:/opt/bws/bin:/usr/bin:/bin
     healthcheck:
-      test: ["CMD", "test", "-s", "/tokens/GH_TOKEN"]
+      # secrets.sh writes this file after all tokens.
+      test: ["CMD", "test", "-e", "/tokens/ready"]
       interval: 30s
       start_period: 60s
       start_interval: 1s
@@ -272,6 +275,7 @@ services:
       - tokens:/tokens
       - proxy-ca:/proxy-ca
       - ./secrets.sh:/run/secrets.sh:ro
+      - ./github-app-token.sh:/run/github-app-token.sh:ro
       - ./configs/bws.toml:/etc/bws.toml:ro
       # The Bitwarden CLI: one static program in an image with no shell.
       - type: image

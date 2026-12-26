@@ -16,16 +16,8 @@
   "overrideCommand": false,
   // Keeps mise on PATH. The CLI login-shell probe resets PATH without /opt/mise.
   "remoteEnv": { "PATH": "${containerEnv:PATH}" },
-  // Runs on the host before each start, in parallel. The files go to $XDG_RUNTIME_DIR: RAM, for your user only.
-  "initializeCommand": {
-    // Decrypts the Bitwarden access token for the service secrets. README.md#prerequisites
-    // Mode 0644: uid 10002 of the service reads it. Other host users cannot open the folder.
-    "bitwarden-token": "f=$XDG_RUNTIME_DIR/sandbox-bws-token && systemd-creds --user decrypt --name=bws-token ~/.config/credstore.encrypted/bws-token - >$f && chmod 0644 $f",
-    // Copies the public CAs of the local k3s and k3d clusters for the proxy. Skips a remote cluster, for example EKS.
-    "cluster-ca": "KUBECONFIG=~/.kube/config:/etc/rancher/k3s/k3s.yaml kubectl config view --raw -o json | jq -r '.clusters[]?.cluster | select(.server | test(\"//(127.0.0.1|0.0.0.0|localhost):\")) | .\"certificate-authority-data\" // empty | @base64d' >$XDG_RUNTIME_DIR/sandbox-kube-ca.crt",
-    // Stops the start if the BuildKit service still runs an old version. README.md#build-images-in-the-sandbox
-    "buildkit-version": "buildctl --addr unix://$XDG_RUNTIME_DIR/buildkit/buildkitd.sock debug info | grep -qF \"$(buildkitd --version | cut -d' ' -f2-)\" || { echo 'sandbox: BuildKit is stopped or old. Run: systemctl --user restart buildkit.service' >&2; exit 1; }"
-  },
+  // Runs on the host before each start, in the repo root.
+  "initializeCommand": ".devcontainer/initialize.sh",
   // The scripts come from the read-only lifecycle/ mount in compose.yaml.
   // Runs once in each new container.
   "onCreateCommand": "bash /run/sandbox/lifecycle/on-create.sh",
