@@ -320,7 +320,7 @@ TTT is a terminal editor in the image. Use it to review the changes of an agent 
 | `.tf`, `.tfvars` | `terraform-ls` | `terraform-ls` (`terraform fmt`) |
 | `justfile` | none, syntax colors only | none |
 
-To see a Markdown file as rendered text, run **Toggle Markdown Preview** from the command palette (`Ctrl+P`).
+To see a Markdown file as rendered text, press `Ctrl+K V`, or click the preview button at the top right. The plugin `agent/ttt-plugins/markdown-diagrams` draws the Mermaid diagrams as text. Press `q` to close the preview. In a shell, run `md-diagrams <file>`.
 
 Limits:
 
