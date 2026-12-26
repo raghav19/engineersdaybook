@@ -21,21 +21,29 @@ volumes:
   # Holds the tool caches. Remove it to clear them: the clone and logins stay.
   sandbox-cache:
     name: sandbox-cache
-# The proxy: the upstream iron-proxy image, with a dedicated uid.
-# init.sh sets ACLs so that uid reads the CA and the secret files.
+  # The tokens and the CA key, in RAM. Gone when no container uses the volume.
+  # Only uid 10001 can open it: the service secrets writes, the proxy reads.
+  tokens:
+    driver_opts: {type: tmpfs, device: tmpfs, o: "size=1m,mode=0700,uid=10001"}
+  # The public CA of the proxy, for the agent.
+  proxy-ca:
+    driver_opts: {type: tmpfs, device: tmpfs, o: "size=1m,mode=0755,uid=10001"}
+secrets:
+  # initialize.sh decrypts it into RAM.
+  bws-token:
+    file: ${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/sandbox-bws-token
+# The base of the services proxy and secrets.
 x-proxy: &proxy
   image: docker.io/ironsh/iron-proxy:0.61.0@sha256:973b7adf44a12ded3b58cf67af35a80a8304d82bef0fb943e6467fe4f4020573
-  # The entrypoint of the image is iron-proxy.
-  command: ["-config", "/etc/iron-proxy/iron-proxy.yaml"]
   user: "10001:10001"
   read_only: true
   cap_drop: [ALL]
   security_opt: ['no-new-privileges:true']
   init: true
-  # No start at boot: a reboot empties the secrets folder (RAM). devcontainer up starts them.
+  # No start at boot: a reboot empties the tokens volume (RAM). devcontainer up starts them.
   restart: "no"
   tmpfs: ["/tmp:size=16m,mode=1777,noexec,nosuid,nodev"]
-  # A fork bomb stops at this limit. A proxy runs iron-proxy only.
+  # A fork bomb stops at this limit.
   pids_limit: 256
   # No core dumps. A dump would put real tokens on the host disk.
   ulimits: {core: 0}
@@ -52,40 +60,24 @@ x-proxy: &proxy
     # The agent waits for this check. The default is 5s between checks at start.
     start_interval: 1s
 services:
-  # Deletes the files of init.sh when the sandbox stops or goes down.
-  # A hard kill skips this. Details: docs/security-controls.md
-  secrets-cleanup:
-    <<: *proxy
-    # Must equal cleanup_uid in init.sh. This uid can delete the files, not read them.
-    user: "10002:10002"
-    command: []
-    entrypoint: ["sh", "-c", "trap 'rm -f /secrets/*; exit 0' TERM INT; sleep 2147483647 & wait"]
-    network_mode: none
-    healthcheck: {disable: true}
-    mem_limit: 16m
-    memswap_limit: 16m
-    volumes:
-      - type: bind
-        source: ${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/sandbox-secrets
-        target: /secrets
-        bind: {create_host_path: false}
   # The only way out of the agent sandbox. Flow: docs/flows.md#egress-request-flow
   proxy:
     <<: *proxy
-    # Must equal the mount target of ./policy below, plus the file name.
-    command: ["-config", "/etc/iron-proxy/agent.yaml"]
-    # Gives the proxy the key of the reload API. init.sh writes this file.
-    env_file: ${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/sandbox-secrets/proxy.env
-    # Points the name kubernetes to the host gateway, where the k3s API listens.
+    # iron-proxy reads the key of the reload API from its environment only.
+    # The config path must equal the mount target of ./policy below, plus the file name.
+    entrypoint: ["sh", "-c", 'IRON_MANAGEMENT_API_KEY=$$(cat /run/secrets/management-key) exec iron-proxy -config /etc/iron-proxy/agent.yaml']
+    depends_on:
+      secrets: {condition: service_healthy}
+    # Points the name kubernetes to the host gateway, where the k3d API listens.
     # Must match policy/agent.yaml: it has no deny entry for the Docker networks. README.md#read-the-cluster
     # Trap: the name must be in the certificate of the API.
-    # Every k3s certificate holds `kubernetes`. Another name needs tls-san.
+    # Every k3d certificate holds `kubernetes`. Another name needs tls-san.
     extra_hosts: ["kubernetes:host-gateway"]
-    # Adds the CA of the k3s API to the system CAs of the proxy.
+    # Adds the CAs of the local clusters to the system CAs of the proxy.
     # Trap: this map replaces the environment of x-proxy, so it repeats HOME.
     environment:
       HOME: /tmp
-      SSL_CERT_DIR: /etc/ssl/certs:/etc/k3s-ca
+      SSL_CERT_DIR: /etc/ssl/certs:/etc/kube-ca
       # The role credentials of the transform aws_auth. policy/aws-config
       AWS_CONFIG_FILE: /etc/iron-proxy/aws-config
     mem_limit: 256m
@@ -95,18 +87,13 @@ services:
       # Trap: mount a folder. A file mount shows old content after an editor replaces agent.yaml.
       # A reload would then load the old policy.
       - ./policy:/etc/iron-proxy:ro
-      # The CA and the API tokens, one file each. init.sh makes the folder.
-      # Docker must not make the folder as root.
+      # The CA and the API tokens, one file each.
+      - tokens:/run/secrets:ro
+      # The public CAs of your k3d clusters. Empty without a cluster.
+      # initialize.sh writes the file.
       - type: bind
-        source: ${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/sandbox-secrets
-        target: /run/secrets
-        read_only: true
-        bind: {create_host_path: false}
-      # The public CA of the k3s API. init.sh copies it here. Empty without k3s.
-      # Must equal k3s_ca in init.sh and SSL_CERT_DIR above.
-      - type: bind
-        source: ${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/sandbox-k3s-ca
-        target: /etc/k3s-ca
+        source: ${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/sandbox-kube-ca.crt
+        target: /etc/kube-ca/ca.crt
         read_only: true
         bind: {create_host_path: false}
     networks:
@@ -158,7 +145,7 @@ services:
       https_proxy: http://10.200.0.2:18080
       NO_PROXY: localhost,127.0.0.1
       NODE_USE_ENV_PROXY: "1"
-      # wiring: Compose mounts the proxy CA over this file. Each tool must read it.
+      # wiring: the volume proxy-ca holds this file. Each tool must read it.
       SSL_CERT_FILE: /etc/ssl/certs/ca-certificates.crt
       REQUESTS_CA_BUNDLE: /etc/ssl/certs/ca-certificates.crt
       GIT_SSL_CAINFO: /etc/ssl/certs/ca-certificates.crt
@@ -218,7 +205,7 @@ services:
       DOCKER_CONFIG: /home/agent/.config/docker
       # The buildx builder name. on-create.sh creates the builder.
       BUILDX_BUILDER: sandbox
-      # The builder socket: the host BuildKit mount below. Must equal the socket name in init.sh.
+      # The builder socket: the host BuildKit mount below. Must equal the socket name in initialize.sh.
       BUILDKIT_HOST: unix:///run/buildkit/buildkitd.sock
       # Read-only: Herdr cannot change its config. The session stays in ~/.config/herdr.
       HERDR_CONFIG_PATH: /run/sandbox/configs/herdr-config.toml
@@ -238,12 +225,8 @@ services:
       PONYTAIL_MAP: "0"
       PONYTAIL_DEFAULT_MODE: full
     volumes:
-      # Only the CA certificate. Docker must not make a folder if the file is missing.
-      - type: bind
-        source: ${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/sandbox-secrets/ca.crt
-        target: /etc/ssl/certs/ca-certificates.crt
-        read_only: true
-        bind: {create_host_path: false}
+      # Replaces the system CAs: the agent trusts only the CA of the proxy.
+      - proxy-ca:/etc/ssl/certs:ro
       # The .git folder of this checkout. lifecycle/on-create.sh clones it once.
       # Trap: in a worktree .git is a file. Run the sandbox from the main checkout.
       - ../.git:/run/sandbox/source:ro
@@ -257,11 +240,47 @@ services:
       - ./configs/profile-mise.sh:/etc/profile.d/mise.sh:ro
       # The host BuildKit folder. buildx uses its socket through the remote driver. Builds only, no Docker API.
       # The folder, not the socket file: the sandbox sees a new socket after a buildkitd restart.
-      # init.sh writes BUILDKIT_HOST_DIR to .env. create_host_path false: Docker must not make the folder if it is absent.
+      # create_host_path false: Docker must not make the folder if it is absent.
       - type: bind
-        source: ${BUILDKIT_HOST_DIR:?BUILDKIT_HOST_DIR is not set. Run init.sh}
+        source: ${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/buildkit
         target: /run/buildkit
         read_only: true
         bind: {create_host_path: false}
     networks:
       sandbox: {ipv4_address: 10.200.0.3}
+  # Gets the tokens from Bitwarden, makes the CA and renews the GitHub token.
+  # After the agent in this file: a YAML alias must follow its anchor.
+  secrets:
+    <<: *proxy
+    # The agent image has bash, curl and openssl.
+    image: *agent-image
+    # bws gets all secrets and gives them to the script. It removes its own access token first.
+    entrypoint: ["sh", "-c", "BWS_ACCESS_TOKEN=$$(cat /run/secrets/bws-token) exec bws run -- /run/secrets.sh"]
+    environment:
+      HOME: /tmp
+      BWS_CONFIG_FILE: /etc/bws.toml
+      # The direct path of jq: a mise shim needs a writable home.
+      PATH: /opt/mise/installs/jq/latest:/opt/bws/bin:/usr/bin:/bin
+    healthcheck:
+      # secrets.sh writes this file after all tokens.
+      test: ["CMD", "test", "-e", "/tokens/ready"]
+      interval: 30s
+      retries: 1
+      start_period: 30s
+      start_interval: 1s
+    mem_limit: 64m
+    memswap_limit: 64m
+    secrets: [bws-token]
+    volumes:
+      - tokens:/tokens
+      - proxy-ca:/proxy-ca
+      - ./secrets.sh:/run/secrets.sh:ro
+      - ./github-app-token.sh:/run/github-app-token.sh:ro
+      - ./configs/bws.toml:/etc/bws.toml:ro
+      # The Bitwarden CLI: one static program in an image with no shell.
+      - type: image
+        source: ghcr.io/bitwarden/bws:2.1.0@sha256:3927158c53ac5a17d6cbe59fc3e1353e426f168bf246dbfe3668f6de5eaa107f
+        target: /opt/bws
+    # Not on the network of the agent.
+    networks:
+      default: {}
