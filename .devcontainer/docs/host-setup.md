@@ -20,8 +20,8 @@ On the host, owned by root:
 
 On the host, owned by your user:
 
-- `~/.local/bin/dockerd-rootless.sh`: the start script of Docker.
-- `~/.config/systemd/user/docker.service`: the user unit. It runs the script, opens the host loopback and sets the RootlessKit network `172.16.0.0/24`.
+- `~/.config/systemd/user/docker.service`: the user unit. The setup tool of Docker writes it.
+- `~/.config/systemd/user/docker.service.d/rootless.conf`: our drop-in. It opens the host loopback and sets the RootlessKit network `172.16.0.0/24`.
 - `~/.config/docker/daemon.json`: the config of the rootless daemon. It sets `host-gateway-ip`.
 - The Docker context `rootless`: points the `docker` CLI to the socket of your daemon.
 
@@ -31,8 +31,8 @@ JSON has no comments, so this section explains the file.
 
 - `host-gateway-ip` is the address of the name `host-gateway` in a container.
 - `compose.yaml` points the name `kubernetes` of the proxy to `host-gateway`.
-- `172.16.0.2` is the host loopback in the network of `docker.service`. k3s listens there on port 6443.
-- The value must match `--cidr=172.16.0.0/24` in `docker.service`. With `slirp4netns` and `pasta`, the host loopback is at the address `.2` of that network.
+- `172.16.0.2` is the host loopback in the network of `rootless.conf`. k3s listens there on port 6443.
+- The value must match `--cidr=172.16.0.0/24` in `rootless.conf`. With `slirp4netns` and `pasta`, the host loopback is at the address `.2` of that network.
 
 ## Steps
 
@@ -54,20 +54,24 @@ Check:
 - The third command prints `cpu`, `cpuset`, `io`, `memory` and `pids`. If one is missing, do [Add the cgroup controllers](#add-the-cgroup-controllers).
 - The last command prints `Linger=yes`. If not, run `sudo loginctl enable-linger "$USER"`. With linger, the daemon starts at boot and stays after you log out.
 
-### 2. Install the packages
+### 2. Get the scripts of Docker
+
+The [official guide](https://docs.docker.com/engine/security/rootless/) uses `dockerd-rootless-setuptool.sh`. The Arch package `docker` does not hold it, so get it and its partner from the Docker repository:
 
 ```shell
 sudo pacman -S --needed docker docker-compose docker-buildx rootlesskit passt
 mkdir -p ~/.local/bin
-curl -fsSLo ~/.local/bin/dockerd-rootless.sh https://raw.githubusercontent.com/moby/moby/docker-v29.10.1/contrib/dockerd-rootless.sh
-echo "200203633806081a401e60aefdf68a8fa73fc7dc80aa854c52a69d47710a3488  $HOME/.local/bin/dockerd-rootless.sh" | sha256sum -c && chmod 0755 ~/.local/bin/dockerd-rootless.sh
+v=$(docker version --format '{{.Client.Version}}')
+for f in dockerd-rootless.sh dockerd-rootless-setuptool.sh; do
+  curl -fsSLo ~/.local/bin/$f "https://raw.githubusercontent.com/moby/moby/docker-v$v/contrib/$f" && chmod +x ~/.local/bin/$f
+done
+ln -s /usr/bin/docker ~/.local/bin/docker    # the setup tool looks for docker in its own folder
 ```
 
-- `dockerd-rootless.sh` is the start script of Docker. The Arch package `docker` does not hold it. The AUR package `docker-rootless-extras` is another way to get it.
-- The [Docker guide](https://docs.docker.com/engine/security/rootless/) uses `dockerd-rootless-setuptool.sh install`. Do not run it here. It writes its own `docker.service` and selects the context `rootless` at once. Steps 4, 5 and 7 do the same work, with the unit in git and the volume copy before the switch.
 - `passt` has the network driver `pasta`. Docker selects the driver: `slirp4netns` if you have it, else `pasta`. The tests used `pasta`.
+- After a new major version of the package `docker`, get the scripts again.
 
-Check: `sha256sum` prints `OK`. After a new major version of the package `docker`, get the script of that version again.
+Check: `command -v dockerd-rootless-setuptool.sh` prints a path in `~/.local/bin`.
 
 ### 3. Check the subuid range
 
@@ -86,37 +90,36 @@ sudo usermod --add-subuids 100000-165535 --add-subgids 100000-165535 "$USER"
 
 If your range starts at another number, change it. Trap: rootless Podman keeps its files with the uids of the old range. Run `podman system reset` first if you do not need them.
 
-### 4. Link the user files
+### 4. Link our settings
 
-Run this in your main checkout:
+Run this in your main checkout, before the setup tool starts the daemon:
 
 ```shell
-mkdir -p ~/.config/systemd/user ~/.config/docker
-ln -s "$PWD/.devcontainer/host/systemd/user/docker.service" ~/.config/systemd/user/docker.service
-ln -s "$PWD/.devcontainer/host/docker/daemon.json" ~/.config/docker/daemon.json
-systemctl --user daemon-reload
+mkdir -p ~/.config/systemd/user/docker.service.d ~/.config/docker
+ln -s "$PWD/.devcontainer/host/systemd/user/docker.service.d/rootless.conf" ~/.config/systemd/user/docker.service.d/
+ln -s "$PWD/.devcontainer/host/docker/daemon.json" ~/.config/docker/
 ```
 
 If `ln` says that the file exists, compare the old file with the repo file. Then move the old file away.
 
-Check: `systemctl --user cat docker.service` shows `ExecStart=%h/.local/bin/dockerd-rootless.sh`. The package `docker` has a system unit with the same name. `systemctl --user` uses the user unit.
-
-After this step, git holds the user settings. The links follow the branch of your main checkout. To apply a change, run:
+The links follow the branch of your main checkout. To apply a change, run:
 
 ```shell
 systemctl --user daemon-reload
 systemctl --user restart docker.service
 ```
 
-### 5. Start the daemon
+### 5. Install the daemon
 
 ```shell
-systemctl --user enable --now docker.service
-docker context create rootless --docker "host=unix://$XDG_RUNTIME_DIR/docker.sock"
+dockerd-rootless-setuptool.sh install --force
+docker context use default
 docker --context rootless info
 ```
 
-The context holds a literal path. The shell expands `$XDG_RUNTIME_DIR` before Docker reads it.
+- The tool writes `~/.config/systemd/user/docker.service`, starts the daemon and makes the Docker context `rootless`.
+- `--force` is necessary because rootful Docker also runs.
+- The tool selects the context `rootless`. The second command selects rootful Docker again, until step 7.
 
 Check these lines of `docker info`:
 
@@ -368,7 +371,7 @@ Expected: `rootless`. Then "Dev Containers: Reopen in Container" in VS Code atta
 
 ## Where each part is in the repo
 
-- [`host/systemd/user/docker.service`](../host/systemd/user/docker.service): the user unit of rootless Docker.
+- [`host/systemd/user/docker.service.d/rootless.conf`](../host/systemd/user/docker.service.d/rootless.conf): the drop-in for `docker.service`.
 - [`host/docker/daemon.json`](../host/docker/daemon.json): the daemon config.
 - [`host/systemd/system/user@.service.d/delegate.conf`](../host/systemd/system/user@.service.d/delegate.conf): the cgroup delegation.
 

@@ -158,24 +158,13 @@ Do these steps once, in your main checkout.
 
 ## Install rootless Docker
 
-The Docker daemon runs as your user, not as root. If the agent escapes its container, it is a host uid that owns no file. Rootful Docker runs next to it during the move, and stays the default until you select the context `rootless`.
+The Docker daemon runs as your user, not as root. If the agent escapes its container, it is a host uid that owns no file.
 
-Run this in your main checkout:
+1. On Arch, [get the two scripts of Docker](docs/host-setup.md#2-get-the-scripts-of-docker). Other packages of Docker hold them.
+2. [Link our two settings](docs/host-setup.md#4-link-our-settings).
+3. Follow the official guide: [Rootless mode](https://docs.docker.com/engine/security/rootless/). While rootful Docker runs, use [these options](docs/host-setup.md#5-install-the-daemon).
 
-```shell
-sudo pacman -S --needed docker docker-compose docker-buildx rootlesskit passt
-mkdir -p ~/.local/bin ~/.config/systemd/user ~/.config/docker
-curl -fsSLo ~/.local/bin/dockerd-rootless.sh https://raw.githubusercontent.com/moby/moby/docker-v29.10.1/contrib/dockerd-rootless.sh
-echo "200203633806081a401e60aefdf68a8fa73fc7dc80aa854c52a69d47710a3488  $HOME/.local/bin/dockerd-rootless.sh" | sha256sum -c && chmod 0755 ~/.local/bin/dockerd-rootless.sh
-ln -s "$PWD/.devcontainer/host/systemd/user/docker.service" ~/.config/systemd/user/
-ln -s "$PWD/.devcontainer/host/docker/daemon.json" ~/.config/docker/
-systemctl --user daemon-reload && systemctl --user enable --now docker.service
-docker context create rootless --docker "host=unix://$XDG_RUNTIME_DIR/docker.sock"
-```
-
-Check: `docker --context rootless info` shows `rootless` in `Security Options`.
-
-Do not select the context yet: the sandbox supports rootless Docker after #832 and #797. The checks, the volume copy, the switch, k3d and the way back are in [Host setup](docs/host-setup.md).
+Do not select the Docker context `rootless` yet: the sandbox supports it after #832 and #797. The switch and the way back are in [Host setup](docs/host-setup.md).
 
 ## Quick start
 
