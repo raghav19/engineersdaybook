@@ -10,7 +10,7 @@ The sandbox can use a local k3d cluster of 3 nodes on the host. The agents are a
 
 - **Opt-in.** `just cluster-up` creates the cluster and `just cluster-down` deletes it, on the host. Without it, the sandbox works and has no cluster.
 - **A normal k3d cluster.** It runs next to the devcontainer, not in it. Pods have open Internet.
-- **Two guardrails in `k3d.yaml`.** The API server refuses each pod that gets access to its node, with rules from disk that an admin cannot change. The nodes have no route to private addresses.
+- **Two guardrails in `k3d.yaml`.** The Pod Security level `baseline` refuses each pod that gets access to its node. A small policy locks the level. The API server reads both from disk, so an admin cannot change them. The nodes have no route to private addresses.
 - **The sandbox cannot delete the cluster.** Only Docker on the host can, and the sandbox has no Docker socket.
 - **The API goes through the agent proxy.** The proxy holds the admin token. The sandbox holds a placeholder.
 - **Compose declares the network of the API.** Only the proxy and the API load balancer of k3d are on it. The nodes and the agent are not.
@@ -26,7 +26,8 @@ The sandbox can use a local k3d cluster of 3 nodes on the host. The agents are a
 - **The proxy on the network of the nodes.** One command less, but a privileged pod can use the tokens of the agent proxy.
 - **Create the cluster at the start of the devcontainer.** Each start is slower, the cluster uses memory on days without Kubernetes, and a broken cluster can stop the sandbox.
 - **A closed network for the cluster.** Pods have no way out, so an admin cannot go around the proxy. It needs a second proxy for the images and a route script for the nodes. The owner rejected it: too many parts.
-- **Rules as objects in the cluster** (Pod Security labels, policies, Kyverno). An admin can delete them.
+- **Pod Security labels, policies or Kyverno as objects in the cluster.** An admin can delete them.
+- **The Pod Security level `restricted`.** It also refuses root in a container, so many public images do not start.
 - **A start script for `dockerd`** that hides the host devices and the private networks from all containers. It also holds if a pod gets into its node. The owner rejected it: a change to the Docker daemon for one optional cluster.
 - **The admin kubeconfig in the sandbox.** The agent can read the credential, and the proxy logs no request.
 - **k3d in the devcontainer.** It needs Docker in Docker and more privileges.

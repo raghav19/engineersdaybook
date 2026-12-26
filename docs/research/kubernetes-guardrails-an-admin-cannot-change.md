@@ -6,7 +6,7 @@ Source: Research date 2026-12-26. The Kubernetes docs at `kubernetes/website` `m
 
 ## Answer
 
-Put the pod rules in files that the API server reads from disk, and close the routes of the nodes. Both fit in the config file of k3d.
+Set the Pod Security level `baseline` as the default, and lock it with one admission policy. The API server reads both from disk. Then close the routes of the nodes. All of it fits in the config file of k3d and one script of 5 commands.
 
 ## The risk
 
@@ -19,6 +19,10 @@ Put the pod rules in files that the API server reads from disk, and close the ro
 - The feature gate `ManifestBasedAdmissionControlConfig` is alpha in 1.36, and beta and on by default in 1.37. [src: [`kube_features.go` v1.37.4](https://github.com/kubernetes/kubernetes/blob/v1.37.4/staging/src/k8s.io/apiserver/pkg/features/kube_features.go)]
 - Each name ends with `.static.k8s.io`. A policy cannot use `paramKind`. [docs, same page]
 - k3s takes the file with `--kube-apiserver-arg=admission-control-config-file=<path>`. [measured]
+- PodSecurityPolicy left Kubernetes in 1.25. Pod Security Admission replaces it. [docs: [Pod Security Policies](https://kubernetes.io/docs/concepts/security/pod-security-policy/)]
+- The `PodSecurity` plugin takes a default level for all namespaces from the same file. A label on a namespace changes the level. [docs: [Enforce Pod Security Standards by Configuring the Built-in Admission Controller](https://kubernetes.io/docs/tasks/configure-pod-container/enforce-standards-admission-controller/)]
+- A static policy on `namespaces` can refuse that label. It must also match `namespaces/*`: a patch of `namespaces/status` and a replace of `namespaces/finalize` set the label in our first version. [measured]
+- `baseline` checks pods, not volumes, so the policy also refuses a `hostPath` or `local` PersistentVolume. [measured]
 - As admin, each of these failed: [measured]
   - a privileged pod, init container or debug container
   - `hostPath`, `hostNetwork`, `hostPID` and `SYS_ADMIN`

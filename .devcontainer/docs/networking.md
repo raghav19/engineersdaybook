@@ -75,7 +75,7 @@ Run `just cluster-up` again after a reboot of the host, because the token is in 
 
 A k3d node is privileged, and root in it is your user on the host. In a test with no guardrails, a node opened `/dev/uinput`, the virtual keyboard. So `k3d.yaml` has two guardrails that a cluster admin cannot change:
 
-1. **No pod gets access to its node.** The API server refuses a pod that is privileged or adds a strong capability. It also refuses a pod that uses a namespace of the node or mounts a path of the node. The API server reads [the rules from disk](https://kubernetes.io/docs/reference/access-authn-authz/manifest-admission-control/), so `kubectl` cannot show or change them.
+1. **No pod gets access to its node.** Each namespace has the Pod Security level [`baseline`](https://kubernetes.io/docs/concepts/security/pod-security-standards/#baseline) of Kubernetes. It refuses a pod that is privileged or uses the network, the processes or the disk of its node. One small policy locks it: no label can change the level, and no volume can use the disk of the node. The API server reads both [from disk](https://kubernetes.io/docs/reference/access-authn-authz/manifest-admission-control/), so an admin cannot change them.
 2. **No pod reaches your machine or the local network.** `k3d-lan.sh` closes the routes of each node to private addresses. The port rules of nono cannot do this: they limit only the agent in the sandbox, not a pod.
 
 What a pod can still do: run as root in its own container, and use the Internet.
