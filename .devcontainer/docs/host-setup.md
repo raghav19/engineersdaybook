@@ -156,7 +156,7 @@ The k3d clusters do not move. Create them again. For the cluster of the sandbox,
 
 Trap: rootless Docker does not open the ports 32768 to 60999 on the host, and k3d selects its API port from this range. Set a port, for example `--api-port 127.0.0.1:6444`.
 
-Trap: a k3s image such as 1.35 stops with `open /dev/kmsg: operation not permitted`. Use `--image rancher/k3s:v1.37.1-k3s1`, or add `--k3s-arg '--kubelet-arg=feature-gates=KubeletInUserNamespace=true@server:*'`.
+Trap: a k3s image such as 1.35 stops with `open /dev/kmsg: operation not permitted`. Use `--image rancher/k3s:v1.37.4-k3s1`, or add `--k3s-arg '--kubelet-arg=feature-gates=KubeletInUserNamespace=true@server:*'`.
 
 ### 8. Remove rootful Docker
 

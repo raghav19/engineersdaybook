@@ -6,7 +6,7 @@ metadata:
   name: sandbox
 servers: 1
 agents: 2
-image: rancher/k3s:v1.37.1-k3s1
+image: rancher/k3s:v1.37.4-k3s1
 kubeAPI:
   # The default is each address of this machine.
   hostIP: 127.0.0.1
