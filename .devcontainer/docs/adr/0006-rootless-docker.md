@@ -10,7 +10,7 @@ The sandbox moves from rootful Docker to rootless Docker on `runc`. Compose, the
 
 ## Decision
 
-- Rootless Docker on `runc`, with the RootlessKit network driver `slirp4netns`. The host files are in `.devcontainer/host/`.
+- Rootless Docker on `runc`, with the default RootlessKit network driver: `slirp4netns` if it is installed, else `pasta` (changed on 2026-12-25). The host files are in `.devcontainer/host/`.
 - **Fixed subuid range.** The host setup writes the range `100000:65536` to `/etc/subuid` and `/etc/subgid`. The host uids are then fixed:
 
   | Container | Container uid | Host uid |
@@ -27,10 +27,10 @@ The sandbox moves from rootful Docker to rootless Docker on `runc`. Compose, the
 
 - **Limits:** ADR 0002 rejected rootless because a systemd scope failed under gVisor. On `runc`, rootless Docker enforces `cpus`, `mem_limit` and `pids_limit` with cgroup v2 and systemd delegation.
 - **Container escapes:** the `runc` advisories say that rootless containers "entirely mitigated" CVE-2025-52881. User namespaces block most of CVE-2025-31133 and CVE-2025-52565.
-- **Speed:** each process still starts on `runc`. The traffic from the agent to the proxy stays in the kernel. Only the traffic from the proxy to the Internet goes through `slirp4netns`.
+- **Speed:** each process still starts on `runc`. The traffic from the agent to the proxy stays in the kernel. Only the traffic from the proxy to the Internet goes through the network driver.
 - **Fixed range:** a systemd unit cannot calculate a uid. With a fixed range, each host file holds a plain number.
 - **`--cidr`:** by default the host loopback is at `10.0.2.2`. The proxy denies `10.0.0.0/8`. The new range needs no change to the policy.
-- **The `.2` address:** with `slirp4netns`, the host loopback is at the gateway address `.2`. With `pasta` or `gvisor-tap-vsock` it is at another address, so the drop-in sets the driver.
+- **The `.2` address:** with `pasta` and with `slirp4netns`, the host loopback is at the gateway address `.2`. A test on 2026-12-25 showed it for `pasta`. `gvisor-tap-vsock` uses another address. Docker selects it only if the other drivers are absent.
 - **The BuildKit folder:** `compose.yaml` mounts the folder, and `buildkitd` makes it with mode `0770`. An ACL on the socket alone gives `EACCES`. The unit is `Type=notify`, so `ExecStartPost` runs after the socket exists.
 
 ## Considered options

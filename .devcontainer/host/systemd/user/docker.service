@@ -1,0 +1,32 @@
+# Rootless Docker: the daemon runs as your user. Setup: ../../../docs/host-setup.md
+# Same as the unit of Docker's dockerd-rootless-setuptool.sh, plus the 2 variables.
+[Unit]
+Description=Docker Application Container Engine (Rootless)
+Documentation=https://docs.docker.com/go/rootless/
+Requires=dbus.socket
+
+[Service]
+# Lets the proxy reach the k3s API on the host 127.0.0.1:6443.
+Environment="DOCKERD_ROOTLESS_ROOTLESSKIT_DISABLE_HOST_LOOPBACK=false"
+# Moves the host loopback to 172.16.0.2. policy/agent.yaml denies the default 10.0.2.0/24.
+# Must match host-gateway-ip in ../../docker/daemon.json.
+Environment="DOCKERD_ROOTLESS_ROOTLESSKIT_FLAGS=--cidr=172.16.0.0/24"
+Environment=PATH=/usr/bin:/usr/sbin
+ExecStart=%h/.local/bin/dockerd-rootless.sh
+ExecReload=/bin/kill -s HUP $MAINPID
+TimeoutSec=0
+RestartSec=2
+Restart=always
+StartLimitBurst=3
+StartLimitInterval=60s
+LimitNOFILE=infinity
+LimitNPROC=infinity
+LimitCORE=infinity
+TasksMax=infinity
+Delegate=yes
+Type=notify
+NotifyAccess=all
+KillMode=mixed
+
+[Install]
+WantedBy=default.target

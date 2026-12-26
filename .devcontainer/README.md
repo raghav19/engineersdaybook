@@ -136,7 +136,7 @@ For another registry or secret manager, change `policy/agent.yaml`, `init.sh` an
 
 Do these steps once, in your main checkout.
 
-1. **Docker Engine** with Compose and buildx: [install](https://docs.docker.com/engine/install/), then [the post-install steps for Linux](https://docs.docker.com/engine/install/linux-postinstall/).
+1. **Docker Engine** with Compose and buildx: [install](https://docs.docker.com/engine/install/), then [the post-install steps for Linux](https://docs.docker.com/engine/install/linux-postinstall/). The sandbox moves to rootless Docker: [Install rootless Docker](#install-rootless-docker).
 2. **mise**: [getting started](https://mise.jdx.dev/getting-started.html). Then run `mise install` in the repo.
 3. **acl and openssl**: the Arch packages `acl` and `openssl`.
 4. **Bitwarden token**, encrypted with systemd-creds. `systemd-creds --user` binds the file to this host and your user. Each process of your host user can decrypt it. Run this in a host terminal, in the repo:
@@ -155,6 +155,27 @@ Do these steps once, in your main checkout.
    ```shell
    docker login ghcr.io -u <github-user>
    ```
+
+## Install rootless Docker
+
+The Docker daemon runs as your user, not as root. If the agent escapes its container, it is a host uid that owns no file. Rootful Docker runs next to it during the move, and stays the default until you select the context `rootless`.
+
+Run this in your main checkout:
+
+```shell
+sudo pacman -S --needed docker docker-compose docker-buildx rootlesskit passt
+mkdir -p ~/.local/bin ~/.config/systemd/user ~/.config/docker
+curl -fsSLo ~/.local/bin/dockerd-rootless.sh https://raw.githubusercontent.com/moby/moby/docker-v29.10.1/contrib/dockerd-rootless.sh
+echo "200203633806081a401e60aefdf68a8fa73fc7dc80aa854c52a69d47710a3488  $HOME/.local/bin/dockerd-rootless.sh" | sha256sum -c && chmod 0755 ~/.local/bin/dockerd-rootless.sh
+ln -s "$PWD/.devcontainer/host/systemd/user/docker.service" ~/.config/systemd/user/
+ln -s "$PWD/.devcontainer/host/docker/daemon.json" ~/.config/docker/
+systemctl --user daemon-reload && systemctl --user enable --now docker.service
+docker context create rootless --docker "host=unix://$XDG_RUNTIME_DIR/docker.sock"
+```
+
+Check: `docker --context rootless info` shows `rootless` in `Security Options`.
+
+Do not select the context yet: the sandbox supports rootless Docker after #832 and #797. The checks, the volume copy, the switch, k3d and the way back are in [Host setup](docs/host-setup.md).
 
 ## Quick start
 
