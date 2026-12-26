@@ -106,7 +106,8 @@ A file in `agent/` goes into the agent image. Every other file stays in your che
 ├── policy/
 │   ├── agent.yaml       # agent proxy: allowlist, path rules, token swap, AWS signing
 │   └── aws-config       # agent proxy: credential_process reads the file of `just aws-creds`
-├── k3d.yaml             # optional: the local cluster and its admin account
+├── k3d.yaml             # optional: the local cluster, its admin account and its guardrails
+├── k3d-lan.sh           # guardrail of k3d.yaml: no pod reaches your machine or the local network
 ├── lifecycle/           # on-create.sh, a read-only mount in the agent
 ├── configs/             # tool and agent settings, a read-only mount in the agent
 │   ├── bws.toml         # service secrets: bws saves no login state
@@ -321,7 +322,7 @@ TTT is a terminal editor in the image. Use it to review the changes of an agent 
 | `.tf`, `.tfvars` | `terraform-ls` | `terraform-ls` (`terraform fmt`) |
 | `justfile` | none, syntax colors only | none |
 
-To see a Markdown file as rendered text, press `Ctrl+K V`, or click the preview button at the top right. The plugin `agent/ttt-plugins/markdown-diagrams` draws the Mermaid diagrams as text. Press `q` to close the preview. In a shell, run `md-diagrams <file>`.
+To see a Markdown file as rendered text, run **Toggle Markdown Preview** from the command palette (`Ctrl+P`).
 
 Limits:
 
@@ -416,7 +417,7 @@ Herdr passes only Kitty graphics, so the `image` mode of the plugin works only o
 
 ## Use the cluster
 
-A local k3d cluster is optional: 1 control plane and 2 workers. You and the agents are admin with `kubectl`, through the agent proxy. It needs rootless Docker with the [isolated daemon](docs/host-setup.md#the-isolated-daemon).
+A local k3d cluster is optional: 1 control plane and 2 workers. You and the agents are admin with `kubectl`, through the agent proxy. It needs [rootless Docker](docs/host-setup.md).
 
 Run these on the host, in your main checkout, with the sandbox started:
 

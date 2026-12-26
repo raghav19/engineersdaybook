@@ -5,6 +5,7 @@ Source: read on 2026-12-25. k3d tag `v5.9.0` (`15dd1e2`): `README.md`, `docs/ind
 Related: [podman-quadlet-devcontainer](podman-quadlet-devcontainer.md): the sandbox on rootless Podman. k3d stays on rootful Docker in that design, which ADR 0009 of the sandbox replaced.
 Related: [rootless-docker-for-the-sandbox](rootless-docker-for-the-sandbox.md): the sandbox on rootless Docker. This note adds the effect on k3d.
 Related: [kubernetes-manifest-harness](kubernetes-manifest-harness.md): compares kind and k3d. This note adds the rootless point.
+Related: [kubernetes-guardrails-an-admin-cannot-change](kubernetes-guardrails-an-admin-cannot-change.md): root in a k3d node is still the user of the host. This note adds the guardrails.
 
 Evidence tags: [doc] upstream docs, [src] upstream source, [issue] a GitHub issue or pull request, [measured] a test on the host, [inference] our conclusion.
 

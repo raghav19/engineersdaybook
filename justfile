@@ -65,7 +65,7 @@ aws-creds profile='admin':
 cluster-up:
     set -euo pipefail
     fail() { echo "cluster-up: $1" >&2; exit 1; }
-    [[ $(docker info -f '{{{{.Labels}}') == *sandbox.isolated=true* ]] || fail 'a pod could reach your machine. See .devcontainer/docs/host-setup.md#the-isolated-daemon'
+    [[ $(docker info -f '{{{{.SecurityOptions}}') == *name=rootless* ]] || fail 'the cluster needs rootless Docker. See .devcontainer/docs/host-setup.md'
     docker network inspect sandbox-k3d-api >/dev/null 2>&1 || fail 'start the sandbox first'
     k3d cluster get sandbox >/dev/null 2>&1 || k3d cluster create --config .devcontainer/k3d.yaml
     # Compose can make the network again while the cluster is stopped, so always connect again.

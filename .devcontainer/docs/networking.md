@@ -67,14 +67,29 @@ Run `just cluster-up` again after a reboot of the host, because the token is in 
 | Part | What it does |
 |---|---|
 | `k3d.yaml` | The nodes, the k3s image, the API port and the admin account. |
-| `just cluster-up` | Writes the admin token and the CA to `$XDG_RUNTIME_DIR`. `initialize.sh` makes both files empty if they are missing. It stops if the daemon is not isolated. |
+| `just cluster-up` | Writes the admin token and the CA to `$XDG_RUNTIME_DIR`. `initialize.sh` makes both files empty if they are missing. It stops if Docker is not rootless. |
 | Network `sandbox-k3d-api` | The proxy and the API load balancer. No node is on it: a privileged pod could then use the agent proxy and its tokens. |
 | `policy/agent.yaml` | Allows `k3d-sandbox-serverlb` with each method, and swaps the placeholder for the admin token. |
+
+### The guardrails
+
+A k3d node is privileged, and root in it is your user on the host. In a test with no guardrails, a node opened `/dev/uinput`, the virtual keyboard. So `k3d.yaml` has two guardrails that a cluster admin cannot change:
+
+1. **No pod gets access to its node.** The API server refuses a pod that is privileged or adds a strong capability. It also refuses a pod that uses a namespace of the node or mounts a path of the node. The API server reads [the rules from disk](https://kubernetes.io/docs/reference/access-authn-authz/manifest-admission-control/), so `kubectl` cannot show or change them.
+2. **No pod reaches your machine or the local network.** `k3d-lan.sh` closes the routes of each node to private addresses. The port rules of nono cannot do this: they limit only the agent in the sandbox, not a pod.
+
+What a pod can still do: run as root in its own container, and use the Internet.
+
+What does not work because of guardrail 1:
+
+- **Storage on the disk of the node.** The cluster has no storage class, so a `PersistentVolumeClaim` stays `Pending`. Use `emptyDir`: the data goes away with the pod.
+- **Services of type `LoadBalancer`.** Use `kubectl port-forward`.
+- Tools that need the node, for example a CNI, a CSI driver, a node exporter or Falco.
 
 Limits to know:
 
 - **A pod has open Internet.** An agent that is admin can start a pod that sends data out, and the proxy does not see it.
-- **Only on the isolated rootless daemon.** A k3d node is privileged, so an admin can become root in it. The [isolated daemon](host-setup.md#the-isolated-daemon) stops the way from there to your machine and your local network. On rootful Docker, a cluster admin can become root on the host.
+- **Only on rootless Docker.** On rootful Docker, root in a k3d node is root on the host.
 - A pod cannot reach the agent, or the agent proxy with its tokens.
 - **The sandbox cannot delete the cluster.** It has no Docker socket, and only Docker on the host can remove the nodes. An admin can still delete or break all that is in the cluster. Then create it again.
 - `kubectl logs -f`, `kubectl get -w`, `kubectl rollout status` and `kubectl wait` can hang, because the proxy holds a stream until its buffer is full. Use `kubectl get` and `kubectl logs`. The fix is in the iron-proxy source, after 0.65.0 ([#234](https://github.com/ironsh/iron-proxy/pull/234)).
@@ -125,7 +140,7 @@ Do these steps after each sandbox start, and when the role session expires:
 
 - `../compose.yaml`: the networks, the fixed IPs and `HTTPS_PROXY`.
 - `../policy/agent.yaml`: `tunnel_listen`, the address of the tunnel, the rule for the cluster and the transform `aws_auth`.
-- `../k3d.yaml`: the optional cluster and its admin account.
+- `../k3d.yaml` and `../k3d-lan.sh`: the optional cluster, its admin account and its guardrails.
 - `../configs/kubeconfig`: the kubeconfig with the placeholder token.
 - `../policy/aws-config`: the AWS config of the proxy, with `credential_process`.
 - `../../justfile`: the recipes `aws-creds`, `cluster-up` and `cluster-down`.

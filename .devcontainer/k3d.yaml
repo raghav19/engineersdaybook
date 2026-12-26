@@ -1,4 +1,4 @@
-# Optional: a local cluster for the sandbox, 1 control plane and 2 workers. Only on the isolated rootless Docker (docs/host-setup.md).
+# Optional: a local cluster for the sandbox, 1 control plane and 2 workers. Only on rootless Docker.
 # Start it with `just cluster-up`. Docs: docs/networking.md#the-k3d-cluster. Format: https://k3d.io/stable/usage/configfile/
 apiVersion: k3d.io/v1alpha5
 kind: Simple
@@ -35,7 +35,99 @@ files:
         - kind: ServiceAccount
           name: sandbox-admin
           namespace: kube-system
+  # Guardrail 1: no pod gets access to its node. Root in a node is your user on the host.
+  # The API server reads these rules from disk, so a cluster admin cannot see or change them.
+  # Docs: https://kubernetes.io/docs/reference/access-authn-authz/manifest-admission-control/
+  - destination: /etc/guardrail/config.yaml
+    nodeFilters: ["server:*"]
+    source: |
+      apiVersion: apiserver.config.k8s.io/v1
+      kind: AdmissionConfiguration
+      plugins:
+        - name: ValidatingAdmissionPolicy
+          configuration:
+            apiVersion: apiserver.config.k8s.io/v1
+            kind: ValidatingAdmissionPolicyConfiguration
+            staticManifestsDir: /etc/guardrail/policies
+  - destination: /etc/guardrail/policies/no-node-access.yaml
+    nodeFilters: ["server:*"]
+    source: |
+      apiVersion: admissionregistration.k8s.io/v1
+      kind: ValidatingAdmissionPolicy
+      metadata:
+        name: pods.static.k8s.io
+      spec:
+        failurePolicy: Fail
+        matchConstraints:
+          resourceRules:
+            - apiGroups: [""]
+              apiVersions: ["*"]
+              operations: [CREATE, UPDATE]
+              resources: [pods, pods/ephemeralcontainers]
+        variables:
+          - name: containers
+            expression: object.spec.containers + object.spec.?initContainers.orValue([]) + object.spec.?ephemeralContainers.orValue([])
+        validations:
+          - message: no hostNetwork, hostPID or hostIPC
+            expression: "!object.spec.?hostNetwork.orValue(false) && !object.spec.?hostPID.orValue(false) && !object.spec.?hostIPC.orValue(false)"
+          - message: no privileged containers
+            expression: variables.containers.all(c, !c.?securityContext.?privileged.orValue(false))
+          - message: this capability is not allowed
+            expression: >-
+              variables.containers.all(c, c.?securityContext.?capabilities.?add.orValue([]).all(x,
+              x in ["AUDIT_WRITE", "CHOWN", "DAC_OVERRIDE", "FOWNER", "FSETID", "KILL", "NET_BIND_SERVICE", "SETFCAP", "SETGID", "SETPCAP", "SETUID", "SYS_CHROOT"]))
+          - message: no unmasked /proc
+            expression: variables.containers.all(c, c.?securityContext.?procMount.orValue("Default") == "Default")
+          - message: only volumes that hold no files of the node
+            expression: >-
+              object.spec.?volumes.orValue([]).all(v, has(v.emptyDir) || has(v.configMap) || has(v.secret) || has(v.projected)
+              || has(v.downwardAPI) || has(v.persistentVolumeClaim) || has(v.ephemeral) || has(v.image))
+      ---
+      apiVersion: admissionregistration.k8s.io/v1
+      kind: ValidatingAdmissionPolicyBinding
+      metadata:
+        name: pods.static.k8s.io
+      spec:
+        policyName: pods.static.k8s.io
+        validationActions: [Deny]
+      ---
+      apiVersion: admissionregistration.k8s.io/v1
+      kind: ValidatingAdmissionPolicy
+      metadata:
+        name: volumes.static.k8s.io
+      spec:
+        failurePolicy: Fail
+        matchConstraints:
+          resourceRules:
+            - apiGroups: [""]
+              apiVersions: ["*"]
+              operations: [CREATE, UPDATE]
+              resources: [persistentvolumes]
+        validations:
+          - message: no volumes from the disk of the node
+            expression: "!has(object.spec.hostPath) && !has(object.spec.local)"
+      ---
+      apiVersion: admissionregistration.k8s.io/v1
+      kind: ValidatingAdmissionPolicyBinding
+      metadata:
+        name: volumes.static.k8s.io
+      spec:
+        policyName: volumes.static.k8s.io
+        validationActions: [Deny]
+volumes:
+  # Guardrail 2: no pod reaches this machine or the local network. The Internet works.
+  # The start script of k3d runs each /bin/k3d-entrypoint-*.sh in the node. A pod cannot change the routes of its node.
+  # Trap: `files` drops the executable bit.
+  - volume: $PWD/.devcontainer/k3d-lan.sh:/bin/k3d-entrypoint-lan.sh:ro
+    nodeFilters: ["server:*", "agent:*"]
 options:
   kubeconfig:
     # Your current kubectl context stays as it is.
     switchCurrentContext: false
+  k3s:
+    extraArgs:
+      - arg: --kube-apiserver-arg=admission-control-config-file=/etc/guardrail/config.yaml
+        nodeFilters: ["server:*"]
+      # Both need access to the node, which the guardrail denies.
+      - arg: --disable=servicelb,local-storage
+        nodeFilters: ["server:*"]
