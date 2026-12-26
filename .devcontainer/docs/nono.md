@@ -78,7 +78,7 @@ Landlock checks a file or a signal in the kernel, with no help from nono. For a 
 - **Local TCP.** The agent can listen on a port and connect to each port in the container, for example the VS Code Server. The internal network limits the addresses outside the container.
 - **A kernel bug.** The container and nono share the host kernel. nono calls itself "a capability model, not a VM model".
 - **A file that you run later.** The agent can edit the prek config and `.git/config` of the clone. Read them in each diff.
-- **A race on the Unix socket check.** The seccomp check is not a Landlock wall. A deliberate program can reach the BuildKit socket. See [ADR 0005](adr/0005-host-buildkit-for-your-shell.md).
+- **A race on the Unix socket check.** The seccomp check is not a Landlock wall. A deliberate program can reach a denied socket. The test is in [ADR 0005](adr/0005-host-buildkit-for-your-shell.md).
 - **A plain `/opt/mise/shims/claude`.** It runs outside nono. Start the agents with `claude` and `qwen`.
 - **A view of the file tree.** `stat` and `access` are not checked, so the agent can see the names of files that it cannot read.
 

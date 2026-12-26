@@ -87,7 +87,6 @@ More detail:
 - [Security controls](docs/security-controls.md): the controls of each container.
 - [nono](docs/nono.md): what nono is and how it limits each agent.
 - [ADR 0003](docs/adr/0003-nono-on-runc.md): why nono on `runc` replaces gVisor.
-- [ADR 0005](docs/adr/0005-host-buildkit-for-your-shell.md): host BuildKit for your shell, and why the agents cannot use it.
 - [ADR 0006](docs/adr/0006-rootless-docker.md) and [ADR 0009](docs/adr/0009-rootless-docker-again.md): why the sandbox moves to rootless Docker, and why not to rootless Podman.
 - [ADR 0010](docs/adr/0010-secrets-sidecar.md): why a sidecar gets the tokens.
 - [Host setup](docs/host-setup.md): the one-time host setup for rootless Docker, with a command and a check for each step.
@@ -99,7 +98,7 @@ A file in `agent/` goes into the agent image. Every other file stays in your che
 ```text
 .devcontainer/
 ├── devcontainer.json    # run config of the agent: VS Code and Zed read this file
-├── initialize.sh        # host, before each start: decrypt the Bitwarden access token, copy the cluster CAs, check BuildKit
+├── initialize.sh        # host, before each start: decrypt the Bitwarden access token, copy the cluster CAs
 ├── secrets.sh           # service secrets: a new CA, one file for each token
 ├── github-app-token.sh  # service secrets: a GitHub token that lives 1 hour
 ├── compose.yaml         # the containers, the networks, the limits and the mounts
@@ -140,8 +139,7 @@ Do these steps once, in your main checkout.
 
 1. **Docker Engine** with Compose and buildx: [install](https://docs.docker.com/engine/install/), then [the post-install steps for Linux](https://docs.docker.com/engine/install/linux-postinstall/).
 2. **mise**: [getting started](https://mise.jdx.dev/getting-started.html). Then run `mise install` in the repo.
-3. **acl**: the Arch package `acl`, for the BuildKit socket.
-4. **Bitwarden token**, encrypted with systemd-creds. `systemd-creds --user` binds the file to this host and your user. Each process of your host user can decrypt it. Run this in a host terminal, in the repo:
+3. **Bitwarden token**, encrypted with systemd-creds. `systemd-creds --user` binds the file to this host and your user. Each process of your host user can decrypt it. Run this in a host terminal, in the repo:
 
    ```shell
    f=~/.config/credstore.encrypted/bws-token && mkdir -p "${f%/*}"
@@ -152,7 +150,7 @@ Do these steps once, in your main checkout.
 
    To change the token, delete the file, then run these commands again.
 
-5. **ghcr.io login**, with a GitHub token that has `read:packages` and `write:packages`:
+4. **ghcr.io login**, with a GitHub token that has `read:packages` and `write:packages`:
 
    ```shell
    docker login ghcr.io -u <github-user>
@@ -179,8 +177,8 @@ Your shell, VS Code and Herdr run in the container as user `agent`. Each AI agen
 |---|---|
 | `[shell_alias]` in `agent/tools/agents.toml` | `claude` and `qwen` run the agent with `nono run --profile /run/sandbox/configs/nono-agent.json --allow-cwd`, in a parent `sh` ([Herdr](#herdr)). Each interactive shell loads the aliases, also in a Herdr pane and in `herdr agent start`. |
 | `filesystem` in the profile | The agent writes the clone, the worktrees, its own state and `/tmp/agent`. It reads `/opt` and `/run/sandbox`. nono always denies SSH keys, credentials, shell configs and shell history. |
-| `af_unix_mediation` in the profile | The agent cannot connect to a Unix socket outside the profile: the SSH agent, `git.sock`, the VS Code sockets and the BuildKit socket. This check is not a kernel wall: [ADR 0005](docs/adr/0005-host-buildkit-for-your-shell.md). |
-| `filesystem.deny` in the profile | The agent cannot read `/run/buildkit` (the BuildKit socket), `~/.docker` or `DOCKER_CONFIG` (`~/.config/docker`). |
+| `af_unix_mediation` in the profile | The agent cannot connect to a Unix socket outside the profile: the SSH agent, `git.sock` and the VS Code sockets. This check is not a kernel wall: [nono](docs/nono.md). |
+| `filesystem.deny` in the profile | The agent cannot read `~/.docker` or `DOCKER_CONFIG` (`~/.config/docker`). |
 | `signal_mode` in the profile | The agent can signal only its own processes. |
 | `environment.set_vars` in the profile | The agent gets its own `TMPDIR`, mise cache, mise state and prek folder. It cannot change the mise trust or the git hook programs of your shell. Its `EDITOR` is `nano`, because it cannot reach VS Code. `PLUGIN_UNIX_SOCKET_DIR` puts the plugin sockets of Terraform and tflint in `/tmp/agent/cc-socks`, the only folder where the agent can bind a socket. |
 
@@ -368,55 +366,6 @@ IMG="$img:$tag" yq -i '.services.agent.image = strenv(IMG)' .devcontainer/compos
 
 Then [restart the sandbox](#restart-the-sandbox). After the test, run `git restore .devcontainer/compose.yaml`.
 
-## Build images in the sandbox
-
-Your shell and the VS Code terminals build with `docker build`. `docker build` is a wrapper around buildx, and buildx runs the build in a rootless `buildkitd` on the host, through the remote driver. There is no Docker daemon in the container. The Docker CLI and buildx come from mise (`agent/tools/infra.toml`). The agents in nono cannot reach the socket: [ADR 0005](docs/adr/0005-host-buildkit-for-your-shell.md).
-
-**Host prerequisite.** Run a rootless `buildkitd` on the host, so its socket is at `$XDG_RUNTIME_DIR/buildkit/buildkitd.sock`:
-
-```shell
-# Install: https://github.com/moby/buildkit/releases (buildkit-vX.Y.Z.linux-amd64.tar.gz) into ~/.local/bin
-# Run it as a user service, so it starts at login and makes the socket:
-systemctl --user enable --now buildkit.service   # from the rootless unit of the release (examples/systemd/user)
-# Or run it by hand (keep it running):
-rootlesskit buildkitd
-```
-
-**Rootless Docker.** The agent is host uid `100999`, not your user. A drop-in gives it access to the socket at each `buildkitd` start: [ADR 0006](docs/adr/0006-rootless-docker.md). Run this in a host terminal, in your main checkout:
-
-```shell
-ln -s "$PWD/.devcontainer/host/systemd/user/buildkit.service.d" ~/.config/systemd/user/buildkit.service.d
-systemctl --user daemon-reload
-systemctl --user restart buildkit.service
-getfacl "$XDG_RUNTIME_DIR/buildkit" "$XDG_RUNTIME_DIR/buildkit/buildkitd.sock"   # both show user:100999
-```
-
-On rootful Docker, no process has uid `100999`, so the ACL has no effect. You can install it before the switch.
-
-Then start or restart the sandbox. `initialize.sh` checks the socket. It needs `buildkitd` and `buildctl` on your PATH.
-
-**Upgrade.** After you upgrade `buildkitd`, restart it: `systemctl --user restart buildkit.service`. The sandbox needs no restart. If you forget, `initialize.sh` stops the next sandbox start and tells you to restart it: [ADR 0005](docs/adr/0005-host-buildkit-for-your-shell.md).
-
-**Build and push.** The remote driver cannot `--load` (no local daemon), and a `--push` would send the ghcr.io placeholder past the proxy. So build to a file, then push with `crane`, which goes through the proxy:
-
-```shell
-docker build --output type=docker,dest=~/.cache/img.tar .
-crane push ~/.cache/img.tar ghcr.io/raghav19/<NAME>:<TAG>
-```
-
-The `RUN` steps and the base-image pull go from the host `buildkitd`, not through the proxy.
-
-**Check it.** In a VS Code terminal, check that the builder runs, then run a sample build:
-
-```shell
-docker buildx inspect sandbox            # shows the remote driver, status running
-printf 'FROM alpine:3.22\nRUN echo hello from buildkit > /h\n' > /tmp/Dockerfile.test
-docker build -f /tmp/Dockerfile.test --output type=docker,dest=~/.cache/test.tar /tmp
-crane validate --tarball ~/.cache/test.tar   # the tar is a valid image crane can push
-```
-
-In a `claude` session, `docker build` and a connect to the socket fail, because nono blocks the agent.
-
 ## Restart the sandbox
 
 Run this on the host, in your main checkout. It applies an edit of `compose.yaml`, `devcontainer.json`, a policy, `secrets.sh` or a file in `lifecycle/` or `configs/`. It also applies a new agent image pin.
@@ -489,10 +438,10 @@ The proxy reads the file again and swaps in the new policy. The agent can retry 
 | `devcontainer up` stops at the start | Run `docker compose -p sandbox ps -a` and `docker compose -p sandbox logs proxy`. If the agent image is missing, see [Update the agent image](#update-the-agent-image). |
 | `dependency failed to start: container sandbox-secrets-1 exited` | Run `docker logs sandbox-secrets-1`. The last line names the step. |
 | `bind source path does not exist: .../sandbox-bws-token` | `initialize.sh` did not run. Start the sandbox with `devcontainer up`, not with `docker compose up`. |
-| `Failed to read encrypted credential data: No such file or directory` | The file `~/.config/credstore.encrypted/bws-token` is missing or unreadable. Do [step 4](#prerequisites) again. |
-| `Failed to read encrypted credential data: Invalid argument` | `bws-token` is not a systemd-creds file. Delete it, then do [step 4](#prerequisites) again. |
-| `devcontainer up` stops with `systemd-creds ... decrypt` in the error | systemd-creds cannot decrypt the file, for example a file from another host or user. Read the systemd-creds error above it. Delete `~/.config/credstore.encrypted/bws-token`, then do [step 4](#prerequisites) again. |
-| The log of `sandbox-secrets-1` says `invalid_client` or `decryption key` | The access token is wrong or expired. Delete `~/.config/credstore.encrypted/bws-token`, then do [step 4](#prerequisites) again with the new token. |
+| `Failed to read encrypted credential data: No such file or directory` | The file `~/.config/credstore.encrypted/bws-token` is missing or unreadable. Do [step 3](#prerequisites) again. |
+| `Failed to read encrypted credential data: Invalid argument` | `bws-token` is not a systemd-creds file. Delete it, then do [step 3](#prerequisites) again. |
+| `devcontainer up` stops with `systemd-creds ... decrypt` in the error | systemd-creds cannot decrypt the file, for example a file from another host or user. Read the systemd-creds error above it. Delete `~/.config/credstore.encrypted/bws-token`, then do [step 3](#prerequisites) again. |
+| The log of `sandbox-secrets-1` says `invalid_client` or `decryption key` | The access token is wrong or expired. Delete `~/.config/credstore.encrypted/bws-token`, then do [step 3](#prerequisites) again with the new token. |
 | The log of `sandbox-secrets-1` says `Bitwarden has no secret <name>` | The Bitwarden project has no secret of that name. Add it, or change the names in `secrets.sh` and `policy/agent.yaml`. |
 | `docker compose -p sandbox ps` shows the proxy as `unhealthy` | Run `docker logs sandbox-proxy-1`. The agent starts only after the proxy is healthy. |
 | An AWS call in the agent gets `502` with `credential_unavailable`, or `ExpiredToken`. The AWS CLI shows `Unable to parse response ... invalid XML` above the JSON of the proxy. | The proxy has no role credentials, or they expired. Run `just aws-creds` on the host: [Use AWS](#use-aws). |

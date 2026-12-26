@@ -199,14 +199,10 @@ services:
       # tflint --init puts the rule plugins here. configs/nono-agent.json lets the agent write it.
       TFLINT_PLUGIN_DIR: /home/agent/.cache/tflint-plugins
       CHECKPOINT_DISABLE: "1"
-      # Holds the ghcr.io placeholder for crane and the buildx state. In the home volume, so a restart keeps them.
+      # Holds the ghcr.io placeholder for crane.
       # Not ~/.docker: VS Code rewrites a credential helper there at each attach.
       # on-create.sh makes the folder. nono denies it to the agents.
       DOCKER_CONFIG: /home/agent/.config/docker
-      # The buildx builder name. on-create.sh creates the builder.
-      BUILDX_BUILDER: sandbox
-      # The builder socket: the host BuildKit mount below. Must equal the socket name in initialize.sh.
-      BUILDKIT_HOST: unix:///run/buildkit/buildkitd.sock
       # Read-only: Herdr cannot change its config. The session stays in ~/.config/herdr.
       HERDR_CONFIG_PATH: /run/sandbox/configs/herdr-config.toml
       # agents
@@ -238,14 +234,6 @@ services:
       - ./configs/managed-mcp.json:/etc/claude-code/managed-mcp.json:ro
       - ./configs/qwen-settings.json:/etc/qwen-code/settings.json:ro
       - ./configs/profile-mise.sh:/etc/profile.d/mise.sh:ro
-      # The host BuildKit folder. buildx uses its socket through the remote driver. Builds only, no Docker API.
-      # The folder, not the socket file: the sandbox sees a new socket after a buildkitd restart.
-      # create_host_path false: Docker must not make the folder if it is absent.
-      - type: bind
-        source: ${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/buildkit
-        target: /run/buildkit
-        read_only: true
-        bind: {create_host_path: false}
     networks:
       sandbox: {ipv4_address: 10.200.0.3}
   # Gets the tokens from Bitwarden, makes the CA and renews the GitHub token.

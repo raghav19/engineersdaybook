@@ -54,7 +54,7 @@ sequenceDiagram
     participant GH as GitHub
     participant Agent as agent sandbox
     You->>CLI: devcontainer up
-    CLI->>CLI: initialize.sh on the host: decrypt the access token, copy the cluster CAs, check BuildKit
+    CLI->>CLI: initialize.sh on the host: decrypt the access token, copy the cluster CAs
     CLI->>Compose: up
     Compose->>Secrets: start
     Secrets->>Secrets: make a CA and a key for the reload API
@@ -97,7 +97,7 @@ nono stays as the parent of the agent. A path, socket or signal outside the prof
 
 ### Egress request flow
 
-Your shell and each agent follow this path. The proxy swaps a placeholder for a token. A `docker build` from your shell does not use this path: the host `buildkitd` runs the build, and the proxy does not see it ([ADR 0005](adr/0005-host-buildkit-for-your-shell.md)).
+Your shell and each agent follow this path. The proxy swaps a placeholder for a token.
 
 ```mermaid
 sequenceDiagram
