@@ -1,4 +1,4 @@
-# The recipes of the repo: the agent skills, the diagram PNGs and proxy-reload for the sandbox. The rest of the sandbox needs no recipe: see .devcontainer/README.md.
+# The recipes of the repo: the agent skills, the diagram PNGs, and proxy-reload, aws-creds and the cluster for the sandbox. The rest of the sandbox needs no recipe: see .devcontainer/README.md.
 # Part 3 has its own justfiles under code/mcp-sandbox/part-3-mcp-guardrails/; they do not fall back to this one.
 
 set quiet
@@ -59,6 +59,29 @@ aws-creds profile='admin':
     # Must equal the file in .devcontainer/policy/aws-config. mv: the proxy never reads a part of the file.
     docker compose -p sandbox exec -T secrets sh -c 'cat >/tokens/AWS_CREDENTIALS.new && mv /tokens/AWS_CREDENTIALS.new /tokens/AWS_CREDENTIALS' <<<"$creds"
     echo "aws-creds: the proxy signs as profile {{ profile }} until $(jq -r .Expiration <<<"$creds")"
+
+# create or start the k3d cluster of the sandbox, and give the agent proxy a new admin token. Run it on the host, in your main checkout, with the sandbox started. See .devcontainer/docs/networking.md#the-k3d-cluster
+[script('bash')]
+cluster-up:
+    set -euo pipefail
+    fail() { echo "cluster-up: $1" >&2; exit 1; }
+    [[ $(docker info -f '{{{{.Labels}}') == *sandbox.isolated=true* ]] || fail 'a pod could reach your machine. See .devcontainer/docs/host-setup.md#the-isolated-daemon'
+    docker network inspect sandbox-k3d-api >/dev/null 2>&1 || fail 'start the sandbox first'
+    k3d cluster get sandbox >/dev/null 2>&1 || k3d cluster create --config .devcontainer/k3d.yaml
+    # Compose can make the network again while the cluster is stopped, so always connect again.
+    docker network disconnect -f sandbox-k3d-api k3d-sandbox-serverlb 2>/dev/null || true
+    docker network connect sandbox-k3d-api k3d-sandbox-serverlb
+    k3d cluster start sandbox
+    # The admin token and the CA, for the proxy. The proxy reads the CA only at its start.
+    k="kubectl --context k3d-sandbox -n kube-system"
+    $k wait --for=create serviceaccount/sandbox-admin configmap/kube-root-ca.crt --timeout=60s
+    $k create token sandbox-admin --duration=720h >"$XDG_RUNTIME_DIR/sandbox-kube-token"
+    $k get configmap kube-root-ca.crt -o jsonpath='{.data.ca\.crt}' >"$XDG_RUNTIME_DIR/sandbox-kube-ca.crt"
+    docker compose -p sandbox restart proxy
+
+# delete the k3d cluster of the sandbox and all that is in it. Run it on the host
+cluster-down:
+    k3d cluster delete sandbox
 
 # list the installed skills and where each one comes from
 skills-list:

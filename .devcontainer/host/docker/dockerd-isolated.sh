@@ -29,4 +29,5 @@ done
 netns ip6tables -N DOCKER-USER
 netns ip6tables -A DOCKER-USER -o "$uplink" -j REJECT
 
-exec dockerd "$@"
+# `just cluster-up` checks this label.
+exec dockerd --label sandbox.isolated=true "$@"

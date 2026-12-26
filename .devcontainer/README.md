@@ -99,7 +99,7 @@ A file in `agent/` goes into the agent image. Every other file stays in your che
 ```text
 .devcontainer/
 ├── devcontainer.json    # run config of the agent: VS Code and Zed read this file
-├── initialize.sh        # host, before each start: decrypt the Bitwarden access token, get the token of the k3d cluster
+├── initialize.sh        # host, before each start: decrypt the Bitwarden access token
 ├── secrets.sh           # service secrets: a new CA, one file for each token
 ├── github-app-token.sh  # service secrets: a GitHub token that lives 1 hour
 ├── compose.yaml         # the containers, the networks, the limits and the mounts
@@ -416,14 +416,16 @@ Herdr passes only Kitty graphics, so the `image` mode of the plugin works only o
 
 ## Use the cluster
 
-A local k3d cluster is optional: 1 control plane and 2 workers. You and the agents are admin with `kubectl`, through the agent proxy. It needs rootless Docker.
+A local k3d cluster is optional: 1 control plane and 2 workers. You and the agents are admin with `kubectl`, through the agent proxy. It needs rootless Docker with the [isolated daemon](docs/host-setup.md#the-isolated-daemon).
 
-With the sandbox started, run these commands on the host, in your main checkout. Then [restart the sandbox](#restart-the-sandbox):
+Run these on the host, in your main checkout, with the sandbox started:
 
 ```shell
-k3d cluster create --config .devcontainer/k3d.yaml
-docker network connect sandbox-k3d-api k3d-sandbox-serverlb
+just cluster-up      # create or start the cluster, and connect the sandbox to it
+just cluster-down    # delete the cluster and all that is in it
 ```
+
+Your sessions in the sandbox stay open. Run `just cluster-up` again after a reboot of the host.
 
 A pod has open Internet, so it is a way out that the proxy does not see. The checks and the limits: [The k3d cluster](docs/networking.md#the-k3d-cluster).
 

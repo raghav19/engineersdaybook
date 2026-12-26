@@ -93,7 +93,7 @@ services:
       # The CA and the API tokens, one file each.
       - tokens:/run/secrets:ro
       # The public CA and the admin token of the k3d cluster. Empty without a cluster.
-      # initialize.sh writes both files.
+      # `just cluster-up` writes both files.
       - type: bind
         source: ${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/sandbox-kube-ca.crt
         target: /etc/kube-ca/ca.crt

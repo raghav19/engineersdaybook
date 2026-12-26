@@ -53,24 +53,23 @@ The internal network is a /29, a block of 8 addresses. The gateway takes the fir
 
 The cluster is optional. It is a normal k3d cluster on the host: 1 control plane and 2 workers. In the sandbox, your shell and the agents are admin. `kubectl` goes through the agent proxy, which holds the admin token. The reasons are in [ADR 0011](adr/0011-k3d-cluster.md).
 
-Add it, on the host, in your main checkout:
+On the host, in your main checkout, with the sandbox started:
 
-1. Start the sandbox one time. Compose makes the network `sandbox-k3d-api`.
-2. Run `k3d cluster create --config .devcontainer/k3d.yaml`.
-3. Run `docker network connect sandbox-k3d-api k3d-sandbox-serverlb`. The proxy can then reach the API.
-4. [Restart the sandbox](../README.md#restart-the-sandbox). `initialize.sh` then gets the admin token and the CA of the cluster.
-5. Check it: `kubectl get nodes` in the sandbox lists 3 nodes.
+- `just cluster-up` creates the cluster, or starts it if it exists. It connects the API load balancer to `sandbox-k3d-api` and gives the proxy a new admin token and the CA. Then it restarts only the proxy, because the proxy reads the CA only at its start. The network of the sandbox stops for some seconds.
+- `just cluster-down` deletes the cluster and all that is in it.
+
+`k3d.yaml` declares the cluster. After you change that file, run `just cluster-down` and `just cluster-up`.
+
+Check: `kubectl get nodes` in the sandbox lists 3 nodes. On the host, use `kubectl --context k3d-sandbox`.
+
+Run `just cluster-up` again after a reboot of the host, because the token is in RAM. Run it also after 30 days, when the token expires, and if you removed the sandbox while the cluster was stopped. A restart of the sandbox keeps the access.
 
 | Part | What it does |
 |---|---|
 | `k3d.yaml` | The nodes, the k3s image, the API port and the admin account. |
-| `initialize.sh` | Writes a new admin token and the CA to `$XDG_RUNTIME_DIR` at each start. Both files are empty without the cluster. |
+| `just cluster-up` | Writes the admin token and the CA to `$XDG_RUNTIME_DIR`. `initialize.sh` makes both files empty if they are missing. It stops if the daemon is not isolated. |
 | Network `sandbox-k3d-api` | The proxy and the API load balancer. No node is on it: a privileged pod could then use the agent proxy and its tokens. |
 | `policy/agent.yaml` | Allows `k3d-sandbox-serverlb` with each method, and swaps the placeholder for the admin token. |
-
-If you stop the cluster and then remove the sandbox, the network goes too. To repair it, start the sandbox, then run `docker network disconnect -f sandbox-k3d-api k3d-sandbox-serverlb` and step 3 again. Then run `k3d cluster start sandbox` and restart the sandbox.
-
-Remove it with `k3d cluster delete sandbox`. After a new cluster, restart the sandbox: the proxy reads the CA only at its start.
 
 Limits to know:
 
@@ -129,7 +128,7 @@ Do these steps after each sandbox start, and when the role session expires:
 - `../k3d.yaml`: the optional cluster and its admin account.
 - `../configs/kubeconfig`: the kubeconfig with the placeholder token.
 - `../policy/aws-config`: the AWS config of the proxy, with `credential_process`.
-- `../../justfile`: the recipe `aws-creds`.
+- `../../justfile`: the recipes `aws-creds`, `cluster-up` and `cluster-down`.
 
 ## What comes next
 

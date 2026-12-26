@@ -213,7 +213,7 @@ transforms:
           replace: {proxy_value: sandbox-placeholder-GHCR_PUSH_TOKEN, match_headers: [Authorization]}
           rules:
             - {host: ghcr.io}
-        # The admin token of the k3d cluster. ../initialize.sh writes a new one at each start.
+        # The admin token of the k3d cluster. `just cluster-up` writes a new one.
         - source: {type: file, path: /etc/kube-token, ttl: 5m}
           replace: {proxy_value: sandbox-placeholder-KUBE_TOKEN, match_headers: [Authorization]}
           rules:

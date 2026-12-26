@@ -1,5 +1,5 @@
 # Optional: a local cluster for the sandbox, 1 control plane and 2 workers. Only on the isolated rootless Docker (docs/host-setup.md).
-# Commands and docs: docs/networking.md#the-k3d-cluster. Format: https://k3d.io/stable/usage/configfile/
+# Start it with `just cluster-up`. Docs: docs/networking.md#the-k3d-cluster. Format: https://k3d.io/stable/usage/configfile/
 apiVersion: k3d.io/v1alpha5
 kind: Simple
 metadata:
@@ -13,7 +13,7 @@ kubeAPI:
   # Trap: rootless Docker does not open a random port of k3d (32768 to 60999) on the host.
   hostPort: "6443"
 files:
-  # The admin account of the sandbox. initialize.sh makes its token.
+  # The admin account of the sandbox. `just cluster-up` makes its token.
   - destination: k3s-manifests-custom/sandbox-admin.yaml
     nodeFilters: ["server:*"]
     source: |
