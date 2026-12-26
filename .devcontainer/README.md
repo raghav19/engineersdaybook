@@ -506,7 +506,7 @@ The proxy reads the file again and swaps in the new policy. The agent can retry 
 | The agent gets `Permission denied` | nono blocks a path outside the profile. See [The agent in nono](#the-agent-in-nono). |
 | `nono: Sandbox initialization failed` with `overlaps` | A grant in `configs/nono-agent.json` holds a path that nono always denies. Grant a smaller folder. |
 | mise says a config is not trusted | `MISE_PARANOID` needs a new trust after each edit of the file. Read the diff of the file, then run `mise trust <file>`. |
-| The log of `sandbox-secrets-1` says `GitHub gave no token` | The line above it has the error of `curl`. At the start, the sandbox stops. Later, the service tries again each minute. |
+| `devcontainer up` says `container sandbox-secrets-1 is unhealthy`, or GitHub calls get `401` after 1 hour | Run `docker logs sandbox-secrets-1`. It has the error of `curl`: GitHub gave no token. The service tries again each minute. |
 
 ## Commands
 

@@ -57,7 +57,7 @@ aws-creds profile='admin':
     # The AWS CLI asks for the MFA code if the profile needs it. An SSO profile needs `aws sso login` first.
     creds=$(aws configure export-credentials --profile {{ profile }} --format process)
     # Must equal the file in .devcontainer/policy/aws-config. mv: the proxy never reads a part of the file.
-    docker compose -p sandbox exec -T secrets sh -c 'umask 027; cat >/tokens/AWS_CREDENTIALS.new && mv /tokens/AWS_CREDENTIALS.new /tokens/AWS_CREDENTIALS' <<<"$creds"
+    docker compose -p sandbox exec -T secrets sh -c 'cat >/tokens/AWS_CREDENTIALS.new && mv /tokens/AWS_CREDENTIALS.new /tokens/AWS_CREDENTIALS' <<<"$creds"
     echo "aws-creds: the proxy signs as profile {{ profile }} until $(jq -r .Expiration <<<"$creds")"
 
 # list the installed skills and where each one comes from

@@ -5,12 +5,10 @@ cd "${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}" # RAM. Only your user can op
 
 # Only your user on this host can decrypt the Bitwarden access token.
 systemd-creds --user decrypt --name=bws-token ~/.config/credstore.encrypted/bws-token - >sandbox-bws-token
-chmod 0644 sandbox-bws-token # uid 10002 of the service secrets reads it.
+chmod 0644 sandbox-bws-token # The service secrets has another uid.
 
-# The public CAs of the local k3s and k3d clusters, for the proxy.
-KUBECONFIG=~/.kube/config:/etc/rancher/k3s/k3s.yaml kubectl config view --raw -o json |
-    jq -r '.clusters[]?.cluster | select(.server | test("//(127.0.0.1|0.0.0.0|localhost):"))
-        | ."certificate-authority-data" // empty | @base64d' >sandbox-kube-ca.crt
+# The public CAs of your k3d clusters, for the proxy.
+k3d kubeconfig get --all | yq '.clusters[].cluster.certificate-authority-data | @base64d' >sandbox-kube-ca.crt
 
 # A BuildKit upgrade needs a restart of its service.
 installed=$(buildkitd --version | cut -d' ' -f2-)
