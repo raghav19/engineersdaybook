@@ -136,7 +136,7 @@ For another registry or secret manager, change `policy/agent.yaml`, `init.sh` an
 
 Do these steps once, in your main checkout.
 
-1. **Docker Engine** with Compose and buildx: [install](https://docs.docker.com/engine/install/), then [the post-install steps for Linux](https://docs.docker.com/engine/install/linux-postinstall/).
+1. **Docker Engine** with Compose and buildx: [install](https://docs.docker.com/engine/install/), then [the post-install steps for Linux](https://docs.docker.com/engine/install/linux-postinstall/). The sandbox moves to rootless Docker: [Install rootless Docker](#install-rootless-docker).
 2. **mise**: [getting started](https://mise.jdx.dev/getting-started.html). Then run `mise install` in the repo.
 3. **acl and openssl**: the Arch packages `acl` and `openssl`.
 4. **Bitwarden token**, encrypted with systemd-creds. `systemd-creds --user` binds the file to this host and your user. Each process of your host user can decrypt it. Run this in a host terminal, in the repo:
@@ -155,6 +155,16 @@ Do these steps once, in your main checkout.
    ```shell
    docker login ghcr.io -u <github-user>
    ```
+
+## Install rootless Docker
+
+The Docker daemon runs as your user, not as root. If the agent escapes its container, it is a host uid that owns no file.
+
+1. On Arch, [get the two scripts of Docker](docs/host-setup.md#2-get-the-scripts-of-docker). Other packages of Docker hold them.
+2. [Link our two settings](docs/host-setup.md#4-link-our-settings).
+3. Follow the official guide: [Rootless mode](https://docs.docker.com/engine/security/rootless/). While rootful Docker runs, use [these options](docs/host-setup.md#5-install-the-daemon).
+
+Do not select the Docker context `rootless` yet: the sandbox supports it after #832 and #797. The switch and the way back are in [Host setup](docs/host-setup.md).
 
 ## Quick start
 
