@@ -120,6 +120,11 @@ ADD --chown=agent:agent --checksum=sha256:9c6ed82a9fef493c9cc7857f44c2b72128153d
 USER root
 # `read_only` in ../compose.yaml stops each change to the plugins at run time.
 RUN chmod -R go-w /opt/claude-seed /opt/token-economizer
+# The system plugins of TTT. plugins.ttt.json approves them, so TTT asks nothing.
+# Must equal systemDir in ttt-settings.json.
+COPY agent/ttt-plugins/ /opt/ttt-plugins/
+# Not /usr/local/bin: ../compose.yaml mounts an empty tmpfs there.
+RUN ln -s /opt/ttt-plugins/markdown-diagrams/md-diagrams /usr/bin/md-diagrams
 # Skeleton: the home is a volume at run time. ../lifecycle/on-create.sh copies it.
 # Docker copies the empty clone folder into a new home volume.
 # The first hook then finds the workspaceFolder of ../devcontainer.json.

@@ -18,6 +18,8 @@ shfmt = "3.15"
 "github:eugenioenko/ttt" = { version = "2.0", asset_pattern = "ttt-linux-amd64", rename_exe = "ttt" }
 # The Markdown language server of TTT.
 marksman = "2026"
+# Draws the Mermaid diagrams for ../ttt-plugins/markdown-diagrams. It has no bash completion.
+"github:leboiko/markdown-reader" = "1.36"
 jactionlint = "2.7"
 # Checks the links in Markdown files. The prek hook lychee runs it with --offline.
 lychee = "0.24"
