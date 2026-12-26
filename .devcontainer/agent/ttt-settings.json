@@ -5,6 +5,9 @@
       {"path": "grammars/just.tmLanguage.json", "language": "Just", "fileTypes": ["justfile", ".justfile", "just"]}
     ]
   },
+  "plugins": {
+    "systemDir": "/opt/ttt-plugins"
+  },
   "lsp": {
     "servers": {
       "python": {
