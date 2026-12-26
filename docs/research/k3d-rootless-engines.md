@@ -22,7 +22,7 @@ Evidence tags: [doc] upstream docs, [src] upstream source, [issue] a GitHub issu
 
 - k3d starts each node with `Privileged = true`. The changelog for user namespaces names `userns-remap` (#1442), not rootless Docker. [src] [doc]
 - No file in `.github/` of k3d contains "rootless" or "podman", so CI does not appear to test them. [src] [inference]
-- The docs give this flag for rootless Podman on macOS: `--k3s-arg '--kubelet-arg=feature-gates=KubeletInUserNamespace=true@server:*'`. [doc] Rootless Docker did not need it. [measured]
+- The docs give this flag for rootless Podman on macOS: `--k3s-arg '--kubelet-arg=feature-gates=KubeletInUserNamespace=true@server:*'`. [doc] Rootless Docker needs it for k3s 1.35.5, and not for k3s 1.37.1. [measured]
 - k3s sets the same feature gate in its own rootless mode, and calls that mode experimental. [src] [doc] It does not support more than one node there. [doc]
 - In #585, k3s stopped with "failed to find cpu cgroup (v2)". The host must delegate `cpu` and `cpuset`. [issue] [doc]
 - **kind is different.** Its docs support rootless Docker since kind 0.11.0. [doc]
@@ -37,6 +37,10 @@ Run on 2026-12-25 with Docker 29.10.1, `dockerd-rootless.sh` of the tag `docker-
 | `k3d cluster create` with the load balancer and `--api-port 6443` | Pass. The API answers on host port 6443. |
 | A pod | Runs. |
 | Host uid of k3s | 1000, your user. An escape from the privileged node lands as your user, not as root. |
+| A container calls the API through `host-gateway` (`172.16.0.2`), with `--cidr=172.16.0.0/24` and the host loopback open | Pass, `401`. This works for a cluster on the same daemon and for a cluster on rootful Docker. |
+| The same call from an internal network | No connection, as intended. |
+| `rancher/k3s:v1.35.5-k3s1`, the default of k3d v5.9.0 | Fails: `failed to create kubelet: open /dev/kmsg: operation not permitted`. |
+| The same image with the feature gate `KubeletInUserNamespace=true` | Pass, 14 s. |
 
 - Set `DOCKER_HOST` and `DOCKER_SOCK` to the rootless socket.
 - The first tries failed because the image pull took longer than the `--timeout` of the test. This was not a k3d problem.
