@@ -417,9 +417,9 @@ Herdr passes only Kitty graphics, so the `image` mode of the plugin works only o
 
 ## Use the cluster
 
-`devcontainer up` also starts a local k3d cluster of 2 nodes. Run `kubectl` in the sandbox: you and the agents are admin. The first start takes about 30 seconds, and the images come after it.
+The cluster is optional. If [k3d](https://k3d.io/stable/#installation) is on the host, `devcontainer up` also starts a local cluster of 2 nodes. Run `kubectl` in the sandbox: you and the agents are admin. The first start takes about 30 seconds, and the images come after it.
 
-- Turn it off: `SANDBOX_K3D=0 devcontainer up --workspace-folder .`
+- Without k3d, the sandbox starts with no cluster.
 - It needs rootless Docker. On rootful Docker, the sandbox starts with no cluster.
 - A pod has no Internet. Images come from Docker Hub, GHCR and Quay.
 

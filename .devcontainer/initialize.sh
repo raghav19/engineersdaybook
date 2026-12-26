@@ -17,9 +17,9 @@ docker network inspect k3d-sandbox >/dev/null 2>&1 ||
 # The proxy mounts both files. They stay empty without a cluster.
 : >sandbox-kube-ca.crt
 : >sandbox-kube-token
-# SANDBOX_K3D=0 turns the cluster off.
+# The cluster is optional: it needs k3d on the host.
 # Trap: a k3d node is privileged, so on rootful Docker a cluster admin is root on the host.
-if [ "${SANDBOX_K3D:-1}" = 1 ] && grep -q name=rootless <<<"$(docker info -f '{{.SecurityOptions}}')"; then
+if command -v k3d >/dev/null && grep -q name=rootless <<<"$(docker info -f '{{.SecurityOptions}}')"; then
     export K3D_DIR
     k3d cluster get sandbox >/dev/null 2>&1 || k3d cluster create --config "$K3D_DIR/cluster.yaml"
     k3d cluster start sandbox
@@ -27,4 +27,6 @@ if [ "${SANDBOX_K3D:-1}" = 1 ] && grep -q name=rootless <<<"$(docker info -f '{{
     docker exec k3d-sandbox-server-0 kubectl -n kube-system create token sandbox-admin --duration=720h >sandbox-kube-token
     chmod 0644 sandbox-kube-token # The proxy has another uid.
     k3d kubeconfig get sandbox | yq '.clusters[].cluster.certificate-authority-data | @base64d' >sandbox-kube-ca.crt
+else
+    echo "sandbox: no k3d cluster. It needs k3d and rootless Docker." >&2
 fi

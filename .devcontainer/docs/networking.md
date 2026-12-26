@@ -51,7 +51,7 @@ The internal network is a /29, a block of 8 addresses. The gateway takes the fir
 
 ## The k3d cluster
 
-`devcontainer up` creates a local k3d cluster of 2 nodes and starts it. Your shell and the agents have full admin access with `kubectl`, through the agent proxy. The reasons are in [ADR 0011](adr/0011-k3d-cluster.md).
+If k3d is on the host, `devcontainer up` creates a local cluster of 2 nodes and starts it. Your shell and the agents have full admin access with `kubectl`, through the agent proxy. The reasons are in [ADR 0011](adr/0011-k3d-cluster.md).
 
 ```text
 agent       -> proxy (admin token)  -> API of the cluster
@@ -69,7 +69,7 @@ pods        -> no way out
 
 Work with it:
 
-- **Turn it off:** `SANDBOX_K3D=0 devcontainer up --workspace-folder .` starts the sandbox with no cluster access. To stop the nodes, run `k3d cluster stop sandbox` on the host.
+- **Free its memory:** run `k3d cluster stop sandbox` on the host. The next start of the sandbox starts it again.
 - **Make a new cluster:** on the host, run `k3d cluster delete sandbox`, then [restart the sandbox](../README.md#restart-the-sandbox). The proxy reads the CA only at its start.
 - **Open a web app:** run `kubectl port-forward` in the VS Code terminal. VS Code opens the port on the host.
 - **Allow an image registry:** add its host to `policy/registries.yaml`, then run `docker restart sandbox-registry-proxy-1`.

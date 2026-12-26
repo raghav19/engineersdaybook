@@ -4,14 +4,14 @@ status: accepted
 
 # A local k3d cluster behind the proxy
 
-The sandbox has a local k3d cluster of 2 nodes by default. The agents are admin. This replaces the read-only access to k3s on the host.
+The sandbox has a local k3d cluster of 2 nodes, if k3d is on the host. The agents are admin. This replaces the read-only access to k3s on the host.
 
 ## Decision
 
 - **The API goes through the agent proxy.** The proxy holds the admin token. The sandbox holds a placeholder.
 - **The cluster has a closed network.** It has no route to the Internet, to the host or to the agent container.
 - **A second proxy gets the images.** `registry-proxy` lets the k3d nodes reach three registries. It checks only the host name, so it needs no CA on the nodes and holds no token.
-- **On by default.** `SANDBOX_K3D=0` turns it off. `initialize.sh` skips it on rootful Docker.
+- **Optional.** `initialize.sh` starts the cluster if it finds k3d. It has no other switch. It skips the cluster on rootful Docker.
 
 ## Why
 
