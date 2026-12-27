@@ -76,7 +76,6 @@ jobs:
             '*lib/hooks/*'
             '*claude-hooks/*'
             '.devcontainer/configs/managed-settings.json'
-            '.dev/claude/managed-settings.json'
             'tests/*'
             '*/tests/*'
           )

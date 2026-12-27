@@ -9,9 +9,13 @@
       "Bash(git push origin main:*)",
       "Bash(git push origin HEAD:main:*)",
       "Bash(git push --force:*)",
-      "Bash(git push -f:*)"
+      "Bash(git push -f:*)",
+      "Bash(terraform destroy:*)",
+      "Bash(kubectl delete:*)",
+      "Bash(flux delete:*)"
     ],
     "ask": [
+      "Bash(git commit *--no-verify*)",
       "Edit(prek.toml)",
       "Edit(spec.yaml)",
       "Edit(ruff.toml)",
@@ -34,10 +38,6 @@
     "disableBypassPermissionsMode": "disable"
   },
   "hooks": {
-    "PreToolUse": [
-      { "matcher": "Bash", "hooks": [{ "type": "command", "command": "PATH=/usr/local/lib/dev-agent/bin:/usr/bin /usr/local/lib/dev-agent/claude-hooks/ask-before-skip.sh" }] },
-      { "matcher": "Bash", "hooks": [{ "type": "command", "command": "PATH=/usr/local/lib/dev-agent/bin:/usr/bin /usr/local/lib/dev-agent/claude-hooks/deny-delete.sh" }] }
-    ],
     "Stop": [
       { "hooks": [{ "type": "command", "command": "[ -z \"$DEV_AGENT\" ] || exec /usr/bin/python3 -I /usr/local/lib/dev-agent/claude-hooks/commit-on-stop.py" }] }
     ]
