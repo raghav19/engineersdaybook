@@ -12,6 +12,6 @@ if [ "${1:-}" != in-rootlesskit ]; then
     exec su-exec rootless rootlesskit "$@" /node.sh in-rootlesskit
 fi
 
-# As uid 1000. The node exporter of Prometheus needs this mount option.
+# As uid 1000. Lets pods see new mounts of the node, as on a normal Linux host.
 mount --make-rshared /
 exec k3s "$ROLE"
