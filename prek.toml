@@ -15,6 +15,41 @@ hooks = [
   { id = "no-commit-to-branch", args = ["--branch", "main"] },  # AGENTS.md: never push to main. Branch protection on GitHub is the server-side guard.
 ]
 
+# The name of a project workflow: <project>-<purpose>.yaml, with the name <project>/<purpose>. A new project with a workflow gets its own hook.
+[[repos]]
+repo = "builtin"
+
+[[repos.hooks]]
+id = "require-pattern"
+alias = "workflow-name-gpu-inference"
+name = "workflow name is gpu-inference/<purpose>"
+args = ['^name: gpu-inference/[a-z0-9-]+$']
+files = '^\.github/workflows/gpu-inference-'
+
+# An executable Python file has this first line, so uv runs it with its own dependencies.
+[[repos.hooks]]
+id = "require-pattern"
+alias = "python-uv-script"
+name = "python script starts with uv run --script"
+args = ['^#!/usr/bin/env -S uv run --script$']
+types = ["python", "executable"]
+
+# Its dependencies are a list of name==version, for example ["pytest==9.2.0"]. An empty list is correct.
+[[repos.hooks]]
+id = "require-pattern"
+alias = "python-pinned"
+name = "python script pins each dependency"
+args = ['^# dependencies = \[("[a-z0-9-]+==[0-9.]+"(, )?)*\]$']
+types = ["python", "executable"]
+
+# An ADR has the file name NNNN-<title>.md, for example 0017-names-from-the-project.md.
+[[repos.hooks]]
+id = "require-filename-pattern"
+alias = "adr-file-name"
+name = "ADR file name is NNNN-<title>.md"
+args = ['^[0-9]{4}-[a-z0-9-]+\.md$']
+files = '(^|/)docs/adr/'
+
 [[repos]]
 repo = "local"
 
@@ -74,6 +109,16 @@ entry = "ty check"
 additional_dependencies = ["ty==1.4.0", "pytest==9.2.0"]
 types = ["python"]
 exclude = '/tools/'
+
+# A link in a Markdown file must go to a file that exists. Without it, a moved or deleted file leaves dead links in the docs. --offline: no web links. A handoff is a record of one day, so its links can be old.
+# Docs: https://github.com/lycheeverse/lychee
+[[repos.hooks]]
+id = "lychee"
+name = "markdown links"
+language = "system"
+entry = "lychee --offline --no-progress"
+types = ["markdown"]
+exclude = 'docs/handoff(/|\.md$)'
 
 # Blocks a commit when an agent doc breaks the ASD-STE100 rules (AGENTS.md, "Before you finish"). Docs: .claude/skills/asd-ste100/SKILL.md
 # The two excluded docs come from the setup skill and have violations today. Remove the exclude after you fix them.

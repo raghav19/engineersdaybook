@@ -40,6 +40,41 @@ name = "kubernetes manifest has no Secret"
 args = ['''^kind:\s*["']?Secret["']?\s*$''']
 files = '\.ya?ml$'
 
+# ADR 0017: in bootstrap, an AWS name is gpu-inference-<account>-<what>, with no region code.
+[[repos.hooks]]
+id = "deny-pattern"
+alias = "aws-name-account"
+name = "AWS name in bootstrap is gpu-inference-<account>-<what>"
+# (?!...) means "not followed by": the regex finds a name with an incorrect part after gpu-inference-.
+args = ['"gpu-inference-(?![a-z]+-[a-z-]+")']
+files = '^accounts/[^/]+/bootstrap/.*\.tf$'
+
+# ADR 0017: in envs, an AWS name is gpu-inference-<env>-<region code>, then -<what> or /<what>.
+[[repos.hooks]]
+id = "deny-pattern"
+alias = "aws-name-region"
+name = "AWS name in envs is gpu-inference-<env>-<region code>-<what>"
+# (?!...) means "not followed by": the regex finds a name with an incorrect part after gpu-inference-.
+args = ['"gpu-inference-(?!(dev|preprod|perf|prod)-[a-z]{2,}[0-9]["/-])']
+files = '^accounts/[^/]+/envs/.*\.tf$'
+
+# Terraform applies an override file last. code-validate does not know that order. Put the setting in a normal .tf file, for example main.tf.
+# Docs: https://developer.hashicorp.com/terraform/language/files/override
+[[repos.hooks]]
+id = "deny-filename-pattern"
+alias = "tf-module-no-override"
+name = "terraform module has no override or .tf.json file"
+args = ['(override\.tf|\.tf\.json)$']
+files = '^modules/'
+
+# The hooks below look for the terraform, backend and provider blocks in versions.tf only.
+[[repos.hooks]]
+id = "deny-filename-pattern"
+alias = "tf-use-versions-tf"
+name = "terraform, backend and provider blocks are in versions.tf"
+args = ['^(terraform|providers)\.tf$']
+files = '\.tf$'
+
 # --- Must have: a file with no match fails ---
 
 # Trap: with two regexes in one hook, one match is enough. Give each rule its own hook.
@@ -57,6 +92,14 @@ id = "require-pattern"
 alias = "tf-accounts-provider"
 name = "terraform accounts: versions.tf has the AWS provider"
 args = ['^provider "aws" \{']
+files = '^accounts/.*/versions\.tf$'
+
+# The provider puts the tags of the root on each resource.
+[[repos.hooks]]
+id = "require-pattern"
+alias = "tf-accounts-default-tags"
+name = "terraform accounts: versions.tf has default_tags"
+args = ['^\s*default_tags \{']
 files = '^accounts/.*/versions\.tf$'
 
 # ADR 0018: each backend locks its state. terraform validate does not check a backend argument.
@@ -105,14 +148,33 @@ hooks = [
 [[repos]]
 repo = "local"
 
-# Terraform applies an override file last. code-validate does not know that order.
-# Docs: https://developer.hashicorp.com/terraform/language/files/override
+# ADR 0018: each .tf file is in a module folder, a bootstrap folder or a component folder.
+# The filename hooks of prek read only the file name, not the folder. So this hook is different from the hooks above.
 [[repos.hooks]]
-id = "tf-module-no-override"
-name = "terraform module has no override or .tf.json file"
+id = "tf-folders"
+name = "terraform folder has the pattern of ADR 0018"
+# "fail" does not read the file: each file that the hook gets fails. entry is the message.
 language = "fail"
-entry = "Put the setting in a normal .tf file, for example main.tf."
-files = '^modules/.*(override\.tf|\.tf\.json)$'
+entry = "Use modules/<group>/<block>/, accounts/<account>/bootstrap/ or accounts/<account>/envs/<env>/<region>/<component>/."
+files = '\.tf$'
+# The correct folders. The hook does not get these files, so they pass. A .tf file in a different folder fails.
+exclude = """(?x)^(
+  modules/[a-z0-9-]+/[a-z0-9-]+
+  | accounts/[a-z0-9-]+/bootstrap
+  | accounts/[a-z0-9-]+/envs/(dev|preprod|perf|prod)/[a-z]+-[a-z-]+-[0-9]/[a-z0-9-]+
+)/[^/]+$"""
+
+# When a module changes, each root in accounts/ must still work with it. A new required input, for example, breaks a root that does not give it.
+# terraform_validate runs only in the folders that changed, so it does not see the broken root. This hook runs terraform validate in each root.
+# Not for variables.tf: a contract PR cannot change the root. The code PR does.
+[[repos.hooks]]
+id = "module-usage-validate"
+name = "module usage validate"
+language = "system"
+entry = "lib/hooks/module-usage-validate.sh"
+files = { glob = "modules/*/*/*.tf" }
+exclude = { glob = "modules/*/*/variables.tf" }
+pass_filenames = false
 
 # Phase 2: the spec and variables.tf are valid Terraform, and the mock plan of the spec works.
 [[repos.hooks]]
