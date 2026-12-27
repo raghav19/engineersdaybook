@@ -54,5 +54,4 @@ The skill `terraform-style-guide` applies, but the first two rules replace its r
 
 ## Traps
 
-- In the sandbox, commit Terraform with `TMPDIR="$PLUGIN_UNIX_SOCKET_DIR" git commit`. Without it, tflint fails with `bind: permission denied`.
 - When `deny-delete.sh` denies a command, stop. Give the user the exact command to run on the host.

@@ -40,7 +40,7 @@
 <mxCell id="d1" value="&lt;b&gt;Files your shell runs&lt;/b&gt;&lt;br&gt;~/.bashrc, shell history,&lt;br&gt;your mise state" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f8cecc;strokeColor=#b85450;strokeWidth=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
 <mxGeometry x="1110" y="258" width="250" height="72" as="geometry" />
 </mxCell>
-<mxCell id="a2" value="&lt;b&gt;Unix sockets&lt;/b&gt;&lt;br&gt;Its own, in&lt;br&gt;/tmp/agent/cc-socks" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#d5e8d4;strokeColor=#82b366;strokeWidth=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+<mxCell id="a2" value="&lt;b&gt;Unix sockets&lt;/b&gt;&lt;br&gt;Its own, in&lt;br&gt;/tmp/agent" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#d5e8d4;strokeColor=#82b366;strokeWidth=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
 <mxGeometry x="840" y="346" width="250" height="72" as="geometry" />
 </mxCell>
 <mxCell id="d2" value="&lt;b&gt;Other Unix sockets&lt;/b&gt;&lt;br&gt;SSH agent, VS Code,&lt;br&gt;Herdr, BuildKit" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#f8cecc;strokeColor=#b85450;strokeWidth=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
