@@ -2,12 +2,14 @@
 
 A handoff document lets a fresh session continue a piece of work without the old conversation. This file is the index. Newest first.
 
-A handoff is a record of one day. It can be out of date. For the sandbox as it runs now, read `.devcontainer/README.md` first. The sandbox is rootful Docker on `runc`, run by the devcontainer CLI and Docker Compose, with iron-proxy. nono runs each AI agent in the container. The Podman and Quadlet design, the `krun` microVM design and the Valkey build queue are not current.
+A handoff is a record of one day. It can be out of date. For the sandbox as it runs now, read `.devcontainer/README.md` first. The sandbox is rootless Docker on `runc`, run by the devcontainer CLI and Docker Compose, with iron-proxy. nono runs each AI agent in the container. The Podman and Quadlet design, the `krun` microVM design and the Valkey build queue are not current.
 
 This list is closed. A new handoff is a comment on the tracking issue (`docs/agents/delivery-flow.md`).
 
 ## The list
 
+- **2026-12-27. The sandbox runs on rootless Docker, with a test cluster.** The host moved from rootful to rootless Docker, with the full home volume. The k3s cluster of #835 runs, and the sandbox sees its 2 nodes. Next: correct the setup docs, clean the worktrees in the sandbox clone, then items 8 and 9 of #826. The document has the state of the host, the backups, the decisions of the owner, what is not tested and the traps.
+  Path: [`docs/handoff/sandbox-rootless-switch-2026-12-27.md`](handoff/sandbox-rootless-switch-2026-12-27.md). Issue: #826. Status: active.
 - **2026-12-27. Kubernetes: test each change on a local cluster before the pull request (design, not built).** The agent writes the manifests, checks them offline, and deploys `main` and then its branch to a local cluster. Then it opens the PR, and CI runs the same recipe. Offline spikes with `flate` passed. No cluster test ran. Next: settle the storage and the node exporter on the cluster of #835, then write the new design into #724.
   Path: [`docs/handoff/k8s-cluster-test-loop-2026-12-27.md`](handoff/k8s-cluster-test-loop-2026-12-27.md). Research: [`docs/research/flate-offline-flux-check.md`](research/flate-offline-flux-check.md). Status: active.
 - **2026-12-25. The nono spike: iron-proxy stays in its container.** The spike tested nono as the proxy, first in the devcontainer and then on the host. A planted git config defeats the proxy in the devcontainer. On the host, the proxy is slower or gives no more protection than the container of today. The owner keeps iron-proxy in its container (ADR 0004). ADR 0007 is rejected. Issue #802 has the next steps: the command rules in the nono profile of the agent and the k3s account.
