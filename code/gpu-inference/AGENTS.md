@@ -39,8 +39,7 @@ The skill `terraform-style-guide` applies, but ADR 0017 and ADR 0018 give the na
 
 ## Run Terraform
 
-1. `just accounts/dev/bootstrap/tf-plan` → check: only the changes that you expect. Name each `destroy` and `replace` to the user.
-2. Open a PR. Your part ends here. The user applies `bootstrap` from the host. The `up` and `down` workflows apply the rest (ADR 0015).
+Your part ends with the PR. The user applies `bootstrap` from the host, and approves the plan there. The `up` and `down` workflows apply the rest (ADR 0015).
 
 ## Traps
 
