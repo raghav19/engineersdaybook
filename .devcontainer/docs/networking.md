@@ -19,7 +19,8 @@ On the host:
 | Part | Job |
 |---|---|
 | Network `sandbox` | Internal, 10.200.0.0/29. The agent and the proxy. |
-| Network `default` | The Compose bridge. Only the proxy. Its way to the Internet. |
+| Network `default` | The Compose bridge. The proxy and the service `secrets`. Their way to the Internet. |
+| Network `sandbox-k3s-api` | Internal. The agent and the server of the optional [test cluster](#the-test-cluster). |
 
 The containers:
 
@@ -45,46 +46,82 @@ The internal network is a /29, a block of 8 addresses. The gateway takes the fir
 
 ## Lifetimes
 
-- `docker compose -p sandbox down` removes the networks. `devcontainer up` makes them again.
+- `docker compose -p sandbox down` removes the networks. `devcontainer up` makes the networks again.
 - The addresses on the internal network are fixed. Docker picks the address of the proxy on `default` from its pool.
 
-## The k3s API
+## The test cluster
 
-The agent reads the k3s cluster through the agent proxy. The sandbox holds a placeholder token. The proxy replaces it with the real token (`KUBE_TOKEN`, from Bitwarden) for the name `kubernetes` only.
+The cluster is optional. `k3s/compose.yaml` is a Compose project of its own with two containers: `k3s-server` and `k3s-worker`. The reasons are in [ADR 0011](adr/0011-k3s-test-cluster.md).
 
-| Part | What it does |
+The cluster needs two settings on the host:
+
+- **A larger subuid range** than the sandbox: [Check the subuid range](host-setup.md#3-check-the-subuid-range).
+- **Port 80 for your user.** Rootless Docker opens ports as your user, and Linux gives a user only the ports from 1024. Check: `sysctl net.ipv4.ip_unprivileged_port_start` prints 80 or less. If not, run:
+
+  ```shell
+  echo 'net.ipv4.ip_unprivileged_port_start=80' | sudo tee /etc/sysctl.d/99-rootless-port80.conf
+  sudo sysctl --system
+  ```
+
+**On the host:** the commands are in [Use the test cluster](../README.md#use-the-test-cluster). `just cluster-up` also adds the context `sandbox-k3s` to your kubeconfig. Your current context stays.
+
+**In the sandbox:** run `kubectl get nodes`. If it lists 2 nodes with `Ready`, use `kubectl` and `helm`. If it fails, the cluster is off. Ask the user to run `just cluster-up` on the host, then stop.
+
+After a reboot of the host, the cluster is off. Run `just cluster-up` to use it again.
+
+### Open a web UI
+
+All web UIs share one port on your machine, `127.0.0.1:80`. Traefik of k3s selects the UI by its host name. A browser sends each name that ends with `.localhost` to your machine, so you do not edit `/etc/hosts`. In the sandbox, use `curl -H 'Host: grafana.localhost' http://k3s-server`.
+
+Give the `HTTPRoute` or the `Ingress` such a host name. For example, `grafana.localhost` opens at `http://grafana.localhost`. The Gateway API needs `code/agent-ops/platform/addons/traefik`, which turns it on in Traefik.
+
+To install the platform of `code/agent-ops`, run this on the host in that folder: `KUBE_CONTEXT=sandbox-k3s just clusters/k3s/up`. Then open:
+
+- **Grafana:** `http://grafana.localhost`, with the user `admin`. Get the password with `kubectl --context sandbox-k3s -n monitoring get secret kube-prometheus-stack-grafana -o jsonpath='{.data.admin-password}' | base64 -d`.
+- **Prometheus:** `http://prometheus.localhost`.
+- **Bookinfo:** `http://bookinfo.localhost/productpage`.
+
+### The ways in and out
+
+| Way | Result |
 |---|---|
-| `extra_hosts` in `compose.yaml` | Points the name `kubernetes` to the host gateway. k3s listens there on port 6443. |
-| `initialize.sh`, mount and `SSL_CERT_DIR` in `compose.yaml` | `initialize.sh` copies the public CA of each local k3d cluster with `k3d kubeconfig get --all`. The proxy then trusts these CAs and the system CAs. A new cluster has a new CA, so restart the sandbox after `k3d cluster create`. |
-| Deny list in `policy/agent.yaml` | Has no entry for `172.16.0.0/12` (the Docker networks). The host gateway `172.17.0.1` is in this range. |
-| Rules in `policy/agent.yaml` | Allow `CONNECT`, and `GET` and `HEAD` for the Kubernetes API paths. A write gets `403`. |
-| ClusterRole `sandbox-reader` | Limits what the token can read. It has no Secrets and no write verbs. |
+| The agent to the API and the web ports of `k3s-server` | Open, on the network `sandbox-k3s-api` |
+| Your machine to the API at `127.0.0.1:16443` and to the web UIs at `127.0.0.1:80` | Open |
+| A pod or a node to the Internet | Open. The proxy does not see it, so do not put a real secret in the cluster |
+| A pod or a node to your local network, your router and your machine at its network address | Open. No firewall blocks it |
+| A pod or a node to `127.0.0.1` of your machine | Closed by the default of rootless Docker. Open while the old drop-in `rootless.conf` for `docker.service` is there |
+| A pod or a node to the proxy | Closed. They share no network |
+| A pod on `k3s-server` to the agent container | Open, on the network `sandbox-k3s-api` |
 
-Limits to know:
+`127.0.0.1:80` and `127.0.0.1:16443` are the only ports on your machine. The other ports in `k3s/compose.yaml` are open only between the containers. Trap: `ss -ltn` shows `0.0.0.0` for the two ports, because rootless Docker opens them that way. A connection to the network address of your machine still gets a reset and no data.
 
-- The agent has no direct route to the host. The proxy connects for the agent after the allowlist accepts the request.
-- The allowlist is default deny. A request to an IP address gets `403`.
-- The deny list no longer covers the Docker networks. Only a name that resolves into them can use this. Today that is `kubernetes`.
-- The proxy cannot match a port. A rule for `kubernetes` matches every port of the host gateway. The path rules limit the other ports. `/metrics` also matches the node exporter on port 9100.
+A privileged pod is root in its node, but not on your machine. It sees no device and no file of your machine.
 
-The kubeconfig is `configs/kubeconfig`, a read-only mount. `KUBECONFIG` in `compose.yaml` points to it, for `kubectl` and for the MCP server. It holds the placeholder, so the agent cannot change the server or the user.
+The agent gets the certificates from the volume `sandbox-k3s-tls`, read-only. `configs/kubeconfig` is a fixed file of this repo. A kubeconfig from the cluster could hold an `exec` command, which would run in the sandbox.
 
-Do these steps once:
+### The image cache
 
-1. Flux applies `code/agent-ops/platform/addons/sandbox-access`. On the host, make the token and store it in Bitwarden as `KUBE_TOKEN`: `kubectl -n sandbox-access create token sandbox-reader --duration=2160h`.
-2. On the host, run `docker run --rm --add-host=kubernetes:host-gateway busybox getent hosts kubernetes`. The address must be inside `172.16.0.0/12`, usually `172.17.0.1`.
-3. If the host runs `ufw`, allow the Docker networks on port 6443: `sudo ufw allow from 172.16.0.0/12 to any port 6443 proto tcp`. Without this rule, `ufw` drops the packets of the proxy and each call waits until it times out.
-4. Merge the image update ([Update the agent image](../README.md#update-the-agent-image)). [Restart the sandbox](../README.md#restart-the-sandbox).
-5. Check it:
-   - `kubectl get namespaces` lists the namespaces. The placeholder alone gets `401`.
-   - `kubectl delete pod -n <ns> <pod>` gets `403` from the proxy.
-   - `kubectl get secrets -A` gets `403` from the cluster.
-   - `curl -sS -m 5 -o /dev/null -w '%{http_code}\n' https://172.17.0.2:6443/api` prints `403`. The allowlist rejects an unlisted host.
-   - `curl -sS -m 5 https://kubernetes:9100/metrics` shows the port limit. The node exporter answers if it listens on all interfaces. A path outside the list, for example `/`, gets `403`.
+Each node keeps its images in a Docker volume on your disk: `sandbox-k3s_server-images` and `sandbox-k3s_worker-images`. A new cluster uses them, so an addon that you installed before does not download again. `just cluster-wipe` keeps them.
 
-   Do not use `kubectl auth whoami` or `kubectl auth can-i`. They send a `POST`, and the proxy refuses it.
+Old versions stay until you delete them. Run these on the host:
 
-The token expires after 90 days, and the API then returns `401`. To rotate it, make a new token, update `KUBE_TOKEN` in Bitwarden, and [restart the sandbox](../README.md#restart-the-sandbox). To see a refused call, run `docker logs sandbox-proxy-1 2>&1 | grep rejected_by`.
+- **Delete the images that no container uses:** `just cluster-clean-images`. Install your addons first, because it deletes each image that is not in use. One version of each image is then left, unless your addons use two.
+- **Delete all images:** `just cluster-down`, then `docker volume rm sandbox-k3s_server-images sandbox-k3s_worker-images`. An agent is root in the nodes, so it can change a cached image. This removes such a change.
+
+With an empty cache and a slow connection, a Helm release can stop after 5 minutes. Install it again: the images that arrived are in the cache.
+
+### Get a new cluster
+
+Run `just cluster-wipe`, then `just cluster-up` on the host. An agent cannot do this, so it asks the user.
+
+### Limits
+
+- **The kernel is shared.** An addon that changes the kernel, such as Cilium, does not work. A kernel bug can open a way out of the container.
+- **Memory.** The limits are in `k3s/compose.yaml`. Addons go to the worker first. When a node is full, Linux kills a process in it.
+- **Between the nodes,** a pod with `hostNetwork` is open only on the ports 9100 and 10250, and on 80, 443 and 6443 of the server.
+- **A new Wi-Fi network** can stop an image download that runs. Restart the pod.
+- `docker compose -p sandbox down` prints `Resource is still in use` for `sandbox-k3s-api` while the cluster runs. This is not an error.
+- The hook `deny-delete.sh` stops `kubectl delete` of an agent on this cluster too. `helm uninstall` works.
 
 ## The AWS API
 
@@ -129,10 +166,14 @@ Do these steps after each sandbox start, and when the role session expires:
 ## Where each part is in the repo
 
 - `../compose.yaml`: the networks, the fixed IPs and `HTTPS_PROXY`.
-- `../policy/agent.yaml`: `tunnel_listen`, the address of the tunnel, the k3s rules and the transform `aws_auth`.
-- `../configs/kubeconfig`: the kubeconfig with the placeholder token.
+- `../policy/agent.yaml`: `tunnel_listen`, the address of the tunnel and the transform `aws_auth`.
+- `../k3s/compose.yaml`: the optional test cluster.
+- `../k3s/Dockerfile`: the node image and the k3s version.
+- `../k3s/node.sh`: the start of a node, with only the steps that Compose cannot declare.
+- `../k3s/server.yaml` and `../k3s/worker.yaml`: the k3s config of each node.
+- `../configs/kubeconfig`: the kubeconfig of the agent. The certificates come from the cluster.
 - `../policy/aws-config`: the AWS config of the proxy, with `credential_process`.
-- `../../justfile`: the recipe `aws-creds`.
+- `../../justfile`: the recipes `aws-creds`, `cluster-up`, `cluster-down` and `cluster-wipe`.
 
 ## What comes next
 
