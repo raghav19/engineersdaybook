@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs terraform validate in each root of accounts/, with the modules of this commit. Needs no AWS access.
+# Checks that the callers of the modules still work: runs terraform validate in each root of accounts/. Needs no AWS access.
 set -euo pipefail
 
 git ls-files 'accounts/*versions.tf' | while read -r file; do

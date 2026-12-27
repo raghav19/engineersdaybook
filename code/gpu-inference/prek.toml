@@ -164,14 +164,14 @@ language = "pygrep"
 entry = '"gpu-inference-(?!(dev|preprod|perf|prod)-[a-z]{2,}[0-9]["/-])'
 files = '^accounts/[^/]+/envs/.*\.tf$'
 
-# A root (accounts/) calls a module (modules/). A new required input in the module breaks each root that does not give it.
-# terraform_validate runs only in the folders that changed, so it does not see the broken root. This hook validates each root.
+# When a module changes, each root in accounts/ must still work with it. A new required input, for example, breaks a root that does not give it.
+# terraform_validate runs only in the folders that changed, so it does not see the broken root. This hook runs terraform validate in each root.
 # Not for variables.tf: a contract PR cannot change the root. The code PR does.
 [[repos.hooks]]
-id = "module-validate"
-name = "module validate"
+id = "module-caller-validate"
+name = "module caller validate"
 language = "system"
-entry = "lib/hooks/module-validate.sh"
+entry = "lib/hooks/module-caller-validate.sh"
 files = { glob = "modules/*/*/*.tf" }
 exclude = { glob = "modules/*/*/variables.tf" }
 pass_filenames = false
