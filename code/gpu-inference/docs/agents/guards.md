@@ -11,5 +11,34 @@ A guard stops a bad value early, with a clear error. Use the first row that fits
 | is outside Terraform and changes by itself, for example a quota | `check` block. It only warns. |
 | already stops the plan with a clear error: a single-object data source with no match, a bad CIDR in `cidrsubnet()` | nothing |
 
-- The owner reviews each guard. No test runs a bad value on a real module (#708).
-- Example: `code/gpu-inference/modules/storage/s3/variables.tf`.
+- The owner reviews each guard.
+- Example of a `validation`: `code/gpu-inference/modules/storage/s3/variables.tf`.
+
+## Prove a condition with a bad value
+
+Each `precondition`, `postcondition` and `check` gets one run with a bad value in `tests/guards.tftest.hcl` of its module. The file is part of the contract, so the owner approves it with the spec. A text compare is not a proof: a weaker `local` keeps the text of the condition the same.
+
+```hcl
+run "good_values_pass" {
+  command = plan
+}
+
+run "two_subnets_are_refused" {
+  command = plan
+  override_data {
+    target = data.aws_subnets.private
+    values = { ids = ["subnet-a", "subnet-b"] } # the condition needs 3
+  }
+  expect_failures = [data.aws_subnets.private]
+}
+```
+
+- Use the first value past the limit. For a limit of 63 characters, use 64.
+- Break one condition in each run. `expect_failures` names the resource, not the condition.
+- Keep the run `good_values_pass`. Without it, a condition that refuses each value also passes.
+- A `validation` needs no run. The spec and the code use the same `variables.tf`.
+
+No module has a condition yet, so the hooks do not run this file. Before the first contract with a condition, open a check PR (#708) that:
+
+1. runs `tests/guards.tftest.hcl` on the spec in `spec-validate.sh`, and on the code in `code-validate.sh`, when the file exists.
+2. removes the lines of the conditions from the `lifecycle` compare in `code-validate.sh`. `yq` prints a condition of the spec with `${...}`, and of the code without it.
