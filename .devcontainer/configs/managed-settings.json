@@ -34,6 +34,7 @@
       "Edit(.trivyignore)",
       "Edit(.trivyignore.yaml)",
       "Edit(.gitleaks.toml)",
+      "Edit(**/code/agent-ops/justfile)",
       "Edit(**/.github/workflows/**)",
       "Edit(**/lib/hooks/**)",
       "Edit(**/claude-hooks/**)",
