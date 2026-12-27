@@ -27,21 +27,25 @@ services:
       ROLE: server
       # Without it, k3s grows over mem_limit when many addons install.
       GOMEMLIMIT: 800MiB
-    # The network of the node and its open ports. Trap: the range must match `networks`.
-    # Ports: web, API, pod network (8472), node exporter (9100) and kubelet (10250).
+    # k3s has its own network in the container. Trap: the range must match `networks`.
+    # `--publish` opens a port for the other node and the agent, not on your machine.
     command:
       - --cidr=172.31.91.0/24
-      - --publish=0.0.0.0:80:80/tcp
-      - --publish=0.0.0.0:443:443/tcp
-      - --publish=0.0.0.0:6443:6443/tcp
-      - --publish=0.0.0.0:8472:8472/udp
-      - --publish=0.0.0.0:9100:9100/tcp
-      - --publish=0.0.0.0:10250:10250/tcp
+      - --publish=0.0.0.0:80:80/tcp # web UIs, HTTP
+      - --publish=0.0.0.0:443:443/tcp # web UIs, HTTPS: only for the agent
+      - --publish=0.0.0.0:6443:6443/tcp # Kubernetes API
+      - --publish=0.0.0.0:8472:8472/udp # pod network between the nodes
+      - --publish=0.0.0.0:9100:9100/tcp # metrics of the node, for Prometheus
+      - --publish=0.0.0.0:10250:10250/tcp # kubelet: metrics of the pods
     networks:
       nodes: {ipv4_address: 172.31.91.100}
       api: {}
-    # The web UIs (HTTP and HTTPS) and the API, for your machine only.
-    ports: ["127.0.0.1:18080:80", "127.0.0.1:18443:443", "127.0.0.1:16443:6443"]
+    # The only ports on your machine. 127.0.0.1 keeps them closed for your network.
+    ports:
+      # All web UIs share it: http://<name>.localhost. Traefik selects the UI by its name.
+      - 127.0.0.1:80:80
+      # `kubectl` on your machine. It does not need Traefik.
+      - 127.0.0.1:16443:6443
     volumes:
       - ./server.yaml:/k3s.yaml:ro
       - server:/var/lib/rancher
@@ -59,6 +63,7 @@ services:
     environment:
       <<: *environment
       ROLE: agent
+    # The same ports as the server, without the web UIs and the API.
     command:
       - --cidr=172.31.92.0/24
       - --publish=0.0.0.0:8472:8472/udp

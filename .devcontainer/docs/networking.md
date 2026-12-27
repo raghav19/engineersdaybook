@@ -53,7 +53,15 @@ The internal network is a /29, a block of 8 addresses. The gateway takes the fir
 
 The cluster is optional. `k3s/compose.yaml` is a Compose project of its own with two containers: `k3s-server` and `k3s-worker`. The reasons are in [ADR 0011](adr/0011-k3s-test-cluster.md).
 
-The cluster needs a larger subuid range than the sandbox: [Check the subuid range](host-setup.md#3-check-the-subuid-range).
+The cluster needs two settings on the host:
+
+- **A larger subuid range** than the sandbox: [Check the subuid range](host-setup.md#3-check-the-subuid-range).
+- **Port 80 for your user.** Rootless Docker opens ports as your user, and Linux gives a user only the ports from 1024. Check: `sysctl net.ipv4.ip_unprivileged_port_start` prints 80 or less. If not, run:
+
+  ```shell
+  echo 'net.ipv4.ip_unprivileged_port_start=80' | sudo tee /etc/sysctl.d/99-rootless-port80.conf
+  sudo sysctl --system
+  ```
 
 **On the host:** the commands are in [Use the test cluster](../README.md#use-the-test-cluster). `just cluster-up` also adds the context `sandbox-k3s` to your kubeconfig. Your current context stays.
 
@@ -63,24 +71,26 @@ After a reboot of the host, the cluster is off. Run `just cluster-up` to use it 
 
 ### Open a web UI
 
-Traefik of k3s listens on your machine only: `127.0.0.1:18080` for HTTP and `127.0.0.1:18443` for HTTPS, with a self-signed certificate. A browser sends each name that ends with `.localhost` to your machine, so you do not edit `/etc/hosts`. In the sandbox, use `curl -H 'Host: grafana.localhost' http://k3s-server`.
+All web UIs share one port on your machine, `127.0.0.1:80`. Traefik of k3s selects the UI by its host name. A browser sends each name that ends with `.localhost` to your machine, so you do not edit `/etc/hosts`. In the sandbox, use `curl -H 'Host: grafana.localhost' http://k3s-server`.
 
-Give the `HTTPRoute` or the `Ingress` such a host name. For example, `grafana.localhost` opens at `http://grafana.localhost:18080`. The Gateway API needs `code/agent-ops/platform/addons/traefik`, which turns it on in Traefik.
+Give the `HTTPRoute` or the `Ingress` such a host name. For example, `grafana.localhost` opens at `http://grafana.localhost`. The Gateway API needs `code/agent-ops/platform/addons/traefik`, which turns it on in Traefik.
 
 To install the platform of `code/agent-ops`, run this on the host in that folder: `KUBE_CONTEXT=sandbox-k3s just clusters/k3s/up`. Then open:
 
-- **Grafana:** `http://grafana.localhost:18080`, with the user `admin`. Get the password with `kubectl --context sandbox-k3s -n monitoring get secret kube-prometheus-stack-grafana -o jsonpath='{.data.admin-password}' | base64 -d`.
-- **Prometheus:** `http://prometheus.localhost:18080`.
-- **Bookinfo:** `http://bookinfo.localhost:18080/productpage`.
+- **Grafana:** `http://grafana.localhost`, with the user `admin`. Get the password with `kubectl --context sandbox-k3s -n monitoring get secret kube-prometheus-stack-grafana -o jsonpath='{.data.admin-password}' | base64 -d`.
+- **Prometheus:** `http://prometheus.localhost`.
+- **Bookinfo:** `http://bookinfo.localhost/productpage`.
 
 ### The ways in and out
 
 | Way | Result |
 |---|---|
 | The agent to the API and the web ports of `k3s-server` | Open, on the network `sandbox-k3s-api` |
-| Your machine to the API at `127.0.0.1:16443` and to the web ports | Open |
+| Your machine to the API at `127.0.0.1:16443` and to the web UIs at `127.0.0.1:80` | Open |
 | A pod or a node to the Internet | Open. The proxy does not see it, so do not put a real secret in the cluster |
 | A pod or a node to your machine, the local network, the agent, the proxy | Blocked by the firewall rules in `k3s/node.sh` |
+
+`127.0.0.1:80` and `127.0.0.1:16443` are the only ports on your machine. The other ports in `k3s/compose.yaml` are open only between the containers. Trap: `ss -ltn` shows `0.0.0.0` for the two ports, because rootless Docker opens them that way. A connection to the network address of your machine still gets a reset and no data.
 
 A privileged pod is root in its node, but not on your machine. It cannot change the firewall rules, because they are outside the network namespace of the cluster. It sees no device and no file of your machine.
 

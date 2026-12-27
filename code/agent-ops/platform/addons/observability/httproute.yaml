@@ -1,5 +1,5 @@
 # The routes of the Prometheus UI and the Grafana UI through Traefik. You open them on your laptop and need no port-forward.
-# On the test cluster of the sandbox: http://prometheus.localhost:18080 and http://grafana.localhost:18080.
+# On the test cluster of the sandbox: http://prometheus.localhost and http://grafana.localhost.
 # The Host header selects the route. The route of Bookinfo has no hostname, and the Gateway API gives the longer hostname the priority.
 # For a remote cluster, add a line to /etc/hosts on your laptop: `<address of the node> prometheus.agent-ops.test grafana.agent-ops.test`. Use the Tailscale address.
 # The user of Grafana is `admin`. The password is in the Secret `kube-prometheus-stack-grafana`.
