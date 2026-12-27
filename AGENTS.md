@@ -28,7 +28,7 @@ Make a new rule a hook, and prove that it fails on a bad sample. Write prose onl
 
 ## Always
 
-- Write all text with `/asd-ste100`, also PR bodies.
+- Write a README, a skill or a doc for agents with `/writing-for-agents`. Then write all text with `/asd-ste100`, also PR bodies.
 - The sandbox has no `gh` and no `herdr`.
 - A command for the user runs on the host, which sees only pushed commits. Push first, then give the branch, the commit and the command.
 
@@ -44,7 +44,6 @@ Make a new rule a hook, and prove that it fails on a bad sample. Write prose onl
 | write Python, or a test that a hook runs | `docs/agents/python.md` |
 | write a code comment | `docs/agents/code-comments.md` |
 | write a topic doc in the `docs/` folder of a project | `docs/agents/project-docs.md` |
-| write a README, a skill, or a doc for agents | the skill `/writing-for-agents` |
 
 ## Agent skills
 
