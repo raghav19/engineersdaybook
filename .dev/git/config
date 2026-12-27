@@ -8,3 +8,6 @@
 # Sends the placeholder. The proxy swaps it for the real token.
 [credential "https://github.com"]
 	helper = "!f() { echo username=x-access-token; echo \"password=$GH_TOKEN\"; }; f"
+# Without it, git cannot log in to the proxy of nono.
+[http]
+	proxyAuthMethod = basic

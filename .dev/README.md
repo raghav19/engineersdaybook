@@ -8,7 +8,7 @@ Claude runs on your machine, in nono, in its own clone. iron-proxy is its only w
 ├── mise.toml       # the programs: nono, iron-proxy, bws, jq, k3d
 ├── agent/          # how Claude starts, and what it can open
 ├── claude/         # the rules and the MCP servers of Claude
-├── claude-hooks/   # the hooks of Claude
+├── claude-hooks/   # commit-on-stop: commits the work at the end of each turn
 ├── git/            # the bot name and the git hooks of the agent
 ├── proxy/          # the allowed hosts and the tokens
 └── cluster/        # the disposable k3d cluster
@@ -45,7 +45,7 @@ Claude runs on your machine, in nono, in its own clone. iron-proxy is its only w
 1. Start Herdr, go to a project in your clone, for example `code/gpu-inference`, and type `claude`. It starts in the same folder of `~/agents/engineersdaybook`.
 2. Get its work with `git fetch` and `git switch <branch>` in your clone, or read the PR.
 
-Each project has a `mise.toml` with all its tools. The agent reads the tools that you installed, and installs a missing one in its own home.
+Each project has a `mise.toml` with all its tools. The agent has its own copy of the tools. In its first session in a project, type `! mise install`.
 
 **Traps:**
 
@@ -61,7 +61,7 @@ Edit the file here, then run `sudo .dev/install.sh` again.
 |---|---|
 | allow a host | `proxy/agent.yaml` |
 | add an MCP server | `claude/managed-mcp.json` |
-| change a rule or a hook | `claude/managed-settings.json` |
+| change a rule | `claude/managed-settings.json` |
 | let the agent open a folder | `agent/nono.json` |
 
 The two files in `claude/` apply to each Claude Code session on this machine, also to your own. Only the servers in `managed-mcp.json` load.

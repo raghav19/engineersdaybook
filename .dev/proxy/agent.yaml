@@ -138,6 +138,10 @@ transforms:
         - {host: www.githubstatus.com, methods: [CONNECT, GET, HEAD]}
         # tflint --init checks the signature of a ruleset plugin with the sigstore trust root.
         - {host: tuf-repo-cdn.sigstore.dev, methods: [CONNECT, GET, HEAD]}
+        # mise downloads the AWS CLI, Helm and kubectl from here: reads only.
+        - {host: awscli.amazonaws.com, methods: [CONNECT, GET, HEAD]}
+        - {host: get.helm.sh, methods: [CONNECT, GET, HEAD]}
+        - {host: dl.k8s.io, methods: [CONNECT, GET, HEAD]}
         # Git over HTTPS. A clone or pull POSTs git-upload-pack (any repository).
         # A push POSTs git-receive-pack (this repository only).
         - {host: github.com, methods: [CONNECT]}
