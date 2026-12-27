@@ -60,28 +60,32 @@ aws-creds profile='admin':
     docker compose -p sandbox exec -T secrets sh -c 'cat >/tokens/AWS_CREDENTIALS.new && mv /tokens/AWS_CREDENTIALS.new /tokens/AWS_CREDENTIALS' <<<"$creds"
     echo "aws-creds: the proxy signs as profile {{ profile }} until $(jq -r .Expiration <<<"$creds")"
 
-# create or start the k3d cluster of the sandbox, and give the agent proxy a new admin token. Run it on the host, in your main checkout, with the sandbox started. See .devcontainer/docs/networking.md#the-k3d-cluster
+cluster := 'docker compose -f .devcontainer/k3s.yaml'
+
+# start the optional test cluster of the sandbox, and add the kubectl context sandbox-k3s. Run it on the host, in your main checkout, after the first start of the sandbox. See .devcontainer/docs/networking.md#the-test-cluster
 [script('bash')]
 cluster-up:
     set -euo pipefail
-    fail() { echo "cluster-up: $1" >&2; exit 1; }
-    [[ $(docker info -f '{{{{.SecurityOptions}}') == *name=rootless* ]] || fail 'the cluster needs rootless Docker. See .devcontainer/docs/host-setup.md'
-    docker network inspect sandbox-k3d-api >/dev/null 2>&1 || fail 'start the sandbox first'
-    k3d cluster get sandbox >/dev/null 2>&1 || k3d cluster create --config .devcontainer/k3d.yaml
-    # Compose can make the network again while the cluster is stopped, so always connect again.
-    docker network disconnect -f sandbox-k3d-api k3d-sandbox-serverlb 2>/dev/null || true
-    docker network connect sandbox-k3d-api k3d-sandbox-serverlb
-    k3d cluster start sandbox
-    # The admin token and the CA, for the proxy. The proxy reads the CA only at its start.
-    k="kubectl --context k3d-sandbox -n kube-system"
-    $k wait --for=create serviceaccount/sandbox-admin configmap/kube-root-ca.crt --timeout=60s
-    $k create token sandbox-admin --duration=720h >"$XDG_RUNTIME_DIR/sandbox-kube-token"
-    $k get configmap kube-root-ca.crt -o jsonpath='{.data.ca\.crt}' >"$XDG_RUNTIME_DIR/sandbox-kube-ca.crt"
-    docker compose -p sandbox restart proxy
+    # Trap: on rootful Docker, k3s would run as your user.
+    [[ $(docker info -f '{{{{.SecurityOptions}}') == *name=rootless* ]] || { echo 'cluster-up: the cluster needs rootless Docker. See .devcontainer/docs/host-setup.md' >&2; exit 1; }
+    docker network inspect sandbox-k3s-api >/dev/null || { echo 'cluster-up: start the sandbox first' >&2; exit 1; }
+    {{ cluster }} up -d --wait
+    # Takes only certificates: a kubeconfig from the cluster could run a command on your machine.
+    cert() { {{ cluster }} exec -T -u rootless k3s-server cat "/tls/$1"; }
+    kubectl config set-cluster sandbox-k3s --server=https://127.0.0.1:16443 --embed-certs --certificate-authority=<(cert server-ca.crt)
+    kubectl config set-credentials sandbox-k3s --embed-certs --client-certificate=<(cert client-admin.crt) --client-key=<(cert client-admin.key)
+    kubectl config set-context sandbox-k3s --cluster=sandbox-k3s --user=sandbox-k3s
+    # The worker joins last. Trap: this wait takes only one name.
+    kubectl --context sandbox-k3s wait --for=create node/k3s-worker --timeout=90s
+    kubectl --context sandbox-k3s wait --for=condition=Ready node --all --timeout=90s
 
-# delete the k3d cluster of the sandbox and all that is in it. Run it on the host
+# stop the test cluster. Its data stays. Run it on the host
 cluster-down:
-    k3d cluster delete sandbox
+    {{ cluster }} down
+
+# remove the test cluster with all its data. The downloaded images stay. Run it on the host
+cluster-wipe: cluster-down
+    docker volume rm -f sandbox-k3s_server sandbox-k3s_worker
 
 # list the installed skills and where each one comes from
 skills-list:

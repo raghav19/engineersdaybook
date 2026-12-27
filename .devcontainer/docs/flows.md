@@ -143,7 +143,7 @@ sequenceDiagram
     end
 ```
 
-The proxy reads the method and the path after it ends TLS with its CA. A host in `domains` takes every method and every path. A host in `rules` takes only the methods and the paths of its rules, so a write goes to one GitHub repository only. The proxy refuses to connect to a private address (`upstream_deny_cidrs`), also for a listed host. The network of the k3d cluster (`172.30.0.0/16`) is the one exception: [Use the cluster](../README.md#use-the-cluster).
+The proxy reads the method and the path after it ends TLS with its CA. A host in `domains` takes every method and every path. A host in `rules` takes only the methods and the paths of its rules, so a write goes to one GitHub repository only. The proxy refuses to connect to a private address (`upstream_deny_cidrs`), also for a listed host.
 
 ## Each new host
 

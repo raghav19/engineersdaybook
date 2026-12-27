@@ -1,0 +1,117 @@
+# The optional k3s test cluster: one server and one worker. `just cluster-up` starts it.
+# Docs: docs/networking.md#the-test-cluster
+name: sandbox-k3s
+x-node: &node
+  # Gives rootlesskit and slirp4netns. No Docker runs in it.
+  image: docker:29.10.2-dind-rootless@sha256:e56c5ebc87cf108b571f65b11955793eeeda593c7ef40565e368a222c28f9ad9
+  # Root only prepares the container. k3s runs as uid 1000, which owns no host file.
+  # Trap: on rootful Docker, uid 1000 can be your user.
+  user: "0"
+  # Not `privileged`: a node sees no device of your machine.
+  cap_add: [SYS_ADMIN, NET_ADMIN]
+  security_opt: [seccomp=unconfined, systempaths=unconfined]
+  devices: [/dev/net/tun]
+  # Starts a node again after the agent resets it, but not after a reboot.
+  restart: on-failure
+  # Without it, the image leaves volumes with no name behind.
+  tmpfs: [/var/lib/docker, /home/rootless/.local/share/docker]
+  entrypoint: ["sh", "-ec"]
+  command:
+    - |
+      mount -o remount,bind,rw none /sys/fs/cgroup
+      mkdir -p /tls
+      chown -h rootless /sys/fs/cgroup /sys/fs/cgroup/cgroup.* /var/lib /var/lib/rancher /var/log /tls /images
+      # Blocks your machine, the local network and the other containers. The Internet stays open.
+      # The cluster cannot change these rules: they are outside its network namespace.
+      iptables -A OUTPUT -d 172.31.91.100,172.31.92.100 -j ACCEPT
+      iptables -A OUTPUT ! -o lo -d 10.0.0.0/8,100.64.0.0/10,169.254.0.0/16,172.16.0.0/12,192.168.0.0/16 -m conntrack ! --ctstate ESTABLISHED,RELATED -j REJECT
+      # Trap: the kubelet sees all memory of the host. This limit makes it respect mem_limit.
+      total=$$(awk '/MemTotal/{print int($$2/1024)}' /proc/meminfo)
+      limit=$$(($$(cat /sys/fs/cgroup/memory.max)/1048576))
+      export EVICT="memory.available<$$((total-limit+100))Mi,nodefs.available<5%,imagefs.available<5%"
+      # Options: https://github.com/rootless-containers/rootlesskit
+      exec su rootless -s /bin/sh -c 'PATH=$$PATH:/k3s/bin exec rootlesskit \
+        --net=slirp4netns --cidr=172.31.9$$N.0/24 --disable-host-loopback --port-driver=builtin \
+        $$PORTS -p 0.0.0.0:8472:8472/udp -p 0.0.0.0:9100:9100/tcp -p 0.0.0.0:10250:10250/tcp \
+        --copy-up=/etc --copy-up=/run --pidns --cgroupns --utsns --ipcns --evacuate-cgroup2=init sh -ec "$$K3S"'
+services:
+  k3s-server:
+    <<: *node
+    hostname: k3s-server
+    mem_limit: 1280m
+    environment:
+      # The third part of the address: 172.31.91.100. Must match `networks` below.
+      N: 1
+      RESERVED: 800Mi
+      # Without it, k3s grows over mem_limit when many addons install.
+      GOMEMLIMIT: 800MiB
+      # The taint moves the addons to the worker.
+      # The server takes pods when the worker is full.
+      ROLE: server --node-taint=node-role.kubernetes.io/control-plane:PreferNoSchedule
+      PORTS: -p 0.0.0.0:80:80/tcp -p 0.0.0.0:443:443/tcp -p 0.0.0.0:6443:6443/tcp
+      K3S: &start |
+        # Without the file `keep`, the node starts empty. docs/networking.md#reset-the-cluster
+        [ -e /var/lib/rancher/keep ] || find /var/lib/rancher /tls -mindepth 1 -delete
+        touch /var/lib/rancher/keep
+        mkdir -p /var/lib/rancher/etc /var/lib/rancher/k3s/server /var/lib/rancher/k3s/agent
+        ln -sfn /images /var/lib/rancher/k3s/agent/containerd
+        ln -s /var/lib/rancher/etc /etc/rancher
+        ln -sfn /tls /var/lib/rancher/k3s/server/tls
+        # The node exporter of Prometheus needs it.
+        mount --make-rshared /
+        # Keeps one version of each image: the one in use. docs/networking.md#the-image-cache
+        while sleep 300; do
+          used=$$(crictl ps -a -o json) || continue
+          crictl images --no-trunc | awk -v used="$$used" '
+            NR > 1 { repo[NR] = $$1; id[NR] = $$3; if (index(used, $$3)) busy[$$1] = 1 }
+            END { for (i in id) if (repo[i] in busy && !index(used, id[i])) print id[i] }
+          ' | sort -u | xargs -r crictl rmi || true
+        done &
+        exec k3s $$ROLE --kubelet-arg=system-reserved=memory=$$RESERVED --kubelet-arg=eviction-hard=$$EVICT
+    networks:
+      nodes: {ipv4_address: 172.31.91.100}
+      api: {}
+    # The web UIs (HTTP and HTTPS) and the API, for your machine only.
+    ports: ["127.0.0.1:18080:80", "127.0.0.1:18443:443", "127.0.0.1:16443:6443"]
+    volumes:
+      - server:/var/lib/rancher
+      - server-images:/images
+      - tls:/tls
+      - /sys:/mnt/sys
+      - &k3s
+        type: image
+        source: rancher/k3s:v1.37.4-k3s1@sha256:df13d70f3ae9f8b4fc60516ef6c78d6f7da7367e41016611ed9a7f2e9b804f9a
+        target: /k3s
+    healthcheck:
+      # The worker reads this file to join.
+      test: ["CMD", "test", "-s", "/var/lib/rancher/k3s/server/token"]
+      start_period: 60s
+      start_interval: 1s
+  k3s-worker:
+    <<: *node
+    hostname: k3s-worker
+    mem_limit: 2816m
+    environment:
+      N: 2
+      RESERVED: 200Mi
+      ROLE: agent --server=https://172.31.91.100:6443 --token-file=/server/k3s/server/token
+      PORTS: ""
+      K3S: *start
+    networks:
+      nodes: {ipv4_address: 172.31.92.100}
+    volumes: ["worker:/var/lib/rancher", "worker-images:/images", "server:/server:ro", "/sys:/mnt/sys", *k3s]
+    depends_on:
+      k3s-server: {condition: service_healthy}
+volumes:
+  server: {}
+  worker: {}
+  # The image cache of each node. `just cluster-wipe` keeps it.
+  server-images: {}
+  worker-images: {}
+  # compose.yaml makes this volume and the network `api`.
+  tls: {external: true, name: sandbox-k3s-tls}
+networks:
+  nodes:
+    ipam:
+      config: [{subnet: 172.31.88.0/21}]
+  api: {external: true, name: sandbox-k3s-api}

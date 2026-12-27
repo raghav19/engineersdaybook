@@ -6,6 +6,7 @@ Related: [podman-quadlet-devcontainer](podman-quadlet-devcontainer.md): the sand
 Related: [rootless-docker-for-the-sandbox](rootless-docker-for-the-sandbox.md): the sandbox on rootless Docker. This note adds the effect on k3d.
 Related: [kubernetes-manifest-harness](kubernetes-manifest-harness.md): compares kind and k3d. This note adds the rootless point.
 Related: [kubernetes-guardrails-an-admin-cannot-change](kubernetes-guardrails-an-admin-cannot-change.md): root in a k3d node is still the user of the host. This note adds the guardrails.
+Related: [k3s-in-a-rootless-container](k3s-in-a-rootless-container.md): plain k3s in containers that are not privileged. The sandbox uses this in place of k3d.
 
 Evidence tags: [doc] upstream docs, [src] upstream source, [issue] a GitHub issue or pull request, [measured] a test on the host, [inference] our conclusion.
 

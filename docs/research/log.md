@@ -621,8 +621,15 @@ The pin job of PR #630 now commits with a GitHub App token. The run of each bot 
 - `k3d-rootless-engines.md`: added a `Related:` line.
 - `kubernetes-manifest-harness.md`: added a `Related:` line.
 - `kubernetes-guardrails-an-admin-cannot-change.md`: new note.
+
 ## [2026-12-27] ingest | Check agent-written Flux manifests before the pull request
 
 - `manifest-diff-ci.md`: added a `Related:` line.
 - `kubernetes-manifest-harness.md`: added a `Related:` line.
 - `flate-offline-flux-check.md`: new note.
+
+## [2026-12-27] ingest | k3s in a container on rootless Docker
+
+- `k3d-rootless-engines.md`: added a `Related:` line.
+- `kubernetes-guardrails-an-admin-cannot-change.md`: added a `Related:` line.
+- `k3s-in-a-rootless-container.md`: new note.

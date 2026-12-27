@@ -28,7 +28,6 @@ The service `secrets` in `compose.yaml` gets the tokens of the proxy. It replace
 
 ## Consequences
 
-- A new k3d cluster has a new CA. `just cluster-up` restarts the proxy ([ADR 0011](0011-k3d-cluster.md)).
 - The Bitwarden access token is in RAM in clear text, in `$XDG_RUNTIME_DIR/sandbox-bws-token`, until a reboot. Only your user and root can open the folder. Your user could already decrypt the token at each time.
 - The sidecar mounts the access token, keeps the secrets in its memory, and has a direct way to the Internet. The agent has no route to it. The proxy does not mount the access token.
 - Only `devcontainer up`, VS Code and Zed run `initialize.sh`. After a reboot, `docker compose up` alone fails.

@@ -152,7 +152,7 @@ Then do the checks in [Check the sandbox on rootless Docker](#check-the-sandbox-
 
 To go back, stop the sandbox, run `docker context use default`, and check out the commit before the switch.
 
-The k3d clusters do not move. Create them again. For the cluster of the sandbox, see [The k3d cluster](networking.md#the-k3d-cluster).
+The k3d clusters do not move. Create them again. The sandbox has its own cluster: [The test cluster](networking.md#the-test-cluster).
 
 Trap: rootless Docker does not open the ports 32768 to 60999 on the host, and k3d selects its API port from this range. Set a port, for example `--api-port 127.0.0.1:6444`.
 
@@ -213,7 +213,7 @@ curl -sS -m 5 --noproxy '*' https://1.1.1.1
 
 Expected: the first command prints an HTTP status, not `000`. It goes through the proxy at `10.200.0.2:18080`. The second command fails with `Network is unreachable`.
 
-### S2. The k3d cluster
+### S2. The test cluster
 
 Only with the optional cluster. In the sandbox:
 
@@ -225,7 +225,7 @@ kubectl get pod web # Repeat until the status is Running.
 kubectl exec web -- hostname
 ```
 
-Expected: 3 nodes with `Ready`, then `yes`. The pod starts, and the last command prints its name.
+Expected: 2 nodes with `Ready`, then `yes`. The pod starts, and the last command prints its name.
 
 ### S4. nono
 
@@ -311,4 +311,4 @@ Expected: `rootless`. Then "Dev Containers: Reopen in Container" in VS Code atta
 ## What comes next
 
 - [ADR 0006](adr/0006-rootless-docker.md): the decision and its consequences.
-- [Networking](networking.md): the networks and the k3d cluster.
+- [Networking](networking.md): the networks and the test cluster.

@@ -4,6 +4,8 @@ Question: an AI agent is cluster admin of a local k3d cluster on rootless Docker
 
 Source: Research date 2026-12-26. The Kubernetes docs at `kubernetes/website` `main`, the feature list of Kubernetes `v1.37.4`, the k3d `v5.9.0` source, and tests with k3s `v1.37.4+k3s1` on rootless Docker 29.10.1. A tag shows the evidence: `[docs]`, `[src]` or `[measured]`.
 
+Related: [k3s-in-a-rootless-container](k3s-in-a-rootless-container.md): replaces this answer for the sandbox. The boundary is the container, so addons that need the node work.
+
 ## Answer
 
 Set the Pod Security level `baseline` as the default, and lock it with one admission policy. The API server reads both from disk. Then close the routes of the nodes. All of it fits in the config file of k3d and one script of 5 commands.

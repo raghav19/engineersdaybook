@@ -14,14 +14,13 @@ networks:
     # Fixed IPs: HTTPS_PROXY and tunnel_listen in policy/agent.yaml name the proxy by IP.
     ipam:
       config: [{subnet: 10.200.0.0/29}]
-  # The proxy and the API load balancer of the optional k3d cluster (k3d.yaml).
-  # Trap: never add a k3d node. A privileged pod could then use the proxy and its tokens.
-  k3d-api:
-    name: sandbox-k3d-api
+  # The agent reaches the API of the optional test cluster here (k3s.yaml).
+  # Trap: never add the proxy. A pod could then use the tokens of the proxy.
+  k3s-api:
+    name: sandbox-k3s-api
     internal: true
-    # The fixed range matches policy/agent.yaml.
-    ipam:
-      config: [{subnet: 172.30.0.0/24}]
+    driver_opts:
+      com.docker.network.bridge.inhibit_ipv4: "true"
 volumes:
   # Holds the clone, the logins and the Herdr sessions. Never run `down` with -v.
   sandbox-home:
@@ -29,6 +28,9 @@ volumes:
   # Holds the tool caches. Remove it to clear them: the clone and logins stay.
   sandbox-cache:
     name: sandbox-cache
+  # The admin certificate of the test cluster. Empty without a cluster.
+  k3s-tls:
+    name: sandbox-k3s-tls
   # The tokens and the CA key, in RAM. Gone when no container uses the volume.
   # Only uid 10001 can open it: the service secrets writes, the proxy reads.
   tokens:
@@ -76,11 +78,9 @@ services:
     entrypoint: ["sh", "-c", 'IRON_MANAGEMENT_API_KEY=$$(cat /run/secrets/management-key) exec iron-proxy -config /etc/iron-proxy/agent.yaml']
     depends_on:
       secrets: {condition: service_healthy}
-    # Adds the CAs of the local clusters to the system CAs of the proxy.
     # Trap: this map replaces the environment of x-proxy, so it repeats HOME.
     environment:
       HOME: /tmp
-      SSL_CERT_DIR: /etc/ssl/certs:/etc/kube-ca
       # The role credentials of the transform aws_auth. policy/aws-config
       AWS_CONFIG_FILE: /etc/iron-proxy/aws-config
     mem_limit: 256m
@@ -92,24 +92,10 @@ services:
       - ./policy:/etc/iron-proxy:ro
       # The CA and the API tokens, one file each.
       - tokens:/run/secrets:ro
-      # The public CA and the admin token of the k3d cluster. Empty without a cluster.
-      # `just cluster-up` writes both files.
-      - type: bind
-        source: ${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/sandbox-kube-ca.crt
-        target: /etc/kube-ca/ca.crt
-        read_only: true
-        bind: {create_host_path: false}
-      - type: bind
-        source: ${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/sandbox-kube-token
-        target: /etc/kube-token
-        read_only: true
-        bind: {create_host_path: false}
     networks:
       default: {}
       # Must equal tunnel_listen in policy/agent.yaml and HTTPS_PROXY of the agent.
       sandbox: {ipv4_address: 10.200.0.2}
-      # The way to the API of the cluster. The tunnel does not listen here.
-      k3d-api: {}
   agent:
     # The tag is the sha1 of the git tree sha of agent/ and the blob sha of devcontainer.json. The digest pins the content.
     # Update: README.md#update-the-agent-image. yq -i writes this line, so keep the yq format.
@@ -153,7 +139,8 @@ services:
       HTTPS_PROXY: http://10.200.0.2:18080
       http_proxy: http://10.200.0.2:18080
       https_proxy: http://10.200.0.2:18080
-      NO_PROXY: localhost,127.0.0.1
+      # k3s-server: the API of the test cluster has its own network.
+      NO_PROXY: localhost,127.0.0.1,k3s-server
       NODE_USE_ENV_PROXY: "1"
       # wiring: the volume proxy-ca holds this file. Each tool must read it.
       SSL_CERT_FILE: /etc/ssl/certs/ca-certificates.crt
@@ -162,7 +149,7 @@ services:
       NODE_EXTRA_CA_CERTS: /etc/ssl/certs/ca-certificates.crt
       # The AWS CLI v2 has its own CA bundle.
       AWS_CA_BUNDLE: /etc/ssl/certs/ca-certificates.crt
-      # wiring: the kubeconfig of kubectl and the Kubernetes MCP server. It holds a placeholder token.
+      # wiring: the kubeconfig of kubectl and the Kubernetes MCP server. It has no secret.
       KUBECONFIG: /run/sandbox/configs/kubeconfig
       # wiring: the home and the clone
       HOME: /home/agent
@@ -240,12 +227,15 @@ services:
       - sandbox-cache:/home/agent/.cache
       - ./lifecycle:/run/sandbox/lifecycle:ro
       - ./configs:/run/sandbox/configs:ro
+      # configs/kubeconfig reads the certificates here.
+      - k3s-tls:/run/sandbox/k3s:ro
       - ./configs/managed-settings.json:/etc/claude-code/managed-settings.json:ro
       - ./configs/managed-mcp.json:/etc/claude-code/managed-mcp.json:ro
       - ./configs/qwen-settings.json:/etc/qwen-code/settings.json:ro
       - ./configs/profile-mise.sh:/etc/profile.d/mise.sh:ro
     networks:
       sandbox: {ipv4_address: 10.200.0.3}
+      k3s-api: {}
   # Gets the tokens from Bitwarden, makes the CA and renews the GitHub token.
   # After the agent in this file: a YAML alias must follow its anchor.
   secrets:

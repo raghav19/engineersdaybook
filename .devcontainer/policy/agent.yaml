@@ -21,11 +21,7 @@ proxy:
     - 127.0.0.0/8
     - "::1/128"
     - 10.0.0.0/8
-    # 172.16.0.0/12 without 172.30.0.0/16, the network k3d-api of ../compose.yaml.
-    - 172.16.0.0/13
-    - 172.24.0.0/14
-    - 172.28.0.0/15
-    - 172.31.0.0/16
+    - 172.16.0.0/12
     - 192.168.0.0/16
     - 100.64.0.0/10
     - 169.254.0.0/16
@@ -185,8 +181,6 @@ transforms:
         # The proxy does not limit the tools. The settings files and the central gateway do.
         - {host: api.githubcopilot.com, methods: [CONNECT]}
         - {host: api.githubcopilot.com, methods: [GET, POST, DELETE], paths: ["/mcp", "/mcp/"]}
-        # The API of the k3d cluster, with full access.
-        - {host: k3d-sandbox-serverlb}
   - name: secrets
     config:
       secrets:
@@ -213,11 +207,6 @@ transforms:
           replace: {proxy_value: sandbox-placeholder-GHCR_PUSH_TOKEN, match_headers: [Authorization]}
           rules:
             - {host: ghcr.io}
-        # The admin token of the k3d cluster. `just cluster-up` writes a new one.
-        - source: {type: file, path: /etc/kube-token, ttl: 5m}
-          replace: {proxy_value: sandbox-placeholder-KUBE_TOKEN, match_headers: [Authorization]}
-          rules:
-            - {host: k3d-sandbox-serverlb}
   # The AWS APIs and the AWS MCP server.
   # The AWS CLI and the MCP proxy sign with placeholder keys (compose.yaml).
   # This transform removes that signature and signs again with the real role credentials.

@@ -5,7 +5,7 @@
 - The agent must not reach the Internet or the host directly.
 - It gets out only through its proxy.
 - A Docker internal network gives this: a container on it has no route out.
-- The proxy is on three networks: the internal network, the network of the k3d cluster and the Compose network `default`.
+- The proxy is on two networks: the internal network and the Compose network `default`.
 - nono does not change the network. An agent in nono uses the same proxy as your shell.
 
 ## The picture
@@ -20,7 +20,7 @@ On the host:
 |---|---|
 | Network `sandbox` | Internal, 10.200.0.0/29. The agent and the proxy. |
 | Network `default` | The Compose bridge. The proxy and the service `secrets`. Their way to the Internet. |
-| Network `sandbox-k3d-api` | Internal, 172.30.0.0/24. The proxy and the API load balancer of the optional k3d cluster. |
+| Network `sandbox-k3s-api` | Internal. The agent and the server of the optional [test cluster](#the-test-cluster). |
 
 The containers:
 
@@ -46,54 +46,80 @@ The internal network is a /29, a block of 8 addresses. The gateway takes the fir
 
 ## Lifetimes
 
-- `docker compose -p sandbox down` removes the networks. With a k3d cluster that runs, `sandbox-k3d-api` stays and Compose prints `Resource is still in use`. `devcontainer up` makes the networks again.
+- `docker compose -p sandbox down` removes the networks. `devcontainer up` makes the networks again.
 - The addresses on the internal network are fixed. Docker picks the address of the proxy on `default` from its pool.
 
-## The k3d cluster
+## The test cluster
 
-The cluster is optional. It is a normal k3d cluster on the host: 1 control plane and 2 workers. In the sandbox, your shell and the agents are admin. `kubectl` goes through the agent proxy, which holds the admin token. The reasons are in [ADR 0011](adr/0011-k3d-cluster.md).
+The cluster is optional. `k3s.yaml` is a Compose project of its own with two containers: `k3s-server` and `k3s-worker`. The reasons are in [ADR 0011](adr/0011-k3s-test-cluster.md).
 
-On the host, in your main checkout, with the sandbox started:
+On the host, in your main checkout, after the first start of the sandbox:
 
-- `just cluster-up` creates the cluster, or starts it if it exists. It connects the API load balancer to `sandbox-k3d-api` and gives the proxy a new admin token and the CA. Then it restarts only the proxy, because the proxy reads the CA only at its start. The network of the sandbox stops for some seconds.
-- `just cluster-down` deletes the cluster and all that is in it.
-
-`k3d.yaml` declares the cluster. After you change that file, run `just cluster-down` and `just cluster-up`.
-
-Check: `kubectl get nodes` in the sandbox lists 3 nodes. On the host, use `kubectl --context k3d-sandbox`.
-
-Run `just cluster-up` again after a reboot of the host, because the token is in RAM. Run it also after 30 days, when the token expires, and if you removed the sandbox while the cluster was stopped. A restart of the sandbox keeps the access.
-
-| Part | What it does |
+| Command | What it does |
 |---|---|
-| `k3d.yaml` | The nodes, the k3s image, the API port and the admin account. |
-| `just cluster-up` | Writes the admin token and the CA to `$XDG_RUNTIME_DIR`. `initialize.sh` makes both files empty if they are missing. It stops if Docker is not rootless. |
-| Network `sandbox-k3d-api` | The proxy and the API load balancer. No node is on it: a privileged pod could then use the agent proxy and its tokens. |
-| `policy/agent.yaml` | Allows `k3d-sandbox-serverlb` with each method, and swaps the placeholder for the admin token. |
+| `just cluster-up` | Starts the cluster and waits for both nodes. It adds the context `sandbox-k3s` to your kubeconfig. Your current context stays. |
+| `just cluster-down` | Stops the cluster. The data stays. |
+| `just cluster-wipe` | Removes the cluster and its data. The downloaded images stay. |
 
-### The guardrails
+Check: `kubectl get nodes` in the sandbox lists 2 nodes with `Ready`.
 
-A k3d node is privileged, and root in it is your user on the host. In a test with no guardrails, a node opened `/dev/uinput`, the virtual keyboard. So `k3d.yaml` has two guardrails that a cluster admin cannot change:
+After a reboot of the host, the cluster is off. Run `just cluster-up` to use it again.
 
-1. **No pod gets access to its node.** Each namespace has the Pod Security level [`baseline`](https://kubernetes.io/docs/concepts/security/pod-security-standards/#baseline) of Kubernetes. It refuses a pod that is privileged or uses the network, the processes or the disk of its node. One small policy locks it: no label can change the level, and no volume can use the disk of the node. The API server reads both [from disk](https://kubernetes.io/docs/reference/access-authn-authz/manifest-admission-control/), so an admin cannot change them.
-2. **No pod reaches your machine or the local network.** `k3d-lan.sh` closes the routes of each node to private addresses. The port rules of nono cannot do this: they limit only the agent in the sandbox, not a pod.
+### Open a web UI
 
-What a pod can still do: run as root in its own container, and use the Internet.
+Traefik of k3s listens on your machine only: `127.0.0.1:18080` for HTTP and `127.0.0.1:18443` for HTTPS, with a self-signed certificate. A browser sends each name that ends with `.localhost` to your machine, so you do not edit `/etc/hosts`.
 
-What does not work because of guardrail 1:
+Give the `HTTPRoute` or the `Ingress` such a host name. For example, `grafana.localhost` opens at `http://grafana.localhost:18080`. The Gateway API needs `code/agent-ops/platform/addons/traefik`, which turns it on in Traefik.
 
-- **Storage on the disk of the node.** The cluster has no storage class, so a `PersistentVolumeClaim` stays `Pending`. Use `emptyDir`: the data goes away with the pod.
-- **Services of type `LoadBalancer`.** Use `kubectl port-forward`.
-- Tools that need the node, for example a CNI, a CSI driver, a node exporter or Falco.
+### The ways in and out
 
-Limits to know:
+| From | To | Result |
+|---|---|---|
+| The agent | The API and the web ports of `k3s-server` | Open, on the network `sandbox-k3s-api` |
+| Your machine | The API at `127.0.0.1:16443` and the web ports | Open |
+| A pod or a node | The Internet | Open. The proxy does not see it |
+| A pod or a node | Your machine, the local network, the agent, the proxy | Blocked by the firewall rules in `k3s.yaml` |
 
-- **A pod has open Internet.** An agent that is admin can start a pod that sends data out, and the proxy does not see it.
-- **Only on rootless Docker.** On rootful Docker, root in a k3d node is root on the host.
-- A pod cannot reach the agent, or the agent proxy with its tokens.
-- **The sandbox cannot delete the cluster.** It has no Docker socket, and only Docker on the host can remove the nodes. An admin can still delete or break all that is in the cluster. Then create it again.
-- `kubectl logs -f`, `kubectl get -w`, `kubectl rollout status` and `kubectl wait` can hang, because the proxy holds a stream until its buffer is full. Use `kubectl get` and `kubectl logs`. The fix is in the iron-proxy source, after 0.65.0 ([#234](https://github.com/ironsh/iron-proxy/pull/234)).
-- `kubectl exec`, `cp` and `port-forward` use WebSocket. A client that has only SPDY fails.
+A privileged pod is root in its node, but not on your machine. It cannot change the firewall rules, because they are outside the network namespace of the cluster. It sees no device and no file of your machine.
+
+The agent gets the certificates from the volume `sandbox-k3s-tls`, read-only. `configs/kubeconfig` is a fixed file of this repo. A kubeconfig from the cluster could hold an `exec` command, which would run in the sandbox.
+
+### The image cache
+
+Each node keeps its images in a Docker volume on your disk: `sandbox-k3s_server-images` and `sandbox-k3s_worker-images`. A new cluster uses them, so an addon that you installed before does not download again.
+
+- **One version of each image.** When a container uses a version, the node removes the other versions of that image within some minutes. Two versions stay only while containers use both.
+- **An image that no container uses** stays, in one version. The next project that needs it starts fast.
+- Kubernetes has no such rule. It removes images only by disk space or by [age](https://kubernetes.io/docs/concepts/architecture/garbage-collection/#container-image-lifecycle), and a restart resets the age. So `k3s.yaml` has a small loop for it.
+
+An agent is root in the nodes, so it can change a cached image, and a wipe keeps that image. To empty the cache, stop the cluster, then remove the two volumes:
+
+```shell
+just cluster-down
+docker volume rm sandbox-k3s_server-images sandbox-k3s_worker-images
+```
+
+### Reset the cluster
+
+`just cluster-wipe` and `just cluster-up` give a new cluster. An agent can do the same with only `kubectl`. Each node starts empty when the file `keep` is missing:
+
+```shell
+reset() { kubectl debug node/$1 --profile=sysadmin --image=busybox:1.37 -- sh -c "rm /host/var/lib/rancher/keep; sleep $2; pkill -9 -f '^k3s (server|agent)'"; }
+reset k3s-worker 20  # The worker must start after the server has its new token.
+sleep 3
+reset k3s-server 0
+```
+
+Both nodes are `Ready` again after about 1 minute. If the worker stays out, run `just cluster-up` on the host.
+
+### Limits
+
+- **A pod has open Internet.** An agent can start a pod that sends data out. Do not put a real secret in the cluster.
+- **The kernel is shared.** An addon that changes the kernel, such as Cilium, does not work. A kernel bug can open a way out of the container.
+- **Memory.** `mem_limit` in `k3s.yaml` is 1.25 GiB for the server and 2.75 GiB for the worker. Addons go to the worker first.
+- **Between the nodes,** a pod with `hostNetwork` is open only on the ports 9100 and 10250, and on 80, 443 and 6443 of the server.
+- **A new Wi-Fi network** can stop an image download that runs. Restart the pod.
+- `docker compose -p sandbox down` prints `Resource is still in use` for `sandbox-k3s-api` while the cluster runs. This is not an error.
 - The hook `deny-delete.sh` still stops `kubectl delete` of an agent.
 
 ## The AWS API
@@ -139,11 +165,11 @@ Do these steps after each sandbox start, and when the role session expires:
 ## Where each part is in the repo
 
 - `../compose.yaml`: the networks, the fixed IPs and `HTTPS_PROXY`.
-- `../policy/agent.yaml`: `tunnel_listen`, the address of the tunnel, the rule for the cluster and the transform `aws_auth`.
-- `../k3d.yaml` and `../k3d-lan.sh`: the optional cluster, its admin account and its guardrails.
-- `../configs/kubeconfig`: the kubeconfig with the placeholder token.
+- `../policy/agent.yaml`: `tunnel_listen`, the address of the tunnel and the transform `aws_auth`.
+- `../k3s.yaml`: the optional test cluster and its firewall rules.
+- `../configs/kubeconfig`: the kubeconfig of the agent. The certificates come from the cluster.
 - `../policy/aws-config`: the AWS config of the proxy, with `credential_process`.
-- `../../justfile`: the recipes `aws-creds`, `cluster-up` and `cluster-down`.
+- `../../justfile`: the recipes `aws-creds`, `cluster-up`, `cluster-down` and `cluster-wipe`.
 
 ## What comes next
 

@@ -24,7 +24,7 @@ The sandbox keeps the agent useful and limits what a fooled agent can do. It has
 |---|---|
 | Private data | The agent works in a private clone. It holds placeholders, not real tokens. The real tokens stay in the agent proxy. |
 | Untrusted content | The sandbox cannot stop it, because the agent must read. The other two steps limit the damage. |
-| Outside communication | The agent is on an internal Docker network with no route out. The only address that it can reach is the agent proxy. The proxy allows listed hosts, methods and paths, and it refuses private addresses, except the network of the [local cluster](#use-the-cluster). An unlisted host gets 403. You add a host with one command: [Allow a host](#allow-a-host). |
+| Outside communication | The agent is on an internal Docker network with no route out. The only address that it can reach is the agent proxy, plus the optional [test cluster](#use-the-test-cluster). The proxy allows listed hosts, methods and paths, and it refuses private addresses. An unlisted host gets 403. You add a host with one command: [Allow a host](#allow-a-host). |
 
 The [sandbox of Claude Code](https://www.anthropic.com/engineering/claude-code-sandboxing) uses the same idea: a proxy outside the sandbox is the only way out, and it enforces approved domains.
 
@@ -40,7 +40,7 @@ This sandbox applies each concept as follows:
 |---|---|
 | 1 The wall | A Docker container on `runc`. The root file system is read-only. The container has no capabilities. Inside it, nono limits each agent to the paths, sockets and processes of its profile. |
 | 2 Workspace | A private clone of the repo. The `.git` folder of your checkout is a read-only mount. |
-| 3 Network gate | An internal Docker network leads only to the agent proxy. The proxy allows listed hosts, methods and paths, and it refuses private addresses, except the network of the [local cluster](#use-the-cluster). An unlisted host gets 403. |
+| 3 Network gate | An internal Docker network leads only to the agent proxy. The proxy allows listed hosts, methods and paths, and it refuses private addresses. An unlisted host gets 403. |
 | 4 Key holder | Bitwarden Secrets Manager, outside the host, holds the real tokens. The service `secrets` gets them into the volume `tokens`, a tmpfs, and the agent proxy swaps a placeholder for the real token. |
 | 5 Saved state | The volume `sandbox-home` keeps the clone, the logins and the histories. Herdr restores the panes. |
 | 6 You | You approve tool calls in Claude Code and follow the panes in Herdr and the audit log. `docker compose -p sandbox stop` stops the sandbox. Each task has its own worktree and branch. |
@@ -89,7 +89,7 @@ More detail:
 - [ADR 0003](docs/adr/0003-nono-on-runc.md): why nono on `runc` replaces gVisor.
 - [ADR 0006](docs/adr/0006-rootless-docker.md) and [ADR 0009](docs/adr/0009-rootless-docker-again.md): why the sandbox moves to rootless Docker, and why not to rootless Podman.
 - [ADR 0010](docs/adr/0010-secrets-sidecar.md): why a sidecar gets the tokens.
-- [ADR 0011](docs/adr/0011-k3d-cluster.md): an optional k3d cluster, with admin access through the proxy.
+- [ADR 0011](docs/adr/0011-k3s-test-cluster.md): an optional k3s test cluster in its own containers.
 - [Host setup](docs/host-setup.md): the one-time host setup for rootless Docker, with a command and a check for each step.
 
 ### Files
@@ -106,8 +106,7 @@ A file in `agent/` goes into the agent image. Every other file stays in your che
 ├── policy/
 │   ├── agent.yaml       # agent proxy: allowlist, path rules, token swap, AWS signing
 │   └── aws-config       # agent proxy: credential_process reads the file of `just aws-creds`
-├── k3d.yaml             # optional: the local cluster, its admin account and its guardrails
-├── k3d-lan.sh           # guardrail of k3d.yaml: no pod reaches your machine or the local network
+├── k3s.yaml             # optional: the test cluster, a Compose project of its own
 ├── lifecycle/           # on-create.sh, a read-only mount in the agent
 ├── configs/             # tool and agent settings, a read-only mount in the agent
 │   ├── bws.toml         # service secrets: bws saves no login state
@@ -322,7 +321,7 @@ TTT is a terminal editor in the image. Use it to review the changes of an agent 
 | `.tf`, `.tfvars` | `terraform-ls` | `terraform-ls` (`terraform fmt`) |
 | `justfile` | none, syntax colors only | none |
 
-To see a Markdown file as rendered text, run **Toggle Markdown Preview** from the command palette (`Ctrl+P`).
+To see a Markdown file as rendered text, press `Ctrl+K V`, or click the preview button at the top right. The plugin `agent/ttt-plugins/markdown-diagrams` draws the Mermaid diagrams as text. Press `q` to close the preview. In a shell, run `md-diagrams <file>`.
 
 Limits:
 
@@ -415,20 +414,23 @@ Herdr passes only Kitty graphics, so the `image` mode of the plugin works only o
 
 `configs/managed-settings.json` holds the security settings of Claude Code. `compose.yaml` mounts it read-only, so the agent cannot change it. Each setting, the case that it stops, and its gaps: [Claude Code settings](docs/security-controls.md#claude-code-settings).
 
-## Use the cluster
+## Use the test cluster
 
-A local k3d cluster is optional: 1 control plane and 2 workers. You and the agents are admin with `kubectl`, through the agent proxy. It needs [rootless Docker](docs/host-setup.md).
+A small k3s cluster is optional: one server and one worker. The agents are admin, so they can test an addon before a PR. It needs [rootless Docker](docs/host-setup.md).
 
-Run these on the host, in your main checkout, with the sandbox started:
+Run these on the host, in your main checkout, after the first start of the sandbox:
 
 ```shell
-just cluster-up      # create or start the cluster, and connect the sandbox to it
-just cluster-down    # delete the cluster and all that is in it
+just cluster-up      # start the cluster
+just cluster-down    # stop it and keep its data
+just cluster-wipe    # remove it with all its data, but keep the downloaded images
 ```
 
-Your sessions in the sandbox stay open. Run `just cluster-up` again after a reboot of the host.
+- **In the sandbox:** `kubectl` and `helm` use the cluster.
+- **On your machine:** `kubectl --context sandbox-k3s`.
+- **In your browser:** `http://<name>.localhost:18080` for each `HTTPRoute` or `Ingress` with the host name `<name>.localhost`.
 
-A pod has open Internet, so it is a way out that the proxy does not see. The checks and the limits: [The k3d cluster](docs/networking.md#the-k3d-cluster).
+A pod has open Internet, and the proxy does not see it. Do not put a real secret in the cluster. The checks and the limits: [The test cluster](docs/networking.md#the-test-cluster).
 
 ## Use AWS
 
