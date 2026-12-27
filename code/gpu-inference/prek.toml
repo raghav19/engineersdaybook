@@ -16,6 +16,14 @@ name = "terraform module has no provider or backend"
 args = ['^\s*(provider|backend) "']
 files = '^modules/.*\.tf$'
 
+# ADR 0018: a root in envs/ names only its key. backend.s3.tfbackend gives the rest, with the lock.
+[[repos.hooks]]
+id = "deny-pattern"
+alias = "tf-env-root-no-bucket"
+name = "terraform root in envs has no bucket of its own"
+args = ['^\s*bucket\s*=']
+files = '^accounts/[^/]+/envs/.*/versions\.tf$'
+
 # Each accepted finding goes in .trivyignore, with its reason.
 [[repos.hooks]]
 id = "deny-pattern"
@@ -35,6 +43,22 @@ files = '\.ya?ml$'
 # --- Must have: a file with no match fails ---
 
 # Trap: with two regexes in one hook, one match is enough. Give each rule its own hook.
+# With no backend, Terraform keeps the state on the local disk and gives no error.
+[[repos.hooks]]
+id = "require-pattern"
+alias = "tf-root-backend"
+name = "terraform root has an S3 backend"
+args = ['^\s*backend "s3" \{']
+files = '^accounts/.*/versions\.tf$'
+
+# The provider of the root sets the region and the default tags.
+[[repos.hooks]]
+id = "require-pattern"
+alias = "tf-root-provider"
+name = "terraform root has the AWS provider"
+args = ['^provider "aws" \{']
+files = '^accounts/.*/versions\.tf$'
+
 # ADR 0018: each backend locks its state. terraform validate does not check a backend argument.
 [[repos.hooks]]
 id = "require-pattern"
