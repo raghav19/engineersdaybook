@@ -4,6 +4,7 @@ Question: What is the simplest design to hydrate the rendered manifests in CI an
 
 Source: `just` 1.58 and 1.59, `flate` 0.6.5, `flux-local` 4.3.1 action, GitHub Actions docs. Research date: 2026-10-20.
 
+Related: [flate-offline-flux-check](flate-offline-flux-check.md): adds a test of `flate diff` on a Flux source tree with HelmReleases (flate 0.8.3). It does not test the pulled baseline folder.
 Related: [kubernetes-manifest-harness](kubernetes-manifest-harness.md): reuses the rendered diff (`diff` recipe or `flate diff`) as the CI review step of the Kubernetes harness, next to `flux-schema validate`.
 Related: [rendered-manifest-pattern](rendered-manifest-pattern.md): The "Outcome" section of this note describes a matrix job and `.github/scripts/render.py`. The workflow `.github/workflows/manifest-diff.yaml` now runs one job with the recipes of `platform/justfile`, and `.github/` has no `scripts/` folder.
 
