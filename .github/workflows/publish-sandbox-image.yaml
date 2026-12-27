@@ -1,4 +1,4 @@
-# Builds the agent image and pushes it with its layer cache to ghcr.io when a merge changes agent/ or the extension list of devcontainer.json, and each week. Then it opens a PR that pins the new image in compose.yaml.
+# Builds the agent image and pushes it with its layer cache to ghcr.io when a merge changes agent/, and each week. Then it opens a PR that pins the new image in compose.yaml.
 # Same commands as .devcontainer/README.md#update-the-agent-image.
 name: publish-sandbox-image
 
@@ -7,7 +7,6 @@ on:
     branches: [main]
     paths:
       - .devcontainer/agent/**
-      - .devcontainer/devcontainer.json
   # Each Monday: the mise stages get the new releases of the fuzzy versions in agent/tools/.
   schedule:
     - cron: "0 5 * * 1"
@@ -63,10 +62,10 @@ jobs:
           username: raghav19
           password: ${{ steps.ghcr_token.outputs.GHCR_PUSH_TOKEN }}
 
-      # The tag is the sha1 of the git tree sha of agent/ and the blob sha of devcontainer.json. The flags of --output must equal the flags in the README.
+      # The tag is the git tree sha of agent/, because the build reads no other folder. The flags of --output must equal the flags in the README.
       - name: Build and push
         run: |
-          tag=$(git rev-parse HEAD:.devcontainer/agent HEAD:.devcontainer/devcontainer.json | sha1sum | cut -c1-40)
+          tag=$(git rev-parse HEAD:.devcontainer/agent)
           docker buildx build \
             -f .devcontainer/agent/Dockerfile \
             -t "$IMG:$tag" \
@@ -109,7 +108,7 @@ jobs:
           GH_TOKEN: ${{ steps.app_token.outputs.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          tag=$(git rev-parse HEAD:.devcontainer/agent HEAD:.devcontainer/devcontainer.json | sha1sum | cut -c1-40)
+          tag=$(git rev-parse HEAD:.devcontainer/agent)
           pin=$(docker buildx imagetools inspect "$IMG:$tag" --format '{{.Name}}@{{.Manifest.Digest}}')
           echo "Image: \`$pin\`" >> "$GITHUB_STEP_SUMMARY"
           # The pin goes on top of the latest main, which can move during the build.

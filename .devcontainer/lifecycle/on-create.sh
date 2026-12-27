@@ -47,14 +47,6 @@ while read -r dir; do
 done <<<"$folders"
 
 # The config holds the ghcr.io placeholder that crane sends. The proxy swaps in the real token.
-# DOCKER_CONFIG is in the home volume (../compose.yaml), so a restart keeps it and the buildx state.
 dc=${DOCKER_CONFIG:?DOCKER_CONFIG is not set}
 mkdir -p "$dc" || fail "could not make $dc"
 cp /run/sandbox/configs/docker-config.json "$dc/config.json" || fail "could not write $dc/config.json"
-
-# Create the buildx builder. BUILDKIT_HOST gives the socket (../compose.yaml).
-# create fails if the builder exists, so inspect checks first.
-if ! docker buildx inspect "$BUILDX_BUILDER" >/dev/null 2>&1; then
-    docker buildx create --name "$BUILDX_BUILDER" --driver remote >/dev/null ||
-        fail "could not create the builder $BUILDX_BUILDER"
-fi

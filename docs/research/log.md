@@ -617,3 +617,9 @@ The pin job of PR #630 now commits with a GitHub App token. The run of each bot 
 - `rootless-docker-for-the-sandbox.md`: added a `Related:` line.
 - `kubernetes-manifest-harness.md`: added a `Related:` line for the rootless point.
 - `k3d-rootless-engines.md`: new note.
+
+## [2026-12-27] ingest | Check agent-written Flux manifests before the pull request
+
+- `manifest-diff-ci.md`: added a `Related:` line.
+- `kubernetes-manifest-harness.md`: added a `Related:` line.
+- `flate-offline-flux-check.md`: new note.

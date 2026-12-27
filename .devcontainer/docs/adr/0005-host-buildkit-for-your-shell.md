@@ -1,8 +1,8 @@
 ---
-status: accepted
+status: deprecated
 ---
 
-> On 2026-12-25 we put this decision on hold. The move to rootless Docker does not test BuildKit: [ADR 0009](0009-rootless-docker-again.md). CI builds the images. The files stay.
+> On 2026-12-26 we removed BuildKit from the sandbox. No one builds images in it: CI builds the agent image. The text below describes the old state.
 
 # Host BuildKit for your shell, via the buildx remote driver
 
