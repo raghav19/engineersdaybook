@@ -1,15 +1,14 @@
 # Host setup for rootless Docker
 
-> You can do steps 1 to 5 now: rootful Docker stays the default. Do steps 6 to 9 after #797 merges.
+> You can do steps 1 to 4 now: rootful Docker stays the default. Do steps 5 to 8 after #797 merges.
 
 Do these steps one time, on the host, in your main checkout. The host is Arch Linux (Omarchy) with a systemd user manager. The reasons for the move are in [ADR 0006](adr/0006-rootless-docker.md) and [ADR 0009](adr/0009-rootless-docker-again.md).
 
 ## The idea
 
-- The Docker daemon runs as your user, not as root. A container escape lands on a subuid that owns no host file.
+- The Docker daemon runs as your user, not as root. Root in a container is your user on the host. Each other container uid is a subuid that owns no host file.
 - A subuid range that starts at 100000 gives each container uid a fixed host uid. A host file can then hold a plain number.
-- The proxy reaches the k3s API on the host loopback, at `172.16.0.2`.
-- Each host setting is a file in `.devcontainer/host/`. You link two files into `~/.config`.
+- The daemon uses the defaults of Docker. The repo has no setting for it.
 
 ## The cast
 
@@ -21,22 +20,11 @@ On the host, owned by root:
 On the host, owned by your user:
 
 - `~/.config/systemd/user/docker.service`: the user unit. The setup tool of Docker writes it.
-- `~/.config/systemd/user/docker.service.d/rootless.conf`: our drop-in. It opens the host loopback and sets the RootlessKit network `172.16.0.0/24`.
-- `~/.config/docker/daemon.json`: the config of the rootless daemon. It sets `host-gateway-ip`.
 - The Docker context `rootless`: points the `docker` CLI to the socket of your daemon.
-
-### `daemon.json`
-
-JSON has no comments, so this section explains the file.
-
-- `host-gateway-ip` is the address of the name `host-gateway` in a container.
-- `compose.yaml` points the name `kubernetes` of the proxy to `host-gateway`.
-- `172.16.0.2` is the host loopback in the network of `rootless.conf`. k3s listens there on port 6443.
-- The value must match `--cidr=172.16.0.0/24` in `rootless.conf`. With `slirp4netns` and `pasta`, the host loopback is at the address `.2` of that network.
 
 ## Steps
 
-Do the steps in this order. Each step has a command and a check. Rootful Docker stays until step 9, so you can go back.
+Do the steps in this order. Each step has a command and a check. Rootful Docker stays until step 8, so you can go back.
 
 ### 1. Check the host
 
@@ -80,36 +68,17 @@ getsubids "$USER"
 getsubids -g "$USER"
 ```
 
-Check: each line starts with `0: <user> 100000`, and the count is 65536 or more. Container uid 1000 of the agent is then host uid `100999`.
+Check: each line starts with `0: <user> 100000`, and the count is 165536 or more. Container uid 1000 of the agent is then host uid `100999`. The sandbox alone needs only 65536, but the pods of the optional [test cluster](networking.md#the-test-cluster) use the container uids 100000 to 165535.
 
 If you have no range, add one:
 
 ```shell
-sudo usermod --add-subuids 100000-165535 --add-subgids 100000-165535 "$USER"
+sudo usermod --add-subuids 100000-265535 --add-subgids 100000-265535 "$USER"
 ```
 
-If your range starts at another number, change it. Trap: rootless Podman keeps its files with the uids of the old range. Run `podman system reset` first if you do not need them.
+If your range starts at another number or is too small, change it in `/etc/subuid` and `/etc/subgid`. Trap: rootless Podman keeps its files with the uids of the old range. Run `podman system reset` first if you do not need them.
 
-### 4. Link our settings
-
-Run this in your main checkout, before the setup tool starts the daemon:
-
-```shell
-mkdir -p ~/.config/systemd/user/docker.service.d ~/.config/docker
-ln -s "$PWD/.devcontainer/host/systemd/user/docker.service.d/rootless.conf" ~/.config/systemd/user/docker.service.d/
-ln -s "$PWD/.devcontainer/host/docker/daemon.json" ~/.config/docker/
-```
-
-If `ln` says that the file exists, compare the old file with the repo file. Then move the old file away.
-
-The links follow the branch of your main checkout. To apply a change, run:
-
-```shell
-systemctl --user daemon-reload
-systemctl --user restart docker.service
-```
-
-### 5. Install the daemon
+### 4. Install the daemon
 
 ```shell
 dockerd-rootless-setuptool.sh install --force
@@ -119,7 +88,7 @@ docker --context rootless info
 
 - The tool writes `~/.config/systemd/user/docker.service`, starts the daemon and makes the Docker context `rootless`.
 - `--force` is necessary because rootful Docker also runs.
-- The tool selects the context `rootless`. The second command selects rootful Docker again, until step 7.
+- The tool selects the context `rootless`. The second command selects rootful Docker again, until step 6.
 
 Check these lines of `docker info`:
 
@@ -128,7 +97,7 @@ Check these lines of `docker info`:
 - `Storage Driver:` is not `vfs` and not `fuse-overlayfs`.
 - No `WARNING` line about `cpu`, `cpuset`, `io`, `memory` or `pids`.
 
-### 6. Copy the agent image and the home volume
+### 5. Copy the agent image and the home volume
 
 The rootless daemon has its own store. Both daemons run now, so you copy from one to the other. The context `default` is rootful Docker.
 
@@ -162,7 +131,7 @@ docker --context rootless run --rm --user 0 -v sandbox-home:/v --entrypoint stat
 
 `sandbox-cache` starts empty. The tools fill it again.
 
-### 7. Select the daemon
+### 6. Select the daemon
 
 ```shell
 docker context use rootless
@@ -173,7 +142,7 @@ Check: the list shows `rootless *`. `DOCKER_HOST` must not be set, because it re
 
 Each `docker`, `devcontainer` and `k3d` command now uses rootless Docker. Run `docker login ghcr.io` again only if a pull gets `unauthorized` or `denied`.
 
-### 8. Start the sandbox
+### 7. Start the sandbox
 
 ```shell
 devcontainer up --workspace-folder .
@@ -183,17 +152,13 @@ Then do the checks in [Check the sandbox on rootless Docker](#check-the-sandbox-
 
 To go back, stop the sandbox, run `docker context use default`, and check out the commit before the switch.
 
-The k3d clusters do not move. Create a cluster again:
+The k3d clusters do not move. Create them again. The sandbox has its own cluster: [The test cluster](networking.md#the-test-cluster).
 
-```shell
-k3d cluster create <name> --api-port 6443
-```
+Trap: rootless Docker does not open the ports 32768 to 60999 on the host, and k3d selects its API port from this range. Set a port, for example `--api-port 127.0.0.1:6444`.
 
-Trap: a k3s image such as 1.35 stops with `open /dev/kmsg: operation not permitted`. Use `--image rancher/k3s:v1.37.1-k3s1`, or add `--k3s-arg '--kubelet-arg=feature-gates=KubeletInUserNamespace=true@server:*'`.
+Trap: a k3s image such as 1.35 stops with `open /dev/kmsg: operation not permitted`. Use `--image rancher/k3s:v1.37.4-k3s1`, or add `--k3s-arg '--kubelet-arg=feature-gates=KubeletInUserNamespace=true@server:*'`.
 
-`--api-port 6443` is for the cluster that the agent reads. Without it, k3d uses a random port. Then restart the sandbox, so that the proxy reads the new CA.
-
-### 9. Remove rootful Docker
+### 8. Remove rootful Docker
 
 Do this step only when the new sandbox works for some days. It removes your way back.
 
@@ -225,7 +190,7 @@ Then reboot. With linger, a logout does not restart your user manager. The drop-
 
 These checks are the spikes of [rootless-runtime-for-sandbox](../../docs/research/rootless-runtime-for-sandbox.md#open-questions-spike-on-the-host).
 
-- Do the checks after step 8.
+- Do the checks after step 7.
 - Start the sandbox with `devcontainer up --workspace-folder .`.
 - "In the sandbox" means a shell in the agent container, outside nono.
 
@@ -248,25 +213,20 @@ curl -sS -m 5 --noproxy '*' https://1.1.1.1
 
 Expected: the first command prints an HTTP status, not `000`. It goes through the proxy at `10.200.0.2:18080`. The second command fails with `Network is unreachable`.
 
-### S2. The k3s API
+### S2. The test cluster
 
-In the sandbox:
+Only with the optional cluster. In the sandbox:
 
 ```shell
-kubectl get ns
-kubectl delete pod -n <namespace> <pod>
-curl -sS -m 5 -o /dev/null -w '%{http_code}\n' http://kubernetes:9100/
-curl -sS -m 5 -o /dev/null -w '%{http_code}\n' https://172.16.0.2:6443/api
+kubectl get nodes
+kubectl auth can-i '*' '*' -A
+kubectl run web --image=nginx:1.29-alpine
+kubectl wait --for=condition=Ready pod/web --timeout=120s
+kubectl exec web -- hostname
+kubectl delete pod web
 ```
 
-Expected:
-
-- `kubectl get ns` lists the namespaces.
-- `kubectl delete pod` gets `403` from the proxy. This changes in #774 PR 7.
-- The first `curl` prints `403`. The proxy refuses the path `/` on another host loopback port.
-- The second `curl` prints `403`. The allowlist refuses the IP address.
-
-The rules for `kubernetes` have no port limit. A listed path, for example `/metrics`, on another host loopback port can answer.
+Expected: 2 nodes with `Ready`, then `yes`. The pod starts, and `hostname` prints its name.
 
 ### S4. nono
 
@@ -306,7 +266,7 @@ Expected: `Storage Driver:` is not `vfs` and not `fuse-overlayfs`. `findmnt` pri
 
 ### S7. The speed
 
-Do these commands one time on rootful Docker before step 6, and write down the numbers. Then do them again on rootless Docker.
+Do these commands one time on rootful Docker before step 5, and write down the numbers. Then do them again on rootless Docker.
 
 In the sandbox:
 
@@ -343,16 +303,13 @@ Expected: `rootless`. Then "Dev Containers: Reopen in Container" in VS Code atta
 
 - **Rootful store:** `/var/lib/docker`, the data of the root daemon.
 - **Rootless store:** `~/.local/share/docker`, the data of your daemon.
-- **Host loopback:** the host `127.0.0.1`. In a rootless container it is at `172.16.0.2`.
 - **Subuid range:** the host uids that your user can map into a container.
 
 ## Where each part is in the repo
 
-- [`host/systemd/user/docker.service.d/rootless.conf`](../host/systemd/user/docker.service.d/rootless.conf): the drop-in for `docker.service`.
-- [`host/docker/daemon.json`](../host/docker/daemon.json): the daemon config.
 - [`host/systemd/system/user@.service.d/delegate.conf`](../host/systemd/system/user@.service.d/delegate.conf): the cgroup delegation.
 
 ## What comes next
 
 - [ADR 0006](adr/0006-rootless-docker.md): the decision and its consequences.
-- [Networking](networking.md): the networks and the k3s path.
+- [Networking](networking.md): the networks and the test cluster.
