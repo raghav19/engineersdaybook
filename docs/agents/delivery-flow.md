@@ -14,7 +14,7 @@ All work in this repo follows this flow. Keep each issue, ADR and PR body short.
 
 ## Which path
 
-Say which path you take, in one line. Create the issue when the owner agrees on the goal. With no issue, the PR body is the handoff.
+Say which path you take, in one line. Create the issue (`mcp__github__issue_write`) when the owner agrees on the goal. With no issue, the PR body is the handoff.
 
 | Work | Issue? | Path |
 |---|---|---|
@@ -45,9 +45,9 @@ Say which path you take, in one line. Create the issue when the owner agrees on 
 
 One session does one step. A new session continues with "continue #<issue>".
 
-1. **Start.** Read the issue, its newest `Handoff` comment, and the open PRs with their review threads. Do this again after a compaction.
+1. **Start.** Read the issue and its newest `Handoff` comment (`mcp__github__issue_read`). Read the open PRs with their review threads (`mcp__github__pull_request_read`). Do this again after a compaction.
 2. **Work.** Commit and push each finished part.
-3. **Hand off.** Add a comment to the issue. Give all the detail that the next session needs. The issue is public, so leave out secrets and personal data.
+3. **Hand off.** Add a comment to the issue (`mcp__github__add_issue_comment`). Give all the detail that the next session needs. The issue is public, so leave out secrets and personal data.
 
 ```markdown
 Handoff <YYYY-MM-DD HH:MM UTC>
