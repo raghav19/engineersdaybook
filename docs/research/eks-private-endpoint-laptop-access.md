@@ -32,7 +32,7 @@ From [Start a session](https://docs.aws.amazon.com/systems-manager/latest/usergu
 
 From the [kubeconfig (v1) reference](https://kubernetes.io/docs/reference/config-api/kubeconfig.v1/) [doc]:
 
-- `server`: "the address of the kubernetes cluster (https://hostname:port)".
+- `server`: "the address of the kubernetes cluster (`https://hostname:port`)".
 - `tls-server-name`: "used to check server certificate. If TLSServerName is empty, the hostname used to contact the server is used."
 
 So `server: https://127.0.0.1:<local port>` with `tls-server-name: <endpoint hostname>` checks the EKS certificate through the tunnel.

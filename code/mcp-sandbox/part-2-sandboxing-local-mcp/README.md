@@ -45,7 +45,7 @@ systemctl --user daemon-reload
 systemctl --user enable --now docker.service mcp-egress-proxy.service
 ```
 
-**2. Refere to the [.mcp.json](../../../.mcp.json)** file for full config
+**2. Refere to the [.mcp.json](https://github.com/raghav19/engineersdaybook/blob/f49e295cfcaa7c0febbbddd514d608c9b610133c/.mcp.json)** file for full config
 
 **3. Update the permissions to make the key mountable inside rootless docker**
 

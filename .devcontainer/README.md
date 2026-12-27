@@ -196,7 +196,7 @@ Your shell, VS Code and Herdr run in the container as user `agent`. Each AI agen
 | `af_unix_mediation` in the profile | The agent cannot connect to a Unix socket outside the profile: the SSH agent, `git.sock` and the VS Code sockets. This check is not a kernel wall: [nono](docs/nono.md). |
 | `filesystem.deny` in the profile | The agent cannot read `~/.docker` or `DOCKER_CONFIG` (`~/.config/docker`). |
 | `signal_mode` in the profile | The agent can signal only its own processes. |
-| `environment.set_vars` in the profile | The agent gets its own `TMPDIR`, mise cache, mise state and prek folder. It cannot change the mise trust or the git hook programs of your shell. Its `EDITOR` is `nano`, because it cannot reach VS Code. `PLUGIN_UNIX_SOCKET_DIR` puts the plugin sockets of Terraform and tflint in `/tmp/agent/cc-socks`, the only folder where the agent can bind a socket. |
+| `environment.set_vars` in the profile | The agent gets its own `TMPDIR`, mise cache, mise state and prek folder. It cannot change the mise trust or the git hook programs of your shell. Its `EDITOR` is `nano`, because it cannot reach VS Code. The agent can bind a socket only in `/tmp/agent` (tflint, which reads only `TMPDIR`) and in `/tmp/agent/cc-socks` (Claude Code, and Terraform with `PLUGIN_UNIX_SOCKET_DIR`). |
 
 The agent holds the same placeholder tokens as your shell. Its requests go through the same proxy.
 
