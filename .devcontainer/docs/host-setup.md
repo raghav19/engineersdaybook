@@ -221,11 +221,12 @@ Only with the optional cluster. In the sandbox:
 kubectl get nodes
 kubectl auth can-i '*' '*' -A
 kubectl run web --image=nginx:1.29-alpine
-kubectl get pod web # Repeat until the status is Running.
+kubectl wait --for=condition=Ready pod/web --timeout=120s
 kubectl exec web -- hostname
+kubectl delete pod web
 ```
 
-Expected: 2 nodes with `Ready`, then `yes`. The pod starts, and the last command prints its name.
+Expected: 2 nodes with `Ready`, then `yes`. The pod starts, and `hostname` prints its name.
 
 ### S4. nono
 

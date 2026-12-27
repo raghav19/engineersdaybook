@@ -55,21 +55,15 @@ The cluster is optional. `k3s/compose.yaml` is a Compose project of its own with
 
 The cluster needs a larger subuid range than the sandbox: [Check the subuid range](host-setup.md#3-check-the-subuid-range).
 
-On the host, in your main checkout, after the first start of the sandbox:
+**On the host:** the commands are in [Use the test cluster](../README.md#use-the-test-cluster). `just cluster-up` also adds the context `sandbox-k3s` to your kubeconfig. Your current context stays.
 
-| Command | What it does |
-|---|---|
-| `just cluster-up` | Builds the node image, starts the cluster and waits for both nodes. The first build takes about 30 seconds. It adds the context `sandbox-k3s` to your kubeconfig. Your current context stays. |
-| `just cluster-down` | Stops the cluster. The data stays. |
-| `just cluster-wipe` | Removes the cluster and its data. The downloaded images stay. |
-
-Check: `kubectl get nodes` in the sandbox lists 2 nodes with `Ready`.
+**In the sandbox:** run `kubectl get nodes`. If it lists 2 nodes with `Ready`, use `kubectl` and `helm`. If it fails, the cluster is off. Ask the user to run `just cluster-up` on the host, then stop.
 
 After a reboot of the host, the cluster is off. Run `just cluster-up` to use it again.
 
 ### Open a web UI
 
-Traefik of k3s listens on your machine only: `127.0.0.1:18080` for HTTP and `127.0.0.1:18443` for HTTPS, with a self-signed certificate. A browser sends each name that ends with `.localhost` to your machine, so you do not edit `/etc/hosts`.
+Traefik of k3s listens on your machine only: `127.0.0.1:18080` for HTTP and `127.0.0.1:18443` for HTTPS, with a self-signed certificate. A browser sends each name that ends with `.localhost` to your machine, so you do not edit `/etc/hosts`. In the sandbox, use `curl -H 'Host: grafana.localhost' http://k3s-server`.
 
 Give the `HTTPRoute` or the `Ingress` such a host name. For example, `grafana.localhost` opens at `http://grafana.localhost:18080`. The Gateway API needs `code/agent-ops/platform/addons/traefik`, which turns it on in Traefik.
 
@@ -81,12 +75,12 @@ To install the platform of `code/agent-ops`, run this on the host in that folder
 
 ### The ways in and out
 
-| From | To | Result |
-|---|---|---|
-| The agent | The API and the web ports of `k3s-server` | Open, on the network `sandbox-k3s-api` |
-| Your machine | The API at `127.0.0.1:16443` and the web ports | Open |
-| A pod or a node | The Internet | Open. The proxy does not see it |
-| A pod or a node | Your machine, the local network, the agent, the proxy | Blocked by the firewall rules in `k3s/node.sh` |
+| Way | Result |
+|---|---|
+| The agent to the API and the web ports of `k3s-server` | Open, on the network `sandbox-k3s-api` |
+| Your machine to the API at `127.0.0.1:16443` and to the web ports | Open |
+| A pod or a node to the Internet | Open. The proxy does not see it, so do not put a real secret in the cluster |
+| A pod or a node to your machine, the local network, the agent, the proxy | Blocked by the firewall rules in `k3s/node.sh` |
 
 A privileged pod is root in its node, but not on your machine. It cannot change the firewall rules, because they are outside the network namespace of the cluster. It sees no device and no file of your machine.
 
@@ -118,17 +112,16 @@ sleep 3
 reset k3s-server 0
 ```
 
-Both nodes are `Ready` again after about 1 minute. The new cluster has new certificates. The sandbox gets them at once. On the host, run `just cluster-up` to renew the context `sandbox-k3s`. It also starts a worker that stays out.
+Done when `kubectl get nodes` lists 2 nodes with `Ready` and an `AGE` below 2 minutes. It takes about 1 minute. The new cluster has new certificates. The sandbox gets them at once. On the host, run `just cluster-up` to renew the context `sandbox-k3s`. It also starts a worker that stays out.
 
 ### Limits
 
-- **A pod has open Internet.** An agent can start a pod that sends data out. Do not put a real secret in the cluster.
 - **The kernel is shared.** An addon that changes the kernel, such as Cilium, does not work. A kernel bug can open a way out of the container.
-- **Memory.** `mem_limit` in `k3s/compose.yaml` is 1.25 GiB for the server and 2.75 GiB for the worker. Addons go to the worker first.
+- **Memory.** The limits are in `k3s/compose.yaml`. Addons go to the worker first.
 - **Between the nodes,** a pod with `hostNetwork` is open only on the ports 9100 and 10250, and on 80, 443 and 6443 of the server.
 - **A new Wi-Fi network** can stop an image download that runs. Restart the pod.
 - `docker compose -p sandbox down` prints `Resource is still in use` for `sandbox-k3s-api` while the cluster runs. This is not an error.
-- The hook `deny-delete.sh` still stops `kubectl delete` of an agent.
+- The hook `deny-delete.sh` stops `kubectl delete` of an agent on this cluster too. `helm uninstall` and a [reset](#reset-the-cluster) work.
 
 ## The AWS API
 

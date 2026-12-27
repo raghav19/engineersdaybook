@@ -421,7 +421,7 @@ Herdr passes only Kitty graphics, so the `image` mode of the plugin works only o
 
 ## Use the test cluster
 
-A small k3s cluster is optional: one server and one worker. The agents are admin, so they can test an addon before a PR. It needs [rootless Docker](docs/host-setup.md).
+A small k3s cluster is optional: one server and one worker. The agents are admin, so they can test an addon before a PR. It needs [rootless Docker](docs/host-setup.md) and a [larger subuid range](docs/host-setup.md#3-check-the-subuid-range).
 
 Run these on the host, in your main checkout, after the first start of the sandbox:
 
