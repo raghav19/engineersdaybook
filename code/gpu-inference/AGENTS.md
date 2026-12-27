@@ -35,11 +35,7 @@ Each module has a contract that the owner approves (`docs/agents/spec.md`). Tell
 
 Take each type, argument and block name from the registry page of the version in `.terraform.lock.hcl`: `search_provider_docs`, then `get_provider_details`.
 
-The skill `terraform-style-guide` applies, but ADR 0017 and ADR 0018 give the names. No hook checks these rules:
-
-- **Secrets:** the API keys and the client IP stay out of Git, the state and the plan (ADR 0016). Use an `ephemeral` resource or a write-only argument.
-- **Account ID:** a workflow reads an ARN from a repo secret, so that GitHub masks it in the log.
-- **Data:** in `spec.yaml`, a kept resource that holds data has `prevent_destroy: true`.
+The skill `terraform-style-guide` applies, but ADR 0017 and ADR 0018 give the names.
 
 ## Run Terraform
 
