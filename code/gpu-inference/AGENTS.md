@@ -36,7 +36,3 @@ Each module has a contract that the owner approves (`docs/agents/spec.md`). Tell
 Take each type, argument and block name from the registry page of the version in `.terraform.lock.hcl`: `search_provider_docs`, then `get_provider_details`.
 
 The skill `terraform-style-guide` applies, but ADR 0017 and ADR 0018 give the names.
-
-## Traps
-
-- When `deny-delete.sh` denies a command, stop. Give the user the exact command to run on the host.
