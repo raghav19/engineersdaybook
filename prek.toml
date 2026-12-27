@@ -195,3 +195,12 @@ language = "system"
 entry = ".devcontainer/configs/claude-hooks/tests/commit-on-stop-test.py"
 files = '^\.devcontainer/configs/claude-hooks/(tests/)?commit-on-stop'
 pass_filenames = false
+
+# Runs the same three tests for the hooks of the host setup in .dev/.
+[[repos.hooks]]
+id = "dev-claude-hooks-test"
+name = "Claude hooks test (.dev)"
+language = "system"
+entry = "sh -ec 'for t in .dev/claude-hooks/tests/*-test.*; do $t; done'"
+files = '^\.dev/claude-hooks/'
+pass_filenames = false

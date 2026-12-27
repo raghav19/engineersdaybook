@@ -1,0 +1,3 @@
+#!/bin/sh
+# The fake prek of commit-on-stop-test.py: the commit fails when COMMIT_EXIT is not 0.
+exit "${COMMIT_EXIT:-0}"
