@@ -4,7 +4,8 @@
 # The shape is Terraform JSON syntax, in YAML. The contract is this file, variables.tf and tests/ (#708, ADR 0019). Two scripts in lib/hooks/ check it:
 #   - spec-validate.sh: terraform validate checks each key, each type and each reference of this file, with variables.tf. Then it prints the mock plan.
 #   - code-validate.sh: with the values of tests/terraform.tfvars, the code must make exactly this end state. Each value and each argument of the code must be here.
-# lifecycle and the backend are not checked yet (#708). ADR 0018: each bucket has prevent_destroy, because a variable cannot set it.
+#     The lifecycle settings must be the same too. No check reads depends_on.
+# ADR 0018: each bucket has prevent_destroy, because a variable cannot set it.
 # A module has no backend. ADR 0018: each root has its backend, with use_lockfile.
 # The inputs for the weights bucket come with the storage work: first the spec, then the code.
 # Drafted from the registry docs of hashicorp/aws 6.75.0 (code/gpu-inference/docs/agents/spec.md).
@@ -21,6 +22,8 @@ resource:
   aws_s3_bucket:
     bucket:
       bucket: ${var.bucket}
+      lifecycle:
+        prevent_destroy: true
 
   aws_s3_bucket_versioning:
     bucket:

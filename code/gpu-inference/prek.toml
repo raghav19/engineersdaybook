@@ -76,6 +76,15 @@ hooks = [
 [[repos]]
 repo = "local"
 
+# Terraform applies an override file last. code-validate does not know that order.
+# Docs: https://developer.hashicorp.com/terraform/language/files/override
+[[repos.hooks]]
+id = "tf-module-no-override"
+name = "terraform module has no override or .tf.json file"
+language = "fail"
+entry = "Put the setting in a normal .tf file, for example main.tf."
+files = '^modules/.*(override\.tf|\.tf\.json)$'
+
 # Phase 2: the spec and variables.tf are valid Terraform, and the mock plan of the spec works.
 [[repos.hooks]]
 id = "spec-validate"
