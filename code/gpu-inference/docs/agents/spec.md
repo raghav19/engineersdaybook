@@ -10,6 +10,7 @@ The contract of a module is its end state. The owner approves it in the contract
 | `variables.tf` | each input with its `type`, and a `validation` block for each house rule, for example the ADR 0017 prefix |
 | `tests/terraform.tfvars` | one set of good input values. Only fake or public values: a secret gets a fake value. `terraform test` loads this file by itself. |
 | `tests/spec-review.tftest.hcl`, `tests/spec-change.tftest.hcl`, `tests/spec-vs-code.tftest.hcl` | the mock tests that the hooks run |
+| `tests/guards.tftest.hcl` | the bad-value tests, only in a module with a condition (`docs/agents/guards.md`) |
 
 ## The hooks
 
@@ -19,7 +20,7 @@ The contract of a module is its end state. The owner approves it in the contract
   - A new module (no `spec.yaml` on `main`) gets `spec-review`: the plan from an empty state.
   - A changed spec gets `spec-change`: a mock apply of the spec of `main`, then a plan of your spec. That plan uses the real provider, fake keys and no refresh. It shows each update, replace and destroy.
   - The workflow `gpu-inference/preview` posts the same plan as one PR comment. The owner reviews it there.
-- `code-validate` (code PR, `lib/hooks/code-validate.sh`) runs when a `.tf` file of the module or `tests/spec-vs-code.tftest.hcl` changes, but not for `variables.tf` alone. First it compares each `lifecycle` setting of the resources with the spec, because a plan does not show them. The order of a list counts. Then the test run `spec` applies the spec into a mock state, and the test run `code` plans the code against that state. Each change in the plan of the test run `code` is a difference, for example `~ noncurrent_days = 90 -> 30`. Change the Terraform to meet the spec. A new resource gets its spec entry from the owner first, then its code.
+- `code-validate` (code PR, `lib/hooks/code-validate.sh`) runs when a `.tf` file of the module or `tests/spec-vs-code.tftest.hcl` changes, but not for `variables.tf` alone. First it compares each `lifecycle` setting of the resources with the spec, because a plan does not show them. The order of a list counts. It leaves out the conditions. Then the test run `spec` applies the spec into a mock state, and the test run `code` plans the code against that state. Each change in the plan of the test run `code` is a difference, for example `~ noncurrent_days = 90 -> 30`. Last, it runs `tests/guards.tftest.hcl` when the module has this file: each condition of the code must stop its bad value. Change the Terraform to meet the spec. A new resource gets its spec entry from the owner first, then its code.
 - `terraform_tflint_module` runs tflint in the module with the values of `tests/terraform.tfvars`, so the AWS rules check real values.
 - The pattern hooks of `prek.toml` check the backend and the provider in the roots. A module has neither.
 - No check reads `depends_on`. The owner reviews it in the code PR.
@@ -42,7 +43,7 @@ Draft each name from the registry docs of the pinned provider, as an infra devel
    - `terraform: required_providers: aws: {source: hashicorp/aws, version: 6.75.0}`, with the exact version of step 2. A spec with no code has no lock file, so a range is not stable.
    - `resource: <type>: <name>: <arguments>`, with the values of step 4. Use the names from the argument list of the page.
    - `lifecycle`: write its settings in the resource, for example `prevent_destroy: true` for a resource that holds data.
-   - A `precondition` or `postcondition`: write it in `lifecycle`, with its bad-value run (`docs/agents/guards.md`).
+   - A `precondition` or `postcondition`: write it in `lifecycle`, with its bad-value run in `tests/guards.tftest.hcl` (`docs/agents/guards.md`).
    → done: each key of the spec is an argument on its registry page. Each value has its rule from step 4, and comes from a decision of step 1.
 6. Write `variables.tf`: one `variable` block for each `${var.<name>}` of the spec, with its `type`. Add a `validation` block for each house rule that the ADRs of step 1 set for the input (`docs/agents/guards.md`). → done: each `${var.<name>}` of the spec has its block, and each house rule has its `validation`.
 7. Write `tests/terraform.tfvars`: one good value for each variable, from the decisions of step 1. Give a secret a fake value, for example `mock-not-a-secret`. → done: each variable has a value, and each value passes each `validation`.
