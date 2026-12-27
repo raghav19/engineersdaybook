@@ -42,11 +42,10 @@
 | When you | Read |
 |---|---|
 | commit, push, or create or update a pull request | `docs/agents/pull-requests.md`. Follow its steps in order. |
-| start or end a session, start a piece of work, or get a plan or tracking issue approved | `docs/agents/delivery-flow.md` |
+| start, continue or hand off work, or write an ADR, a `design.md` or a `spec.yaml` | `docs/agents/delivery-flow.md` |
 | ask the user to run a command on the host | `docs/agents/host-handoff.md` |
 | write or edit a Kubernetes, Flux, Gateway API or other CRD manifest | `docs/agents/kubernetes.md` |
 | test a manifest or an addon on a cluster, or run `kubectl` or `helm` in the sandbox | `.devcontainer/docs/networking.md`, the section "The test cluster" |
-| draft or change a `spec.yaml` | `docs/agents/spec.md` |
 | get a `403`, a tunnel error or a TLS error for a public host inside the sandbox | `docs/agents/sandbox-network.md`. Stop. Ask the user to approve the host. |
 | draw a flow or a system, or create or edit a diagram | `docs/agents/diagrams.md` |
 | write or edit Python | `docs/agents/python.md` |
@@ -62,7 +61,7 @@
 
 ### Issue tracker
 
-Issues and specs live as GitHub issues on `raghav19/engineersdaybook`, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+Issues live on GitHub in `raghav19/engineersdaybook`. Use the GitHub MCP tools. See `docs/agents/issue-tracker.md`.
 
 In the agent sandbox (`.devcontainer/README.md`), `GH_TOKEN` is a placeholder. The proxy replaces it with a token of the GitHub App `engineersdaybook-agent`. So `git push` and the GitHub MCP tools work as `engineersdaybook-agent[bot]`, and the owner reviews each PR. The sandbox has no `gh`.
 
