@@ -37,10 +37,6 @@ Take each type, argument and block name from the registry page of the version in
 
 The skill `terraform-style-guide` applies, but ADR 0017 and ADR 0018 give the names.
 
-## Run Terraform
-
-Your part ends with the PR. The user applies `bootstrap` from the host, and approves the plan there. The `up` and `down` workflows apply the rest (ADR 0015).
-
 ## Traps
 
 - In the sandbox, commit Terraform with `TMPDIR="$PLUGIN_UNIX_SOCKET_DIR" git commit`. Without it, tflint fails with `bind: permission denied`.

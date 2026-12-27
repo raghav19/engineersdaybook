@@ -24,11 +24,11 @@ Make a new rule a hook, and prove that it fails on a bad sample. Write prose onl
 
 - The repo, its PRs and its CI logs are public. Name a secret (`$GH_TOKEN`), and write `<REDACTED>` for its value.
 - If a secret is missing, stop. Ask the user to supply it outside the chat.
-- For an AWS account ID, always write the dummy `123456789012`.
 
 ## Always
 
 - Write a README, a skill or a doc for agents with `/writing-for-agents`. Then write all text with `/asd-ste100`, also PR bodies.
+- For an AWS account ID, write the dummy `123456789012`.
 - The sandbox has no `gh` and no `herdr`.
 - A command for the user runs on the host, which sees only pushed commits. Push first, then give the branch, the commit and the command.
 
