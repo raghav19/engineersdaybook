@@ -21,9 +21,13 @@ echo '*' >"$spec/.gitignore"
 
 # Step 1: a plan does not show the lifecycle settings, so compare them with the spec.
 # yq prints one line for each value: aws_s3_bucket.bucket.lifecycle.prevent_destroy = true
+# Step 5 tests the conditions, so leave them out here.
 # "|| true": grep fails when a module has no lifecycle block.
-yq -o props '.resource' spec.yaml | { grep -F '.lifecycle.' || true; } | sort >"$spec/approved.txt"
-cat ./*.tf | yq -p hcl -o props '.resource' | { grep -F '.lifecycle.' || true; } | sort >"$spec/code.txt"
+lifecycle_lines() {
+  grep -F '.lifecycle.' | grep -vF -e '.precondition.' -e '.postcondition.' | sort || true
+}
+yq -o props '.resource' spec.yaml | lifecycle_lines >"$spec/approved.txt"
+cat ./*.tf | yq -p hcl -o props '.resource' | lifecycle_lines >"$spec/code.txt"
 if ! diff "$spec/approved.txt" "$spec/code.txt"; then
   echo "$PWD: the lifecycle settings are not the same as in spec.yaml (<). Change the code (>), not the spec." >&2
   exit 1
@@ -60,4 +64,12 @@ if ! grep -qF "No changes. Your infrastructure matches the configuration." <<<"$
   echo "$output"
   echo "$PWD: the code does not make the end state of spec.yaml. Change the code, not the spec." >&2
   exit 1
+fi
+
+# Step 5: the bad-value tests. Each condition of the code must stop the same bad values as the spec.
+if [[ -f tests/guards.tftest.hcl ]]; then
+  if ! terraform test -no-color -filter=tests/guards.tftest.hcl; then
+    echo "$PWD: a condition does not agree with tests/guards.tftest.hcl. Change the code, not the test." >&2
+    exit 1
+  fi
 fi
