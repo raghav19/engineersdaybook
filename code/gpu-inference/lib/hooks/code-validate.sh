@@ -15,10 +15,21 @@ export TF_PLUGIN_CACHE_MAY_BREAK_DEPENDENCY_LOCK_FILE=true
 
 # --- Steps ---
 
-# Step 1: make a small module from the spec and variables.tf, for tests/spec-vs-code.tftest.hcl.
 mkdir -p "$spec"
 # git ignores each file in tests/spec/, so the Claude Code hooks do not see new files.
 echo '*' >"$spec/.gitignore"
+
+# Step 1: a plan does not show the lifecycle settings, so compare them with the spec.
+# yq prints one line for each value: aws_s3_bucket.bucket.lifecycle.prevent_destroy = true
+# "|| true": grep fails when a module has no lifecycle block.
+yq -o props '.resource' spec.yaml | { grep -F '.lifecycle.' || true; } | sort >"$spec/approved.txt"
+cat ./*.tf | yq -p hcl -o props '.resource' | { grep -F '.lifecycle.' || true; } | sort >"$spec/code.txt"
+if ! diff "$spec/approved.txt" "$spec/code.txt"; then
+  echo "$PWD: the lifecycle settings are not the same as in spec.yaml (<). Change the code (>), not the spec." >&2
+  exit 1
+fi
+
+# Step 2: make a small module from the spec and variables.tf, for tests/spec-vs-code.tftest.hcl.
 # Terraform reads a .tf.json file as code. yq writes the YAML spec as JSON.
 yq -o json spec.yaml >"$spec/spec.tf.json"
 cp variables.tf "$spec/"
@@ -30,10 +41,10 @@ terraform init \
   -no-color \
   >/dev/null
 
-# Step 2: run "spec" applies the spec into a mock state. Run "code" plans the code against it.
+# Step 3: run "spec" applies the spec into a mock state. Run "code" plans the code against it.
 # Both runs get the values of tests/terraform.tfvars, so only the code can make a difference.
-# terraform test passes also when the plan has changes, so step 3 reads the output.
-# A failed run prints its error and no plan. "|| true" goes on, and step 3 then fails.
+# terraform test passes also when the plan has changes, so step 4 reads the output.
+# A failed run prints its error and no plan. "|| true" goes on, and step 4 then fails.
 output=$(
   terraform test \
     -no-color \
@@ -42,7 +53,7 @@ output=$(
     2>&1
 ) || true
 
-# Step 3: pass only when the plan of run "code" has no change. Run "spec" is an apply, so it prints no plan.
+# Step 4: pass only when the plan of run "code" has no change. Run "spec" is an apply, so it prints no plan.
 # A missing line fails, also when a new Terraform changes the text.
 if ! grep -qF "No changes. Your infrastructure matches the configuration." <<<"$output"; then
   # The output shows each difference, for example "~ noncurrent_days = 90 -> 30".

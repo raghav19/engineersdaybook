@@ -10,7 +10,7 @@ The service `secrets` in `compose.yaml` gets the tokens of the proxy. It replace
 
 - **The sidecar does the work.** `bws run` gets the secrets and gives them to `secrets.sh` as variables. The script makes the CA, writes one file for each token, and gets a new GitHub token each 30 minutes.
 - **The tokens are in a tmpfs volume.** Docker deletes the content when no container uses the volume. The sidecar and the proxy have the same uid, and only that uid can open the volume. So no ACL is necessary.
-- **The host does what a container cannot do.** `initialize.sh` has two steps: decrypt the Bitwarden access token, and copy the public CAs of the k3d clusters.
+- **The host does what a container cannot do.** `initialize.sh` decrypts the Bitwarden access token.
 - **No image of our own.** The sidecar runs the agent image. Compose mounts the official image of the Bitwarden CLI into it.
 
 ## Why
@@ -28,7 +28,6 @@ The service `secrets` in `compose.yaml` gets the tokens of the proxy. It replace
 
 ## Consequences
 
-- A new k3d cluster has a new CA. Restart the sandbox after `k3d cluster create`.
 - The Bitwarden access token is in RAM in clear text, in `$XDG_RUNTIME_DIR/sandbox-bws-token`, until a reboot. Only your user and root can open the folder. Your user could already decrypt the token at each time.
 - The sidecar mounts the access token, keeps the secrets in its memory, and has a direct way to the Internet. The agent has no route to it. The proxy does not mount the access token.
 - Only `devcontainer up`, VS Code and Zed run `initialize.sh`. After a reboot, `docker compose up` alone fails.

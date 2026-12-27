@@ -70,7 +70,7 @@ In the cluster:
   - **helm-controller** installs the 5 HelmReleases: cert-manager, the CloudNativePG operator, kube-prometheus-stack, the k6 Operator and the MCP server.
   - **notification-controller** sends the error events to the agent.
 - **Traefik** (`kube-system`): the ingress of k3s. Flux applies its config from Git. It counts the 5xx responses, because no request reaches a pod with a wrong `targetPort`.
-- **Prometheus and Alertmanager** (`monitoring`): the metrics and the alert routing. The chart kube-prometheus-stack installs both with the Prometheus Operator. Grafana is off.
+- **Prometheus, Alertmanager and Grafana** (`monitoring`): the metrics, the alert routing and the dashboards. The chart kube-prometheus-stack installs them with the Prometheus Operator.
 - **Bookinfo** (`bookinfo`): the demo app. `productpage` calls `details` and `reviews`, and `reviews` calls `ratings`. A k6 load test sends one request each second through Traefik.
 - **k6 Operator** (`k6-operator`): runs the load test of Bookinfo from a `TestRun` object.
 - **cert-manager** (`cert-manager`): the chart that scenario 1 breaks.

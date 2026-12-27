@@ -615,6 +615,13 @@ The pin job of PR #630 now commits with a GitHub App token. The run of each bot 
 - `kubernetes-manifest-harness.md`: added a `Related:` line for the rootless point.
 - `k3d-rootless-engines.md`: new note.
 
+## [2026-12-26] ingest | Guardrails for a k3d cluster that a cluster admin cannot change
+
+- `sandbox-least-privilege-kubeconfig.md`: added a `Related:` line.
+- `k3d-rootless-engines.md`: added a `Related:` line.
+- `kubernetes-manifest-harness.md`: added a `Related:` line.
+- `kubernetes-guardrails-an-admin-cannot-change.md`: new note.
+
 ## [2026-12-27] ingest | Check agent-written Flux manifests before the pull request
 
 - `manifest-diff-ci.md`: added a `Related:` line.
@@ -628,3 +635,8 @@ The pin job of PR #630 now commits with a GitHub App token. The run of each bot 
 - `terraform-module-minimal-validators.md`: added a `Related:` line.
 - `trivy-terraform-prek-hook.md`: added a `Related:` line.
 - `terraform-lifecycle-verification.md`: new note.
+## [2026-12-27] ingest | k3s in a container on rootless Docker
+
+- `k3d-rootless-engines.md`: added a `Related:` line.
+- `kubernetes-guardrails-an-admin-cannot-change.md`: added a `Related:` line.
+- `k3s-in-a-rootless-container.md`: new note.
