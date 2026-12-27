@@ -5,8 +5,13 @@ plugin "terraform" {
   preset  = "recommended"
 }
 
-# The preset does not have this rule.
+# The preset does not have these two rules.
 rule "terraform_documented_variables" {
+  enabled = true
+}
+
+# Each block name is in snake_case.
+rule "terraform_naming_convention" {
   enabled = true
 }
 

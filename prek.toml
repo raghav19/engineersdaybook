@@ -15,8 +15,27 @@ hooks = [
   { id = "no-commit-to-branch", args = ["--branch", "main"] },  # AGENTS.md: never push to main. Branch protection on GitHub is the server-side guard.
 ]
 
+# The name of a project workflow: <project>-<purpose>.yaml, with the name <project>/<purpose>. A new project with a workflow gets its own hook.
+[[repos]]
+repo = "builtin"
+
+[[repos.hooks]]
+id = "require-pattern"
+alias = "workflow-name-gpu-inference"
+name = "workflow name is gpu-inference/<purpose>"
+args = ['^name: gpu-inference/[a-z0-9-]+$']
+files = '^\.github/workflows/gpu-inference-'
+
 [[repos]]
 repo = "local"
+
+[[repos.hooks]]
+id = "adr-file-name"
+name = "ADR file name is NNNN-<title>.md"
+language = "fail"
+entry = "Use four digits and a title in lower case, for example 0017-names-from-the-project.md."
+files = '(^|/)docs/adr/'
+exclude = '(^|/)docs/adr/[0-9]{4}-[a-z0-9-]+\.md$'
 
 [[repos.hooks]]
 id = "gitleaks"

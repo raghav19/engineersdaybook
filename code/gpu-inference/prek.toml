@@ -138,6 +138,31 @@ language = "fail"
 entry = "Put the block in versions.tf."
 files = '(^|/)(terraform|providers)\.tf$'
 
+# ADR 0018: the folders of the modules and the roots.
+[[repos.hooks]]
+id = "tf-folders"
+name = "terraform folder has the pattern of ADR 0018"
+language = "fail"
+entry = "Use modules/<group>/<block>/, accounts/<account>/bootstrap/ or accounts/<account>/envs/<env>/<region>/<component>/."
+files = '\.tf$'
+exclude = '^(modules/[a-z0-9-]+/[a-z0-9-]+|accounts/[a-z0-9-]+/(bootstrap|envs/(dev|preprod|perf|prod)/[a-z]+(-[a-z]+)+-[0-9]/[a-z0-9-]+))/[^/]+$'
+
+# ADR 0017: <project>-<account>-<what>, with no region code. A new account gets its own hook.
+[[repos.hooks]]
+id = "aws-name-account"
+name = "AWS name in bootstrap is gpu-inference-dev-<what>"
+language = "pygrep"
+entry = '"gpu-inference-(?!dev-[a-z-]+")'
+files = '^accounts/dev/bootstrap/.*\.tf$'
+
+# ADR 0017: <project>-<env>-<region code>, then -<what> or /<what>.
+[[repos.hooks]]
+id = "aws-name-region"
+name = "AWS name in envs is gpu-inference-<env>-<region code>-<what>"
+language = "pygrep"
+entry = '"gpu-inference-(?!(dev|preprod|perf|prod)-[a-z]{2,}[0-9]["/-])'
+files = '^accounts/[^/]+/envs/.*\.tf$'
+
 # A module change can break a root that calls it, for example with a new required input.
 # Not for variables.tf: a contract PR cannot change the root. The code PR does.
 [[repos.hooks]]
