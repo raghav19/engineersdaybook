@@ -36,6 +36,8 @@ diagram-export file:
       # draw.io puts a random ID in each SVG. A fixed ID gives the same file for the same page.
       sed -i.bak -E "s/ge-svg-[A-Za-z0-9_-]+/ge-svg-$name/g" "$dir/$name.svg"
       rm "$dir/$name.svg.bak"
+      # draw.io writes no newline at the end, and the prek hook end-of-file-fixer needs one.
+      echo >> "$dir/$name.svg"
       {{ drawio }} -x -f png -p "$page" -s 2 -b 10 -o "$dir/$name.png" '{{ file }}' --no-sandbox --disable-gpu < /dev/null
       for out in "$dir/$name.svg" "$dir/$name.png"; do
         if [ ! -s "$out" ]; then echo "{{ file }}: page $page ($name) gave no $out" >&2; exit 1; fi
