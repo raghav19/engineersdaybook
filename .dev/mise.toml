@@ -1,0 +1,7 @@
+# The programs of this package. Run `mise install` in this folder.
+[tools]
+"github:nolabs-ai/nono" = { version = "0.84", asset_pattern = "nono-v*-x86_64-unknown-linux-musl.tar.gz" }
+"github:ironsh/iron-proxy" = "0.61.0"
+bitwarden-secrets-manager = "2.1"
+jq = "1.8"
+k3d = "5.9"

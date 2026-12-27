@@ -7,20 +7,16 @@ After=agent-secrets.service
 [Service]
 User=agent-proxy
 ExecStartPre=/usr/bin/timeout 90 sh -c 'until [ -e /run/agent-proxy/tokens/ready ]; do sleep 1; done'
-Environment=HOME=/tmp AWS_CONFIG_FILE=/etc/agent-proxy/aws-config
-ExecStart=/usr/bin/sh -c 'IRON_MANAGEMENT_API_KEY=$$(cat /run/agent-proxy/tokens/management-key) exec /usr/local/lib/agent-proxy/iron-proxy -config /etc/agent-proxy/agent.yaml'
+ExecStart=/usr/local/lib/dev-agent/bin/iron-proxy -config /usr/local/lib/dev-agent/proxy/agent.yaml
 Restart=on-failure
-TimeoutStartSec=120
-MemoryMax=256M
+TimeoutStartSec=100
 # Swap and core dumps would put real tokens on disk.
 MemorySwapMax=0
 LimitCORE=0
 NoNewPrivileges=yes
-CapabilityBoundingSet=
 ProtectSystem=strict
 ProtectHome=yes
 PrivateTmp=yes
-PrivateDevices=yes
 
 [Install]
 WantedBy=multi-user.target

@@ -1,12 +1,12 @@
 {
   "meta": {
-    "name": "host-agent",
+    "name": "dev-agent",
     "description": "Claude on the host. It can use ~/agents, your mise tools (read-only) and iron-proxy. ../README.md"
   },
   "workdir": { "access": "readwrite" },
   "filesystem": {
     "allow": ["$HOME/agents"],
-    "read": ["$HOME/.local/share/mise/installs", "/usr/lib/claude-code", "/run/agent-proxy-ca"],
+    "read": ["$HOME/.local/share/mise/installs", "/usr/lib/claude-code", "/usr/local/lib/dev-agent", "/etc/claude-code", "/run/agent-proxy-ca"],
     "unix_socket_subtree_bind": ["$HOME/agents/tmp"]
   },
   "network": {
@@ -15,6 +15,7 @@
   },
   "environment": {
     "set_vars": {
+      "DEV_AGENT": "1",
       "HOME": "$HOME/agents/home",
       "TMPDIR": "$HOME/agents/tmp",
       "CLAUDE_CODE_TMPDIR": "$HOME/agents/tmp",
@@ -23,9 +24,9 @@
       "GH_TOKEN": "sandbox-placeholder-GH_TOKEN",
       "SSL_CERT_FILE": "/run/agent-proxy-ca/ca-certificates.crt",
       "NODE_EXTRA_CA_CERTS": "/run/agent-proxy-ca/ca-certificates.crt",
+      "GIT_CONFIG_GLOBAL": "/usr/local/lib/dev-agent/git/config",
       "GIT_SSL_CAINFO": "/run/agent-proxy-ca/ca-certificates.crt",
       "REQUESTS_CA_BUNDLE": "/run/agent-proxy-ca/ca-certificates.crt",
-      "AWS_CA_BUNDLE": "/run/agent-proxy-ca/ca-certificates.crt",
       "MISE_CEILING_PATHS": "$HOME/agents",
       "MISE_SHARED_INSTALL_DIRS": "$HOME/.local/share/mise/installs",
       "MISE_TRUSTED_CONFIG_PATHS": "$HOME/agents"
