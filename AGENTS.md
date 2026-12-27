@@ -61,7 +61,7 @@
 
 ### Issue tracker
 
-Issues live on GitHub in `raghav19/engineersdaybook`. Use the GitHub MCP tools. See `docs/agents/issue-tracker.md`.
+Issues live on GitHub in `raghav19/engineersdaybook`. See `docs/agents/issue-tracker.md`. In the sandbox, do its `gh` steps with the GitHub MCP tools.
 
 In the agent sandbox (`.devcontainer/README.md`), `GH_TOKEN` is a placeholder. The proxy replaces it with a token of the GitHub App `engineersdaybook-agent`. So `git push` and the GitHub MCP tools work as `engineersdaybook-agent[bot]`, and the owner reviews each PR. The sandbox has no `gh`.
 
