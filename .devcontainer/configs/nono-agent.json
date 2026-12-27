@@ -30,7 +30,7 @@
     ],
     "read": ["/opt", "/run/sandbox", "/etc/claude-code", "/etc/qwen-code"],
     "deny": ["$HOME/.docker", "$HOME/.config/docker"],
-    "unix_socket_dir_bind": ["/tmp/agent/cc-socks"]
+    "unix_socket_dir_bind": ["/tmp/agent", "/tmp/agent/cc-socks"]
   },
   "environment": {
     "set_vars": {
