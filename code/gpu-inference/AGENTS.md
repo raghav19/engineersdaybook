@@ -35,15 +35,11 @@ Each module has a contract that the owner approves (`docs/agents/spec.md`). Tell
 
 Take each type, argument and block name from the registry page of the version in `.terraform.lock.hcl`: `search_provider_docs`, then `get_provider_details`.
 
-The skill `terraform-style-guide` applies, but the names below and `versions.tf` replace its rules.
+The skill `terraform-style-guide` applies, but ADR 0017 and ADR 0018 give the names. No hook checks these rules:
 
-- **Resource names** tell the object, never `main` (ADR 0018): `aws_s3_bucket.bucket`, `aws_s3_bucket_policy.bucket`. Two of one type have their role: `aws_subnet.private`, `aws_subnet.public`.
-- **AWS names** are `local.name` and `<what>` (ADR 0017).
-- **Inputs:** a new input is a contract change. The next code PR sets it in each root.
-- **Tags:** each root has them in `local.tags`. The module gets `local.tags`. `default_tags` adds `{ Component = "<name>" }`.
 - **Secrets:** the API keys and the client IP stay out of Git, the state and the plan (ADR 0016). Use an `ephemeral` resource or a write-only argument.
-- **Account ID:** take it from a reference (`aws_iam_role.ci.arn`) or `data.aws_caller_identity`. A workflow reads an ARN from a repo secret.
-- **Data:** a kept resource that holds data gets `prevent_destroy = true`.
+- **Account ID:** a workflow reads an ARN from a repo secret, so that GitHub masks it in the log.
+- **Data:** in `spec.yaml`, a kept resource that holds data has `prevent_destroy: true`.
 
 ## Run Terraform
 
