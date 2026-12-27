@@ -26,6 +26,22 @@ name = "workflow name is gpu-inference/<purpose>"
 args = ['^name: gpu-inference/[a-z0-9-]+$']
 files = '^\.github/workflows/gpu-inference-'
 
+# An executable Python file has this first line, so uv runs it with its own dependencies. ruff has no rule for it: EXE003 also accepts python3.
+[[repos.hooks]]
+id = "require-pattern"
+alias = "python-uv-script"
+name = "python script starts with uv run --script"
+args = ['^#!/usr/bin/env -S uv run --script$']
+types = ["python", "executable"]
+
+# Its dependencies are a list of name==version, for example ["pytest==9.2.0"]. An empty list is correct. ruff and ty have no rule for it.
+[[repos.hooks]]
+id = "require-pattern"
+alias = "python-pinned"
+name = "python script pins each dependency"
+args = ['^# dependencies = \[("[a-z0-9-]+==[0-9.]+"(, )?)*\]$']
+types = ["python", "executable"]
+
 [[repos]]
 repo = "local"
 
@@ -82,22 +98,6 @@ language = "system"
 entry = "ruff format"
 types = ["python"]
 
-# A script runs with uv, so it gets its own dependencies.
-[[repos.hooks]]
-id = "python-uv-script"
-name = "python script runs with uv"
-language = "pygrep"
-entry = '^#!.*[/ ]python[0-9.]*\s*$'
-types = ["python"]
-
-# A PEP 723 dependency has an exact version, for example "pytest==9.2.0".
-[[repos.hooks]]
-id = "python-pinned"
-name = "python script pins its dependencies"
-language = "pygrep"
-entry = '^#\s.*"[A-Za-z0-9_.\[\]-]+\s*([<>~!][^"]*)?"\s*[,\]]'
-types = ["python"]
-
 # ty reads ty.toml in the repo root. The build functions in tools/ are checked by their build recipe, with their own dependencies (types-pyyaml).
 # prek installs ty with the PEP 723 dependencies of the scripts, so ty finds their imports.
 # Add each new PEP 723 dependency here, with the same version.
@@ -110,7 +110,7 @@ additional_dependencies = ["ty==1.4.0", "pytest==9.2.0"]
 types = ["python"]
 exclude = '/tools/'
 
-# Finds a link to a file that does not exist. --offline: no web links. A handoff is a record of one day, so its links can be old.
+# A link in a Markdown file must go to a file that exists. Without it, a moved or deleted file leaves dead links in the docs. --offline: no web links. A handoff is a record of one day, so its links can be old.
 # Docs: https://github.com/lycheeverse/lychee
 [[repos.hooks]]
 id = "lychee"

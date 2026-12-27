@@ -63,8 +63,9 @@ fi
 # Prints only the plan of run "spec". -verbose also prints the mock state of run "base".
 sed -n '/run "spec"/,$p' <<<"$output"
 
-# Step 5: a new module has no base, so step 4 did not run tests/spec-change.tftest.hcl.
-# Run it with the spec as its own base. A change here means that a mock_resource needs a fixed value.
+# Step 5: test the mock values of a new module now, not in its second PR.
+# tests/spec-change.tftest.hcl compares the spec of main with the new spec. A new module has no spec on main, so step 4 did not run it.
+# Here it compares the spec with itself, so the plan must have no changes. A change means that a mock value is missing.
 if [[ $test == tests/spec-review.tftest.hcl ]]; then
   cp "$spec/spec.tf.json" "$spec/variables.tf" "$base/"
   output=$(terraform test -no-color -verbose -filter=tests/spec-change.tftest.hcl 2>&1) || true

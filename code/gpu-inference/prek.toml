@@ -40,14 +40,6 @@ name = "kubernetes manifest has no Secret"
 args = ['''^kind:\s*["']?Secret["']?\s*$''']
 files = '\.ya?ml$'
 
-# ADR 0018: the name of a resource tells the object, for example aws_s3_bucket.bucket.
-[[repos.hooks]]
-id = "deny-pattern"
-alias = "tf-resource-name"
-name = "terraform resource name is not main or this"
-args = ['^\s*(resource|data) "[^"]+" "(main|this)"']
-files = '\.tf$'
-
 # --- Must have: a file with no match fails ---
 
 # Trap: with two regexes in one hook, one match is enough. Give each rule its own hook.
@@ -147,13 +139,22 @@ entry = "Use modules/<group>/<block>/, accounts/<account>/bootstrap/ or accounts
 files = '\.tf$'
 exclude = '^(modules/[a-z0-9-]+/[a-z0-9-]+|accounts/[a-z0-9-]+/(bootstrap|envs/(dev|preprod|perf|prod)/[a-z]+(-[a-z]+)+-[0-9]/[a-z0-9-]+))/[^/]+$'
 
-# ADR 0017: <project>-<account>-<what>, with no region code. A new account gets its own hook.
+# ADR 0018: the name is a word of the type (aws_s3_bucket_policy.bucket) or a role (aws_subnet.private).
+# The roles are the last two words of the regex. Add each new role there.
+[[repos.hooks]]
+id = "tf-resource-name"
+name = "terraform resource name is a word of its type, or a role"
+language = "pygrep"
+entry = '^\s*(resource|data) (?!"\w*_(\w+?)(_\w*)?" "(\2|private|public)")'
+files = '\.tf$'
+
+# ADR 0017: <project>-<account>-<what>, with no region code. For each account.
 [[repos.hooks]]
 id = "aws-name-account"
-name = "AWS name in bootstrap is gpu-inference-dev-<what>"
+name = "AWS name in bootstrap is gpu-inference-<account>-<what>"
 language = "pygrep"
-entry = '"gpu-inference-(?!dev-[a-z-]+")'
-files = '^accounts/dev/bootstrap/.*\.tf$'
+entry = '"gpu-inference-(?![a-z]+-[a-z-]+")'
+files = '^accounts/[^/]+/bootstrap/.*\.tf$'
 
 # ADR 0017: <project>-<env>-<region code>, then -<what> or /<what>.
 [[repos.hooks]]
@@ -163,7 +164,8 @@ language = "pygrep"
 entry = '"gpu-inference-(?!(dev|preprod|perf|prod)-[a-z]{2,}[0-9]["/-])'
 files = '^accounts/[^/]+/envs/.*\.tf$'
 
-# A module change can break a root that calls it, for example with a new required input.
+# A root (accounts/) calls a module (modules/). A new required input in the module breaks each root that does not give it.
+# terraform_validate runs only in the folders that changed, so it does not see the broken root. This hook validates each root.
 # Not for variables.tf: a contract PR cannot change the root. The code PR does.
 [[repos.hooks]]
 id = "roots-validate"
