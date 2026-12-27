@@ -1,5 +1,6 @@
 variable "bucket" {
-  type = string
+  description = "The full name of the bucket."
+  type        = string
 
   # The S3 rule for a bucket name: 3 to 63 characters.
   validation {
@@ -20,9 +21,10 @@ variable "bucket" {
   }
 }
 
-# The tags of every resource (default_tags). The root gives them and its provider adds Component (ADR 0018).
+# The root gives the tags, and its provider adds Component (ADR 0018).
 variable "tags" {
-  type = map(string)
+  description = "The tags of every resource."
+  type        = map(string)
 
   # The root must give each of these keys.
   validation {

@@ -5,6 +5,11 @@ plugin "terraform" {
   preset  = "recommended"
 }
 
+# The preset does not have this rule.
+rule "terraform_documented_variables" {
+  enabled = true
+}
+
 # tflint --init downloads it from the GitHub release.
 plugin "aws" {
   enabled = true

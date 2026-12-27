@@ -62,3 +62,15 @@ if ! output=$(terraform test -no-color -verbose -filter="$test" 2>&1); then
 fi
 # Prints only the plan of run "spec". -verbose also prints the mock state of run "base".
 sed -n '/run "spec"/,$p' <<<"$output"
+
+# Step 5: a new module has no base, so step 4 did not run tests/spec-change.tftest.hcl.
+# Run it with the spec as its own base. A change here means that a mock_resource needs a fixed value.
+if [[ $test == tests/spec-review.tftest.hcl ]]; then
+  cp "$spec/spec.tf.json" "$spec/variables.tf" "$base/"
+  output=$(terraform test -no-color -verbose -filter=tests/spec-change.tftest.hcl 2>&1) || true
+  if ! grep -qF "No changes. Your infrastructure matches the configuration." <<<"$output"; then
+    echo "$output"
+    echo "$PWD: give each computed attribute a fixed value in tests/spec-change.tftest.hcl." >&2
+    exit 1
+  fi
+fi

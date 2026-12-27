@@ -63,6 +63,22 @@ language = "system"
 entry = "ruff format"
 types = ["python"]
 
+# A script runs with uv, so it gets its own dependencies.
+[[repos.hooks]]
+id = "python-uv-script"
+name = "python script runs with uv"
+language = "pygrep"
+entry = '^#!.*[/ ]python[0-9.]*\s*$'
+types = ["python"]
+
+# A PEP 723 dependency has an exact version, for example "pytest==9.2.0".
+[[repos.hooks]]
+id = "python-pinned"
+name = "python script pins its dependencies"
+language = "pygrep"
+entry = '^#\s.*"[A-Za-z0-9_.\[\]-]+\s*([<>~!][^"]*)?"\s*[,\]]'
+types = ["python"]
+
 # ty reads ty.toml in the repo root. The build functions in tools/ are checked by their build recipe, with their own dependencies (types-pyyaml).
 # prek installs ty with the PEP 723 dependencies of the scripts, so ty finds their imports.
 # Add each new PEP 723 dependency here, with the same version.
@@ -74,6 +90,16 @@ entry = "ty check"
 additional_dependencies = ["ty==1.4.0", "pytest==9.2.0"]
 types = ["python"]
 exclude = '/tools/'
+
+# Finds a link to a file that does not exist. --offline: no web links. A handoff is a record of one day, so its links can be old.
+# Docs: https://github.com/lycheeverse/lychee
+[[repos.hooks]]
+id = "lychee"
+name = "markdown links"
+language = "system"
+entry = "lychee --offline --no-progress"
+types = ["markdown"]
+exclude = 'docs/handoff(/|\.md$)'
 
 # Blocks a commit when an agent doc breaks the ASD-STE100 rules (AGENTS.md, "Before you finish"). Docs: .claude/skills/asd-ste100/SKILL.md
 # The two excluded docs come from the setup skill and have violations today. Remove the exclude after you fix them.
