@@ -9,9 +9,20 @@ All work in this repo follows this flow. Keep each issue, ADR and PR body short.
 | 3. Build | Always | One or more small PRs: the code, and `design.md` if the design changed |
 | 4. Hand off | You open a PR, or the session ends | A handoff comment on the tracking issue |
 
-- A small change with no choice to make starts at step 3. It needs no issue, and its PR body is the handoff.
 - Start step 3 after the PR of step 2 merges.
 - Check files (specs, tests, hooks, workflows) go in their own PR, before the code that needs them. CI fails a PR that mixes them with code. The list is in `.github/workflows/checks.yaml`.
+
+## Which path
+
+Say which path you take, in one line. Create the issue when the owner agrees on the goal. With no issue, the PR body is the handoff.
+
+| Work | Issue? | Path |
+|---|---|---|
+| Bug, clear cause | No | Failing test → fix → PR |
+| Bug, unclear cause or for later | Yes | Issue with the symptom → find the cause → failing test → fix → PR |
+| Small improvement | No | PR |
+| Improvement with a choice to make | Yes | Issue → ADR or spec PR, if needed → build PRs |
+| New project | Yes | Issue → `design.md` PR → ADR or spec PR, if needed → build PRs |
 
 ## What goes where
 
