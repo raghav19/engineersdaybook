@@ -3,6 +3,7 @@
 Question: How do we add `trivy config` to the prek hooks of this repo, so that it scans `code/gpu-inference/` for security gaps? Which hook, which flags, which network hosts, which findings on `components/account/`, and how does an agent pair a fix with a `terraform test` assert?
 
 Source: read on 2026-12-12. The pre-commit-terraform source at commit `b9e409b` (v1.109.5): `hooks/terraform_trivy.sh`, `hooks/_common.sh`, `.pre-commit-hooks.yaml`, `README.md`. The trivy docs and source at tag `v0.77.0`. The trivy-checks source at commit `671ed08f30d4`, the version that the `go.mod` of trivy v0.77.0 pins. The mise registry entry `registry/trivy.toml`. The aqua registry entry `pkgs/aquasecurity/trivy/registry.yaml`. The advisory GHSA-69fq-xp46-6x23. We did not run trivy: the sandbox cannot run a binary from the scratchpad.
+Related: [terraform-lifecycle-verification](terraform-lifecycle-verification.md): trivy does not merge an override file, and `--skip-files` prevents the false findings.
 
 Related: [prek-nested-projects](prek-nested-projects.md): how `common::per_dir_hook` makes one run for each folder.
 
