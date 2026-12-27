@@ -1,6 +1,8 @@
-# The route of the Prometheus UI through Traefik. You open it on your laptop and need no port-forward.
-# Only the Host header prometheus.agent-ops.test selects this route. The route of Bookinfo has no hostname, and the Gateway API gives the longer hostname the priority.
-# Add a line to /etc/hosts on your laptop: `<address of the node> prometheus.agent-ops.test`. Use the Tailscale address.
+# The routes of the Prometheus UI and the Grafana UI through Traefik. You open them on your laptop and need no port-forward.
+# On the test cluster of the sandbox: http://prometheus.localhost:18080 and http://grafana.localhost:18080.
+# The Host header selects the route. The route of Bookinfo has no hostname, and the Gateway API gives the longer hostname the priority.
+# For a remote cluster, add a line to /etc/hosts on your laptop: `<address of the node> prometheus.agent-ops.test grafana.agent-ops.test`. Use the Tailscale address.
+# The user of Grafana is `admin`. The password is in the Secret `kube-prometheus-stack-grafana`.
 # Prometheus has no login. Keep the ports 80 and 443 of the node closed to the public (see the firewall section of the README).
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
@@ -14,6 +16,7 @@ spec:
       sectionName: web
   hostnames:
     - prometheus.agent-ops.test
+    - prometheus.localhost
   rules:
     - matches:
         - path:
@@ -22,3 +25,25 @@ spec:
       backendRefs:
         - name: kube-prometheus-stack-prometheus
           port: 9090
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: grafana
+  namespace: monitoring
+spec:
+  parentRefs:
+    - name: traefik-gateway
+      namespace: kube-system
+      sectionName: web
+  hostnames:
+    - grafana.agent-ops.test
+    - grafana.localhost
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: kube-prometheus-stack-grafana
+          port: 80

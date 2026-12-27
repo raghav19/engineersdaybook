@@ -71,6 +71,12 @@ Traefik of k3s listens on your machine only: `127.0.0.1:18080` for HTTP and `127
 
 Give the `HTTPRoute` or the `Ingress` such a host name. For example, `grafana.localhost` opens at `http://grafana.localhost:18080`. The Gateway API needs `code/agent-ops/platform/addons/traefik`, which turns it on in Traefik.
 
+To install the platform of `code/agent-ops`, run this on the host in that folder: `KUBE_CONTEXT=sandbox-k3s just up`. Then open:
+
+- **Grafana:** `http://grafana.localhost:18080`, with the user `admin`. Get the password with `kubectl --context sandbox-k3s -n monitoring get secret kube-prometheus-stack-grafana -o jsonpath='{.data.admin-password}' | base64 -d`.
+- **Prometheus:** `http://prometheus.localhost:18080`.
+- **Bookinfo:** `http://bookinfo.localhost:18080/productpage`.
+
 ### The ways in and out
 
 | From | To | Result |
