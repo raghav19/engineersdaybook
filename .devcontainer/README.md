@@ -24,7 +24,7 @@ The sandbox keeps the agent useful and limits what a fooled agent can do. It has
 |---|---|
 | Private data | The agent works in a private clone. It holds placeholders, not real tokens. The real tokens stay in the agent proxy. |
 | Untrusted content | The sandbox cannot stop it, because the agent must read. The other two steps limit the damage. |
-| Outside communication | The agent is on an internal Docker network with no route out. The only address that it can reach is the agent proxy. The proxy allows listed hosts, methods and paths, and it refuses private addresses, except the Docker networks for the k3s API ([Read the cluster](#read-the-cluster)). An unlisted host gets 403. You add a host with one command: [Allow a host](#allow-a-host). |
+| Outside communication | The agent is on an internal Docker network with no route out. The only address that it can reach is the agent proxy, plus the optional [test cluster](#use-the-test-cluster). The proxy allows listed hosts, methods and paths, and it refuses private addresses. An unlisted host gets 403. You add a host with one command: [Allow a host](#allow-a-host). |
 
 The [sandbox of Claude Code](https://www.anthropic.com/engineering/claude-code-sandboxing) uses the same idea: a proxy outside the sandbox is the only way out, and it enforces approved domains.
 
@@ -40,7 +40,7 @@ This sandbox applies each concept as follows:
 |---|---|
 | 1 The wall | A Docker container on `runc`. The root file system is read-only. The container has no capabilities. Inside it, nono limits each agent to the paths, sockets and processes of its profile. |
 | 2 Workspace | A private clone of the repo. The `.git` folder of your checkout is a read-only mount. |
-| 3 Network gate | An internal Docker network leads only to the agent proxy. The proxy allows listed hosts, methods and paths, and it refuses private addresses, except the Docker networks for the k3s API ([Read the cluster](#read-the-cluster)). An unlisted host gets 403. |
+| 3 Network gate | An internal Docker network leads only to the agent proxy. The proxy allows listed hosts, methods and paths, and it refuses private addresses. An unlisted host gets 403. |
 | 4 Key holder | Bitwarden Secrets Manager, outside the host, holds the real tokens. The service `secrets` gets them into the volume `tokens`, a tmpfs, and the agent proxy swaps a placeholder for the real token. |
 | 5 Saved state | The volume `sandbox-home` keeps the clone, the logins and the histories. Herdr restores the panes. |
 | 6 You | You approve tool calls in Claude Code and follow the panes in Herdr and the audit log. `docker compose -p sandbox stop` stops the sandbox. Each task has its own worktree and branch. |
@@ -89,22 +89,29 @@ More detail:
 - [ADR 0003](docs/adr/0003-nono-on-runc.md): why nono on `runc` replaces gVisor.
 - [ADR 0006](docs/adr/0006-rootless-docker.md) and [ADR 0009](docs/adr/0009-rootless-docker-again.md): why the sandbox moves to rootless Docker, and why not to rootless Podman.
 - [ADR 0010](docs/adr/0010-secrets-sidecar.md): why a sidecar gets the tokens.
+- [ADR 0011](docs/adr/0011-k3s-test-cluster.md): an optional k3s test cluster in its own containers.
 - [Host setup](docs/host-setup.md): the one-time host setup for rootless Docker, with a command and a check for each step.
 
 ### Files
 
-A file in `agent/` goes into the agent image. Every other file stays in your checkout: it runs on your host, or a container mounts it read-only.
+A file in `agent/` goes into the agent image. `k3s/node.sh` goes into the node image of the test cluster. Every other file stays in your checkout: it runs on your host, or a container mounts it read-only.
 
 ```text
 .devcontainer/
 ├── devcontainer.json    # run config of the agent: VS Code and Zed read this file
-├── initialize.sh        # host, before each start: decrypt the Bitwarden access token, copy the cluster CAs
+├── initialize.sh        # host, before each start: decrypt the Bitwarden access token
 ├── secrets.sh           # service secrets: a new CA, one file for each token
 ├── github-app-token.sh  # service secrets: a GitHub token that lives 1 hour
 ├── compose.yaml         # the containers, the networks, the limits and the mounts
 ├── policy/
 │   ├── agent.yaml       # agent proxy: allowlist, path rules, token swap, AWS signing
 │   └── aws-config       # agent proxy: credential_process reads the file of `just aws-creds`
+├── k3s/                 # optional: the test cluster, a Compose project of its own
+│   ├── compose.yaml     # the two nodes, their networks, limits and volumes
+│   ├── Dockerfile       # the node image, with the k3s version. `just cluster-up` builds it
+│   ├── node.sh          # starts a node: only the steps that Compose cannot declare
+│   ├── server.yaml      # k3s config of the server
+│   └── worker.yaml      # k3s config of the worker
 ├── lifecycle/           # on-create.sh, a read-only mount in the agent
 ├── configs/             # tool and agent settings, a read-only mount in the agent
 │   ├── bws.toml         # service secrets: bws saves no login state
@@ -116,7 +123,7 @@ A file in `agent/` goes into the agent image. Every other file stays in your che
     └── tools/*.toml         # the tools that mise installs
 ```
 
-A change outside `agent/` needs a restart of the sandbox: [Restart the sandbox](#restart-the-sandbox). The exception is a new host: [Allow a host](#allow-a-host). A change in `agent/` needs a new image, a push and a new pin in `compose.yaml`. See [Update the agent image](#update-the-agent-image).
+A change outside `agent/` needs a restart of the sandbox: [Restart the sandbox](#restart-the-sandbox). The exceptions are a new host ([Allow a host](#allow-a-host)) and `k3s/`, which needs only `just cluster-up`. A change in `agent/` needs a new image, a push and a new pin in `compose.yaml`. See [Update the agent image](#update-the-agent-image).
 
 `devcontainer.json` is the single config: it runs the agent (VS Code and Zed auto-detect it). The lifecycle hooks run the scripts from the read-only mount of `lifecycle/`, so a change of a script needs no new image.
 
@@ -161,8 +168,7 @@ Do these steps once, in your main checkout.
 The Docker daemon runs as your user, not as root. If the agent escapes its container, it is a host uid that owns no file.
 
 1. On Arch, [get the two scripts of Docker](docs/host-setup.md#2-get-the-scripts-of-docker). Other packages of Docker hold them.
-2. [Link our two settings](docs/host-setup.md#4-link-our-settings).
-3. Follow the official guide: [Rootless mode](https://docs.docker.com/engine/security/rootless/). While rootful Docker runs, use [these options](docs/host-setup.md#5-install-the-daemon).
+2. Follow the official guide: [Rootless mode](https://docs.docker.com/engine/security/rootless/). While rootful Docker runs, use [these options](docs/host-setup.md#4-install-the-daemon).
 
 Do not select the Docker context `rootless` yet: the sandbox supports it after #797. The switch and the way back are in [Host setup](docs/host-setup.md).
 
@@ -413,9 +419,24 @@ Herdr passes only Kitty graphics, so the `image` mode of the plugin works only o
 
 `configs/managed-settings.json` holds the security settings of Claude Code. `compose.yaml` mounts it read-only, so the agent cannot change it. Each setting, the case that it stops, and its gaps: [Claude Code settings](docs/security-controls.md#claude-code-settings).
 
-## Read the cluster
+## Use the test cluster
 
-The agent reads the k3s cluster through the agent proxy, with a placeholder token. The setup steps, the checks and the limits: [The k3s API](docs/networking.md#the-k3s-api).
+A small k3s cluster is optional: one server and one worker. The agents are admin, so they can test an addon before a PR. It needs [rootless Docker](docs/host-setup.md) and [two host settings](docs/networking.md#the-test-cluster).
+
+Run these on the host, in your main checkout, after the first start of the sandbox:
+
+```shell
+just cluster-up      # start the cluster
+just cluster-down    # stop it and keep its data
+just cluster-wipe    # remove it with all its data, but keep the downloaded images
+just cluster-clean-images  # delete the downloaded images that no container uses
+```
+
+- **In the sandbox:** `kubectl` and `helm` use the cluster.
+- **On your machine:** `kubectl --context sandbox-k3s`.
+- **In your browser:** `http://<name>.localhost` for each `HTTPRoute` or `Ingress` with the host name `<name>.localhost`.
+
+A pod can reach the Internet and your local network, and the proxy does not see it. Do not put a real secret in the cluster. The checks and the limits: [The test cluster](docs/networking.md#the-test-cluster).
 
 ## Use AWS
 
