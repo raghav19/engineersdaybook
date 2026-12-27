@@ -60,7 +60,9 @@ Handoff <YYYY-MM-DD HH:MM UTC>
 **Links:** research notes, files, and the skills to load
 ```
 
-The handoff is complete when a new session can continue from the issue and git alone.
+- The handoff is complete when a new session can continue from the issue and git alone.
+- If a discussion stops before a decision, create the issue and write the handoff there.
+- Move each fact that stays useful after the work to a research note, an ADR or `design.md`.
 
 Work from before 2026-12-28 can have its handoff in `docs/handoff.md`.
 
