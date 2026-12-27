@@ -11,12 +11,11 @@ A guard stops a bad value early, with a clear error. Use the first row that fits
 | is outside Terraform and changes by itself, for example a quota | `check` block. It only warns. |
 | already stops the plan with a clear error: a single-object data source with no match, a bad CIDR in `cidrsubnet()` | nothing |
 
-- The owner reviews each guard.
-- Example of a `validation`: `code/gpu-inference/modules/storage/s3/variables.tf`.
+Example of a `validation`: `modules/storage/s3/variables.tf`.
 
 ## Prove a condition with a bad value
 
-Each `precondition`, `postcondition` and `check` gets one run with a bad value in `tests/guards.tftest.hcl` of its module. The file is part of the contract, so the owner approves it with the spec. A text compare is not a proof: a weaker `local` keeps the text of the condition the same.
+Each `precondition`, `postcondition` and `check` gets one run with a bad value in `tests/guards.tftest.hcl` of its module.
 
 ```hcl
 run "good_values_pass" {
@@ -36,9 +35,9 @@ run "two_subnets_are_refused" {
 - Use the first value past the limit. For a limit of 63 characters, use 64.
 - Break one condition in each run. `expect_failures` names the resource, not the condition.
 - Keep the run `good_values_pass`. Without it, a condition that refuses each value also passes.
-- A `validation` needs no run. The spec and the code use the same `variables.tf`.
+- A `validation` needs no run.
 
-`code-validate` runs this file on the code when the file exists. A weak or absent condition fails with `Missing expected failure`. `spec-validate` does not run it, so an error in the file shows only in the code PR.
+Only `code-validate` runs this file, so an error in it shows in the code PR. A weak or absent condition fails with `Missing expected failure`.
 
 A mock gives a data source an empty list or a random value, and its condition then fails in each test. Put one good value for the data source at the end of each `.tftest.hcl` file of the module, outside the runs:
 
