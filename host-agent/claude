@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Starts Claude in nono, in the same folder of the agent's clone. The alias `claude` runs it: README.md
+set -euo pipefail
+
+here=$(dirname "$(realpath "$0")")
+nono=$(command -v nono) || { echo "claude: nono is not installed. See $here/README.md" >&2; exit 1; }
+
+# A worktree gives the name of its main clone.
+repo=$(basename "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")")
+folder=$HOME/agents/$repo/$(git rev-parse --show-prefix)
+[ -d "$folder" ] || { echo "claude: $folder does not exist. See $here/README.md" >&2; exit 1; }
+cd "$folder"
+
+# env -i: no variable of your shell reaches the agent, for example an AWS key.
+# The mise shims select the tool versions of the current folder.
+# No exec: Herdr finds the agent by HERDR_AGENT in the environment of this script.
+env -i HOME="$HOME" USER="$USER" TERM="${TERM:-}" COLORTERM="${COLORTERM:-}" LANG="${LANG:-}" NONO_NO_UPDATE_CHECK=1 \
+    PATH="$HOME/agents/home/.local/share/mise/shims:/usr/bin" \
+    "$nono" run -s --profile "$here/nono.json" --allow-cwd -- /usr/lib/claude-code/claude "$@"

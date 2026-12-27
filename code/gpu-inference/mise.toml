@@ -1,0 +1,8 @@
+# All the tools of this project. Run `mise install` in this folder.
+[tools]
+just = "1.60"
+yq = "4.55"
+terraform = "1.17"
+tflint = "0.66"
+trivy = "0.77"
+aws-cli = "2"
