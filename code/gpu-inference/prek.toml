@@ -40,6 +40,22 @@ name = "kubernetes manifest has no Secret"
 args = ['''^kind:\s*["']?Secret["']?\s*$''']
 files = '\.ya?ml$'
 
+# ADR 0016: Terraform makes the secret with no value. `just api-key` writes the value, so no key is in the Terraform state.
+[[repos.hooks]]
+id = "deny-pattern"
+alias = "tf-no-secret-value"
+name = "terraform sets and reads no secret value"
+args = ['aws_secretsmanager_secret_version']
+files = '(\.tf|/spec\.yaml)$'
+
+# ADR 0016: your IP comes from TF_VAR_client_ip. The repo is public, so no address of one host (/32) is in Git.
+[[repos.hooks]]
+id = "deny-pattern"
+alias = "tf-no-host-ip"
+name = "terraform has no IP address of one host"
+args = ['"[0-9.]+/32"']
+files = '(\.tf|/spec\.yaml)$'
+
 # ADR 0017: in bootstrap, an AWS name is gpu-inference-<account>-<what>, with no region code.
 [[repos.hooks]]
 id = "deny-pattern"
