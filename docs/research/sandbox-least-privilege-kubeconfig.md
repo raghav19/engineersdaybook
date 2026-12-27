@@ -11,6 +11,8 @@ Source: Research date 2026-11-05. Versions and commits:
 - GitHub docs: `github/docs` at `main`. The packages page last changed on 2026-07-09 (`4250a7b9dc`).
 - Repo: `8cd1073`.
 
+Related: [kubernetes-guardrails-an-admin-cannot-change](kubernetes-guardrails-an-admin-cannot-change.md): another answer for a local k3d cluster. The agent is admin, and rules from disk stop its pods.
+
 Related: [kubernetes-manifest-harness](kubernetes-manifest-harness.md): agrees with verdict 3. The agent deploys by GitOps: it pushes a preview artifact, and Flux on a disposable kind cluster applies it, so the sandbox needs no write. It adds that kind and k3d nodes are privileged containers, so cluster-admin there can reach the host.
 
 Related: [k3s-crun-and-kubeconfig-group](k3s-crun-and-kubeconfig-group.md): agrees with the kubeconfig row (mode 600 by default, a group with a mode). It adds that the mode in the config file needs quotes.

@@ -6,6 +6,3 @@ cd "${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}" # RAM. Only your user can op
 # Only your user on this host can decrypt the Bitwarden access token.
 systemd-creds --user decrypt --name=bws-token ~/.config/credstore.encrypted/bws-token - >sandbox-bws-token
 chmod 0644 sandbox-bws-token # The service secrets has another uid.
-
-# The public CAs of your k3d clusters, for the proxy.
-k3d kubeconfig get --all | yq '.clusters[].cluster.certificate-authority-data | @base64d' >sandbox-kube-ca.crt

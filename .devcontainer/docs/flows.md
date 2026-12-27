@@ -54,7 +54,7 @@ sequenceDiagram
     participant GH as GitHub
     participant Agent as agent sandbox
     You->>CLI: devcontainer up
-    CLI->>CLI: initialize.sh on the host: decrypt the access token, copy the cluster CAs
+    CLI->>CLI: initialize.sh on the host: decrypt the access token
     CLI->>Compose: up
     Compose->>Secrets: start
     Secrets->>Secrets: make a CA and a key for the reload API
@@ -143,7 +143,7 @@ sequenceDiagram
     end
 ```
 
-The proxy reads the method and the path after it ends TLS with its CA. A host in `domains` takes every method and every path. A host in `rules` takes only the methods and the paths of its rules, so a write goes to one GitHub repository only. The proxy refuses to connect to a private address (`upstream_deny_cidrs`), also for a listed host. The Docker networks (`172.16.0.0/12`) are the one exception: [Read the cluster](../README.md#read-the-cluster).
+The proxy reads the method and the path after it ends TLS with its CA. A host in `domains` takes every method and every path. A host in `rules` takes only the methods and the paths of its rules, so a write goes to one GitHub repository only. The proxy refuses to connect to a private address (`upstream_deny_cidrs`), also for a listed host.
 
 ## Each new host
 

@@ -21,10 +21,7 @@ proxy:
     - 127.0.0.0/8
     - "::1/128"
     - 10.0.0.0/8
-    # 172.16.0.0/12 is absent on purpose: the k3s API listens on the host gateway 172.17.0.1.
-    # Trap: this lets the proxy dial every Docker network. README.md#read-the-cluster
-    # TODO: allow only 172.17.0.1 and restore 172.16.0.0/12 here, when iron-proxy has a per-address allow option.
-    # Check: the proxy still reaches the API and refuses 172.18.0.1.
+    - 172.16.0.0/12
     - 192.168.0.0/16
     - 100.64.0.0/10
     - 169.254.0.0/16
@@ -184,11 +181,6 @@ transforms:
         # The proxy does not limit the tools. The settings files and the central gateway do.
         - {host: api.githubcopilot.com, methods: [CONNECT]}
         - {host: api.githubcopilot.com, methods: [GET, POST, DELETE], paths: ["/mcp", "/mcp/"]}
-        # The k3s API on the host. Reads only. The ClusterRole sandbox-reader limits the kinds.
-        # The proxy cannot match a port, so these paths also limit other host ports.
-        # /metrics also matches the node exporter.
-        - {host: kubernetes, methods: [CONNECT]}
-        - {host: kubernetes, methods: [GET, HEAD], paths: ["/api", "/api/*", "/apis", "/apis/*", "/openapi", "/openapi/*", "/version", "/metrics", "/healthz", "/livez", "/readyz"]}
   - name: secrets
     config:
       secrets:
@@ -215,11 +207,6 @@ transforms:
           replace: {proxy_value: sandbox-placeholder-GHCR_PUSH_TOKEN, match_headers: [Authorization]}
           rules:
             - {host: ghcr.io}
-        # The k3s API. Replaces the placeholder of configs/kubeconfig for kubernetes only.
-        - source: {type: file, path: /run/secrets/KUBE_TOKEN}
-          replace: {proxy_value: sandbox-placeholder-KUBE_TOKEN, match_headers: [Authorization]}
-          rules:
-            - {host: kubernetes}
   # The AWS APIs and the AWS MCP server.
   # The AWS CLI and the MCP proxy sign with placeholder keys (compose.yaml).
   # This transform removes that signature and signs again with the real role credentials.
