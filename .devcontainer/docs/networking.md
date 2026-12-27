@@ -88,50 +88,40 @@ To install the platform of `code/agent-ops`, run this on the host in that folder
 | The agent to the API and the web ports of `k3s-server` | Open, on the network `sandbox-k3s-api` |
 | Your machine to the API at `127.0.0.1:16443` and to the web UIs at `127.0.0.1:80` | Open |
 | A pod or a node to the Internet | Open. The proxy does not see it, so do not put a real secret in the cluster |
-| A pod or a node to your machine, the local network, the agent, the proxy | Blocked by the firewall rules in `k3s/node.sh` |
+| A pod or a node to your local network, your router and your machine at its network address | Open. No firewall blocks it |
+| A pod or a node to `127.0.0.1` of your machine | Closed by the default of rootless Docker. Open while the old drop-in `rootless.conf` for `docker.service` is there |
+| A pod or a node to the proxy | Closed. They share no network |
+| A pod on `k3s-server` to the agent container | Open, on the network `sandbox-k3s-api` |
 
 `127.0.0.1:80` and `127.0.0.1:16443` are the only ports on your machine. The other ports in `k3s/compose.yaml` are open only between the containers. Trap: `ss -ltn` shows `0.0.0.0` for the two ports, because rootless Docker opens them that way. A connection to the network address of your machine still gets a reset and no data.
 
-A privileged pod is root in its node, but not on your machine. It cannot change the firewall rules, because they are outside the network namespace of the cluster. It sees no device and no file of your machine.
+A privileged pod is root in its node, but not on your machine. It sees no device and no file of your machine.
 
 The agent gets the certificates from the volume `sandbox-k3s-tls`, read-only. `configs/kubeconfig` is a fixed file of this repo. A kubeconfig from the cluster could hold an `exec` command, which would run in the sandbox.
 
 ### The image cache
 
-Each node keeps its images in a Docker volume on your disk: `sandbox-k3s_server-images` and `sandbox-k3s_worker-images`. A new cluster uses them, so an addon that you installed before does not download again.
+Each node keeps its images in a Docker volume on your disk: `sandbox-k3s_server-images` and `sandbox-k3s_worker-images`. A new cluster uses them, so an addon that you installed before does not download again. `just cluster-wipe` keeps them.
 
-- **One version of each image.** When a container uses a version, the node removes the other versions of that image within some minutes. Two versions stay only while containers use both.
-- **An image that no container uses** stays, in one version. The next project that needs it starts fast.
-- Kubernetes has no such rule. It removes images only by disk space or by [age](https://kubernetes.io/docs/concepts/architecture/garbage-collection/#container-image-lifecycle), and a restart resets the age. So `k3s/node.sh` has a small loop for it.
+Old versions stay until you delete them. Run these on the host:
 
-An agent is root in the nodes, so it can change a cached image, and a wipe keeps that image. To empty the cache, stop the cluster, then remove the two volumes:
+- **Delete the images that no container uses:** `just cluster-clean-images`. Install your addons first, because it deletes each image that is not in use. One version of each image is then left, unless your addons use two.
+- **Delete all images:** `just cluster-down`, then `docker volume rm sandbox-k3s_server-images sandbox-k3s_worker-images`. An agent is root in the nodes, so it can change a cached image. This removes such a change.
 
-```shell
-just cluster-down
-docker volume rm sandbox-k3s_server-images sandbox-k3s_worker-images
-```
+With an empty cache and a slow connection, a Helm release can stop after 5 minutes. Install it again: the images that arrived are in the cache.
 
-### Reset the cluster
+### Get a new cluster
 
-`just cluster-wipe` and `just cluster-up` give a new cluster. An agent can do the same with only `kubectl`. Each node starts empty when the file `keep` is missing:
-
-```shell
-reset() { kubectl debug node/$1 --profile=sysadmin --image=busybox:1.37 -- sh -c "rm /host/var/lib/rancher/keep; sleep $2; pkill -9 -f '^k3s (server|agent)'"; }
-reset k3s-worker 20  # The worker must start after the server has its new token.
-sleep 3
-reset k3s-server 0
-```
-
-Done when `kubectl get nodes` lists 2 nodes with `Ready` and an `AGE` below 2 minutes. It takes about 1 minute. The new cluster has new certificates. The sandbox gets them at once. On the host, run `just cluster-up` to renew the context `sandbox-k3s`. It also starts a worker that stays out.
+Run `just cluster-wipe`, then `just cluster-up` on the host. An agent cannot do this, so it asks the user.
 
 ### Limits
 
 - **The kernel is shared.** An addon that changes the kernel, such as Cilium, does not work. A kernel bug can open a way out of the container.
-- **Memory.** The limits are in `k3s/compose.yaml`. Addons go to the worker first.
+- **Memory.** The limits are in `k3s/compose.yaml`. Addons go to the worker first. When a node is full, Linux kills a process in it.
 - **Between the nodes,** a pod with `hostNetwork` is open only on the ports 9100 and 10250, and on 80, 443 and 6443 of the server.
 - **A new Wi-Fi network** can stop an image download that runs. Restart the pod.
 - `docker compose -p sandbox down` prints `Resource is still in use` for `sandbox-k3s-api` while the cluster runs. This is not an error.
-- The hook `deny-delete.sh` stops `kubectl delete` of an agent on this cluster too. `helm uninstall` and a [reset](#reset-the-cluster) work.
+- The hook `deny-delete.sh` stops `kubectl delete` of an agent on this cluster too. `helm uninstall` works.
 
 ## The AWS API
 
@@ -179,7 +169,7 @@ Do these steps after each sandbox start, and when the role session expires:
 - `../policy/agent.yaml`: `tunnel_listen`, the address of the tunnel and the transform `aws_auth`.
 - `../k3s/compose.yaml`: the optional test cluster.
 - `../k3s/Dockerfile`: the node image and the k3s version.
-- `../k3s/node.sh`: the start of a node, with its firewall rules and the image loop.
+- `../k3s/node.sh`: the start of a node, with only the steps that Compose cannot declare.
 - `../k3s/server.yaml` and `../k3s/worker.yaml`: the k3s config of each node.
 - `../configs/kubeconfig`: the kubeconfig of the agent. The certificates come from the cluster.
 - `../policy/aws-config`: the AWS config of the proxy, with `credential_process`.

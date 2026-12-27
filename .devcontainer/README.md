@@ -109,7 +109,7 @@ A file in `agent/` goes into the agent image. `k3s/node.sh` goes into the node i
 ├── k3s/                 # optional: the test cluster, a Compose project of its own
 │   ├── compose.yaml     # the two nodes, their networks, limits and volumes
 │   ├── Dockerfile       # the node image, with the k3s version. `just cluster-up` builds it
-│   ├── node.sh          # starts a node: the firewall rules, rootlesskit and k3s
+│   ├── node.sh          # starts a node: only the steps that Compose cannot declare
 │   ├── server.yaml      # k3s config of the server
 │   └── worker.yaml      # k3s config of the worker
 ├── lifecycle/           # on-create.sh, a read-only mount in the agent
@@ -429,13 +429,14 @@ Run these on the host, in your main checkout, after the first start of the sandb
 just cluster-up      # start the cluster
 just cluster-down    # stop it and keep its data
 just cluster-wipe    # remove it with all its data, but keep the downloaded images
+just cluster-clean-images  # delete the downloaded images that no container uses
 ```
 
 - **In the sandbox:** `kubectl` and `helm` use the cluster.
 - **On your machine:** `kubectl --context sandbox-k3s`.
 - **In your browser:** `http://<name>.localhost` for each `HTTPRoute` or `Ingress` with the host name `<name>.localhost`.
 
-A pod has open Internet, and the proxy does not see it. Do not put a real secret in the cluster. The checks and the limits: [The test cluster](docs/networking.md#the-test-cluster).
+A pod can reach the Internet and your local network, and the proxy does not see it. Do not put a real secret in the cluster. The checks and the limits: [The test cluster](docs/networking.md#the-test-cluster).
 
 ## Use AWS
 

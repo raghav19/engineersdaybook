@@ -71,7 +71,7 @@ cluster-up:
     docker network inspect sandbox-k3s-api >/dev/null || { echo 'cluster-up: start the sandbox first' >&2; exit 1; }
     {{ cluster }} up -d --wait --build
     # Takes only certificates: a kubeconfig from the cluster could run a command on your machine.
-    cert() { {{ cluster }} exec -T -u rootless k3s-server cat "/tls/$1"; }
+    cert() { {{ cluster }} exec -T -u rootless k3s-server cat "/var/lib/rancher/k3s/server/tls/$1"; }
     kubectl config set-cluster sandbox-k3s --server=https://127.0.0.1:16443 --embed-certs --certificate-authority=<(cert server-ca.crt)
     kubectl config set-credentials sandbox-k3s --embed-certs --client-certificate=<(cert client-admin.crt) --client-key=<(cert client-admin.key)
     kubectl config set-context sandbox-k3s --cluster=sandbox-k3s --user=sandbox-k3s
@@ -86,6 +86,12 @@ cluster-down:
 # remove the test cluster with all its data. The downloaded images stay. Run it on the host
 cluster-wipe: cluster-down
     docker volume rm -f sandbox-k3s_server sandbox-k3s_worker
+    # k3s does not start with the certificates of an old cluster. The sandbox uses the volume, so only its files go.
+    docker run --rm -v sandbox-k3s-tls:/tls --entrypoint find sandbox-k3s-node /tls -mindepth 1 -delete
+
+# delete each downloaded image that no container of the test cluster uses. Run it on the host, with your addons installed
+cluster-clean-images:
+    for node in k3s-server k3s-worker; do {{ cluster }} exec -T -u rootless $node sh -c 'nsenter -t $(pgrep -o -f "^k3s (server|agent)") -U -m -p --preserve-credentials crictl rmi --prune'; done
 
 # list the installed skills and where each one comes from
 skills-list:

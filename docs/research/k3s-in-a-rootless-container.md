@@ -32,7 +32,7 @@ We removed one setting at a time and started a new cluster. [measured]
 | `mount --make-rshared /` | The node exporter fails |
 
 - The address of the container must equal the address inside `rootlesskit` (`--cidr`). Otherwise a pod with `hostNetwork` has an address that the other node cannot reach. [measured]
-- The kubelet reads the memory of the host, not the limit of the container. `eviction-hard` with the difference makes it respect the limit. [measured]
+- The kubelet reads the memory of the host, not the limit of the container. `eviction-hard` with the difference makes it respect the limit. `.devcontainer/k3s/` does not set it. [measured]
 - The k3s server grew to 1.3 GiB while many CRDs installed. `GOMEMLIMIT` stops this. [measured]
 - `kubectl wait --for=create` with two names stops at once when both are missing. With one name it waits. kubectl 1.37.4. [measured]
 
@@ -40,10 +40,10 @@ We removed one setting at a time and started a new cluster. [measured]
 
 From a privileged pod with the disk, the network and the processes of its node, on each of the two nodes: [measured]
 
-- The loopback of the host, the LAN, the router, the agent and its proxy are blocked. Each target answered a control container at the same time.
+- With a firewall rule in the container, the loopback of the host, the LAN, the router, the agent and its proxy are blocked. Each target answered a control container at the same time. `.devcontainer/k3s/` does not have this rule: ADR 0011.
 - No device of the host is visible, and `mknod` is refused. The cgroups of the host user and the switches in `/sys` and `/proc` are read-only.
-- The k3s user cannot change the firewall rules. They are in the network namespace of the container, and k3s runs in another one.
-- Without the firewall rules, a pod reached the loopback of the host and the LAN.
+- The k3s user cannot change such a rule. It is in the network namespace of the container, and k3s runs in another one.
+- Without the rule, a pod reached the LAN and the router. It reached the loopback of the host only through the setting `DOCKERD_ROOTLESS_ROOTLESSKIT_DISABLE_HOST_LOOPBACK=false`, which was on in this test. A pod on the server also reached the agent container.
 
 What stays open: the kernel is shared, and pods have open Internet. [inference]
 

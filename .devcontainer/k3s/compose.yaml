@@ -4,15 +4,29 @@ name: sandbox-k3s
 x-node: &node
   image: sandbox-k3s-node
   pull_policy: never
+  # rootlesskit makes uid 1000 look like root to k3s. https://github.com/rootless-containers/rootlesskit
+  entrypoint:
+    - /node.sh
+    # k3s gets its own network, and it can change only that one.
+    - --net=slirp4netns
+    - --disable-host-loopback
+    - --port-driver=builtin
+    # k3s writes to these folders.
+    - --copy-up=/etc
+    - --copy-up=/run
+    # Its own processes, host name, shared memory and limits.
+    - --pidns
+    - --utsns
+    - --ipcns
+    - --cgroupns
+    - --evacuate-cgroup2=init
   # Not `privileged`: a node sees no device of your machine.
   cap_add: [SYS_ADMIN, NET_ADMIN]
   security_opt: [seccomp=unconfined, systempaths=unconfined]
   devices: [/dev/net/tun]
-  # Starts a node again after the agent resets it, but not after a reboot.
+  # Starts a node again after an error, but not after a reboot.
   restart: on-failure
 x-environment: &environment
-  # The addresses of the two nodes. The firewall of each node lets them through.
-  NODES: 172.31.91.100,172.31.92.100
   K3S_CONFIG_FILE: /k3s.yaml
 services:
   k3s-server:
@@ -49,8 +63,8 @@ services:
     volumes:
       - ./server.yaml:/k3s.yaml:ro
       - server:/var/lib/rancher
-      - server-images:/images
-      - tls:/tls
+      - server-images:/var/lib/rancher/k3s/agent/containerd
+      - tls:/var/lib/rancher/k3s/server/tls
       - /sys:/mnt/sys
     healthcheck:
       test: ["CMD", "kubectl", "--kubeconfig=/var/lib/rancher/etc/k3s/k3s.yaml", "get", "--raw=/readyz"]
@@ -74,7 +88,7 @@ services:
     volumes:
       - ./worker.yaml:/k3s.yaml:ro
       - worker:/var/lib/rancher
-      - worker-images:/images
+      - worker-images:/var/lib/rancher/k3s/agent/containerd
       - server:/server:ro
       - /sys:/mnt/sys
     depends_on:
