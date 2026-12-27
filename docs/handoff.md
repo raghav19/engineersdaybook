@@ -4,12 +4,7 @@ A handoff document lets a fresh session continue a piece of work without the old
 
 A handoff is a record of one day. It can be out of date. For the sandbox as it runs now, read `.devcontainer/README.md` first. The sandbox is rootless Docker on `runc`, run by the devcontainer CLI and Docker Compose, with iron-proxy. nono runs each AI agent in the container. The Podman and Quadlet design, the `krun` microVM design and the Valkey build queue are not current.
 
-## How to add one
-
-1. Write the document in the `docs/handoff/` folder of the project that owns the work.
-2. Add one entry to the top of the list below. Give the date, the title, the path and the status.
-3. In the document, link the specs, PRs and files. Do not copy them.
-4. Leave out secrets and personal data.
+This list is closed. A new handoff is a comment on the tracking issue (`docs/agents/delivery-flow.md`).
 
 ## The list
 
