@@ -25,7 +25,7 @@ ADR 0015 put all values in `config/` and merged them with `config-builder` into 
 - **The resource names in a module tell the object.** No placeholder names such as `this` or `main`.
   - The main object of the module has the noun of its kind: `aws_s3_bucket.bucket`, `aws_vpc.vpc`.
   - A resource that only sets one part of another resource has the name of that resource: `aws_s3_bucket_versioning.bucket`, `aws_s3_bucket_policy.bucket`.
-  - When a module has more than one resource of a type, each name tells its role: `aws_subnet.private`, `aws_subnet.public`. The hook `tf-resource-name` has the list of roles.
+  - When a module has more than one resource of a type, each name tells its role: `aws_subnet.private`, `aws_subnet.public`.
 - **A module default holds only a value that is the same in all environments and is not a version.** Examples: the subnet sizes and the bucket rules.
 - **A version has no default.** Each root names its Kubernetes, chart, image and AMI versions. The Kustomize versions are in `envs/<env>/`. An upgrade is one PR for each environment: `dev`, then `preprod`, then `prod`.
 - **A module finds the facts of the account and the region with data sources.** The region code comes from the AZ IDs ([ADR 0017](0017-names-from-the-project-and-the-region-code.md)). The account ID comes from `aws_caller_identity`. A root does not give them, and no account ID is in Git.

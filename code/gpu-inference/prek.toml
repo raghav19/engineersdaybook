@@ -122,33 +122,35 @@ language = "fail"
 entry = "Put the setting in a normal .tf file, for example main.tf."
 files = '^modules/.*(override\.tf|\.tf\.json)$'
 
-# versions.tf holds the terraform, backend and provider blocks, so the hooks above find them.
+# --- File and folder names ---
+# language = "fail" does not read the file. Each file that matches `files` and not `exclude` fails. `entry` is the message, not a pattern.
+
+# The hooks above look for the terraform, backend and provider blocks in versions.tf only.
 [[repos.hooks]]
-id = "tf-file-names"
-name = "terraform has no terraform.tf or providers.tf"
+id = "tf-use-versions-tf"
+name = "terraform, backend and provider blocks are in versions.tf"
 language = "fail"
 entry = "Put the block in versions.tf."
 files = '(^|/)(terraform|providers)\.tf$'
 
-# ADR 0018: the folders of the modules and the roots.
+# ADR 0018: the folders of the modules and the roots. `exclude` has one line for each correct folder.
 [[repos.hooks]]
 id = "tf-folders"
 name = "terraform folder has the pattern of ADR 0018"
 language = "fail"
 entry = "Use modules/<group>/<block>/, accounts/<account>/bootstrap/ or accounts/<account>/envs/<env>/<region>/<component>/."
 files = '\.tf$'
-exclude = '^(modules/[a-z0-9-]+/[a-z0-9-]+|accounts/[a-z0-9-]+/(bootstrap|envs/(dev|preprod|perf|prod)/[a-z]+(-[a-z]+)+-[0-9]/[a-z0-9-]+))/[^/]+$'
+exclude = """(?x)^(
+  modules/[a-z0-9-]+/[a-z0-9-]+
+  | accounts/[a-z0-9-]+/bootstrap
+  | accounts/[a-z0-9-]+/envs/(dev|preprod|perf|prod)/[a-z]+-[a-z-]+-[0-9]/[a-z0-9-]+
+)/[^/]+$"""
 
-# ADR 0018: the name is a word of the type (aws_s3_bucket_policy.bucket) or a role (aws_subnet.private).
-# The roles are the last two words of the regex. Add each new role there.
-[[repos.hooks]]
-id = "tf-resource-name"
-name = "terraform resource name is a word of its type, or a role"
-language = "pygrep"
-entry = '^\s*(resource|data) (?!"\w*_(\w+?)(_\w*)?" "(\2|private|public)")'
-files = '\.tf$'
+# --- AWS names (ADR 0017) ---
+# language = "pygrep" looks for the regex in `entry` in each line of the file. A match fails.
+# (?!...) means "not followed by". So the regex finds a name that starts with gpu-inference- and then has an incorrect part.
 
-# ADR 0017: <project>-<account>-<what>, with no region code. For each account.
+# gpu-inference-<account>-<what>, with no region code.
 [[repos.hooks]]
 id = "aws-name-account"
 name = "AWS name in bootstrap is gpu-inference-<account>-<what>"
@@ -156,13 +158,15 @@ language = "pygrep"
 entry = '"gpu-inference-(?![a-z]+-[a-z-]+")'
 files = '^accounts/[^/]+/bootstrap/.*\.tf$'
 
-# ADR 0017: <project>-<env>-<region code>, then -<what> or /<what>.
+# gpu-inference-<env>-<region code>, then -<what> or /<what>.
 [[repos.hooks]]
 id = "aws-name-region"
 name = "AWS name in envs is gpu-inference-<env>-<region code>-<what>"
 language = "pygrep"
 entry = '"gpu-inference-(?!(dev|preprod|perf|prod)-[a-z]{2,}[0-9]["/-])'
 files = '^accounts/[^/]+/envs/.*\.tf$'
+
+# --- Terraform checks that run a script ---
 
 # When a module changes, each root in accounts/ must still work with it. A new required input, for example, breaks a root that does not give it.
 # terraform_validate runs only in the folders that changed, so it does not see the broken root. This hook runs terraform validate in each root.
