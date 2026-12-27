@@ -26,7 +26,7 @@ Each AWS resource of the lab needs a name. The names of 2026-12-11 had the regio
   - Each AZ is a literal in the root, such as `az1`. The module makes the AZ ID: `"${local.region_code}-az1"`.
 - **Each component builds the prefix once**, in `local.name`. Each resource adds only its `<what>`: `bucket = "${local.name}-weights"`.
 - **The contract of each module proves each name** ([#708](https://github.com/raghav19/engineersdaybook/issues/708)). The owner approves each name in `spec.yaml`. The hook `code-validate` stops code that makes a different name. A `validation` in `variables.tf` stops an input name with no `<project>-` prefix. The check needs no AWS access. This replaces `check-names.py` (#761).
-- **The check runs by default.** prek runs it after each edit of a `.tf` file in `modules/` (the Claude Code hook `prek-on-edit.sh`), at each commit, and in CI for each PR.
+- **The check runs by default.** prek runs it at each commit that changes a `.tf` file in `modules/`, and in CI for each PR.
 
 ### The names
 
