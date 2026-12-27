@@ -27,7 +27,7 @@ The **kept components** (`bootstrap`, `storage`) stay. The **daily components** 
 | change the NLB, the gateway or the WAF | `docs/front-door.md` |
 | change a vLLM setting or a rung | `docs/concepts.md`, then `docs/glossary.md` for the math |
 | size the nodes or estimate the load | `docs/capacity-model.md` |
-| continue the work of an earlier session | the newest file in `docs/handoff/` |
+| continue the work of an earlier session | the newest `Handoff` comment of the tracking issue. For older work, the newest file in `docs/handoff/` |
 | draft or change the contract of a module, or fix a failed `spec-validate` or `code-validate` | `docs/agents/spec.md` |
 | add a `validation`, a `precondition`, a `postcondition` or a `check` block | `docs/agents/guards.md` |
 
