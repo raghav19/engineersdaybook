@@ -94,12 +94,13 @@ name = "terraform accounts: versions.tf has the AWS provider"
 args = ['^provider "aws" \{']
 files = '^accounts/.*/versions\.tf$'
 
-# The provider puts the tags of the root on each resource.
+# The provider puts the tags of the root and the Component tag on each resource.
 [[repos.hooks]]
 id = "require-pattern"
 alias = "tf-accounts-default-tags"
-name = "terraform accounts: versions.tf has default_tags"
-args = ['^\s*default_tags \{']
+name = "terraform accounts: default_tags has local.tags and Component"
+# This line is valid only in default_tags, for example: tags = merge(local.tags, { Component = "bootstrap" })
+args = ['^\s*tags = merge\(local\.tags, \{ Component = "[a-z0-9-]+" \}\)$']
 files = '^accounts/.*/versions\.tf$'
 
 # ADR 0018: each backend locks its state. terraform validate does not check a backend argument.
