@@ -1,6 +1,6 @@
-# Lock lifecycle and the backend with Terraform override files
+# Check lifecycle, conditions and the backend against the contract
 
-Question: How can the contract of a Terraform module hold `lifecycle` (`prevent_destroy`), `depends_on` and the backend (`use_lockfile`)? Can a Terraform builtin do it with no compare script?
+Question: How can the contract of a Terraform module hold `lifecycle` (`prevent_destroy`), the conditions, `depends_on` and the backend (`use_lockfile`)? Can a Terraform builtin do it with no compare script?
 
 Source: read on 2026-12-27: https://developer.hashicorp.com/terraform/language/files/override. Spikes in the agent sandbox on 2026-12-27 with Terraform v1.17.3, trivy v0.77.0 and `yq`, on scratch copies of `code/gpu-inference/modules/storage/s3/`, with no AWS calls. The earlier options are in a comment on #708: https://github.com/raghav19/engineersdaybook/issues/708#issuecomment-7786329877
 
@@ -10,8 +10,9 @@ Evidence tags: **[doc]** the page above. **[spike]** a local test. **[repo]** a 
 
 1. **`terraform validate` checks only the spec.** It finds a wrong key in the `lifecycle` block of `spec.yaml`. It does not compare the code with the spec. `code-validate` also passes when the spec says `prevent_destroy: true` and the code says `false`. [spike]
 2. **An override file sets the value with no script.** Terraform merges `lifecycle_override.tf` over `main.tf`. The value of the override wins. When the owner approves each override file, a code pull request cannot make the value weaker. [doc] [spike] [inference]
-3. **It works for `lifecycle` and the backend, not for `depends_on`.** [doc] [spike]
-4. **It has costs.** Trivy does not merge override files. A new module cannot have the override before its code. The docs say to use override files only in special circumstances. [doc] [spike]
+3. **An override file does not work for all blocks.** Terraform refuses `precondition`, `postcondition`, `validation`, `check` and `depends_on` in it. It ignores `replace_triggered_by` with no error. [doc] [spike]
+4. **A compare of the spec and the code covers all these blocks.** `spec.yaml` holds the blocks, and `yq` and `jq` print one line for each value. A `diff` of the two lists finds each change. [spike]
+5. **An override file has costs.** Trivy does not merge override files. A new module cannot have the override before its code. The docs say to use override files only in special circumstances. [doc] [spike]
 
 ## The override file
 
@@ -44,18 +45,44 @@ resource "aws_s3_bucket" "bucket" {
 
 tflint and `terraform fmt` pass with the override. [spike]
 
+## Each block in an override file
+
+| Block | Result |
+|---|---|
+| `prevent_destroy`, `ignore_changes`, `create_before_destroy` | Terraform merges it. [spike] |
+| `precondition`, `postcondition` | "Can't override precondition blocks", also when the original has none. [spike] |
+| `validation` of a variable, `precondition` of an output, `check` | Error. A `check` block can be in its own file with a normal name. [spike] |
+| `moved`, `import` | Error. [spike] |
+| `replace_triggered_by` | No error and no effect: the plan passes with a reference to a resource that does not exist. The same line in `main.tf` fails. [spike] |
+
+## The compare
+
+```sh
+jq -c --stream 'select(length == 2) | .[0] |= map(strings)
+  | select(.[0][0] == "check" or (.[0][3] | IN("lifecycle", "depends_on")))
+  | .[1] |= if type == "string" then sub("^\\$\\{(?<x>.*)\\}$"; .x; "s") | gsub("\\s+"; " ") else . end' | sort
+```
+
+The input is `yq -o json spec.yaml` for the spec and `cat *.tf | yq -p hcl -o json` for the code.
+
+- It found 9 of 9 changes: a weaker or absent block of each kind, an extra `ignore_changes` value and an extra `replace_triggered_by`. The order of the resources makes no difference. [spike]
+- **Trap:** `yq -p hcl` writes two `precondition` blocks as duplicate keys. `jq` without `--stream` keeps only the last one and gives no error. [spike]
+- A comment or parentheses in a condition of the code make the compare fail. The spec and the code need the same expression text. [spike]
+- The compare does not check which `error_message` belongs to which `condition`. [inference]
+- `terraform validate` accepts `lifecycle`, two `precondition` blocks, `depends_on` and `check` in the shape of `spec.yaml`. [spike]
+- `modules/storage/s3/main.tf` has `prevent_destroy` and two `depends_on` that `spec.yaml` does not have. [spike] [repo]
+
 ## Other options
 
 | Option | Result |
 |---|---|
-| Compare the `lifecycle` blocks of `spec.yaml` and the `.tf` files with `yq -p hcl` and `diff` | It finds `false` against `true`. It needs some lines in `code-validate.sh`. `yq` writes the expression of a `precondition` with no `${...}`, so that block needs one more rule. [spike] |
 | `terraform test` with `plan_options { replace = [...] }` | It proves `prevent_destroy` only. The run must fail to pass the check, so a script must read the error. [spike] |
 | A backend in its own `backend.tf`, on the check list | It needs no override, because a backend is a top-level block. [inference] |
 
 ## Not checked
 
 - The `s3` backend in an override file. The spike used the `local` backend.
-- `precondition` and `postcondition` in an override file.
+- The compare inside `code-validate.sh`. The spike ran it alone.
 - The trivy argument through the prek hook `terraform_trivy`. The spike ran `trivy config` directly.
 
 ## What no option covers

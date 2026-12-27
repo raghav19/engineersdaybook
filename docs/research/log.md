@@ -621,7 +621,7 @@ The pin job of PR #630 now commits with a GitHub App token. The run of each bot 
 - `kubernetes-manifest-harness.md`: added a `Related:` line.
 - `flate-offline-flux-check.md`: new note.
 
-## [2026-12-27] ingest | Lock lifecycle and the backend with Terraform override files
+## [2026-12-27] ingest | Check lifecycle, conditions and the backend against the contract
 
 - `terraform-plan-spec-check-tools.md`: added a `Related:` line.
 - `terraform-native-policy-tools.md`: added a `Related:` line.
