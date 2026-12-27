@@ -1,16 +1,10 @@
 # Sandbox network
 
-The agent sandbox sits on an internal Docker network. Its only way out is the proxy, which allows only the hosts in `.devcontainer/policy/agent.yaml`.
+The only way out is the proxy. It allows the hosts in `.devcontainer/policy/agent.yaml`. A `403` usually means that the host is not in the list. Do not work around it.
 
-If a tool, download or API call gets a `403` inside the sandbox, the target host is likely missing from the list. Do not try to work around it. In research, first look for the fact in `docs/research/` and on the hosts of `agent.yaml`. When a source there gives the fact, use it and go on. Otherwise ask the user to approve the hosts:
+1. In research, look for the fact in `docs/research/` and on the allowed hosts first.
+2. If it is not there, stop. Name every host that the task needs, with one reason for each, and ask the user to approve the set.
+3. After the approval, ask the user to add the hosts under `domains` in `policy/agent.yaml` on the host, and to run `just proxy-reload`. Then retry.
 
-1. Name every host that the task needs, with one reason for each. The reason is the source that you will cite. The user approves the whole set, so you do not ask again for each host.
-2. Mark each fact from a blocked host as unverified. Name the host that would confirm it.
-
-After the user approves, tell the user to run the command for the call on the host:
-
-Add the host under `domains` in `policy/agent.yaml`. Then run `just proxy-reload`.
-
-The reload applies the edit at once, so retry the call when the user confirms. The same steps apply a wildcard (`*.example.com`) or a path rule.
-
-A host for research stays a local edit of the user. Do not put it in a commit or a pull request. Save the facts in a note in `docs/research/`. The next run finds them there and needs no host. A host that a build or a tool needs goes into the file by a pull request.
+- Mark a fact from a blocked host as unverified, and name the host.
+- A host for research stays a local edit of the user. A host that a build or a tool needs goes in a PR.

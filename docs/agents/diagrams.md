@@ -10,3 +10,4 @@ Draw a flow or a system as a diagram, and keep the text short. Use a Mermaid `se
 - Match the style of the newest `.drawio`. Make boxes `rounded=1` and arrows `curved=1`.
 - Start each arrow of a fan at a different point on its source box. Leave 80 px between joined rows.
 - Take every fact from a repo file. Before you report, check that the XML parses and read every label in the PNG.
+- A PR body shows only an SVG. Push it first, then link it as `https://github.com/raghav19/engineersdaybook/blob/<sha>/<path>.svg?raw=true`.
