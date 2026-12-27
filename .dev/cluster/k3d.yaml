@@ -1,4 +1,4 @@
-# The disposable test cluster: README.md#the-test-cluster. Keys: https://k3d.io/stable/usage/configfile/
+# The disposable test cluster: ../README.md#the-test-cluster. Keys: https://k3d.io/stable/usage/configfile/
 apiVersion: k3d.io/v1alpha5
 kind: Simple
 metadata: {name: test}

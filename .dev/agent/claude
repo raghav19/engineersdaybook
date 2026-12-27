@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Starts Claude in nono, in the same folder of the agent's clone. The alias `claude` runs it: README.md
+# Starts Claude in nono, in the same folder of the agent's clone. The alias `claude` runs it: ../README.md
 set -euo pipefail
 
 here=$(dirname "$(realpath "$0")")
-nono=$(command -v nono) || { echo "claude: nono is not installed. See $here/README.md" >&2; exit 1; }
+nono=$(command -v nono) || { echo "claude: nono is not installed. See $here/../README.md" >&2; exit 1; }
 
 # A worktree gives the name of its main clone.
 repo=$(basename "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")")
 folder=$HOME/agents/$repo/$(git rev-parse --show-prefix)
-[ -d "$folder" ] || { echo "claude: $folder does not exist. See $here/README.md" >&2; exit 1; }
+[ -d "$folder" ] || { echo "claude: $folder does not exist. See $here/../README.md" >&2; exit 1; }
 cd "$folder"
 
 # env -i: no variable of your shell reaches the agent, for example an AWS key.

@@ -1,7 +1,7 @@
 {
   "meta": {
     "name": "host-agent",
-    "description": "Claude on the host. It can use ~/agents, your mise tools (read-only) and iron-proxy. README.md"
+    "description": "Claude on the host. It can use ~/agents, your mise tools (read-only) and iron-proxy. ../README.md"
   },
   "workdir": { "access": "readwrite" },
   "filesystem": {

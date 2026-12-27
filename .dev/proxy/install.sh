@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Installs the agent proxy as two system services. Run it with sudo from your own clone: README.md
+# Installs the agent proxy as two system services. Run it with sudo from your own clone: ../README.md
 set -euo pipefail
 
 here=$(dirname "$(realpath "$0")")
-sandbox=$here/../.devcontainer
+sandbox=$here/../../.devcontainer
 tools=$(getent passwd "${SUDO_USER:?run this with sudo}" | cut -d: -f6)/.local/share/mise/installs
 lib=/usr/local/lib/agent-proxy
-[ -s /etc/credstore.encrypted/bws-token ] || { echo "install: make the credential first. See $here/README.md" >&2; exit 1; }
+[ -s /etc/credstore.encrypted/bws-token ] || { echo "install: make the credential first. See $here/../README.md" >&2; exit 1; }
 
 id agent-proxy >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/bin/nologin agent-proxy
 
