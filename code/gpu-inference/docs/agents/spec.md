@@ -1,6 +1,6 @@
 # The contract of a module
 
-The contract of a module is its end state. The owner approves it in the contract PR, before the code exists (ADR 0018, ADR 0019). Paths in this file start at `code/gpu-inference/`, unless the text names the repo root.
+The contract is the end state of a module. The owner approves it in the contract PR, before the code exists (ADR 0018, ADR 0019). Paths start at `code/gpu-inference/`, unless the text names the repo root.
 
 ## The files
 
@@ -14,22 +14,22 @@ The contract of a module is its end state. The owner approves it in the contract
 
 ## The hooks
 
-`prek.toml` runs these hooks in each module that has a changed file (`lib/hooks/module.sh`). A new module gets them with no change to the hook config.
+| Hook | Runs in | Passes when |
+|---|---|---|
+| `spec-validate` | the contract PR | the spec and `variables.tf` are valid Terraform, and the mock plan works |
+| `code-validate` | the code PR | the code makes exactly the spec: the same plan, the same `lifecycle` settings, and each condition stops its bad value |
 
-- `spec-validate` (contract PR, `lib/hooks/spec-validate.sh`) runs when `spec.yaml`, `variables.tf`, `tests/terraform.tfvars`, `tests/spec-review.tftest.hcl` or `tests/spec-change.tftest.hcl` changes. It runs `terraform validate` on the spec with `variables.tf`, then prints the mock plan of the spec:
-  - A new module (no `spec.yaml` on `main`) gets `spec-review`: the plan from an empty state.
-  - A changed spec gets `spec-change`: a mock apply of the spec of `main`, then a plan of your spec. That plan uses the real provider, fake keys and no refresh. It shows each update, replace and destroy.
-  - The workflow `gpu-inference/preview` posts the same plan as one PR comment. The owner reviews it there.
-- `code-validate` (code PR, `lib/hooks/code-validate.sh`) runs when a `.tf` file of the module or `tests/spec-vs-code.tftest.hcl` changes, but not for `variables.tf` alone. First it compares each `lifecycle` setting of the resources with the spec, because a plan does not show them. The order of a list counts. It leaves out the conditions. Then the test run `spec` applies the spec into a mock state, and the test run `code` plans the code against that state. Each change in the plan of the test run `code` is a difference, for example `~ noncurrent_days = 90 -> 30`. Last, it runs `tests/guards.tftest.hcl` when the module has this file: each condition of the code must stop its bad value. Change the Terraform to meet the spec. A new resource gets its spec entry from the owner first, then its code.
-- `terraform_tflint_module` runs tflint in the module with the values of `tests/terraform.tfvars`, so the AWS rules check real values.
-- The pattern hooks of `prek.toml` check the backend and the provider in the roots. A module has neither.
+The comments in `lib/hooks/spec-validate.sh` and `lib/hooks/code-validate.sh` explain each step.
+
+- The spec is complete: it has each argument that the code sets. An argument that only the code has fails `code-validate`.
+- When `code-validate` fails, change the Terraform. A new resource gets its spec entry from the owner first.
+- In a `lifecycle` list, the order counts.
+- The owner reviews the mock plan in the PR comment of the workflow `gpu-inference/preview`.
 - No check reads `depends_on`. The owner reviews it in the code PR.
-
-So the spec is complete. It has each argument that the code sets, and each required argument. An argument in the code that the spec does not have is a difference.
 
 ## Draft a contract
 
-Draft each name from the registry docs of the pinned provider, as an infra developer writes code from the docs. Example: `modules/storage/s3/spec.yaml`.
+Example: `modules/storage/s3/spec.yaml`.
 
 1. Read the decisions for the component: its ADRs and the tables in `docs/`. → done: you can name each resource and each value that a decision sets.
 2. Get the provider source and version. All components use the same provider version.
@@ -50,4 +50,4 @@ Draft each name from the registry docs of the pinned provider, as an infra devel
 8. Copy the three test files from `modules/storage/s3/tests/`. In `spec-change.tftest.hcl`, write one `mock_resource` block for each resource type of the spec. Give each computed attribute a fixed value that the real provider accepts, for example `region = "us-east-1"`. → done: `tests/` has the three files, and each resource type has its `mock_resource` block.
 9. From the repo root, run `prek run --files <path of spec.yaml> <path of variables.tf> <path of tests/terraform.tfvars>`. `terraform validate` reports some errors only after you fix the first errors, so run it again after each fix. → done: exit 0.
 10. A new spec gets `spec-review` in prek, so `spec-change` does not run yet. Commit, then run `BASE=HEAD ../../../lib/hooks/spec-validate.sh` in the module folder. This runs `spec-change` with your spec as the base. → done: exit 0 and `No changes.` An error such as `Invalid String Enum Value` names a computed attribute that needs a fixed value in step 8.
-11. Open one pull request with the contract and its ADR only. The ADR gives the reason and the decision. The owner reviews each contract entry against its ADR. The code comes in the next pull request. For a new component, that pull request writes `versions.tf` and the lock file.
+11. Open one PR with the contract and its ADR only. The owner reviews each entry against its ADR. The code comes in the next PR. For a new component, that PR also writes `versions.tf` and the lock file.
