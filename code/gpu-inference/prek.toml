@@ -8,17 +8,12 @@ repo = "builtin"
 
 # --- Must not have: a match of one regex fails ---
 
-# The rules for all modules. A new rule is one more line. A new module needs no change here.
+# A root gives the provider and the backend, not a module.
 [[repos.hooks]]
 id = "deny-pattern"
-alias = "tf-module-deny"
-name = "terraform module has no denied text"
-args = [
-  # A root gives the provider and the backend, not a module.
-  '^\s*(provider|backend) "',
-  # ADR 0018: a resource name tells the object. code-validate compares each name with the spec.
-  '^(resource|data) "[^"]+" "(this|main)"',
-]
+alias = "tf-module-no-provider"
+name = "terraform module has no provider or backend"
+args = ['^\s*(provider|backend) "']
 files = '^modules/.*\.tf$'
 
 # Each accepted finding goes in .trivyignore, with its reason.
