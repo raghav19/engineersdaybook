@@ -14,7 +14,7 @@ networks:
     # Fixed IPs: HTTPS_PROXY and tunnel_listen in policy/agent.yaml name the proxy by IP.
     ipam:
       config: [{subnet: 10.200.0.0/29}]
-  # The agent reaches the API of the optional test cluster here (k3s.yaml).
+  # The agent reaches the API of the optional test cluster here (k3s/compose.yaml).
   # Trap: never add the proxy. A pod could then use the tokens of the proxy.
   k3s-api:
     name: sandbox-k3s-api

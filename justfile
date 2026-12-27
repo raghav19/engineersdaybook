@@ -60,7 +60,7 @@ aws-creds profile='admin':
     docker compose -p sandbox exec -T secrets sh -c 'cat >/tokens/AWS_CREDENTIALS.new && mv /tokens/AWS_CREDENTIALS.new /tokens/AWS_CREDENTIALS' <<<"$creds"
     echo "aws-creds: the proxy signs as profile {{ profile }} until $(jq -r .Expiration <<<"$creds")"
 
-cluster := 'docker compose -f .devcontainer/k3s.yaml'
+cluster := 'docker compose -f .devcontainer/k3s/compose.yaml'
 
 # start the optional test cluster of the sandbox, and add the kubectl context sandbox-k3s. Run it on the host, in your main checkout, after the first start of the sandbox. See .devcontainer/docs/networking.md#the-test-cluster
 [script('bash')]
@@ -69,7 +69,7 @@ cluster-up:
     # Trap: on rootful Docker, k3s would run as your user.
     [[ $(docker info -f '{{{{.SecurityOptions}}') == *name=rootless* ]] || { echo 'cluster-up: the cluster needs rootless Docker. See .devcontainer/docs/host-setup.md' >&2; exit 1; }
     docker network inspect sandbox-k3s-api >/dev/null || { echo 'cluster-up: start the sandbox first' >&2; exit 1; }
-    {{ cluster }} up -d --wait
+    {{ cluster }} up -d --wait --build
     # Takes only certificates: a kubeconfig from the cluster could run a command on your machine.
     cert() { {{ cluster }} exec -T -u rootless k3s-server cat "/tls/$1"; }
     kubectl config set-cluster sandbox-k3s --server=https://127.0.0.1:16443 --embed-certs --certificate-authority=<(cert server-ca.crt)

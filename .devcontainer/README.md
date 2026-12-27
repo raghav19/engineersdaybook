@@ -94,7 +94,7 @@ More detail:
 
 ### Files
 
-A file in `agent/` goes into the agent image. Every other file stays in your checkout: it runs on your host, or a container mounts it read-only.
+A file in `agent/` goes into the agent image. `k3s/node.sh` goes into the node image of the test cluster. Every other file stays in your checkout: it runs on your host, or a container mounts it read-only.
 
 ```text
 .devcontainer/
@@ -106,7 +106,12 @@ A file in `agent/` goes into the agent image. Every other file stays in your che
 ├── policy/
 │   ├── agent.yaml       # agent proxy: allowlist, path rules, token swap, AWS signing
 │   └── aws-config       # agent proxy: credential_process reads the file of `just aws-creds`
-├── k3s.yaml             # optional: the test cluster, a Compose project of its own
+├── k3s/                 # optional: the test cluster, a Compose project of its own
+│   ├── compose.yaml     # the two nodes, their networks, limits and volumes
+│   ├── Dockerfile       # the node image, with the k3s version. `just cluster-up` builds it
+│   ├── node.sh          # starts a node: the firewall rules, rootlesskit and k3s
+│   ├── server.yaml      # k3s config of the server
+│   └── worker.yaml      # k3s config of the worker
 ├── lifecycle/           # on-create.sh, a read-only mount in the agent
 ├── configs/             # tool and agent settings, a read-only mount in the agent
 │   ├── bws.toml         # service secrets: bws saves no login state
@@ -118,7 +123,7 @@ A file in `agent/` goes into the agent image. Every other file stays in your che
     └── tools/*.toml         # the tools that mise installs
 ```
 
-A change outside `agent/` needs a restart of the sandbox: [Restart the sandbox](#restart-the-sandbox). The exception is a new host: [Allow a host](#allow-a-host). A change in `agent/` needs a new image, a push and a new pin in `compose.yaml`. See [Update the agent image](#update-the-agent-image).
+A change outside `agent/` needs a restart of the sandbox: [Restart the sandbox](#restart-the-sandbox). The exceptions are a new host ([Allow a host](#allow-a-host)) and `k3s/`, which needs only `just cluster-up`. A change in `agent/` needs a new image, a push and a new pin in `compose.yaml`. See [Update the agent image](#update-the-agent-image).
 
 `devcontainer.json` is the single config: it runs the agent (VS Code and Zed auto-detect it). The lifecycle hooks run the scripts from the read-only mount of `lifecycle/`, so a change of a script needs no new image.
 

@@ -1,0 +1,89 @@
+# The optional k3s test cluster: one server and one worker. `just cluster-up` starts it.
+# Docs: ../docs/networking.md#the-test-cluster
+name: sandbox-k3s
+x-node: &node
+  image: sandbox-k3s-node
+  pull_policy: never
+  # Not `privileged`: a node sees no device of your machine.
+  cap_add: [SYS_ADMIN, NET_ADMIN]
+  security_opt: [seccomp=unconfined, systempaths=unconfined]
+  devices: [/dev/net/tun]
+  # Starts a node again after the agent resets it, but not after a reboot.
+  restart: on-failure
+x-environment: &environment
+  # The addresses of the two nodes. The firewall of each node lets them through.
+  NODES: 172.31.91.100,172.31.92.100
+  K3S_CONFIG_FILE: /k3s.yaml
+services:
+  k3s-server:
+    <<: *node
+    # The Dockerfile has the k3s version. The worker uses the same image.
+    # Trap: provenance, or `build` in both services, makes `just cluster-up` restart a cluster that runs.
+    build: {context: ., provenance: false}
+    hostname: k3s-server
+    mem_limit: 1280m
+    environment:
+      <<: *environment
+      ROLE: server
+      # Without it, k3s grows over mem_limit when many addons install.
+      GOMEMLIMIT: 800MiB
+    # The network of the node and its open ports. Trap: the range must match `networks`.
+    # Ports: web, API, pod network (8472), node exporter (9100) and kubelet (10250).
+    command:
+      - --cidr=172.31.91.0/24
+      - --publish=0.0.0.0:80:80/tcp
+      - --publish=0.0.0.0:443:443/tcp
+      - --publish=0.0.0.0:6443:6443/tcp
+      - --publish=0.0.0.0:8472:8472/udp
+      - --publish=0.0.0.0:9100:9100/tcp
+      - --publish=0.0.0.0:10250:10250/tcp
+    networks:
+      nodes: {ipv4_address: 172.31.91.100}
+      api: {}
+    # The web UIs (HTTP and HTTPS) and the API, for your machine only.
+    ports: ["127.0.0.1:18080:80", "127.0.0.1:18443:443", "127.0.0.1:16443:6443"]
+    volumes:
+      - ./server.yaml:/k3s.yaml:ro
+      - server:/var/lib/rancher
+      - server-images:/images
+      - tls:/tls
+      - /sys:/mnt/sys
+    healthcheck:
+      test: ["CMD", "kubectl", "--kubeconfig=/var/lib/rancher/etc/k3s/k3s.yaml", "get", "--raw=/readyz"]
+      start_period: 60s
+      start_interval: 1s
+  k3s-worker:
+    <<: *node
+    hostname: k3s-worker
+    mem_limit: 2816m
+    environment:
+      <<: *environment
+      ROLE: agent
+    command:
+      - --cidr=172.31.92.0/24
+      - --publish=0.0.0.0:8472:8472/udp
+      - --publish=0.0.0.0:9100:9100/tcp
+      - --publish=0.0.0.0:10250:10250/tcp
+    networks:
+      nodes: {ipv4_address: 172.31.92.100}
+    volumes:
+      - ./worker.yaml:/k3s.yaml:ro
+      - worker:/var/lib/rancher
+      - worker-images:/images
+      - server:/server:ro
+      - /sys:/mnt/sys
+    depends_on:
+      k3s-server: {condition: service_healthy}
+volumes:
+  server: {}
+  worker: {}
+  # The image cache of each node. `just cluster-wipe` keeps it.
+  server-images: {}
+  worker-images: {}
+  # ../compose.yaml makes this volume and the network `api`.
+  tls: {external: true, name: sandbox-k3s-tls}
+networks:
+  nodes:
+    ipam:
+      config: [{subnet: 172.31.88.0/21}]
+  api: {external: true, name: sandbox-k3s-api}

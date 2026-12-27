@@ -1,18 +1,18 @@
 # k3s in a container on rootless Docker
 
 Question: how do we run 2 k3s nodes on rootless Docker with no `privileged` container? An AI agent must be cluster admin and install normal addons.
-Source: tests on 2026-12-27 with k3s `v1.37.4+k3s1`, `docker:29.10.2-dind-rootless` and rootless Docker 29.10.1 (pasta, cgroup v2, kernel 7.3). The k3s docs `docs/advanced.md` at `main`. The k3d source at `v5.9.0`. A tag shows the evidence: `[doc]`, `[src]`, `[measured]` or `[inference]`.
+Source: tests on 2026-12-27 with k3s `v1.37.4+k3s1` and rootless Docker 29.10.1 (pasta, cgroup v2, kernel 7.3). The tests of the settings table used the tools of `docker:29.10.2-dind-rootless`. The final node image has the same settings on Alpine 3.25 with rootlesskit 3.1.0. The k3s docs `docs/advanced.md` at `main`. The k3d source at `v5.9.0`. A tag shows the evidence: `[doc]`, `[src]`, `[measured]` or `[inference]`.
 Related: [kubernetes-guardrails-an-admin-cannot-change](kubernetes-guardrails-an-admin-cannot-change.md): the other way, with rules in the cluster. Those rules refuse addons that need the node, for example the node exporter.
 Related: [k3d-rootless-engines](k3d-rootless-engines.md): k3d on rootless Docker. This note adds why the limits do not fit on k3d.
 
 ## Answer
 
-Run k3s under `rootlesskit`, as uid 1000 of a container that has `SYS_ADMIN`, `NET_ADMIN`, no seccomp profile and no path masks. The file is `.devcontainer/k3s.yaml`. The container is the boundary, so the cluster needs no rule.
+Run k3s under `rootlesskit`, as uid 1000 of a container that has `SYS_ADMIN`, `NET_ADMIN`, no seccomp profile and no path masks. The files are in `.devcontainer/k3s/`. The container is the boundary, so the cluster needs no rule.
 
 ## What the k3s docs say
 
 - Rootless mode is experimental. "Multi-node rootless clusters, or multiple rootless k3s processes on the same node, are not currently supported." [doc: [Advanced options](https://docs.k3s.io/advanced#running-rootless-servers-experimental)]
-- We do not use `k3s --rootless`. `k3s.yaml` starts `rootlesskit` with its own options and starts normal k3s in it. Each node has its own container, address and pod network. Two nodes work. [measured]
+- We do not use `k3s --rootless`. `node.sh` starts `rootlesskit` with its own options and starts normal k3s in it. Each node has its own container, address and pod network. Two nodes work. [measured]
 - A k3s update can break this. Test each new version. [inference]
 
 ## Why not k3d

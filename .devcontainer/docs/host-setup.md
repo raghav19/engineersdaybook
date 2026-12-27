@@ -68,15 +68,15 @@ getsubids "$USER"
 getsubids -g "$USER"
 ```
 
-Check: each line starts with `0: <user> 100000`, and the count is 65536 or more. Container uid 1000 of the agent is then host uid `100999`.
+Check: each line starts with `0: <user> 100000`, and the count is 165536 or more. Container uid 1000 of the agent is then host uid `100999`. The sandbox alone needs only 65536, but the pods of the optional [test cluster](networking.md#the-test-cluster) use the container uids 100000 to 165535.
 
 If you have no range, add one:
 
 ```shell
-sudo usermod --add-subuids 100000-165535 --add-subgids 100000-165535 "$USER"
+sudo usermod --add-subuids 100000-265535 --add-subgids 100000-265535 "$USER"
 ```
 
-If your range starts at another number, change it. Trap: rootless Podman keeps its files with the uids of the old range. Run `podman system reset` first if you do not need them.
+If your range starts at another number or is too small, change it in `/etc/subuid` and `/etc/subgid`. Trap: rootless Podman keeps its files with the uids of the old range. Run `podman system reset` first if you do not need them.
 
 ### 4. Install the daemon
 
