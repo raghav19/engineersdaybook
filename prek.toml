@@ -42,16 +42,16 @@ name = "python script pins each dependency"
 args = ['^# dependencies = \[("[a-z0-9-]+==[0-9.]+"(, )?)*\]$']
 types = ["python", "executable"]
 
+# An ADR has the file name NNNN-<title>.md, for example 0017-names-from-the-project.md.
+[[repos.hooks]]
+id = "require-filename-pattern"
+alias = "adr-file-name"
+name = "ADR file name is NNNN-<title>.md"
+args = ['^[0-9]{4}-[a-z0-9-]+\.md$']
+files = '(^|/)docs/adr/'
+
 [[repos]]
 repo = "local"
-
-[[repos.hooks]]
-id = "adr-file-name"
-name = "ADR file name is NNNN-<title>.md"
-language = "fail"
-entry = "Use four digits and a title in lower case, for example 0017-names-from-the-project.md."
-files = '(^|/)docs/adr/'
-exclude = '(^|/)docs/adr/[0-9]{4}-[a-z0-9-]+\.md$'
 
 [[repos.hooks]]
 id = "gitleaks"

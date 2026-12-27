@@ -40,6 +40,41 @@ name = "kubernetes manifest has no Secret"
 args = ['''^kind:\s*["']?Secret["']?\s*$''']
 files = '\.ya?ml$'
 
+# ADR 0017: in bootstrap, an AWS name is gpu-inference-<account>-<what>, with no region code.
+[[repos.hooks]]
+id = "deny-pattern"
+alias = "aws-name-account"
+name = "AWS name in bootstrap is gpu-inference-<account>-<what>"
+# (?!...) means "not followed by": the regex finds a name with an incorrect part after gpu-inference-.
+args = ['"gpu-inference-(?![a-z]+-[a-z-]+")']
+files = '^accounts/[^/]+/bootstrap/.*\.tf$'
+
+# ADR 0017: in envs, an AWS name is gpu-inference-<env>-<region code>, then -<what> or /<what>.
+[[repos.hooks]]
+id = "deny-pattern"
+alias = "aws-name-region"
+name = "AWS name in envs is gpu-inference-<env>-<region code>-<what>"
+# (?!...) means "not followed by": the regex finds a name with an incorrect part after gpu-inference-.
+args = ['"gpu-inference-(?!(dev|preprod|perf|prod)-[a-z]{2,}[0-9]["/-])']
+files = '^accounts/[^/]+/envs/.*\.tf$'
+
+# Terraform applies an override file last. code-validate does not know that order. Put the setting in a normal .tf file, for example main.tf.
+# Docs: https://developer.hashicorp.com/terraform/language/files/override
+[[repos.hooks]]
+id = "deny-filename-pattern"
+alias = "tf-module-no-override"
+name = "terraform module has no override or .tf.json file"
+args = ['(override\.tf|\.tf\.json)$']
+files = '^modules/'
+
+# The hooks below look for the terraform, backend and provider blocks in versions.tf only.
+[[repos.hooks]]
+id = "deny-filename-pattern"
+alias = "tf-use-versions-tf"
+name = "terraform, backend and provider blocks are in versions.tf"
+args = ['^(terraform|providers)\.tf$']
+files = '\.tf$'
+
 # --- Must have: a file with no match fails ---
 
 # Trap: with two regexes in one hook, one match is enough. Give each rule its own hook.
@@ -113,60 +148,21 @@ hooks = [
 [[repos]]
 repo = "local"
 
-# Terraform applies an override file last. code-validate does not know that order.
-# Docs: https://developer.hashicorp.com/terraform/language/files/override
-[[repos.hooks]]
-id = "tf-module-no-override"
-name = "terraform module has no override or .tf.json file"
-language = "fail"
-entry = "Put the setting in a normal .tf file, for example main.tf."
-files = '^modules/.*(override\.tf|\.tf\.json)$'
-
-# --- File and folder names ---
-# language = "fail" does not read the file. Each file that matches `files` and not `exclude` fails. `entry` is the message, not a pattern.
-
-# The hooks above look for the terraform, backend and provider blocks in versions.tf only.
-[[repos.hooks]]
-id = "tf-use-versions-tf"
-name = "terraform, backend and provider blocks are in versions.tf"
-language = "fail"
-entry = "Put the block in versions.tf."
-files = '(^|/)(terraform|providers)\.tf$'
-
-# ADR 0018: the folders of the modules and the roots. `exclude` has one line for each correct folder.
+# ADR 0018: each .tf file is in a module folder, a bootstrap folder or a component folder.
+# The filename hooks of prek read only the file name, not the folder. So this hook is different from the hooks above.
 [[repos.hooks]]
 id = "tf-folders"
 name = "terraform folder has the pattern of ADR 0018"
+# "fail" does not read the file: each file that the hook gets fails. entry is the message.
 language = "fail"
 entry = "Use modules/<group>/<block>/, accounts/<account>/bootstrap/ or accounts/<account>/envs/<env>/<region>/<component>/."
 files = '\.tf$'
+# The correct folders. The hook does not get these files, so they pass. A .tf file in a different folder fails.
 exclude = """(?x)^(
   modules/[a-z0-9-]+/[a-z0-9-]+
   | accounts/[a-z0-9-]+/bootstrap
   | accounts/[a-z0-9-]+/envs/(dev|preprod|perf|prod)/[a-z]+-[a-z-]+-[0-9]/[a-z0-9-]+
 )/[^/]+$"""
-
-# --- AWS names (ADR 0017) ---
-# language = "pygrep" looks for the regex in `entry` in each line of the file. A match fails.
-# (?!...) means "not followed by". So the regex finds a name that starts with gpu-inference- and then has an incorrect part.
-
-# gpu-inference-<account>-<what>, with no region code.
-[[repos.hooks]]
-id = "aws-name-account"
-name = "AWS name in bootstrap is gpu-inference-<account>-<what>"
-language = "pygrep"
-entry = '"gpu-inference-(?![a-z]+-[a-z-]+")'
-files = '^accounts/[^/]+/bootstrap/.*\.tf$'
-
-# gpu-inference-<env>-<region code>, then -<what> or /<what>.
-[[repos.hooks]]
-id = "aws-name-region"
-name = "AWS name in envs is gpu-inference-<env>-<region code>-<what>"
-language = "pygrep"
-entry = '"gpu-inference-(?!(dev|preprod|perf|prod)-[a-z]{2,}[0-9]["/-])'
-files = '^accounts/[^/]+/envs/.*\.tf$'
-
-# --- Terraform checks that run a script ---
 
 # When a module changes, each root in accounts/ must still work with it. A new required input, for example, breaks a root that does not give it.
 # terraform_validate runs only in the folders that changed, so it does not see the broken root. This hook runs terraform validate in each root.
