@@ -25,7 +25,7 @@
 <rect x="1110" y="258" width="250" height="72" rx="10" fill="#f8cecc" stroke="#b85450" stroke-width="1"/>
 <text x="1235.0" y="277.0" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="1235.0" dy="0" font-weight="bold">Files your shell runs</tspan><tspan x="1235.0" dy="17">~/.bashrc, shell history,</tspan><tspan x="1235.0" dy="17">your mise state</tspan></text>
 <rect x="840" y="346" width="250" height="72" rx="10" fill="#d5e8d4" stroke="#82b366" stroke-width="1"/>
-<text x="965.0" y="365.0" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="965.0" dy="0" font-weight="bold">Unix sockets</tspan><tspan x="965.0" dy="17">Its own, in</tspan><tspan x="965.0" dy="17">/tmp/agent/cc-socks</tspan></text>
+<text x="965.0" y="365.0" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="965.0" dy="0" font-weight="bold">Unix sockets</tspan><tspan x="965.0" dy="17">Its own, in</tspan><tspan x="965.0" dy="17">/tmp/agent</tspan></text>
 <rect x="1110" y="346" width="250" height="72" rx="10" fill="#f8cecc" stroke="#b85450" stroke-width="1"/>
 <text x="1235.0" y="365.0" text-anchor="middle" dominant-baseline="central" font-size="14"><tspan x="1235.0" dy="0" font-weight="bold">Other Unix sockets</tspan><tspan x="1235.0" dy="17">SSH agent, VS Code,</tspan><tspan x="1235.0" dy="17">Herdr, BuildKit</tspan></text>
 <rect x="840" y="434" width="250" height="72" rx="10" fill="#d5e8d4" stroke="#82b366" stroke-width="1"/>
