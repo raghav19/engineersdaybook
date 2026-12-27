@@ -27,5 +27,4 @@ No check reads `depends_on`. The owner reviews it in the code PR.
 6. Write `variables.tf` and `tests/terraform.tfvars`. → done: each `${var.<name>}` has a block, a value, and a `validation` for each house rule.
 7. Copy the test files. In `spec-change.tftest.hcl`, write one `mock_resource` for each resource type, with a fixed value for each computed attribute. → done: each type has its block.
 8. Commit. When a hook fails, fix the contract and commit again. → done: the hooks pass.
-9. For a new spec, run `BASE=HEAD ../../../lib/hooks/spec-validate.sh` in the module folder. prek does not run `spec-change` for a new spec. → done: `No changes.` An `Invalid String Enum Value` error names an attribute that needs a fixed value in step 7.
-10. Open the PR with the contract and its ADR only. In a new component, the code PR adds `versions.tf` and the lock file.
+9. Open the PR with the contract and its ADR only. In a new component, the code PR adds `versions.tf` and the lock file.

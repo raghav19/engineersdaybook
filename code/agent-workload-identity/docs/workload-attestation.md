@@ -159,8 +159,8 @@ Nobody tested this phase. The spike parsed the SVID and the key. It did not use 
 
 - Node entry: [`platform/addons/spire/node-entry.yaml`](../../mcp-sandbox/part-3-mcp-guardrails/platform/addons/spire/node-entry.yaml)
 - Node certificate for the VM: [`platform/addons/spire/node-certificate.yaml`](../../mcp-sandbox/part-3-mcp-guardrails/platform/addons/spire/node-certificate.yaml)
-- `just msb node-cert`: [`.msb/justfile`](../../../.msb/justfile)
-- Config of the agent in the VM: [`.msb/image/configs/spire/spire-agent.conf`](../../../.msb/image/configs/spire/spire-agent.conf)
+- `just msb node-cert`: [`.msb/justfile`](https://github.com/raghav19/engineersdaybook/blob/ca19476da2ff19470eca3340a8c6ec8a9f482991/.msb/justfile)
+- Config of the agent in the VM: [`.msb/image/configs/spire/spire-agent.conf`](https://github.com/raghav19/engineersdaybook/blob/ca19476da2ff19470eca3340a8c6ec8a9f482991/.msb/image/configs/spire/spire-agent.conf)
 - Spike code (not production code): [the spike handoff](../../mcp-sandbox/part-3-mcp-guardrails/docs/handoff/microvm-attestation-spike.md)
 
 The code of the parts:

@@ -1,6 +1,16 @@
 # Agents
 
-prek checks each commit and CI checks each PR. The error tells what to fix. This file holds only the rules for all projects that no check covers. The rules of one project are in its own `AGENTS.md`.
+This file holds the workflow. The rules are in the checks: `prek.toml` in the root and in each project. A rule that no check covers is here, or in the `AGENTS.md` of its project.
+
+## The loop
+
+1. Make a worktree: `git worktree add -b <branch> ../engineersdaybook.worktrees/<slug> origin/main`. Tell the user its path.
+2. Commit. → done: each prek hook passes. When a check fails, fix the cause, and keep the check as strict as it was.
+3. Merge `origin/main`, push, and open the PR with `mcp__github__create_pull_request` and the `pr` skill. Ask the user about a conflict that is not clear.
+4. Read CI with `mcp__github__pull_request_read`. → done: each check run is `success`.
+5. The user reviews and merges. Answer each review thread.
+
+Make a new rule a hook, and prove that it fails on a bad sample. Write prose only when no hook can check the rule.
 
 ## Principles
 
@@ -8,7 +18,6 @@ prek checks each commit and CI checks each PR. The error tells what to fix. This
 - Say so when a simpler approach exists. Write the minimum code.
 - Leave unrelated code unchanged. Report dead code to the user.
 - Fix a bug from a failing test.
-- When a check fails, fix the cause. Keep the check as strict as it was.
 - When an untested approach may work better, leave a `TODO:` with the approach and the check that proves it.
 
 ## Secrets
@@ -17,16 +26,11 @@ prek checks each commit and CI checks each PR. The error tells what to fix. This
 - If a secret is missing, stop. Ask the user to supply it outside the chat.
 - For an AWS account ID, always write the dummy `123456789012`.
 
-## Workflow
-
-- Work in a worktree: `git worktree add -b <branch> ../engineersdaybook.worktrees/<slug>`. Tell the user its path.
-- To open a PR, merge `origin/main`, push the branch, then use `mcp__github__create_pull_request` with the `pr` skill. Ask the user about a conflict that is not clear.
-- The sandbox has no `gh` and no `herdr`.
-- A command for the user runs on the host, which sees only pushed commits. Push first, then give the branch, the commit and the command.
-
-## Before you finish
+## Always
 
 - Write all text with `/asd-ste100`, also PR bodies.
+- The sandbox has no `gh` and no `herdr`.
+- A command for the user runs on the host, which sees only pushed commits. Push first, then give the branch, the commit and the command.
 
 ## Docs to read
 

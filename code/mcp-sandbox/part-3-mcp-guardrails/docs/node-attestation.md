@@ -182,10 +182,10 @@ A leaked key needs a forced rotation. Delete the Secret `sandbox-node-tls`, then
 - Node certificate: [`platform/addons/spire/node-certificate.yaml`](../platform/addons/spire/node-certificate.yaml)
 - Node entry: [`platform/addons/spire/node-entry.yaml`](../platform/addons/spire/node-entry.yaml)
 - Gateway route to the server: [`platform/addons/istio-ingress/spire-route.yaml`](../platform/addons/istio-ingress/spire-route.yaml)
-- `just msb node-cert`: [`.msb/justfile`](../../../../.msb/justfile)
-- Mount of the folder in the VM: [`.msb/vm/sandbox.yaml`](../../../../.msb/vm/sandbox.yaml)
-- Configuration of the agent: [`.msb/image/configs/spire/spire-agent.conf`](../../../../.msb/image/configs/spire/spire-agent.conf)
-- Start of the agent: [`.msb/image/sandbox-boot`](../../../../.msb/image/sandbox-boot)
+- `just msb node-cert`: [`.msb/justfile`](https://github.com/raghav19/engineersdaybook/blob/ca19476da2ff19470eca3340a8c6ec8a9f482991/.msb/justfile)
+- Mount of the folder in the VM: [`.msb/vm/sandbox.yaml`](https://github.com/raghav19/engineersdaybook/blob/ca19476da2ff19470eca3340a8c6ec8a9f482991/.msb/vm/sandbox.yaml)
+- Configuration of the agent: [`.msb/image/configs/spire/spire-agent.conf`](https://github.com/raghav19/engineersdaybook/blob/ca19476da2ff19470eca3340a8c6ec8a9f482991/.msb/image/configs/spire/spire-agent.conf)
+- Start of the agent: [`.msb/image/sandbox-boot`](https://github.com/raghav19/engineersdaybook/blob/ca19476da2ff19470eca3340a8c6ec8a9f482991/.msb/image/sandbox-boot)
 
 ## What comes next
 
