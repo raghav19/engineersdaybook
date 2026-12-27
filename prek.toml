@@ -26,7 +26,7 @@ name = "workflow name is gpu-inference/<purpose>"
 args = ['^name: gpu-inference/[a-z0-9-]+$']
 files = '^\.github/workflows/gpu-inference-'
 
-# An executable Python file has this first line, so uv runs it with its own dependencies. ruff has no rule for it: EXE003 also accepts python3.
+# An executable Python file has this first line, so uv runs it with its own dependencies.
 [[repos.hooks]]
 id = "require-pattern"
 alias = "python-uv-script"
@@ -34,7 +34,7 @@ name = "python script starts with uv run --script"
 args = ['^#!/usr/bin/env -S uv run --script$']
 types = ["python", "executable"]
 
-# Its dependencies are a list of name==version, for example ["pytest==9.2.0"]. An empty list is correct. ruff and ty have no rule for it.
+# Its dependencies are a list of name==version, for example ["pytest==9.2.0"]. An empty list is correct.
 [[repos.hooks]]
 id = "require-pattern"
 alias = "python-pinned"

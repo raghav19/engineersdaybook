@@ -168,10 +168,10 @@ files = '^accounts/[^/]+/envs/.*\.tf$'
 # terraform_validate runs only in the folders that changed, so it does not see the broken root. This hook validates each root.
 # Not for variables.tf: a contract PR cannot change the root. The code PR does.
 [[repos.hooks]]
-id = "roots-validate"
-name = "terraform roots work with the modules"
+id = "module-validate"
+name = "module validate"
 language = "system"
-entry = "lib/hooks/roots-validate.sh"
+entry = "lib/hooks/module-validate.sh"
 files = { glob = "modules/*/*/*.tf" }
 exclude = { glob = "modules/*/*/variables.tf" }
 pass_filenames = false
