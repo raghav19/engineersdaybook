@@ -2,7 +2,7 @@
 
 Written on 2026-12-27 at 13:17 UTC. Each claim was true at that time. Before you act, check the branches, the PRs, the issue and the host again.
 
-Tracking issue: #826. The decisions are in ADR 0009 (rootless Docker), ADR 0010 (the `secrets` sidecar) and ADR 0011 (the test cluster), in [`.devcontainer/docs/adr/`](../../.devcontainer/docs/adr/).
+Tracking issue: #826. The decisions are in ADR 0009 (rootless Docker), ADR 0010 (the `secrets` sidecar) and ADR 0011 (the test cluster), in [`.devcontainer/docs/adr/`](https://github.com/raghav19/engineersdaybook/tree/111fc5d418b7447fbc0c496288166848600ede79/.devcontainer/docs/adr).
 
 ## State of the host
 

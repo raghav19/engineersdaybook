@@ -6,7 +6,7 @@ Question: Which light editor replaces VS Code in the msb sandbox? It must have m
 
 Source: the repositories and docs of each editor, read on 2026-10-29. Fresh `v0.5.4` (released 2026-10-20) was run in the image of the sandbox. Style: ASD-STE100, STE-flavored mode.
 
-Related: [vm-editor-ttt](vm-editor-ttt.md): Replaced this verdict on 2026-10-31. [`.devcontainer/README.md`](../../.devcontainer/README.md): The `.devcontainer/` sandbox, which replaced the msb sandbox, runs Fresh.
+Related: [vm-editor-ttt](vm-editor-ttt.md): Replaced this verdict on 2026-10-31. [`.devcontainer/README.md`](https://github.com/raghav19/engineersdaybook/blob/111fc5d418b7447fbc0c496288166848600ede79/.devcontainer/README.md): The `.devcontainer/` sandbox, which replaced the msb sandbox, runs Fresh.
 
 Related: [zed-dev-containers](zed-dev-containers.md): Zed `v1.32.0` opens the `.devcontainer/` sandbox as a dev container, with no SSH link. Read it before the Zed row of section 1.
 

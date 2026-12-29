@@ -6,7 +6,7 @@ Source: the source and the docs of `eugenioenko/ttt`, read on 2026-10-31. The ve
 
 Related: [ttt-2-worktree-review](ttt-2-worktree-review.md): TTT `v2.0.0` in the `.devcontainer/` sandbox, to review a worktree. It replaces the TTT version and the plugin list of this note.
 
-Related: [`.devcontainer/README.md`](../../.devcontainer/README.md): The msb sandbox is gone (removed in #349). The `.devcontainer/` sandbox runs the Fresh editor (`EDITOR: fresh` in `compose.yaml`).
+Related: [`.devcontainer/README.md`](https://github.com/raghav19/engineersdaybook/blob/111fc5d418b7447fbc0c496288166848600ede79/.devcontainer/README.md): The msb sandbox is gone (removed in #349). The `.devcontainer/` sandbox runs the Fresh editor (`EDITOR: fresh` in `compose.yaml`).
 
 Evidence tags: **source** means the code says it, and the path follows. **documented** means the docs say it. **measured** means we ran it on 2026-10-31. **inferred** means we drew the conclusion and no source states it.
 

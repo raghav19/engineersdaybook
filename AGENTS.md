@@ -4,7 +4,7 @@ This file holds the workflow. The rules are in the checks: `prek.toml` in the ro
 
 ## The loop
 
-1. Make a worktree: `git worktree add -b <branch> ../engineersdaybook.worktrees/<slug> origin/main`. Tell the user its path.
+1. Run `git fetch`. Make a worktree: `git worktree add -b <branch> ../engineersdaybook.worktrees/<slug> origin/main`. Tell the user its path.
 2. Commit. → done: each prek hook passes. When a check fails, fix the cause, and keep the check as strict as it was.
 3. Merge `origin/main`, push, and open the PR with `mcp__github__create_pull_request` and the `pr` skill. Ask the user about a conflict that is not clear.
 4. Read CI with `mcp__github__pull_request_read`. → done: each check run is `success`.
@@ -38,7 +38,7 @@ Make a new rule a hook, and prove that it fails on a bad sample. Write prose onl
 |---|---|
 | start, continue or hand off work, or write an ADR, a `design.md` or a `spec.yaml` | `docs/agents/delivery-flow.md` |
 | research an outside tool or topic, or edit `docs/research/` | `docs/agents/research-wiki.md` |
-| work in `.devcontainer/` or in a project under `code/` | its `AGENTS.md` and `CONTEXT.md`, if they exist |
+| work in a project under `code/` | its `AGENTS.md` and `CONTEXT.md`, if they exist |
 | get a `403`, a tunnel error or a TLS error in the sandbox | `docs/agents/sandbox-network.md` |
 | draw a diagram | `docs/agents/diagrams.md` |
 | write Python, or a test that a hook runs | `docs/agents/python.md` |

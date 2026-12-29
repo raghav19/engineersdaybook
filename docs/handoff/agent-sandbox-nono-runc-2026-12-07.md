@@ -2,7 +2,7 @@
 
 Written on 2026-12-07 at 17:45 CET. Each statement was true at that time. It can be out of date now. Check the state of each branch, PR and container before you act on it.
 
-For the sandbox as it runs, read [`.devcontainer/README.md`](../../.devcontainer/README.md) first.
+For the sandbox as it runs, read [`.devcontainer/README.md`](https://github.com/raghav19/engineersdaybook/blob/111fc5d418b7447fbc0c496288166848600ede79/.devcontainer/README.md) first.
 
 ## Goal of the owner
 
@@ -12,9 +12,9 @@ The owner runs most agent sessions in the sandbox. The owner wants a sandbox tha
 
 | Work | PRs | State |
 |---|---|---|
-| nono on `runc`, no gVisor, no builder. [ADR 0003](../../.devcontainer/docs/adr/0003-nono-on-runc.md) | #549 to #557 | Merged |
+| nono on `runc`, no gVisor, no builder. [ADR 0003](https://github.com/raghav19/engineersdaybook/blob/111fc5d418b7447fbc0c496288166848600ede79/.devcontainer/docs/adr/0003-nono-on-runc.md) | #549 to #557 | Merged |
 | The token files go when the sandbox stops. A close of VS Code stops the sandbox. | #558, #560 | Merged |
-| Keep the proxy in its own container. [ADR 0004](../../.devcontainer/docs/adr/0004-keep-two-containers.md) | #561 | Merged |
+| Keep the proxy in its own container. [ADR 0004](https://github.com/raghav19/engineersdaybook/blob/111fc5d418b7447fbc0c496288166848600ede79/.devcontainer/docs/adr/0004-keep-two-containers.md) | #561 | Merged |
 | A password opens the Bitwarden token. `bws` saves no login state. | #562, #563 | Merged |
 | VS Code extensions and settings | #564, #565 | Merged. The extensions work. The settings do not. |
 | Update of the vendored agent skills | #567 | Open |
@@ -34,7 +34,7 @@ The owner runs most agent sessions in the sandbox. The owner wants a sandbox tha
    - The file `~/.vscode-server/data/Machine/settings.json` is in the `sandbox-home` volume. It dates from 2026-12-05.
    - On 2026-12-07, VS Code wrote its settings marker again and did not change the file.
    - Inference: VS Code writes no settings when the file exists.
-   - Test: delete the file with the markers in [`lifecycle/on-create.sh`](../../.devcontainer/lifecycle/on-create.sh).
+   - Test: delete the file with the markers in [`lifecycle/on-create.sh`](https://github.com/raghav19/engineersdaybook/blob/111fc5d418b7447fbc0c496288166848600ede79/.devcontainer/lifecycle/on-create.sh).
    - Check: after a new container and a VS Code attach, `grep -c gitAuthentication` on the file prints 1.
    - Then correct the Extensions part of the README. It says that the script applies the settings, and that is not true.
 2. Run the checks of the VS Code section of the README, also the ones marked "Not checked yet". Check each fact that the section states about the VM. The owner runs the commands, in the VS Code window.

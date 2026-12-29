@@ -1,7 +1,0 @@
-# The k3s config of the server (the control plane).
-# Keys: https://docs.k3s.io/cli/server
-node-taint:
-  # The addons go to the worker. The server takes pods when the worker is full.
-  - node-role.kubernetes.io/control-plane:PreferNoSchedule
-kubelet-arg:
-  - system-reserved=memory=800Mi

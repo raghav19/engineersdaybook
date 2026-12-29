@@ -264,7 +264,7 @@ Measured on 2026-12-25 with the target profile and a dummy token. The agent and 
 - `man git`, SECURITY: "it is not safe to run Git commands in a .git directory (or the working tree that surrounds it) when that .git directory itself comes from an untrusted source." [doc]
 - git is one example. Other files that the user or VS Code runs from the clone can have the same effect. [inference]
 - nono on the host has the same problem. There, the program runs as the host user. [inference]
-- Decision: the proxy stays outside the devcontainer, in its own container ([ADR 0004](../../.devcontainer/docs/adr/0004-keep-two-containers.md)). [ADR 0007](../../.devcontainer/docs/adr/0007-nono-proxy-on-the-host.md) put it on the host. The owner rejected it (section 15).
+- Decision: the proxy stays outside the devcontainer, in its own container ([ADR 0004](https://github.com/raghav19/engineersdaybook/blob/111fc5d418b7447fbc0c496288166848600ede79/.devcontainer/docs/adr/0004-keep-two-containers.md)). [ADR 0007](https://github.com/raghav19/engineersdaybook/blob/111fc5d418b7447fbc0c496288166848600ede79/.devcontainer/docs/adr/0007-nono-proxy-on-the-host.md) put it on the host. The owner rejected it (section 15).
 
 ## 14. `nono proxy` outside the devcontainer
 
@@ -288,7 +288,7 @@ Measured on 2026-12-25. A container in the place of the host ran `nono proxy` wi
 
 ## 15. The proxy stays in its container
 
-Run on the host on 2026-12-25. Result: the owner keeps iron-proxy in its own container ([ADR 0004](../../.devcontainer/docs/adr/0004-keep-two-containers.md)). `nono proxy` on the host is slower and needs a long AWS list. iron-proxy on the host is as fast as in the container. But the proxy then runs as the host user, and only `ufw` keeps the agent from the other host ports. Both designs remove containers. Neither adds protection against the planted git config of section 13. iron-proxy in its container already gives that program placeholders only, and no direct way out.
+Run on the host on 2026-12-25. Result: the owner keeps iron-proxy in its own container ([ADR 0004](https://github.com/raghav19/engineersdaybook/blob/111fc5d418b7447fbc0c496288166848600ede79/.devcontainer/docs/adr/0004-keep-two-containers.md)). `nono proxy` on the host is slower and needs a long AWS list. iron-proxy on the host is as fast as in the container. But the proxy then runs as the host user, and only `ufw` keeps the agent from the other host ports. Both designs remove containers. Neither adds protection against the planted git config of section 13. iron-proxy in its container already gives that program placeholders only, and no direct way out.
 
 The test commands: The same 46 commands went through each pair of proxies. The commands cover git, the GitHub API, npm, uv, mise, `crane`, `helm`, `terraform init`, the MCP servers, Claude Code and the AWS CLI with false keys.
 

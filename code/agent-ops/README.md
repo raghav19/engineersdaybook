@@ -14,7 +14,7 @@ A Flux change can pass CI and still break the cluster. An agent finds the cause 
 
 ## Get started
 
-Run every command on the host. The `just` recipes work only in the folder `code/agent-ops`. The sandbox refuses the recipes `up` and `down`.
+Run every command on the host. The `just` recipes work only in the folder `code/agent-ops`. The agent has no access to the cluster.
 
 Each step ends with a check. Start the next step only when the check passes.
 

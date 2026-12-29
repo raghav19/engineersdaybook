@@ -1,5 +1,5 @@
-# Access for an agent to this cluster. The agent sandbox does not use it: .devcontainer/docs/adr/0011-k3s-test-cluster.md
-# `sandbox-admin` has cluster-admin, so a privileged pod is root on the host. ADR: .devcontainer/docs/adr/0006-rootless-docker.md
+# Access for an agent to this cluster. The agent on the host does not use it: .dev/README.md#the-test-cluster
+# `sandbox-admin` has cluster-admin, so a privileged pod is root on the host.
 # Delete the ServiceAccount `sandbox-admin` to stop the admin access.
 # `sandbox-reader` is read-only.
 # The ClusterRole is the real limit: no Secrets, no write verbs. It extends the `reader` role in ../mcp/kubernetes-mcp-server.yaml.
