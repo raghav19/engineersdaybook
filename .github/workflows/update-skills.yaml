@@ -63,7 +63,7 @@ jobs:
           secrets: |
             8208cac6-b7e1-4127-b971-b51e0117b8e9 > APP_PRIVATE_KEY
 
-      # v3.4.0. Same app as publish-sandbox-image.yaml: the owner can approve the PR, and the PR starts CI.
+      # v3.4.0. The token of a GitHub App: the owner can approve the PR, and the PR starts CI.
       - name: "Set up: get a GitHub App token"
         id: app_token
         if: github.ref == 'refs/heads/main' && steps.update.outputs.changed == 'true'

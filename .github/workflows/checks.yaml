@@ -51,7 +51,7 @@ jobs:
       # Flow for a change of a check: first a pull request with the check change only, then one with the code.
       # A new check file is not free: a new test or spec also goes in its own pull request (#708).
       # An ADR is not code. An ADR in docs/adr/ can come with the check change.
-      # The check files are the paths of the ask rules in .devcontainer/configs/managed-settings.json.
+      # The check files are the paths of the ask rules in .dev/claude/managed-settings.json.
       # In a git pathspec, * also matches /, so each pattern covers all folders of the repo.
       - name: check changes in their own pull request
         run: |
@@ -75,7 +75,6 @@ jobs:
             '.github/workflows/*'
             '*lib/hooks/*'
             '*claude-hooks/*'
-            '.devcontainer/configs/managed-settings.json'
             '.dev/claude/managed-settings.json'
             'tests/*'
             '*/tests/*'
