@@ -4,7 +4,7 @@ Claude runs on your machine, in nono, in its own clone. iron-proxy is its only w
 
 ```text
 .dev/
-├── mise.toml       # the full setup: programs, packages, files and the service
+├── mise.toml       # the overview: it includes the setup.toml of each folder, and has the order of the steps
 ├── agent/          # how Claude starts, what it can open, and the view of its changes
 ├── claude/         # the rules and the MCP servers of Claude
 ├── claude-hooks/   # commit-on-stop: commits the work at the end of each turn

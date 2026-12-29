@@ -1,64 +1,11 @@
 # The host setup of the agent. Apply it, also after each edit: `mise -C .dev bootstrap`
+# Each folder declares its own programs, files and services in setup.toml.
 # Keys: https://mise.jdx.dev/bootstrap.html
-[tools]
-"github:nolabs-ai/nono" = { version = "0.84", asset_pattern = "nono-v*-x86_64-unknown-linux-musl.tar.gz" }
-"github:ironsh/iron-proxy" = "0.66.1"
-bitwarden-secrets-manager = "2.1"
-jq = "1.8"
-lazygit = "0.69"
-k3d = "5.9"
+include = ["agent/setup.toml", "proxy/setup.toml", "cluster/setup.toml"]
 
-# k3d uses rootless Podman.
-[env]
-DOCKER_HOST = "unix://{{env.XDG_RUNTIME_DIR}}/podman/podman.sock"
-DOCKER_SOCK = "{{env.XDG_RUNTIME_DIR}}/podman/podman.sock"
-
-# Podman needs parts of the system, so it comes from pacman. Put other programs in [tools].
-[bootstrap.packages]
-"pacman:podman" = "latest"
-"pacman:crun" = "latest"
-
-[bootstrap.services."podman.socket"]
-scope = "user"
-state = "running"
-enabled = true
-
-# The home and the temporary folder of the agent.
-# Trap: with one path outside your home here, mise makes all of these as root.
-[bootstrap.directories]
-"~/agents/home/.claude" = {}
-"~/agents/tmp" = {}
-"~/.config/mise/conf.d" = {}
-
-# The command `claude` in your shell.
-[bootstrap.files."~/.config/mise/conf.d/dev-agent.toml"]
-content = """
-[shell_alias]
-claude = "HERDR_AGENT=claude /usr/local/lib/dev-agent/agent/claude"
-"""
-
-# A key in Herdr for the live changes of the agent. They stay in the left sidebar.
-[bootstrap.files."~/.config/herdr/config.toml"]
-id = "dev-agent"
-block = """
-[[keys.command]]
-key = "prefix+alt+g"
-type = "shell"
-command = "/usr/local/lib/dev-agent/agent/changes"
-description = "changes of the agent"
-"""
-
-# iron-proxy, the only way out for the agent. It runs as your user.
-[bootstrap.linux.systemd.units.agent-proxy]
-description = "Egress proxy of the agent"
-exec_start = "/usr/local/lib/dev-agent/proxy/start.sh"
-restart = "on-failure"
-restart_sec = "10"
-no_new_privileges = true
-
-# The steps that no section above covers. `mise bootstrap` runs them last, in this order.
+# The steps that setup.toml cannot declare. `mise bootstrap` runs them last, in this order.
 [tasks.bootstrap]
-run = [{ task = "agent-clone" }, { task = "image-store" }, { task = "agent-files" }]
+run = [{ task = "agent-clone" }, { task = "image-store" }, { task = "install" }]
 
 [tasks.agent-clone]
 description = "Make the clone of the agent"
@@ -69,16 +16,17 @@ run = "[ -d ~/agents/engineersdaybook ] || git clone https://github.com/raghav19
 description = "Make the Podman volume that keeps the images of the cluster"
 run = "podman volume exists k3d-test-store || podman volume create k3d-test-store"
 
-[tasks.agent-files]
+[tasks.install]
 description = "Copy .dev to folders that only root can change, and restart the proxy"
 # A copy, because a branch of the agent in your clone must not change the setup.
 # Root, because nono does not stop a chmod by the agent on a file of your user.
 run = '''
 lib=/usr/local/lib/dev-agent
+sudo -vp "Your password, to copy the setup to $lib and /etc/claude-code: "
 sudo rm -rf $lib
 sudo mkdir -p $lib/bin /etc/claude-code
 sudo cp -R {{ config_root }}/* $lib
-for tool in nono iron-proxy bws jq lazygit; do sudo cp "$(mise which $tool)" $lib/bin/; done
+for tool in nono lazygit iron-proxy bws gh-token; do sudo cp "$(mise which $tool)" $lib/bin/; done
 sudo cp $lib/claude/* /etc/claude-code
 systemctl --user restart dev.mise.agent-proxy
 '''
