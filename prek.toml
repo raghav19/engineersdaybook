@@ -1,5 +1,5 @@
 # Pre-commit and commit-msg checks, run by prek on every commit.
-# The builtin hooks need no network. gitleaks, yamlfmt, ruff and jactionlint come from mise.toml.
+# The builtin hooks need no network. gitleaks, yamlfmt, ruff and arbitre come from mise.toml.
 
 default_install_hook_types = ["pre-commit", "commit-msg"]  # A plain `prek install` installs both git hooks.
 default_stages = ["pre-commit"]  # Without it, the commit-msg stage runs every hook a second time.
@@ -76,12 +76,12 @@ language = "system"
 entry = "yamlfmt"
 types = ["yaml"]
 
-# Lints the GitHub workflows. .github/jactionlint.yaml sets the profile. Docs: https://jactionlint.jdx.dev
+# Lints the GitHub workflows. .github/arbitre.yaml sets the profile. Docs: https://arbitre.jdx.dev
 [[repos.hooks]]
-id = "jactionlint"
-name = "jactionlint"
+id = "arbitre"
+name = "arbitre"
 language = "system"
-entry = "jactionlint"
+entry = "arbitre"
 files = '^\.github/workflows/.*\.ya?ml$'
 
 # Lints the bash and sh scripts, also a script with no .sh name that starts with a shebang. Docs: https://www.shellcheck.net/wiki/

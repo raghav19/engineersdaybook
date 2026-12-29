@@ -21,7 +21,7 @@
       "Edit(ruff.toml)",
       "Edit(ty.toml)",
       "Edit(.tflint.hcl)",
-      "Edit(jactionlint.yaml)",
+      "Edit(arbitre.yaml)",
       "Edit(.yamlfmt.yaml)",
       "Edit(.trivyignore)",
       "Edit(.trivyignore.yaml)",
