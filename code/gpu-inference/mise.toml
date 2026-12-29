@@ -7,7 +7,7 @@ tflint = "0.66"
 trivy = "0.77"
 aws-cli = "2"
 
-# The Terraform MCP server: provider and module docs from the public registry. .dev/claude/managed-mcp.json starts it.
+# The Terraform MCP server: provider and module docs from the public registry. .dev/claude/mcp.json starts it.
 # No GitHub release asset and no aqua package, so mise gets the zip from releases.hashicorp.com.
 [tools."http:terraform-mcp-server"]
 version = "1.4.1"

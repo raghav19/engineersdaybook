@@ -27,6 +27,6 @@ sudo rm -rf $lib
 sudo mkdir -p $lib/bin /etc/claude-code
 sudo cp -R {{ config_root }}/* $lib
 for tool in nono iron-proxy bws; do sudo cp "$(mise which $tool)" $lib/bin/; done
-sudo cp $lib/claude/managed-* /etc/claude-code
+sudo cp $lib/claude/managed-settings.json /etc/claude-code
 systemctl --user restart dev.mise.agent-proxy
 '''

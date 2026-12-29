@@ -43,11 +43,11 @@ Edit the file here, then run `mise -C .dev bootstrap` again.
 | To | Edit |
 |---|---|
 | allow a host | `proxy/agent.yaml` |
-| add an MCP server | `claude/managed-mcp.json` |
+| add an MCP server | `claude/mcp.json` |
 | change a rule | `claude/managed-settings.json` |
 | let the agent open a folder | `agent/nono.json` |
 
-The two files in `claude/` apply to each Claude Code session on this machine, also to your own. Only the servers in `managed-mcp.json` load.
+Only the agent gets the servers in `mcp.json`, and it gets no others. `managed-settings.json` applies to each Claude Code session on this machine, also to your own.
 
 ## The test cluster
 

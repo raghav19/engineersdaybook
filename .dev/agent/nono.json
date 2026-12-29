@@ -3,6 +3,11 @@
     "name": "dev-agent",
     "description": "Claude on the host. It can use only ~/agents and iron-proxy. ../README.md"
   },
+  "command_args": [
+    "--settings", "/usr/local/lib/dev-agent/claude/settings.json",
+    "--setting-sources", "project",
+    "--strict-mcp-config", "--mcp-config", "/usr/local/lib/dev-agent/claude/mcp.json"
+  ],
   "workdir": { "access": "readwrite" },
   "filesystem": {
     "allow": ["$HOME/agents"],
@@ -14,6 +19,7 @@
     "upstream_proxy": "127.0.0.1:18080"
   },
   "environment": {
+    "allow_vars": ["PATH", "USER", "TERM", "COLORTERM", "LANG"],
     "set_vars": {
       "DEV_AGENT": "1",
       "HOME": "$HOME/agents/home",

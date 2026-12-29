@@ -1,9 +1,18 @@
-# The command `claude` in your shell. ../mise.toml includes it.
+# The command `claude` in your shell: Claude in nono, in the same folder of the agent's clone. ../mise.toml includes it.
 [bootstrap.directories]
 "~/.config/mise/conf.d" = {}
 
+# Trap: do not use _.path for AGENT_PATH. The agent can write a false `git` there, and your shell would run it.
+# /usr/bin/claude: the agent can also put a false `claude` there.
+# exit: Herdr finds the agent by HERDR_AGENT of the shell, so the shell must stay.
 [bootstrap.files."~/.config/mise/conf.d/dev-agent.toml"]
 content = """
+[env]
+AGENT_DIR = "{{env.HOME}}/agents/engineersdaybook"
+AGENT_PATH = "/usr/local/lib/dev-agent/bin:{{env.HOME}}/agents/home/.local/share/mise/shims:/usr/bin"
+NONO_PROFILE = "/usr/local/lib/dev-agent/agent/nono.json"
+AGENT_RUN = 'cd $AGENT_DIR/$(git rev-parse --show-prefix) && PATH=$AGENT_PATH nono run -s --allow-cwd -- /usr/bin/claude "$@"; exit'
+
 [shell_alias]
-claude = "HERDR_AGENT=claude /usr/local/lib/dev-agent/claude/start.sh"
+claude = 'HERDR_AGENT=claude sh -c "$AGENT_RUN" claude'
 """
