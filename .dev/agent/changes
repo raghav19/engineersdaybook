@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Opens the live changes of the agent as a workspace in the left sidebar of Herdr. A Herdr key runs it: ../mise.toml
+set -euo pipefail
+here=$(dirname "$(realpath "$0")")
+
+id=$(herdr workspace list | jq -r 'first(.result.workspaces[] | select(.label == "agent changes") | .workspace_id) // empty')
+if [ -n "$id" ]; then
+    herdr workspace focus "$id"
+else
+    pane=$(herdr workspace create --cwd "$HOME" --label "agent changes" --focus | jq -r .result.root_pane.pane_id)
+    herdr pane run "$pane" "exec $here/claude --changes"
+fi

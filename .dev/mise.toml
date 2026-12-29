@@ -1,7 +1,60 @@
-# The programs of this package. Run `mise install` in this folder.
+# The host setup of the agent. Apply it, also after each edit: `mise -C .dev bootstrap`
+# Keys: https://mise.jdx.dev/bootstrap.html
 [tools]
 "github:nolabs-ai/nono" = { version = "0.84", asset_pattern = "nono-v*-x86_64-unknown-linux-musl.tar.gz" }
 "github:ironsh/iron-proxy" = "0.61.0"
 bitwarden-secrets-manager = "2.1"
 jq = "1.8"
 k3d = "5.9"
+
+# k3d uses rootless Podman.
+[env]
+DOCKER_HOST = "unix://{{env.XDG_RUNTIME_DIR}}/podman/podman.sock"
+DOCKER_SOCK = "{{env.XDG_RUNTIME_DIR}}/podman/podman.sock"
+
+[bootstrap.packages]
+"pacman:podman" = "latest"
+"pacman:crun" = "latest"
+"pacman:lazygit" = "latest"
+
+[bootstrap.services."podman.socket"]
+scope = "user"
+state = "running"
+enabled = true
+
+# The home and the temporary folder of the agent.
+[bootstrap.directories]
+"~/agents/home/.claude" = {}
+"~/agents/tmp" = {}
+"~/.config/mise/conf.d" = {}
+
+# The command `claude` in your shell.
+[bootstrap.files."~/.config/mise/conf.d/dev-agent.toml"]
+content = """
+[shell_alias]
+claude = "HERDR_AGENT=claude /usr/local/lib/dev-agent/agent/claude"
+"""
+
+# A key in Herdr for the live changes of the agent. They stay in the left sidebar.
+[bootstrap.files."~/.config/herdr/config.toml"]
+id = "dev-agent"
+block = """
+[[keys.command]]
+key = "prefix+alt+g"
+type = "shell"
+command = "/usr/local/lib/dev-agent/agent/changes"
+description = "changes of the agent"
+"""
+
+[bootstrap.hooks.final]
+description = "Clone for the agent, image store, Bitwarden token, and the root part"
+run = '''
+set -eo pipefail
+# Trap: [bootstrap.repos] runs git in this clone at each run, and the agent can write its git config.
+[ -d ~/agents/engineersdaybook ] || git clone https://github.com/raghav19/engineersdaybook ~/agents/engineersdaybook
+podman volume exists k3d-test-store || podman volume create k3d-test-store
+sudo mkdir -p /etc/credstore.encrypted
+systemd-creds --user decrypt --name=bws-token ~/.config/credstore.encrypted/bws-token - |
+    sudo systemd-creds encrypt --name=bws-token - /etc/credstore.encrypted/bws-token
+sudo {{ config_root }}/install.sh
+'''

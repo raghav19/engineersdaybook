@@ -1,5 +1,5 @@
 # The policy of the proxy: the hosts of the agent and its tokens. Docs: https://github.com/ironsh/iron-proxy
-# An unlisted host gets 403. After an edit, run `sudo .dev/install.sh`.
+# An unlisted host gets 403. After an edit, run `mise -C .dev bootstrap`.
 # The agent holds placeholders (../agent/nono.json). The proxy swaps each for the real token.
 # iron-proxy requires the DNS, HTTP and HTTPS listeners. They stay on the loopback.
 dns:

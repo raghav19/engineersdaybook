@@ -1,49 +1,34 @@
 # The agent on the host
 
-Claude runs on your machine, in nono, in its own clone. iron-proxy is its only way out. This folder is the whole setup. You edit it here, and `sudo .dev/install.sh` copies it to folders that only root can change.
+Claude runs on your machine, in nono, in its own clone. iron-proxy is its only way out. This folder is the whole setup. You edit it here, and one command applies it. The files go to folders that only root can change.
 
 ```text
 .dev/
-├── install.sh      # copies the files below and starts the proxy
-├── mise.toml       # the programs: nono, iron-proxy, bws, jq, k3d
-├── agent/          # how Claude starts, and what it can open
+├── mise.toml       # the full setup: programs, packages, files and services
+├── install.sh      # the root part: copies the files below and starts the proxy
+├── agent/          # how Claude starts, what it can open, and the view of its changes
 ├── claude/         # the rules and the MCP servers of Claude
 ├── claude-hooks/   # commit-on-stop: commits the work at the end of each turn
-├── git/            # the bot name and the git hooks of the agent
+├── git/config      # the bot name of the agent, and prek at each commit
 ├── proxy/          # the allowed hosts and the tokens
 └── cluster/        # the disposable k3d cluster
 ```
 
 ## Install
 
-1. Get the programs: `mise trust .dev && mise -C .dev install`.
-2. Make the clone of the agent:
+```bash
+mise trust .dev && mise -C .dev bootstrap
+```
 
-   ```bash
-   mkdir -p ~/agents/home/.claude ~/agents/tmp
-   git clone https://github.com/raghav19/engineersdaybook ~/agents/engineersdaybook
-   ```
+`mise.toml` declares the setup, and this command applies it. It asks for your `sudo` password. It needs the Bitwarden token in `~/.config/credstore.encrypted/bws-token`. Add `--dry-run` to see the changes first.
 
-3. Encrypt the Bitwarden token for the system service:
-
-   ```bash
-   sudo mkdir -p /etc/credstore.encrypted
-   systemd-creds --user decrypt --name=bws-token ~/.config/credstore.encrypted/bws-token - |
-       sudo systemd-creds encrypt --name=bws-token - /etc/credstore.encrypted/bws-token
-   ```
-
-4. Run `sudo .dev/install.sh`.
-5. Add the alias to `~/.config/mise/config.toml`:
-
-   ```toml
-   [shell_alias]
-   claude = "HERDR_AGENT=claude /usr/local/lib/dev-agent/agent/claude"
-   ```
+Then open a new shell, and reload Herdr with `herdr server reload-config`.
 
 ## Daily use
 
 1. Start Herdr, go to a project in your clone, for example `code/gpu-inference`, and type `claude`. It starts in the same folder of `~/agents/engineersdaybook`.
-2. Get its work with `git fetch` and `git switch <branch>` in your clone, or read the PR.
+2. To see its changes live, press `prefix+alt+g`. lazygit opens in the same sandbox, and stays in the left sidebar of Herdr as `agent changes`. For a worktree, press `2`, then `]`, select it and press the space bar.
+3. Get its work with `git fetch` and `git switch <branch>` in your clone, or read the PR.
 
 Each project has a `mise.toml` with all its tools. The agent has its own copy of the tools. In its first session in a project, type `! mise install`.
 
@@ -55,7 +40,7 @@ Each project has a `mise.toml` with all its tools. The agent has its own copy of
 
 ## Change a setting
 
-Edit the file here, then run `sudo .dev/install.sh` again.
+Edit the file here, then run `mise -C .dev bootstrap` again.
 
 | To | Edit |
 |---|---|
@@ -68,17 +53,24 @@ The two files in `claude/` apply to each Claude Code session on this machine, al
 
 ## The test cluster
 
+k3d runs k3s in rootless Podman. In `.dev/`, where mise points k3d to Podman:
+
 ```bash
-docker volume create k3d-test-store          # once: the images stay here
-k3d cluster create -c .dev/cluster/k3d.yaml  # the context is k3d-test
+k3d cluster create -c cluster/k3d.yaml    # the context is k3d-test
 k3d cluster delete test
 ```
 
-The API is on `127.0.0.2:6443` and the web port is `http://127.0.0.2:8080`. The agent has no access to the cluster. Make the volume first: k3d deletes a volume that it made itself.
+- **Web UIs:** make an Ingress for the host `<name>.localhost`, and open `http://<name>.localhost:8080`.
+- **A local image:** `podman save <image> | podman exec -i k3d-test-server-0 ctr -n k8s.io images import -`. `k3d image import` does not work with a rootless socket.
+- **The agent** has no access to the cluster, the web UIs or Podman.
+- **Trap:** Podman permits 2048 processes in a container. For a large stack, set `pids_limit` in `~/.config/containers/containers.conf`.
 
 ## Uninstall
 
 ```bash
 sudo systemctl disable --now agent-proxy agent-secrets
 sudo rm -r /usr/local/lib/dev-agent /etc/claude-code /etc/systemd/system/agent-{proxy,secrets}.service
+rm ~/.config/mise/conf.d/dev-agent.toml
 ```
+
+Then remove the block `mise:dev-agent` from `~/.config/herdr/config.toml`.

@@ -3,13 +3,22 @@
 set -euo pipefail
 here=$(dirname "$(realpath "$0")")
 
+# env -i: no variable of your shell reaches the agent, for example an AWS key.
+sandbox() {
+    env -i HOME="$HOME" USER="$USER" TERM="${TERM:-}" COLORTERM="${COLORTERM:-}" LANG="${LANG:-}" NONO_NO_UPDATE_CHECK=1 \
+        PATH="$HOME/agents/home/.local/share/mise/shims:/usr/bin" \
+        "$here/../bin/nono" run -s --profile "$here/nono.json" --allow-cwd -- "$@"
+}
+
+if [ "${1:-}" = --changes ]; then # From ./changes.
+    cd "$HOME/agents/engineersdaybook"
+    sandbox /usr/bin/lazygit
+    exit
+fi
+
 # A worktree gives the name of its main clone.
 repo=$(basename "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")")
 cd "$HOME/agents/$repo/$(git rev-parse --show-prefix)"
 
-# env -i: no variable of your shell reaches the agent, for example an AWS key.
 # No exec: Herdr finds the agent by HERDR_AGENT in the environment of this script.
-env -i HOME="$HOME" USER="$USER" TERM="${TERM:-}" COLORTERM="${COLORTERM:-}" LANG="${LANG:-}" NONO_NO_UPDATE_CHECK=1 \
-    PATH="$HOME/agents/home/.local/share/mise/shims:/usr/bin" \
-    "$here/../bin/nono" run -s --profile "$here/nono.json" --allow-cwd -- \
-    /usr/lib/claude-code/claude --settings "$here/settings.json" "$@"
+sandbox /usr/lib/claude-code/claude --settings "$here/settings.json" "$@"
