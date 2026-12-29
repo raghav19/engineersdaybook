@@ -15,7 +15,7 @@ The spike ran on the host on 2026-12-25 and passes, after one correction of its 
 - Section 12 has the target profile, tested as a whole: [`agent-profile.json`](../research/nono-native-spike/agent-profile.json). The build starts from this file.
 - The stored Qwen API key is not valid. The live iron-proxy gets the same `401`.
 
-The design changed after these results. A planted git config gives a program the credentials when the nono proxy runs in the devcontainer (section 13). So `nono proxy` runs on the host. [ADR 0007](../../.devcontainer/docs/adr/0007-nono-proxy-on-the-host.md) had that decision. A later test on the same day rejected it: iron-proxy stays in its container (section 15 of the research note). #802 has the next steps. The sections below describe the first design.
+The design changed after these results. A planted git config gives a program the credentials when the nono proxy runs in the devcontainer (section 13). So `nono proxy` runs on the host. [ADR 0007](https://github.com/raghav19/engineersdaybook/blob/111fc5d418b7447fbc0c496288166848600ede79/.devcontainer/docs/adr/0007-nono-proxy-on-the-host.md) had that decision. A later test on the same day rejected it: iron-proxy stays in its container (section 15 of the research note). #802 has the next steps. The sections below describe the first design.
 
 Next: "continue #802".
 

@@ -1,5 +1,5 @@
 # Python
 
 - Give each `# noqa`, `# type: ignore` and `# ty: ignore` a reason in the same comment.
-- A test that a hook runs gets the git variables of the commit. Before it runs `git init`, `git clone` or `git config`, unset each name that `git rev-parse --local-env-vars` prints. Without this step, git writes to the real clone. Example: `.devcontainer/configs/claude-hooks/tests/commit-on-stop-test.py`.
+- A test that a hook runs gets the git variables of the commit. Before it runs `git init`, `git clone` or `git config`, unset each name that `git rev-parse --local-env-vars` prints. Without this step, git writes to the real clone.
 - The reasons for the Python tools and their versions are in `docs/research/typer-ty-tools.md`.

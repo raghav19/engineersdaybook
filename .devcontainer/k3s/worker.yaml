@@ -1,7 +1,0 @@
-# The k3s config of the worker.
-# Keys: https://docs.k3s.io/cli/agent
-server: https://172.31.91.100:6443
-# The server makes this token. compose.yaml mounts its volume read-only.
-token-file: /server/k3s/server/token
-kubelet-arg:
-  - system-reserved=memory=200Mi

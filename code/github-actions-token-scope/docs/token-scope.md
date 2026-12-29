@@ -78,6 +78,6 @@ In March 2025, the action `tj-actions/changed-files` read secrets from the memor
 
 ## Where each part is in the repo
 
-- [`publish-sandbox-image.yaml`](../../../.github/workflows/publish-sandbox-image.yaml): the workflow that uses the pattern.
+- [`publish-sandbox-image.yaml`](https://github.com/raghav19/engineersdaybook/blob/fb8a6d9b/.github/workflows/publish-sandbox-image.yaml): the workflow that used the pattern. The repo does not have it now.
 - [`demo-token-scope.yaml`](../../../.github/workflows/demo-token-scope.yaml): the demo.
 - [`bitwarden/sm-action`](https://github.com/bitwarden/sm-action/blob/1238aae8fc64b212641190a9227c8a734ab1a793/src/main.rs): the source at the pinned SHA. `set_secret` writes each value to the output file, also when `set_env` is false.

@@ -1,4 +1,4 @@
-# The recipes of the repo: the agent skills, the diagram PNGs, and proxy-reload, aws-creds and the cluster for the sandbox. The rest of the sandbox needs no recipe: see .devcontainer/README.md.
+# The recipes of the repo: the agent skills and the diagram PNGs. The setup of the agent is in .dev/.
 # Part 3 has its own justfiles under code/mcp-sandbox/part-3-mcp-guardrails/; they do not fall back to this one.
 
 set quiet
@@ -13,7 +13,7 @@ help:
 # The CLI is third-party code from npm, so the version is pinned here. No telemetry. It needs Node (npx).
 skills_cli := 'DISABLE_TELEMETRY=1 DO_NOT_TRACK=1 npx -y skills@1.7.4'
 
-# make the PNG of a diagram SVG, 2x on white: `just diagram-png .devcontainer/docs/diagrams/agent-sandbox.svg`. resvg and the font come from the sandbox image. See docs/agents/diagrams.md
+# make the PNG of a diagram SVG, 2x on white: `just diagram-png docs/diagrams/<name>.svg`. resvg comes from mise.toml, and the font from the host. See docs/agents/diagrams.md
 diagram-png svg:
     resvg --zoom 2 --background white --sans-serif-family 'Liberation Sans' {{ svg }} {{ without_extension(svg) }}.png
 
@@ -44,56 +44,6 @@ diagram-export file:
       done
       echo "{{ file }}: page $page ($name) exported"
     done <<< "$names"
-
-# The port of the reload API of the agent proxy. It must equal the port of management.listen in .devcontainer/policy/agent.yaml.
-management_port := '18085'
-
-# reload the agent proxy after you edit .devcontainer/policy/agent.yaml. Run it on the host, in your main checkout. See .devcontainer/README.md#allow-a-host
-proxy-reload:
-    docker compose -p sandbox exec -T proxy sh -c 'wget -q -O /dev/null --header "Authorization: Bearer $(cat /run/secrets/management-key)" --post-data "" http://127.0.0.1:{{ management_port }}/v1/reload'
-
-# give the agent proxy the role credentials of an AWS profile: `just aws-creds` or `just aws-creds sandbox`. Run it on the host after each sandbox start, and when the role session expires. See .devcontainer/docs/networking.md#the-aws-api
-[script('bash')]
-aws-creds profile='admin':
-    set -euo pipefail
-    # The AWS CLI asks for the MFA code if the profile needs it. An SSO profile needs `aws sso login` first.
-    creds=$(aws configure export-credentials --profile {{ profile }} --format process)
-    # Must equal the file in .devcontainer/policy/aws-config. mv: the proxy never reads a part of the file.
-    docker compose -p sandbox exec -T secrets sh -c 'cat >/tokens/AWS_CREDENTIALS.new && mv /tokens/AWS_CREDENTIALS.new /tokens/AWS_CREDENTIALS' <<<"$creds"
-    echo "aws-creds: the proxy signs as profile {{ profile }} until $(jq -r .Expiration <<<"$creds")"
-
-cluster := 'docker compose -f .devcontainer/k3s/compose.yaml'
-
-# start the optional test cluster of the sandbox, and add the kubectl context sandbox-k3s. Run it on the host, in your main checkout, after the first start of the sandbox. See .devcontainer/docs/networking.md#the-test-cluster
-[script('bash')]
-cluster-up:
-    set -euo pipefail
-    # Trap: on rootful Docker, k3s would run as your user.
-    [[ $(docker info -f '{{{{.SecurityOptions}}') == *name=rootless* ]] || { echo 'cluster-up: the cluster needs rootless Docker. See .devcontainer/docs/host-setup.md' >&2; exit 1; }
-    docker network inspect sandbox-k3s-api >/dev/null || { echo 'cluster-up: start the sandbox first' >&2; exit 1; }
-    {{ cluster }} up -d --wait --build
-    # Takes only certificates: a kubeconfig from the cluster could run a command on your machine.
-    cert() { {{ cluster }} exec -T -u rootless k3s-server cat "/var/lib/rancher/k3s/server/tls/$1"; }
-    kubectl config set-cluster sandbox-k3s --server=https://127.0.0.1:16443 --embed-certs --certificate-authority=<(cert server-ca.crt)
-    kubectl config set-credentials sandbox-k3s --embed-certs --client-certificate=<(cert client-admin.crt) --client-key=<(cert client-admin.key)
-    kubectl config set-context sandbox-k3s --cluster=sandbox-k3s --user=sandbox-k3s
-    # The worker joins last. Trap: this wait takes only one name.
-    kubectl --context sandbox-k3s wait --for=create node/k3s-worker --timeout=90s
-    kubectl --context sandbox-k3s wait --for=condition=Ready node --all --timeout=90s
-
-# stop the test cluster. Its data stays. Run it on the host
-cluster-down:
-    {{ cluster }} down
-
-# remove the test cluster with all its data. The downloaded images stay. Run it on the host
-cluster-wipe: cluster-down
-    docker volume rm -f sandbox-k3s_server sandbox-k3s_worker
-    # k3s does not start with the certificates of an old cluster. The sandbox uses the volume, so only its files go.
-    docker run --rm -v sandbox-k3s-tls:/tls --entrypoint find sandbox-k3s-node /tls -mindepth 1 -delete
-
-# delete each downloaded image that no container of the test cluster uses. Run it on the host, with your addons installed
-cluster-clean-images:
-    for node in k3s-server k3s-worker; do {{ cluster }} exec -T -u rootless $node sh -c 'nsenter -t $(pgrep -o -f "^k3s (server|agent)") -U -m -p --preserve-credentials crictl rmi --prune'; done
 
 # list the installed skills and where each one comes from
 skills-list:
