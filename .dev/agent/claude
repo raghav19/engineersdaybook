@@ -12,7 +12,7 @@ sandbox() {
 
 if [ "${1:-}" = --changes ]; then # From ./changes.
     cd "$HOME/agents/engineersdaybook"
-    sandbox /usr/bin/lazygit
+    sandbox "$here/../bin/lazygit"
     exit
 fi
 

@@ -8,7 +8,7 @@ lib=/usr/local/lib/dev-agent
 rm -rf "$lib"
 mkdir -p "$lib/bin" /etc/claude-code
 cp -R "$here"/* "$lib"
-for tool in nono iron-proxy bws jq; do
+for tool in nono iron-proxy bws jq lazygit; do
     cp "$(runuser -u "${SUDO_USER:?run this with sudo}" -- mise -C "$here" which "$tool")" "$lib/bin/$tool"
 done
 chmod -R u=rwX,go=rX "$lib"

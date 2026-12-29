@@ -2,9 +2,10 @@
 # Keys: https://mise.jdx.dev/bootstrap.html
 [tools]
 "github:nolabs-ai/nono" = { version = "0.84", asset_pattern = "nono-v*-x86_64-unknown-linux-musl.tar.gz" }
-"github:ironsh/iron-proxy" = "0.61.0"
+"github:ironsh/iron-proxy" = "0.66.1"
 bitwarden-secrets-manager = "2.1"
 jq = "1.8"
+lazygit = "0.69"
 k3d = "5.9"
 
 # k3d uses rootless Podman.
@@ -12,10 +13,10 @@ k3d = "5.9"
 DOCKER_HOST = "unix://{{env.XDG_RUNTIME_DIR}}/podman/podman.sock"
 DOCKER_SOCK = "{{env.XDG_RUNTIME_DIR}}/podman/podman.sock"
 
+# Podman needs parts of the system, so it comes from pacman. Put other programs in [tools].
 [bootstrap.packages]
 "pacman:podman" = "latest"
 "pacman:crun" = "latest"
-"pacman:lazygit" = "latest"
 
 [bootstrap.services."podman.socket"]
 scope = "user"
@@ -46,15 +47,33 @@ command = "/usr/local/lib/dev-agent/agent/changes"
 description = "changes of the agent"
 """
 
-[bootstrap.hooks.final]
-description = "Clone for the agent, image store, Bitwarden token, and the root part"
-run = '''
-set -eo pipefail
+# The steps that no section above covers. `mise bootstrap` runs them last, in this order.
+[tasks.bootstrap]
+run = [
+  { task = "agent-clone" },
+  { task = "image-store" },
+  { task = "bitwarden-token" },
+  { task = "system-files" },
+]
+
+[tasks.agent-clone]
+description = "Make the clone of the agent"
 # Trap: [bootstrap.repos] runs git in this clone at each run, and the agent can write its git config.
-[ -d ~/agents/engineersdaybook ] || git clone https://github.com/raghav19/engineersdaybook ~/agents/engineersdaybook
-podman volume exists k3d-test-store || podman volume create k3d-test-store
+run = "[ -d ~/agents/engineersdaybook ] || git clone https://github.com/raghav19/engineersdaybook ~/agents/engineersdaybook"
+
+[tasks.image-store]
+description = "Make the Podman volume that keeps the images of the cluster"
+run = "podman volume exists k3d-test-store || podman volume create k3d-test-store"
+
+[tasks.bitwarden-token]
+description = "Encrypt the Bitwarden token again, for the system service"
+shell = "bash -euo pipefail -c"
+run = '''
 sudo mkdir -p /etc/credstore.encrypted
 systemd-creds --user decrypt --name=bws-token ~/.config/credstore.encrypted/bws-token - |
     sudo systemd-creds encrypt --name=bws-token - /etc/credstore.encrypted/bws-token
-sudo {{ config_root }}/install.sh
 '''
+
+[tasks.system-files]
+description = "Copy .dev to folders that only root can change, and start the proxy"
+run = "sudo {{ config_root }}/install.sh"
