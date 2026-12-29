@@ -2,7 +2,9 @@
 [tools]
 "github:ironsh/iron-proxy" = "0.66.1"
 bitwarden-secrets-manager = "2.1"
-"github:Link-/gh-token" = { version = "2.0.10", bin = "gh-token" }
+
+[bootstrap.packages]
+"pacman:jq" = "latest"
 
 [bootstrap.linux.systemd.units.agent-proxy]
 description = "Egress proxy of the agent"

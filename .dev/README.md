@@ -5,8 +5,8 @@ Claude runs on your machine, in nono, in its own clone. iron-proxy is its only w
 ```text
 .dev/
 ├── mise.toml       # the overview: it includes the setup.toml of each folder, and has the order of the steps
-├── agent/          # how Claude starts, what it can open, and the view of its changes
-├── claude/         # the rules and the MCP servers of Claude
+├── agent/          # the sandbox: what the agent can open
+├── claude/         # how Claude starts, its rules and its MCP servers
 ├── claude-hooks/   # commit-on-stop: commits the work at the end of each turn
 ├── git/config      # the bot name of the agent, and prek at each commit
 ├── proxy/          # the allowed hosts and the tokens
@@ -21,13 +21,12 @@ mise trust .dev && mise -C .dev bootstrap
 
 `mise.toml` declares the setup, and this command applies it. It asks for your `sudo` password. It needs the Bitwarden token in `~/.config/credstore.encrypted/bws-token`. Add `--dry-run` to see the changes first.
 
-Then open a new shell, and reload Herdr with `herdr server reload-config`.
+Then open a new shell.
 
 ## Daily use
 
 1. Start Herdr, go to a project in your clone, for example `code/gpu-inference`, and type `claude`. It starts in the same folder of `~/agents/engineersdaybook`.
-2. To see its changes live, press `prefix+alt+g`. lazygit opens in the same sandbox, and stays in the left sidebar of Herdr as `agent changes`. For a worktree, press `2`, then `]`, select it and press the space bar.
-3. Get its work with `git fetch` and `git switch <branch>` in your clone, or read the PR.
+2. Get its work with `git fetch` and `git switch <branch>` in your clone, or read the PR.
 
 Each project has a `mise.toml` with all its tools. The agent has its own copy of the tools. In its first session in a project, type `! mise install`.
 
@@ -71,5 +70,3 @@ mise -C .dev bootstrap services remove agent-proxy
 sudo rm -r /usr/local/lib/dev-agent /etc/claude-code
 rm ~/.config/mise/conf.d/dev-agent.toml
 ```
-
-Then remove the block `mise:dev-agent` from `~/.config/herdr/config.toml`.

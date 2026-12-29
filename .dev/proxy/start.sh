@@ -21,10 +21,7 @@ fi
 printf %s "${CLAUDE_CODE_OAUTH_TOKEN:?Bitwarden has no such secret}" >CLAUDE_CODE_OAUTH_TOKEN
 
 # The token of the GitHub App engineersdaybook-agent lives 1 hour. After a failure, the old token stays.
-renew() {
-    gh-token generate --token-only --app-id Iv23liSEPdTeCpwbX0TD --key <(echo "$GH_APP_AGENT_PRIVATE_KEY") >GH_TOKEN.new &&
-        mv GH_TOKEN.new GH_TOKEN
-}
+renew() { "$lib/proxy/github-app-token.sh" >GH_TOKEN.new && mv GH_TOKEN.new GH_TOKEN; }
 until renew; do sleep 10; done
 while sleep 1800; do until renew; do sleep 60; done; done &
 

@@ -1,0 +1,9 @@
+# The command `claude` in your shell. ../mise.toml includes it.
+[bootstrap.directories]
+"~/.config/mise/conf.d" = {}
+
+[bootstrap.files."~/.config/mise/conf.d/dev-agent.toml"]
+content = """
+[shell_alias]
+claude = "HERDR_AGENT=claude /usr/local/lib/dev-agent/claude/start.sh"
+"""

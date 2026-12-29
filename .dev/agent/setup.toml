@@ -1,29 +1,9 @@
-# Claude in nono, and the view of its changes. ../mise.toml includes it.
+# The sandbox of the agent: nono and its folders. ../mise.toml includes it.
 [tools]
 "github:nolabs-ai/nono" = { version = "0.84", asset_pattern = "nono-v*-x86_64-unknown-linux-musl.tar.gz" }
-lazygit = "0.69"
 
 # The home and the temporary folder of the agent.
 # Trap: with one path outside your home here, mise makes all of these as root.
 [bootstrap.directories]
 "~/agents/home/.claude" = {}
 "~/agents/tmp" = {}
-"~/.config/mise/conf.d" = {}
-
-# The command `claude` in your shell.
-[bootstrap.files."~/.config/mise/conf.d/dev-agent.toml"]
-content = """
-[shell_alias]
-claude = "HERDR_AGENT=claude /usr/local/lib/dev-agent/agent/claude"
-"""
-
-# A key in Herdr for the live changes of the agent. They stay in the left sidebar.
-[bootstrap.files."~/.config/herdr/config.toml"]
-id = "dev-agent"
-block = """
-[[keys.command]]
-key = "prefix+alt+g"
-type = "shell"
-command = "/usr/local/lib/dev-agent/agent/changes"
-description = "changes of the agent"
-"""
