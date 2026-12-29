@@ -49,6 +49,24 @@ Edit the file here, then run `mise -C .dev bootstrap` again.
 
 Only the agent gets the servers in `mcp.json`, and it gets no others. `managed-settings.json` applies to each Claude Code session on this machine, also to your own.
 
+## AWS
+
+The agent can read S3, IAM, EC2 and EKS in `us-east-1`, with the role `sandbox-readonly`. The proxy signs each request and renews the role. The secret `AGENT_AWS_CONFIG` in Bitwarden has the key of an IAM user that can only take the role. Without it, only the AWS calls fail:
+
+```ini
+[default]
+region = us-east-1
+role_arn = <the ARN of the role>
+source_profile = key
+[profile key]
+aws_access_key_id = <the ID of the key>
+aws_secret_access_key = <the secret key>
+```
+
+- **Trap:** the role has `ReadOnlyAccess`. The agent can read each S3 object in the account, also a Terraform state.
+- **To add a service,** add its host to `proxy/agent.yaml`.
+- **A change in AWS** is your work, with your own profile.
+
 ## The test cluster
 
 k3d runs k3s in rootless Podman. In `.dev/`, where mise points k3d to Podman:

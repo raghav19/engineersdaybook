@@ -20,10 +20,13 @@ fi
 
 printf %s "${CLAUDE_CODE_OAUTH_TOKEN:?Bitwarden has no such secret}" >CLAUDE_CODE_OAUTH_TOKEN
 
+# The AWS SDK in the proxy takes the role in this file and renews it. Without the secret, only AWS calls fail.
+printf %s "${AGENT_AWS_CONFIG:-}" >aws-config
+
 # The token of the GitHub App engineersdaybook-agent lives 1 hour. After a failure, the old token stays.
 renew() { "$lib/proxy/github-app-token.sh" >GH_TOKEN.new && mv GH_TOKEN.new GH_TOKEN; }
 until renew; do sleep 10; done
 while sleep 1800; do until renew; do sleep 60; done; done &
 
 # env -i: no secret of Bitwarden is in the environment of the proxy.
-exec env -i "$lib/bin/iron-proxy" -config "$lib/proxy/agent.yaml"
+exec env -i AWS_CONFIG_FILE="$PWD/aws-config" "$lib/bin/iron-proxy" -config "$lib/proxy/agent.yaml"
