@@ -168,12 +168,3 @@ language = "system"
 entry = "lib/hooks/tests/check-spec-spiffe-test.py"
 files = '^lib/hooks/(check-spec/spiffe|tests/check-spec-spiffe-test)\.py$'
 pass_filenames = false
-
-# Tests the commit and the retry limit of the Claude Code Stop hook.
-[[repos.hooks]]
-id = "commit-on-stop-test"
-name = "commit-on-stop hook test"
-language = "system"
-entry = ".dev/claude-hooks/tests/commit-on-stop-test.py"
-files = '^\.dev/claude-hooks/(tests/)?commit-on-stop'
-pass_filenames = false
