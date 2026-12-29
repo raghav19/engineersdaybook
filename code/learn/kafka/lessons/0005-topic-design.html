@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Design a topic</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<link rel="stylesheet" href="../assets/lesson.css">
+</head>
+<body>
+<main>
+<nav><a href="../index.html">All lessons</a><a href="../reference/cheatsheet.html">Cheat sheet</a><a class="next" href="0006-operations.html">Lesson 6: Change a live cluster</a></nav>
+<h1>Design a topic</h1>
+<p class="meta">Lesson 5 of 7 · Day 2 · about 35 minutes</p>
+<p class="goal">Given a workload, you can select the key, the partition count, the retention and the cleanup policy, and defend each number.</p>
+<figure><div class="scroll"><svg viewBox="0 0 732 170" width="732" role="img" aria-label="With key customer one large customer fills one partition. With key order ID the load is even."><defs><marker id="a8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="context-stroke"/></marker></defs><text x="16" y="24" text-anchor="start" class="b">key = customer</text><text x="392" y="24" text-anchor="start" class="b">key = order ID</text><text x="16" y="58" text-anchor="start" class="b">P0</text><rect x="44" y="38" width="300" height="30" rx="5" class="box hot"/><text x="392" y="58" text-anchor="start" class="b">P0</text><rect x="420" y="38" width="120" height="30" rx="5" class="box"/><text x="16" y="98" text-anchor="start" class="b">P1</text><rect x="44" y="78" width="24" height="30" rx="5" class="box"/><text x="392" y="98" text-anchor="start" class="b">P1</text><rect x="420" y="78" width="112" height="30" rx="5" class="box"/><text x="16" y="138" text-anchor="start" class="b">P2</text><rect x="44" y="118" width="24" height="30" rx="5" class="box"/><text x="392" y="138" text-anchor="start" class="b">P2</text><rect x="420" y="118" width="126" height="30" rx="5" class="box"/><text x="194" y="58" text-anchor="middle" class="m">one large customer</text></svg></div><figcaption>The key decides the load <em>and</em> the order. An even key gives an even load, but it only keeps the order of one order ID.</figcaption></figure>
+<h2>Start a fresh cluster</h2>
+<p>This command removes the old cluster first, so each lesson starts from zero.</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>just up</code></pre></div>
+<pre class="out">Fresh cluster: 3 brokers, 0 topics.</pre>
+<h2 class="step" id="step-1"><span class="n">1</span>Measure one partition</h2>
+<p>Do not guess the throughput. Measure it with your record size.</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k topics --create --topic speed --partitions 1 --replication-factor 3 \
+  --config min.insync.replicas=2</code></pre></div>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k producer-perf-test --topic speed --num-records 100000 --record-size 1000 \
+  --throughput -1 --command-property acks=all</code></pre></div>
+<pre class="out">100000 records sent, 21057.064645 records/sec (20.08 MB/sec), 1306.63 ms avg latency, 2351.00 ms max latency, 1264 ms 50th, 2188 ms 95th, 2321 ms 99th, 2348 ms 99.9th.</pre>
+<div class="predict"><b>Predict first.</b> Now turn off batching: each request holds one record. How much slower is it?</div>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k producer-perf-test --topic speed --num-records 20000 --record-size 1000 \
+  --throughput -1 --command-property acks=all batch.size=1 linger.ms=0</code></pre></div>
+<pre class="out">20000 records sent, 6459.948320 records/sec (6.16 MB/sec), 1732.45 ms avg latency, 2596.00 ms max latency, 1877 ms 50th, 2514 ms 95th, 2582 ms 99th, 2595 ms 99.9th.</pre>
+<p>Your numbers are different. The relation is the lesson: here, small requests cut the speed to a third.</p>
+<div class="formula">partitions = target load ÷ the slower of (producer, consumer) per partition<span>target 60 MB/s, one consumer handles 5 MB/s → 60 ÷ 5 = <b>12</b> → with room for growth: <b>24</b></span></div>
+<p>In most systems the consumer is the slow side, because it calls a database or an API. So the consumer sets the partition count.</p>
+<h2 class="step" id="step-2"><span class="n">2</span>Create a hot partition</h2>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k topics --create --topic orders \
+  --replica-assignment 1:2:3,2:3:1,3:1:2 \
+  --config min.insync.replicas=2</code></pre></div>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./orders.py produce --count 300 --rate 1000 --key alice
+./orders.py produce --count 60 --rate 1000</code></pre></div>
+<div class="predict"><b>Predict first.</b> alice sent 300 orders. All six customers together sent 60 more. Where is the data?</div>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k get-offsets --topic orders</code></pre></div>
+<pre class="out">orders:0:320
+orders:1:20
+orders:2:20</pre>
+<p>Partition 0 has 16 times the load. More partitions do not help: all records of <code>alice</code> still go to one partition. The fixes are:</p>
+<ul><li>Use a finer key, such as the order ID, if the order per customer is not necessary.</li><li>Add a small number to the large keys only: <code>alice-1</code> … <code>alice-4</code>. You lose the total order for them.</li><li>Give the large customer a topic of its own.</li></ul>
+<h2 class="step" id="step-3"><span class="n">3</span>Delete old data</h2>
+<p>Kafka deletes full segment files, never single records. This topic keeps 3 MB, in files of 1 MB.</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k topics --create --topic clicks --partitions 1 --replication-factor 3 \
+  --config segment.bytes=1048576 --config retention.bytes=3145728</code></pre></div>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k producer-perf-test --topic clicks --num-records 10000 --record-size 1000 \
+  --throughput -1 --command-property acks=all</code></pre></div>
+<div class="predict"><b>Predict first.</b> You wrote 10 MB. What is the first offset after the cleanup: 0, or higher?</div>
+<p>The lab checks every 10 seconds. The default is 5 minutes. Wait a little, then:</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k get-offsets --topic clicks --time earliest</code></pre></div>
+<pre class="out">clicks:0:6144</pre>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>podman exec kafka-1 ls /var/lib/kafka/data/clicks-0 | grep &#x27;log&#x27;</code></pre></div>
+<pre class="out">00000000000000000000.log.deleted
+00000000000000001024.log.deleted
+00000000000000002048.log.deleted
+00000000000000003072.log.deleted
+00000000000000004096.log.deleted
+00000000000000005120.log.deleted
+00000000000000006144.log
+00000000000000007168.log
+00000000000000008192.log
+00000000000000009216.log</pre>
+<p>The first files are marked <code>.deleted</code> and go away after a minute. A consumer that is still behind that offset <strong>loses data with no error</strong>: it continues at the position that <code>auto.offset.reset</code> gives.</p>
+<div class="formula">disk = write rate × retention × replication factor<span>10 MB/s × 86,400 s × 3 days × 3 = <b>7.8 TB</b> for the cluster, before free space</span></div>
+<h2 class="step" id="step-4"><span class="n">4</span>Keep only the last value</h2>
+<p>For state, such as “the status of each customer”, use compaction. Kafka keeps the last record of each key.</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k topics --create --topic customer-status --partitions 1 --replication-factor 3 \
+  --config cleanup.policy=compact --config segment.ms=3000 \
+  --config min.cleanable.dirty.ratio=0.01</code></pre></div>
+<p class="note">The last two settings make the cleaner fast for the lab. Do not use them at work.</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>for status in new paid shipped; do
+  ./orders.py produce --topic customer-status --count 12 --rate 50 --status $status
+  sleep 4
+done
+./orders.py produce --topic customer-status --count 1 --key zoe</code></pre></div>
+<div class="predict"><b>Predict first.</b> 37 records, 7 different keys. What stays?</div>
+<p>Wait 20 seconds. Then:</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k console-consumer --topic customer-status --from-beginning --timeout-ms 5000 \
+  --formatter-property print.offset=true --formatter-property print.key=true 2&gt;/dev/null</code></pre></div>
+<pre class="out">Offset:30  bob  {&quot;order&quot;: 391, &quot;customer&quot;: &quot;bob&quot;, &quot;status&quot;: &quot;shipped&quot;}
+Offset:31  carol  {&quot;order&quot;: 392, &quot;customer&quot;: &quot;carol&quot;, &quot;status&quot;: &quot;shipped&quot;}
+Offset:32  dave  {&quot;order&quot;: 393, &quot;customer&quot;: &quot;dave&quot;, &quot;status&quot;: &quot;shipped&quot;}
+Offset:33  erin  {&quot;order&quot;: 394, &quot;customer&quot;: &quot;erin&quot;, &quot;status&quot;: &quot;shipped&quot;}
+Offset:34  frank  {&quot;order&quot;: 395, &quot;customer&quot;: &quot;frank&quot;, &quot;status&quot;: &quot;shipped&quot;}
+Offset:35  alice  {&quot;order&quot;: 396, &quot;customer&quot;: &quot;alice&quot;, &quot;status&quot;: &quot;shipped&quot;}
+Offset:36  zoe  {&quot;order&quot;: 397, &quot;customer&quot;: &quot;zoe&quot;, &quot;status&quot;: &quot;new&quot;}</pre>
+<p>One record per key. The offsets did not change: there are holes, and that is normal. The record of <code>zoe</code> only closed the old segment, because Kafka never compacts the active segment.</p>
+<div class="table"><table><tr><th>Question</th><th>Policy</th></tr><tr><td>“What happened?” Events, clicks, orders</td><td><code>delete</code></td></tr><tr><td>“What is the state now?” Profiles, prices, settings</td><td><code>compact</code></td></tr></table></div>
+<div class="work"><b>At work</b><p>Write a one-page rule for new topics. It asks for the owner, the key, the schema, the partition count with its calculation, and the retention with its disk cost. It sets replication factor 3 and min ISR 2. Keep it in Git and create topics only from there. <code>auto.create.topics.enable</code> stays off, as in this lab.</p></div>
+<h2>Clean up</h2>
+<p>Remove everything. The last line is the proof.</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>just down</code></pre></div>
+<pre class="out">Clean: 0 containers, 0 volumes, 0 networks.</pre>
+<h2>Check yourself</h2>
+<div class="quiz" data-answer="0"><p class="q"><b>1.</b> One consumer handles 200 orders per second. You must handle 3,000. What is the minimum partition count?</p><button type="button">At least 15 partitions</button><button type="button">At least 30 partitions</button><button type="button">At least 10 partitions</button><p class="why" hidden>3,000 ÷ 200 = 15. In practice, add room for growth and for a slow day.</p></div>
+<div class="quiz" data-answer="2"><p class="q"><b>2.</b> One customer makes 80% of the traffic. You double the partition count. What changes?</p><button type="button">The hot partition gets half the load</button><button type="button">The load is even on all partitions</button><button type="button">The hot partition stays just as hot</button><p class="why" hidden>One key goes to one partition, whatever the count is.</p></div>
+<div class="quiz" data-answer="1"><p class="q"><b>3.</b> Retention is 24 hours. A consumer is down for 30 hours. What happens?</p><button type="button">Kafka keeps the data until it is read</button><button type="button">About 6 hours of records are gone</button><button type="button">The group starts again from offset zero</button><p class="why" hidden>Retention does not look at the consumers. This is why lag must be an alert.</p></div>
+<h2>Say it aloud</h2>
+<p>“How many partitions?” Say the formula, measure one partition, add room for growth, and name the cost: more partitions mean more files, more leader elections and longer recovery.</p>
+<h2>Read the source</h2>
+<p><a href="https://github.com/apache/kafka/blob/4.4.0/docs/design/design.md">Kafka design: log compaction</a>. The part “Log Compaction” explains what compaction guarantees, and what it does not.</p>
+<p class="sources">Is a step not clear, or is your output different? Ask your teacher (Claude, <code>/teach</code>) and paste the output.</p>
+<nav><a href="../index.html">All lessons</a><a href="../reference/cheatsheet.html">Cheat sheet</a><a class="next" href="0006-operations.html">Lesson 6: Change a live cluster</a></nav>
+</main>
+<script src="../assets/lab.js"></script>
+</body>
+</html>

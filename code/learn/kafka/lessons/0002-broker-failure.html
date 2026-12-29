@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kill a broker, keep the data</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<link rel="stylesheet" href="../assets/lesson.css">
+</head>
+<body>
+<main>
+<nav><a href="../index.html">All lessons</a><a href="../reference/cheatsheet.html">Cheat sheet</a><a class="next" href="0003-consumer-groups.html">Lesson 3: Consumer groups under stress</a></nav>
+<h1>Kill a broker, keep the data</h1>
+<p class="meta">Lesson 2 of 7 · Day 1 · about 45 minutes</p>
+<p class="goal">You can say what the clients see, for how long, and which data is safe, when one or two of three brokers fail.</p>
+<figure><div class="scroll"><svg viewBox="0 0 590 466" width="590" role="img" aria-label="Sequence of a broker crash: writes fail, the controller waits 9 seconds, selects a new leader, and the producer sends its buffer."><defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="context-stroke"/></marker></defs><line x1="70" y1="42" x2="70" y2="458" class="life"/><line x1="220" y1="42" x2="220" y2="458" class="life"/><line x1="370" y1="42" x2="370" y2="160" class="life"/><line x1="520" y1="42" x2="520" y2="458" class="life"/><line x1="70" y1="96" x2="367" y2="96" class="ln " marker-end="url(#a3)"/><text x="220.0" y="89" text-anchor="middle" class="m ">write to P1</text><line x1="370" y1="130" x2="73" y2="130" class="ln " marker-end="url(#a3)"/><text x="220.0" y="123" text-anchor="middle" class="m ">ack</text><path d="M362 152l16 16m0-16l-16 16" class="cross"/><line x1="70" y1="194" x2="367" y2="194" class="ln bad" marker-end="url(#a3)"/><text x="220.0" y="187" text-anchor="middle" class="m bad">write: no answer</text><rect x="10.799999999999997" y="214" width="118.4" height="23" rx="5" class="box "/><text x="70.0" y="230" text-anchor="middle" class="m ">buffer and retry</text><line x1="4" y1="262" x2="586" y2="262" class="gapline"/><rect x="134.20000000000002" y="249" width="321.59999999999997" height="24" rx="5" class="notebox "/><text x="295.0" y="266" text-anchor="middle" class="m ">up to 9 s: heartbeats from kafka-2 are missing</text><rect x="470.4" y="286" width="99.2" height="23" rx="5" class="box "/><text x="520.0" y="302" text-anchor="middle" class="m ">fence kafka-2</text><line x1="520" y1="336" x2="223" y2="336" class="ln " marker-end="url(#a3)"/><text x="370.0" y="329" text-anchor="middle" class="m ">kafka-1 or kafka-3 leads P1</text><line x1="70" y1="370" x2="217" y2="370" class="ln " marker-end="url(#a3)"/><text x="145.0" y="363" text-anchor="middle" class="m ">where is the leader of P1?</text><line x1="220" y1="404" x2="73" y2="404" class="ln " marker-end="url(#a3)"/><text x="145.0" y="397" text-anchor="middle" class="m ">the new leader</text><rect x="14.0" y="424" width="112.0" height="23" rx="5" class="box "/><text x="70.0" y="440" text-anchor="middle" class="m ">send the buffer</text><rect x="2.0" y="12" width="136" height="30" rx="5" class="node "/><text x="70" y="32" text-anchor="middle" class="b">producer</text><rect x="152.0" y="12" width="136" height="30" rx="5" class="node n1"/><text x="220" y="32" text-anchor="middle" class="b">kafka-1</text><rect x="302.0" y="12" width="136" height="30" rx="5" class="node n2"/><text x="370" y="32" text-anchor="middle" class="b">kafka-2</text><rect x="452.0" y="12" width="136" height="30" rx="5" class="node "/><text x="520" y="32" text-anchor="middle" class="b">controller</text></svg></div><figcaption>A crash. The producer loses nothing: it keeps the records in memory until the new leader answers. The 9 seconds are <code>broker.session.timeout.ms</code>.</figcaption></figure>
+<h2>Start a fresh cluster</h2>
+<p>This command removes the old cluster first, so each lesson starts from zero.</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>just up</code></pre></div>
+<pre class="out">Fresh cluster: 3 brokers, 0 topics.</pre>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k topics --create --topic orders \
+  --replica-assignment 1:2:3,2:3:1,3:1:2 \
+  --config min.insync.replicas=2</code></pre></div>
+<p>In a second terminal, start a producer that sends 10 orders each second. It prints one line per second. Leave it open.</p>
+<div class="cmd"><span class="term">Terminal 2</span><pre><code>./orders.py produce --rate 10</code></pre></div>
+<h2 class="step" id="step-1"><span class="n">1</span>Crash the leader of partition 1</h2>
+<p><code>podman kill</code> sends SIGKILL. The broker has no time to say goodbye. kafka-2 leads partition 1.</p>
+<div class="predict"><b>Predict first.</b> How long do writes to partition 1 wait? Do any orders fail?</div>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>podman kill kafka-2</code></pre></div>
+<p>Wait 12 seconds. Then:</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k topics --describe --topic orders | tail -3</code></pre></div>
+<pre class="out">  Topic: orders  Partition: 0  Leader: 1  Replicas: 1,2,3  Isr: 1,3
+  Topic: orders  Partition: 1  Leader: 3  Replicas: 2,3,1  Isr: 3,1
+  Topic: orders  Partition: 2  Leader: 3  Replicas: 3,1,2  Isr: 3,1</pre>
+<p>Look at terminal 2. The <code>waiting</code> column grows, then drops to 0:</p>
+<pre class="out">12:59:52  sent 30  acked 30  waiting 0  failed 0
+12:59:53  sent 40  acked 40  waiting 0  failed 0
+12:59:54  sent 50  acked 40  waiting 10  failed 0
+12:59:55  sent 60  acked 40  waiting 20  failed 0
+12:59:56  sent 70  acked 40  waiting 30  failed 0
+12:59:57  sent 80  acked 40  waiting 40  failed 0
+12:59:58  sent 90  acked 40  waiting 50  failed 0
+12:59:59  sent 100  acked 40  waiting 60  failed 0
+13:00:00  sent 110  acked 40  waiting 70  failed 0
+13:00:01  sent 120  acked 120  waiting 0  failed 0
+13:00:02  sent 130  acked 130  waiting 0  failed 0
+13:00:03  sent 140  acked 140  waiting 0  failed 0
+13:00:04  sent 150  acked 150  waiting 0  failed 0
+13:00:05  sent 160  acked 160  waiting 0  failed 0</pre>
+<p>Look again: <strong>no</strong> partition got an ack in this time, although kafka-1 and kafka-3 were healthy. With <code>acks=all</code>, a leader waits for each replica in the ISR, and kafka-2 was still in the ISR of all three partitions. One dead broker stops the writes everywhere until the controller fences it.</p>
+<p><code>failed 0</code>: the producer retries for up to 2 minutes (<code>delivery.timeout.ms</code>). The new leader came from the ISR, so it has all committed records. The ISR now shows two replicas.</p>
+<h2 class="step" id="step-2"><span class="n">2</span>Bring it back, then balance the leaders</h2>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>podman start kafka-2</code></pre></div>
+<div class="predict"><b>Predict first.</b> Does kafka-2 lead partition 1 again as soon as it is back?</div>
+<p>Wait 6 seconds. Then:</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k topics --describe --topic orders | tail -3</code></pre></div>
+<p>It is in the ISR again, but it leads nothing. One of the other brokers does double work. Kafka corrects this every 5 minutes. You can do it now:</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k leader-election --election-type preferred --all-topic-partitions</code></pre></div>
+<h2 class="step" id="step-3"><span class="n">3</span>Stop a broker the clean way</h2>
+<p><code>podman stop</code> sends SIGTERM. The broker first hands its leaders to other replicas, then it stops.</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>podman stop kafka-3</code></pre></div>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k topics --describe --topic orders | tail -3</code></pre></div>
+<pre class="out">12:59:50  sent 10  acked 0  waiting 10  failed 0
+12:59:51  sent 20  acked 20  waiting 0  failed 0
+12:59:52  sent 30  acked 30  waiting 0  failed 0
+12:59:53  sent 40  acked 40  waiting 0  failed 0
+12:59:54  sent 50  acked 40  waiting 10  failed 0
+12:59:55  sent 60  acked 40  waiting 20  failed 0
+12:59:56  sent 70  acked 40  waiting 30  failed 0
+12:59:57  sent 80  acked 40  waiting 40  failed 0
+12:59:58  sent 90  acked 40  waiting 50  failed 0
+12:59:59  sent 100  acked 40  waiting 60  failed 0
+13:00:00  sent 110  acked 40  waiting 70  failed 0
+13:00:01  sent 120  acked 120  waiting 0  failed 0
+13:00:02  sent 130  acked 130  waiting 0  failed 0
+13:00:03  sent 140  acked 140  waiting 0  failed 0
+13:00:04  sent 150  acked 150  waiting 0  failed 0
+13:00:05  sent 160  acked 160  waiting 0  failed 0
+13:00:06  sent 170  acked 170  waiting 0  failed 0
+13:00:07  sent 180  acked 180  waiting 0  failed 0
+13:00:08  sent 190  acked 190  waiting 0  failed 0
+13:00:09  sent 200  acked 200  waiting 0  failed 0
+13:00:10  sent 210  acked 210  waiting 0  failed 0
+13:00:11  sent 220  acked 220  waiting 0  failed 0
+13:00:12  sent 230  acked 230  waiting 0  failed 0
+13:00:13  sent 240  acked 240  waiting 0  failed 0
+13:00:14  sent 250  acked 248  waiting 2  failed 0
+13:00:15  sent 260  acked 260  waiting 0  failed 0
+13:00:16  sent 270  acked 270  waiting 0  failed 0
+13:00:17  sent 280  acked 280  waiting 0  failed 0
+13:00:18  sent 290  acked 290  waiting 0  failed 0</pre>
+<p>Terminal 2 shows almost no wait:</p>
+<div class="table"><table><tr><th></th><th>Crash (kill)</th><th>Clean stop</th></tr><tr><td>Who acts first</td><td>The controller, after 9 s</td><td>The broker, at once</td></tr><tr><td>Writes wait</td><td>Up to 9 s</td><td>Less than 1 s</td></tr><tr><td>Acked data lost</td><td>None (acks=all)</td><td>None</td></tr></table></div>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>podman start kafka-3</code></pre></div>
+<p>Press <kbd>Ctrl</kbd>+<kbd>C</kbd> in terminal 2.</p>
+<h2 class="step" id="step-4"><span class="n">4</span>See an acked order disappear</h2>
+<p>Now the dangerous setting. With <code>acks=1</code> the leader answers before the followers have the record. You freeze the followers, let the leader ack, and then crash the leader.</p>
+<figure><div class="scroll"><svg viewBox="0 0 590 362" width="590" role="img" aria-label="With acks=1 the leader acks order 52 and then crashes before a follower has copied it."><defs><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="context-stroke"/></marker></defs><line x1="70" y1="42" x2="70" y2="354" class="life"/><line x1="220" y1="42" x2="220" y2="196" class="life"/><line x1="370" y1="42" x2="370" y2="354" class="life"/><line x1="520" y1="42" x2="520" y2="354" class="life"/><line x1="4" y1="94" x2="586" y2="94" class="gapline"/><rect x="187.0" y="81" width="216.0" height="24" rx="5" class="notebox "/><text x="295.0" y="98" text-anchor="middle" class="m ">kafka-2 and kafka-3 are frozen</text><line x1="70" y1="132" x2="217" y2="132" class="ln " marker-end="url(#a4)"/><text x="145.0" y="125" text-anchor="middle" class="m ">order 52 (acks=1)</text><line x1="220" y1="166" x2="73" y2="166" class="ln " marker-end="url(#a4)"/><text x="145.0" y="159" text-anchor="middle" class="m ">ack</text><path d="M212 188l16 16m0-16l-16 16" class="cross"/><line x1="4" y1="228" x2="586" y2="228" class="gapline"/><rect x="193.60000000000002" y="215" width="202.79999999999998" height="24" rx="5" class="notebox "/><text x="295.0" y="232" text-anchor="middle" class="m ">kafka-2 and kafka-3 continue</text><rect x="288.4" y="252" width="163.20000000000002" height="23" rx="5" class="box bad"/><text x="370.0" y="268" text-anchor="middle" class="m bad">new leader, no order 52</text><line x1="70" y1="302" x2="367" y2="302" class="ln " marker-end="url(#a4)"/><text x="220.0" y="295" text-anchor="middle" class="m ">order 81</text><line x1="370" y1="336" x2="73" y2="336" class="ln " marker-end="url(#a4)"/><text x="220.0" y="329" text-anchor="middle" class="m ">ack</text><rect x="2.0" y="12" width="136" height="30" rx="5" class="node "/><text x="70" y="32" text-anchor="middle" class="b">producer</text><rect x="152.0" y="12" width="136" height="30" rx="5" class="node n1"/><text x="220" y="32" text-anchor="middle" class="b">kafka-1</text><rect x="302.0" y="12" width="136" height="30" rx="5" class="node n2"/><text x="370" y="32" text-anchor="middle" class="b">kafka-2</text><rect x="452.0" y="12" width="136" height="30" rx="5" class="node n3"/><text x="520" y="32" text-anchor="middle" class="b">kafka-3</text></svg></div><figcaption>The producer has an ack for order 52. The new leader never saw it.</figcaption></figure>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>just up</code></pre></div>
+<pre class="out">Created topic orders.</pre>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k topics --create --topic orders \
+  --replica-assignment 1:2:3,2:3:1,3:1:2 \
+  --config min.insync.replicas=2</code></pre></div>
+<div class="cmd"><span class="term">Terminal 2</span><pre><code>./orders.py produce --rate 10 --key bob --acks 1</code></pre></div>
+<p class="note">All orders use the key <code>bob</code>, so they go to partition 0. kafka-1 leads it.</p>
+<p>Wait 5 seconds. Then:</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>podman pause kafka-2 kafka-3
+sleep 3
+podman kill kafka-1
+podman unpause kafka-2 kafka-3</code></pre></div>
+<p>Wait until terminal 2 shows <code>waiting 0</code> again:</p>
+<pre class="out">13:00:48  DONE: sent 220  acked 220  failed 0  longest time with no ack 12.1 s</pre>
+<p>Press <kbd>Ctrl</kbd>+<kbd>C</kbd> in terminal 2.</p>
+<div class="predict"><b>Predict first.</b> Kafka acked every order. How many are in the topic?</div>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./orders.py audit</code></pre></div>
+<p>About 3 seconds of orders are gone, and no error was shown. Do the same test with <code>--acks all</code> and the second line shows 0. The leader then waits for the ISR before it answers.</p>
+<div class="work"><b>At work</b><p><code>acks=all</code> alone is not enough. When the ISR shrinks to one replica, “all” means one. <code>min.insync.replicas=2</code> closes this hole. The default is 1, so set it for each topic with important data.</p></div>
+<h2 class="step" id="step-5"><span class="n">5</span>Set min ISR too high</h2>
+<div class="formula">broker failures you survive for writes = replication factor − min ISR<span>3 − 2 = <b>1</b> &nbsp;&nbsp; 3 − 3 = <b>0</b></span></div>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>podman start kafka-1</code></pre></div>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k configs --alter --entity-type topics --entity-name orders \
+  --add-config min.insync.replicas=3</code></pre></div>
+<pre class="out">kafka-3</pre>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>podman stop kafka-3</code></pre></div>
+<div class="predict"><b>Predict first.</b> One of three brokers is down. Can you write with acks=all?</div>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>echo hello | ./k console-producer --topic orders --command-property retries=1</code></pre></div>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k topics --describe --under-min-isr-partitions</code></pre></div>
+<p>Reads still work. Writes stop, because the topic asks for 3 replicas and only 2 are in sync.</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k configs --alter --entity-type topics --entity-name orders \
+  --add-config min.insync.replicas=2
+podman start kafka-3</code></pre></div>
+<h2 class="step" id="step-6"><span class="n">6</span>Lose the quorum</h2>
+<p>Now two of three nodes stop answering. The last controller has 1 vote of 3, and it needs 2.</p>
+<div class="cmd"><span class="term">Terminal 2</span><pre><code>./orders.py produce --rate 5 --timeout-ms 8000</code></pre></div>
+<p class="note">This producer gives up on an order after 8 seconds, not 2 minutes.</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>podman pause kafka-2 kafka-3</code></pre></div>
+<div class="predict"><b>Predict first.</b> kafka-1 is healthy and leads partition 0. Can it still take writes?</div>
+<p>Wait 15 seconds. Then look at terminal 2:</p>
+<p>No. Orders fail with <code>_MSG_TIMED_OUT</code>. kafka-1 cannot reach min ISR 2, and with no quorum nobody can shrink the ISR or elect a leader. The admin tools also hang.</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>podman unpause kafka-2 kafka-3</code></pre></div>
+<p>Wait 6 seconds. Then:</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k metadata-quorum describe --status</code></pre></div>
+<p>The quorum is back after a few seconds and the cluster repairs itself.</p>
+<p>Press <kbd>Ctrl</kbd>+<kbd>C</kbd> in terminal 2.</p>
+<div class="work"><b>At work</b><p>During an outage, check in this order:</p><ol><li>The quorum</li><li>Partitions with no leader</li><li>Partitions under min ISR</li><li>Under-replicated partitions</li><li>Leader balance</li></ol><p>Put the three replicas in three availability zones, so that one zone is one failure.</p></div>
+<h2>Clean up</h2>
+<p>Remove everything. The last line is the proof.</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>just down</code></pre></div>
+<h2>Check yourself</h2>
+<div class="quiz" data-answer="0"><p class="q"><b>1.</b> Replication factor 3, min ISR 2, acks=all. One broker crashes. What do producers see?</p><button type="button">A wait of some seconds, then success</button><button type="button">A loss of the last few records</button><button type="button">An error until the broker is back</button><p class="why" hidden>Two replicas are still in sync, so writes continue when the new leader is elected.</p></div>
+<div class="quiz" data-answer="1"><p class="q"><b>2.</b> Why did acks=1 lose orders?</p><button type="button">The producer did not retry the orders</button><button type="button">The followers had not copied the orders</button><button type="button">The controller elected an old leader</button><p class="why" hidden>The ack came before the copy. The new leader was valid, but it did not have the records.</p></div>
+<div class="quiz" data-answer="2"><p class="q"><b>3.</b> Two of three controllers are down. The third is healthy. What can it do?</p><button type="button">Elect the leaders for all partitions</button><button type="button">Accept new topics but no records</button><button type="button">Nothing that changes the metadata</button><p class="why" hidden>A change needs a majority of the votes: 2 of 3.</p></div>
+<h2>Say it aloud</h2>
+<p>“A broker dies. Walk me through it.” Name the fence time (9 s), the new leader from the ISR, what the producer buffers, and why no acked record is lost.</p>
+<h2>Read the source</h2>
+<p><a href="https://github.com/apache/kafka/blob/4.4.0/docs/design/design.md">Kafka design: availability and durability guarantees</a>. One page that explains <code>acks</code>, min ISR and unclean election. For ELR, read also <a href="https://github.com/apache/kafka/blob/4.4.0/docs/operations/eligible-leader-replicas.md">Eligible Leader Replicas</a>.</p>
+<p class="sources">Is a step not clear, or is your output different? Ask your teacher (Claude, <code>/teach</code>) and paste the output.</p>
+<nav><a href="../index.html">All lessons</a><a href="../reference/cheatsheet.html">Cheat sheet</a><a class="next" href="0003-consumer-groups.html">Lesson 3: Consumer groups under stress</a></nav>
+</main>
+<script src="../assets/lab.js"></script>
+</body>
+</html>

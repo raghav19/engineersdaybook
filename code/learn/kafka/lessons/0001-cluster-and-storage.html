@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Find any record on disk</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<link rel="stylesheet" href="../assets/lesson.css">
+</head>
+<body>
+<main>
+<nav><a href="../index.html">All lessons</a><a href="../reference/cheatsheet.html">Cheat sheet</a><a class="next" href="0002-broker-failure.html">Lesson 2: Kill a broker, keep the data</a></nav>
+<h1>Find any record on disk</h1>
+<p class="meta">Lesson 1 of 7 · Day 1 · about 35 minutes</p>
+<p class="goal">Given a key, you can say which partition, which leader, which offset and which file holds the record.</p>
+<figure><div class="scroll"><svg viewBox="0 0 712 176" width="712" role="img" aria-label="The key alice is hashed to partition 0. Its leader is kafka-1 and two followers hold a copy."><defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="context-stroke"/></marker></defs><rect x="8" y="58" width="118" height="44" rx="5" class="node"/><text x="67" y="78" text-anchor="middle" class="b">producer</text><text x="67" y="94" text-anchor="middle" class="s">key = alice</text><line x1="126" y1="80" x2="206" y2="80" class="ln " marker-end="url(#a1)"/><text x="166" y="72" text-anchor="middle" class="m">hash</text><rect x="208" y="50" width="176" height="60" rx="5" class="box"/><text x="296" y="74" text-anchor="middle" class="b">murmur2(key) mod 3</text><text x="296" y="94" text-anchor="middle" class="s">1951417749 mod 3 = 0</text><line x1="384" y1="80" x2="452" y2="80" class="ln " marker-end="url(#a1)"/><text x="418" y="72" text-anchor="middle" class="m">P0</text><rect x="454" y="12" width="250" height="42" rx="5" class="node n1 lead"/><text x="579" y="30" text-anchor="middle" class="b">kafka-1 · leader of P0</text><text x="579" y="46" text-anchor="middle" class="s">orders-0/00000000000000000000.log</text><rect x="454" y="64" width="250" height="42" rx="5" class="node n2"/><text x="579" y="82" text-anchor="middle" class="b">kafka-2 · follower</text><text x="579" y="98" text-anchor="middle" class="s">orders-0/00000000000000000000.log</text><rect x="454" y="116" width="250" height="42" rx="5" class="node n3"/><text x="579" y="134" text-anchor="middle" class="b">kafka-3 · follower</text><text x="579" y="150" text-anchor="middle" class="s">orders-0/00000000000000000000.log</text></svg></div><figcaption>The path of one record. The key selects the partition. The leader writes the file. The followers hold the same bytes at the same offsets.</figcaption></figure>
+<h2>Start a fresh cluster</h2>
+<p>Three nodes start. Each node is a broker and also a controller. In production you separate the two roles.</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>just up</code></pre></div>
+<pre class="out">Fresh cluster: 3 brokers, 0 topics.</pre>
+<h2 class="step" id="step-1"><span class="n">1</span>Find the active controller</h2>
+<p>The controllers elect one leader with the Raft protocol. This <em>quorum leader</em> is the active controller: it holds the cluster metadata and selects the partition leaders.</p>
+<div class="predict"><b>Predict first.</b> Three controllers are up. How many can fail before no leader is possible?</div>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k metadata-quorum describe --status</code></pre></div>
+<pre class="out">LeaderId:               1
+LeaderEpoch:            1
+MaxFollowerLag:         0</pre>
+<p><code>LeaderId</code> is the active controller. A majority of 3 is 2, so only <strong>one</strong> controller can fail. Your <code>LeaderId</code> can be a different node.</p>
+<h2 class="step" id="step-2"><span class="n">2</span>Create a topic and read its layout</h2>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k topics --create --topic orders \
+  --replica-assignment 1:2:3,2:3:1,3:1:2 \
+  --config min.insync.replicas=2</code></pre></div>
+<p class="note"><code>--replica-assignment</code> fixes the place of each replica, so that your output is the same as this page. At work, use <code>--partitions 3 --replication-factor 3</code> and let Kafka select the places.</p>
+<pre class="out">Created topic orders.</pre>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k topics --describe --topic orders</code></pre></div>
+<pre class="out">Topic: orders  TopicId: yuSV93YrQKCMvLfsEVvOOQ  PartitionCount: 3  ReplicationFactor: 3  Configs: min.insync.replicas=2
+  Topic: orders  Partition: 0  Leader: 1  Replicas: 1,2,3  Isr: 1,2,3
+  Topic: orders  Partition: 1  Leader: 2  Replicas: 2,3,1  Isr: 2,3,1
+  Topic: orders  Partition: 2  Leader: 3  Replicas: 3,1,2  Isr: 3,1,2</pre>
+<p>Read the line of partition 0: <code>Leader: 1</code> takes all writes. <code>Replicas: 1,2,3</code> hold a copy, and the first one is the <em>preferred</em> leader. <code>Isr</code> lists the replicas that are in sync now.</p>
+<h2 class="step" id="step-3"><span class="n">3</span>Send 12 orders</h2>
+<div class="predict"><b>Predict first.</b> 6 customers, 2 orders each, 3 partitions. What is the end offset of each partition?</div>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./orders.py produce --count 12</code></pre></div>
+<pre class="out">12:59:36  DONE: sent 12  acked 12  failed 0  longest time with no ack 1.1 s</pre>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k get-offsets --topic orders</code></pre></div>
+<pre class="out">orders:0:4
+orders:1:4
+orders:2:4</pre>
+<p>The number is the <em>log end offset</em>: the offset that the <strong>next</strong> record gets. 4 means that offsets 0 to 3 exist. Offsets count per partition, never per topic.</p>
+<h2 class="step" id="step-4"><span class="n">4</span>Find the partition of alice</h2>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k console-consumer --topic orders --from-beginning --max-messages 12 \
+  --formatter-property print.partition=true \
+  --formatter-property print.offset=true \
+  --formatter-property print.key=true</code></pre></div>
+<pre class="out">Partition:0  Offset:1  alice  {&quot;order&quot;: 6, &quot;customer&quot;: &quot;alice&quot;, &quot;status&quot;: &quot;new&quot;}
+Partition:0  Offset:3  alice  {&quot;order&quot;: 12, &quot;customer&quot;: &quot;alice&quot;, &quot;status&quot;: &quot;new&quot;}</pre>
+<div class="formula">partition = murmur2(key) <b>mod</b> number of partitions<span>alice: 1951417749 mod 3 = <b>0</b></span></div>
+<p>Your output shows all 12 orders. This page shows only the two orders of <code>alice</code>. Both are in partition 0, in the order in which they were sent.</p>
+<h2 class="step" id="step-5"><span class="n">5</span>Open the file on two brokers</h2>
+<p>Partition 0 of topic <code>orders</code> is the folder <code>orders-0</code>. Each broker with a replica has it.</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>podman exec kafka-1 ls -l /var/lib/kafka/data/orders-0</code></pre></div>
+<pre class="out">total 12
+-rw-r--r-- 1 appuser appuser 10485760 Dec 29 12:59 00000000000000000000.index
+-rw-r--r-- 1 appuser appuser      365 Dec 29 12:59 00000000000000000000.log
+-rw-r--r-- 1 appuser appuser 10485756 Dec 29 12:59 00000000000000000000.timeindex
+-rw-r--r-- 1 appuser appuser        8 Dec 29 12:59 leader-epoch-checkpoint
+-rw-r--r-- 1 appuser appuser       43 Dec 29 12:59 partition.metadata</pre>
+<p><code>.log</code> holds the records. <code>.index</code> maps an offset to a position in the log. The file name is the first offset in the file. The index shows 10 MB, but it is a sparse file and uses almost no disk.</p>
+<div class="predict"><b>Predict first.</b> kafka-2 is a follower of partition 0. Does its file have the same offsets?</div>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>podman exec kafka-2 /opt/kafka/bin/kafka-dump-log.sh --print-data-log \
+  --files /var/lib/kafka/data/orders-0/00000000000000000000.log</code></pre></div>
+<pre class="out">| offset: 0 key: bob payload: {&quot;order&quot;: 1, &quot;customer&quot;: &quot;bob&quot;, &quot;status&quot;: &quot;new&quot;}
+| offset: 1 key: alice payload: {&quot;order&quot;: 6, &quot;customer&quot;: &quot;alice&quot;, &quot;status&quot;: &quot;new&quot;}
+| offset: 2 key: bob payload: {&quot;order&quot;: 7, &quot;customer&quot;: &quot;bob&quot;, &quot;status&quot;: &quot;new&quot;}
+| offset: 3 key: alice payload: {&quot;order&quot;: 12, &quot;customer&quot;: &quot;alice&quot;, &quot;status&quot;: &quot;new&quot;}</pre>
+<p>Yes. A follower copies the log of the leader byte by byte. That is why a follower can become the leader and the consumers continue at the same offset.</p>
+<h2 class="step" id="step-6"><span class="n">6</span>Break the order of a key</h2>
+<p>This is the gap from your notebook: “same key, same partition” is only true while the partition count stays the same.</p>
+<div class="predict"><b>Predict first.</b> 1951417749 mod 4 = 1. Where do the next orders of alice go? What happens to the old ones?</div>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k topics --alter --topic orders --partitions 4</code></pre></div>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./orders.py produce --count 12 --status paid</code></pre></div>
+<pre class="out">12:59:41  DONE: sent 12  acked 12  failed 0  longest time with no ack 1.0 s</pre>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k console-consumer --topic orders --from-beginning --max-messages 24 \
+  --formatter-property print.partition=true \
+  --formatter-property print.offset=true \
+  --formatter-property print.key=true</code></pre></div>
+<pre class="out">Partition:0  Offset:1  alice  {&quot;order&quot;: 6, &quot;customer&quot;: &quot;alice&quot;, &quot;status&quot;: &quot;new&quot;}
+Partition:0  Offset:3  alice  {&quot;order&quot;: 12, &quot;customer&quot;: &quot;alice&quot;, &quot;status&quot;: &quot;new&quot;}
+Partition:1  Offset:4  alice  {&quot;order&quot;: 18, &quot;customer&quot;: &quot;alice&quot;, &quot;status&quot;: &quot;paid&quot;}
+Partition:1  Offset:5  alice  {&quot;order&quot;: 24, &quot;customer&quot;: &quot;alice&quot;, &quot;status&quot;: &quot;paid&quot;}</pre>
+<figure><div class="scroll"><svg viewBox="0 0 732 204" width="732" role="img" aria-label="With 3 partitions all orders of alice are in P0. With 4 partitions the old orders stay in P0 and the new orders go to P1."><defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="context-stroke"/></marker></defs><text x="16" y="24" text-anchor="start" class="b">3 partitions</text><text x="396" y="24" text-anchor="start" class="b">4 partitions</text><rect x="16" y="38" width="320" height="30" rx="5" class="box hot"/><text x="30" y="58" text-anchor="start" class="b">P0</text><rect x="16" y="78" width="320" height="30" rx="5" class="box"/><text x="30" y="98" text-anchor="start" class="b">P1</text><rect x="16" y="118" width="320" height="30" rx="5" class="box"/><text x="30" y="138" text-anchor="start" class="b">P2</text><rect x="396" y="38" width="320" height="30" rx="5" class="box hot"/><text x="410" y="58" text-anchor="start" class="b">P0</text><rect x="396" y="78" width="320" height="30" rx="5" class="box hot"/><text x="410" y="98" text-anchor="start" class="b">P1</text><rect x="396" y="118" width="320" height="30" rx="5" class="box"/><text x="410" y="138" text-anchor="start" class="b">P2</text><rect x="396" y="158" width="320" height="30" rx="5" class="box"/><text x="410" y="178" text-anchor="start" class="b">P3</text><text x="190" y="58" text-anchor="middle" class="m">alice: new, new</text><text x="560" y="58" text-anchor="middle" class="m">alice: new, new</text><text x="560" y="98" text-anchor="middle" class="m">alice: paid, paid</text></svg></div><figcaption>Kafka does not move old records. Two consumers can now read “paid” (P1) before “new” (P0).</figcaption></figure>
+<div class="work"><b>At work</b><p>Set the partition count for the load that you expect in two years. If a keyed topic must grow, do not use <code>--alter</code>. Create a new topic with more partitions, copy the data in key order, and then move the producers and consumers. <a href="https://github.com/apache/kafka/blob/4.4.0/docs/operations/basic-kafka-operations.md">The Kafka docs</a> give the same warning in “Modifying topics”.</p></div>
+<h2>Clean up</h2>
+<p>Remove everything. The last line is the proof.</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>just down</code></pre></div>
+<pre class="out">Clean: 0 containers, 0 volumes, 0 networks.</pre>
+<h2>Check yourself</h2>
+<div class="quiz" data-answer="1"><p class="q"><b>1.</b> A partition shows end offset 40. The topic never deleted data. What is true?</p><button type="button">It holds the offsets 1 to 40</button><button type="button">It holds the offsets 0 to 39</button><button type="button">It holds the offsets 0 to 40</button><p class="why" hidden>The end offset is the next offset to write.</p></div>
+<div class="quiz" data-answer="0"><p class="q"><b>2.</b> Who selects the leader of a partition?</p><button type="button">The active controller node</button><button type="button">The preferred replica node</button><button type="button">The first consumer to join</button><p class="why" hidden>The active controller writes the new leader to the metadata log. The brokers read it from there.</p></div>
+<div class="quiz" data-answer="2"><p class="q"><b>3.</b> You add partitions to a topic with keys. What breaks?</p><button type="button">Old records of each key get lost</button><button type="button">The offsets of all groups reset</button><button type="button">The order of records for one key</button><p class="why" hidden>New records of a key can go to another partition, and Kafka orders records only in one partition.</p></div>
+<h2>Say it aloud</h2>
+<p>“Where does a record live?” Answer in this order: key → partition → leader → offset → segment file. Then add what changes when somebody adds a partition.</p>
+<h2>Read the source</h2>
+<p><a href="https://github.com/apache/kafka/blob/4.4.0/docs/design/design.md">Kafka design: persistence and replication</a>. Read the parts “Persistence” and “Replication”. They are the reason for the file layout that you see here.</p>
+<p class="sources">Is a step not clear, or is your output different? Ask your teacher (Claude, <code>/teach</code>) and paste the output.</p>
+<nav><a href="../index.html">All lessons</a><a href="../reference/cheatsheet.html">Cheat sheet</a><a class="next" href="0002-broker-failure.html">Lesson 2: Kill a broker, keep the data</a></nav>
+</main>
+<script src="../assets/lab.js"></script>
+</body>
+</html>
