@@ -20,5 +20,5 @@ The devcontainer had 83 files, three containers and its own image. The host setu
 ## Consequences
 
 - The agent shares the kernel with the host, with no container between them. The devcontainer shared it too.
-- The agent has no AWS access, no cluster and no Qwen Code.
+- The agent has no cluster and no Qwen Code. It can only read AWS.
 - The ADRs of the devcontainer are only in the Git history: [`.devcontainer/docs/adr`](https://github.com/raghav19/engineersdaybook/tree/111fc5d418b7447fbc0c496288166848600ede79/.devcontainer/docs/adr).
