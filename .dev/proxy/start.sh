@@ -7,6 +7,7 @@ if [ "${1:-}" != --in-nono ]; then
     # In RAM. Only your user can open it, and nono hides it from the agent.
     install -d -m 0700 "$XDG_RUNTIME_DIR/agent-proxy"
     cd "$XDG_RUNTIME_DIR/agent-proxy"
+    cp ~/.config/dev-agent/agent.yaml . # `mise -C .dev run proxy` writes it.
     ulimit -c 0 # A core dump would put real tokens on disk.
     BWS_ACCESS_TOKEN=$(systemd-creds --user decrypt --name=bws-token ~/.config/credstore.encrypted/bws-token -)
     export BWS_ACCESS_TOKEN PATH=$lib/bin:/usr/bin NONO_NO_UPDATE_CHECK=1
@@ -29,4 +30,4 @@ until renew; do sleep 10; done
 while sleep 1800; do until renew; do sleep 60; done; done &
 
 # env -i: no secret of Bitwarden is in the environment of the proxy.
-exec env -i AWS_CONFIG_FILE="$PWD/aws-config" "$lib/bin/iron-proxy" -config "$lib/proxy/agent.yaml"
+exec env -i AWS_CONFIG_FILE="$PWD/aws-config" "$lib/bin/iron-proxy" -config agent.yaml

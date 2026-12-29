@@ -38,7 +38,7 @@ Each project has a `mise.toml` with all its tools. The agent has its own copy of
 
 ## Change a setting
 
-Edit the file here, then run `mise -C .dev bootstrap` again.
+Edit the file here, then run `mise -C .dev bootstrap` again. For `proxy/agent.yaml`, `mise -C .dev run proxy` is sufficient. It needs no password.
 
 | To | Edit |
 |---|---|
