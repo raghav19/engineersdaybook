@@ -1,11 +1,10 @@
 # The agent on the host
 
-Claude runs on your machine, in nono, in its own clone. iron-proxy is its only way out. This folder is the whole setup. You edit it here, and one command applies it. The files go to folders that only root can change.
+Claude runs on your machine, in nono, in its own clone. iron-proxy is its only way out. This folder is the whole setup. You edit it here, and one command applies it. Only root can change the copy that runs.
 
 ```text
 .dev/
-├── mise.toml       # the full setup: programs, packages, files and services
-├── install.sh      # the root part: copies the files below and starts the proxy
+├── mise.toml       # the full setup: programs, packages, files and the service
 ├── agent/          # how Claude starts, what it can open, and the view of its changes
 ├── claude/         # the rules and the MCP servers of Claude
 ├── claude-hooks/   # commit-on-stop: commits the work at the end of each turn
@@ -68,8 +67,8 @@ k3d cluster delete test
 ## Uninstall
 
 ```bash
-sudo systemctl disable --now agent-proxy agent-secrets
-sudo rm -r /usr/local/lib/dev-agent /etc/claude-code /etc/systemd/system/agent-{proxy,secrets}.service
+mise -C .dev bootstrap services remove agent-proxy
+sudo rm -r /usr/local/lib/dev-agent /etc/claude-code
 rm ~/.config/mise/conf.d/dev-agent.toml
 ```
 

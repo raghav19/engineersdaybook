@@ -24,6 +24,7 @@ state = "running"
 enabled = true
 
 # The home and the temporary folder of the agent.
+# Trap: with one path outside your home here, mise makes all of these as root.
 [bootstrap.directories]
 "~/agents/home/.claude" = {}
 "~/agents/tmp" = {}
@@ -47,14 +48,17 @@ command = "/usr/local/lib/dev-agent/agent/changes"
 description = "changes of the agent"
 """
 
+# iron-proxy, the only way out for the agent. It runs as your user.
+[bootstrap.linux.systemd.units.agent-proxy]
+description = "Egress proxy of the agent"
+exec_start = "/usr/local/lib/dev-agent/proxy/start.sh"
+restart = "on-failure"
+restart_sec = "10"
+no_new_privileges = true
+
 # The steps that no section above covers. `mise bootstrap` runs them last, in this order.
 [tasks.bootstrap]
-run = [
-  { task = "agent-clone" },
-  { task = "image-store" },
-  { task = "bitwarden-token" },
-  { task = "system-files" },
-]
+run = [{ task = "agent-clone" }, { task = "image-store" }, { task = "agent-files" }]
 
 [tasks.agent-clone]
 description = "Make the clone of the agent"
@@ -65,15 +69,16 @@ run = "[ -d ~/agents/engineersdaybook ] || git clone https://github.com/raghav19
 description = "Make the Podman volume that keeps the images of the cluster"
 run = "podman volume exists k3d-test-store || podman volume create k3d-test-store"
 
-[tasks.bitwarden-token]
-description = "Encrypt the Bitwarden token again, for the system service"
-shell = "bash -euo pipefail -c"
+[tasks.agent-files]
+description = "Copy .dev to folders that only root can change, and restart the proxy"
+# A copy, because a branch of the agent in your clone must not change the setup.
+# Root, because nono does not stop a chmod by the agent on a file of your user.
 run = '''
-sudo mkdir -p /etc/credstore.encrypted
-systemd-creds --user decrypt --name=bws-token ~/.config/credstore.encrypted/bws-token - |
-    sudo systemd-creds encrypt --name=bws-token - /etc/credstore.encrypted/bws-token
+lib=/usr/local/lib/dev-agent
+sudo rm -rf $lib
+sudo mkdir -p $lib/bin /etc/claude-code
+sudo cp -R {{ config_root }}/* $lib
+for tool in nono iron-proxy bws jq lazygit; do sudo cp "$(mise which $tool)" $lib/bin/; done
+sudo cp $lib/claude/* /etc/claude-code
+systemctl --user restart dev.mise.agent-proxy
 '''
-
-[tasks.system-files]
-description = "Copy .dev to folders that only root can change, and start the proxy"
-run = "sudo {{ config_root }}/install.sh"

@@ -5,7 +5,7 @@ here=$(dirname "$(realpath "$0")")
 
 # env -i: no variable of your shell reaches the agent, for example an AWS key.
 sandbox() {
-    env -i HOME="$HOME" USER="$USER" TERM="${TERM:-}" COLORTERM="${COLORTERM:-}" LANG="${LANG:-}" NONO_NO_UPDATE_CHECK=1 \
+    env -i HOME="$HOME" USER="$USER" XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" TERM="${TERM:-}" COLORTERM="${COLORTERM:-}" LANG="${LANG:-}" NONO_NO_UPDATE_CHECK=1 \
         PATH="$HOME/agents/home/.local/share/mise/shims:/usr/bin" \
         "$here/../bin/nono" run -s --profile "$here/nono.json" --allow-cwd -- "$@"
 }

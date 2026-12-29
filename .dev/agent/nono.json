@@ -6,7 +6,7 @@
   "workdir": { "access": "readwrite" },
   "filesystem": {
     "allow": ["$HOME/agents"],
-    "read": ["/usr/lib/claude-code", "/usr/local/lib/dev-agent", "/etc/claude-code", "/run/agent-proxy-ca"],
+    "read": ["/usr/lib/claude-code", "/usr/local/lib/dev-agent", "/etc/claude-code", "$XDG_RUNTIME_DIR/agent-proxy/ca.crt"],
     "unix_socket_subtree_bind": ["$HOME/agents/tmp"]
   },
   "network": {
@@ -22,11 +22,11 @@
       "CLAUDE_CONFIG_DIR": "$HOME/agents/home/.claude",
       "CLAUDE_CODE_OAUTH_TOKEN": "sandbox-placeholder-CLAUDE_CODE_OAUTH_TOKEN",
       "GH_TOKEN": "sandbox-placeholder-GH_TOKEN",
-      "SSL_CERT_FILE": "/run/agent-proxy-ca/ca-certificates.crt",
-      "NODE_EXTRA_CA_CERTS": "/run/agent-proxy-ca/ca-certificates.crt",
+      "SSL_CERT_FILE": "$XDG_RUNTIME_DIR/agent-proxy/ca.crt",
+      "NODE_EXTRA_CA_CERTS": "$XDG_RUNTIME_DIR/agent-proxy/ca.crt",
       "GIT_CONFIG_GLOBAL": "/usr/local/lib/dev-agent/git/config",
-      "GIT_SSL_CAINFO": "/run/agent-proxy-ca/ca-certificates.crt",
-      "REQUESTS_CA_BUNDLE": "/run/agent-proxy-ca/ca-certificates.crt",
+      "GIT_SSL_CAINFO": "$XDG_RUNTIME_DIR/agent-proxy/ca.crt",
+      "REQUESTS_CA_BUNDLE": "$XDG_RUNTIME_DIR/agent-proxy/ca.crt",
       "MISE_CEILING_PATHS": "$HOME/agents",
       "MISE_TRUSTED_CONFIG_PATHS": "$HOME/agents"
     }

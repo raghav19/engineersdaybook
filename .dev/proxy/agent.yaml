@@ -24,9 +24,9 @@ proxy:
     - "fc00::/7"
     - "fe80::/10"
 tls:
-  # agent-secrets.service writes both files at each start.
-  ca_cert: /run/agent-proxy/tokens/ca.crt
-  ca_key: /run/agent-proxy/tokens/ca.key
+  # start.sh writes these files, and the tokens below, to its working folder at each start.
+  ca_cert: ca.crt
+  ca_key: ca.key
 metrics:
   listen: "127.0.0.1:18083"
 transforms:
@@ -163,15 +163,15 @@ transforms:
     config:
       secrets:
         # GitHub: git (Basic authentication), the API and the GitHub MCP server.
-        # A GitHub App token that lives 1 hour (github-app-token.sh). The ttl reads each new token with no reload.
-        - source: {type: file, path: /run/agent-proxy/tokens/GH_TOKEN, ttl: 5m}
+        # A GitHub App token that lives 1 hour (start.sh). The ttl reads each new token with no reload.
+        - source: {type: file, path: GH_TOKEN, ttl: 5m}
           replace: {proxy_value: sandbox-placeholder-GH_TOKEN, match_headers: [Authorization]}
           rules:
             - {host: github.com}
             - {host: api.github.com}
             - {host: api.githubcopilot.com}
         # Claude Code
-        - source: {type: file, path: /run/agent-proxy/tokens/CLAUDE_CODE_OAUTH_TOKEN}
+        - source: {type: file, path: CLAUDE_CODE_OAUTH_TOKEN}
           replace: {proxy_value: sandbox-placeholder-CLAUDE_CODE_OAUTH_TOKEN, match_headers: [Authorization]}
           rules:
             - {host: api.anthropic.com}
