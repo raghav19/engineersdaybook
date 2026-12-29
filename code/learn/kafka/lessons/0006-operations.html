@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Change a live cluster</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<link rel="stylesheet" href="../assets/lesson.css">
+</head>
+<body>
+<main>
+<nav><a href="../index.html">All lessons</a><a href="../reference/cheatsheet.html">Cheat sheet</a><a class="next" href="0007-game-day.html">Lesson 7: Game day</a></nav>
+<h1>Change a live cluster</h1>
+<p class="meta">Lesson 6 of 7 · Day 2 · about 35 minutes</p>
+<p class="goal">You can restart every broker and add a new one while clients write, with no failed order.</p>
+<figure><div class="scroll"><svg viewBox="0 0 770 136" width="770" role="img" aria-label="Rolling restart: check that nothing is under-replicated, stop one broker, start it, wait for zero under-replicated partitions, then the next broker."><defs><marker id="a9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="context-stroke"/></marker></defs><rect x="8" y="40" width="150" height="50" rx="5" class="box hot"/><text x="83.0" y="62" text-anchor="middle" class="b">Is anything</text><text x="83.0" y="78" text-anchor="middle" class="b">under-replicated?</text><line x1="158" y1="65" x2="187" y2="65" class="ln " marker-end="url(#a9)"/><rect x="190" y="40" width="118" height="50" rx="5" class="box"/><text x="249.0" y="62" text-anchor="middle" class="b">stop one</text><text x="249.0" y="78" text-anchor="middle" class="b">broker</text><line x1="308" y1="65" x2="337" y2="65" class="ln " marker-end="url(#a9)"/><rect x="340" y="40" width="118" height="50" rx="5" class="box"/><text x="399.0" y="62" text-anchor="middle" class="b">start it</text><text x="399.0" y="78" text-anchor="middle" class="b">again</text><line x1="458" y1="65" x2="487" y2="65" class="ln " marker-end="url(#a9)"/><rect x="490" y="40" width="138" height="50" rx="5" class="box hot"/><text x="559.0" y="62" text-anchor="middle" class="b">wait: 0 under-</text><text x="559.0" y="78" text-anchor="middle" class="b">replicated</text><line x1="628" y1="65" x2="657" y2="65" class="ln " marker-end="url(#a9)"/><rect x="660" y="40" width="100" height="50" rx="5" class="box"/><text x="710.0" y="62" text-anchor="middle" class="b">next</text><text x="710.0" y="78" text-anchor="middle" class="b">broker</text><path d="M710 90v34H249V95" class="ln" marker-end="url(#a9)" fill="none"/><text x="480" y="118" text-anchor="middle" class="m">repeat for each broker</text><text x="169" y="58" text-anchor="middle" class="m">no</text></svg></div><figcaption>A rolling restart. The two marked steps are the safety. If you skip the wait, two replicas can be down at the same time, and writes stop.</figcaption></figure>
+<h2>Start a fresh cluster</h2>
+<p>This command removes the old cluster first, so each lesson starts from zero.</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>just up</code></pre></div>
+<pre class="out">Fresh cluster: 3 brokers, 0 topics.</pre>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k topics --create --topic orders \
+  --replica-assignment 1:2:3,2:3:1,3:1:2,1:2:3,2:3:1,3:1:2 \
+  --config min.insync.replicas=2</code></pre></div>
+<p class="note">Six partitions this time, so that there is something to move.</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k producer-perf-test --topic orders --num-records 60000 --record-size 1000 \
+  --throughput -1 --command-property acks=all</code></pre></div>
+<p class="note">60 MB of data makes the copy visible.</p>
+<p>In terminal 2, start the clients that must not notice your work:</p>
+<div class="cmd"><span class="term">Terminal 2</span><pre><code>./orders.py produce --rate 20</code></pre></div>
+<h2 class="step" id="step-1"><span class="n">1</span>Restart one broker</h2>
+<p>First the check. No output means that you can start.</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k topics --describe --under-replicated-partitions</code></pre></div>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>podman stop kafka-1
+podman start kafka-1</code></pre></div>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k topics --describe --under-replicated-partitions</code></pre></div>
+<p class="note">You can see partitions with only two replicas in the ISR. Run it again until the output is empty.</p>
+<pre class="out">  Topic: orders  Partition: 0  Leader: 2  Replicas: 1,2,3  Isr: 2,3
+  Topic: orders  Partition: 1  Leader: 2  Replicas: 2,3,1  Isr: 2,3
+  Topic: orders  Partition: 2  Leader: 3  Replicas: 3,1,2  Isr: 3,2
+  Topic: orders  Partition: 3  Leader: 2  Replicas: 1,2,3  Isr: 2,3
+  Topic: orders  Partition: 4  Leader: 2  Replicas: 2,3,1  Isr: 2,3
+  Topic: orders  Partition: 5  Leader: 3  Replicas: 3,1,2  Isr: 3,2</pre>
+<h2 class="step" id="step-2"><span class="n">2</span>Restart the other two in a loop</h2>
+<p>The same steps as a script. The <code>until</code> line is the wait.</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>for n in 2 3; do
+  podman stop kafka-$n
+  podman start kafka-$n
+  until [ &quot;$(./k topics --describe --topic orders | grep -c &#x27;Isr: .*,.*,&#x27;)&quot; = 6 ]; do sleep 1; done
+  echo &quot;kafka-$n is in sync&quot;
+done</code></pre></div>
+<pre class="out">kafka-2 is in sync
+kafka-3 is in sync</pre>
+<p>Terminal 2 must show <code>failed 0</code>:</p>
+<pre class="out">13:07:23  sent 580  acked 580  waiting 0  failed 0
+13:07:24  sent 600  acked 600  waiting 0  failed 0</pre>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k leader-election --election-type preferred --all-topic-partitions</code></pre></div>
+<p class="note">Put the leaders back in their places.</p>
+<h2 class="step" id="step-3"><span class="n">3</span>Add a broker</h2>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>just add-broker 4</code></pre></div>
+<pre class="out">Started kafka-4 (broker), port 29094 on this machine.</pre>
+<div class="predict"><b>Predict first.</b> There are 6 partitions and now 4 brokers. How many partitions does kafka-4 get?</div>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k topics --describe --topic orders</code></pre></div>
+<pre class="out">  Topic: orders  Partition: 0  Leader: 1  Replicas: 1,2,3  Isr: 1,2,3
+  Topic: orders  Partition: 1  Leader: 2  Replicas: 2,3,1  Isr: 1,2,3
+  Topic: orders  Partition: 2  Leader: 3  Replicas: 3,1,2  Isr: 1,2,3
+  Topic: orders  Partition: 3  Leader: 1  Replicas: 1,2,3  Isr: 1,2,3
+  Topic: orders  Partition: 4  Leader: 2  Replicas: 2,3,1  Isr: 1,2,3
+  Topic: orders  Partition: 5  Leader: 3  Replicas: 3,1,2  Isr: 1,2,3</pre>
+<p>None. Kafka puts only <strong>new</strong> topics on a new broker. You must move the old data yourself.</p>
+<h2 class="step" id="step-4"><span class="n">4</span>Make a plan</h2>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>echo &#x27;{&quot;version&quot;:1,&quot;topics&quot;:[{&quot;topic&quot;:&quot;orders&quot;}]}&#x27; |
+  ./k reassign-partitions --generate --broker-list 1,2,3,4 \
+    --topics-to-move-json-file /dev/stdin &gt; .state/plan.txt
+tail -1 .state/plan.txt &gt; .state/plan.json
+jq -c &#x27;.partitions[] | [.partition, .replicas]&#x27; .state/plan.json</code></pre></div>
+<pre class="out">[0,[2,3,4]]
+[1,[3,4,1]]
+[2,[4,1,2]]
+[3,[1,2,3]]
+[4,[3,4,1]]
+[5,[4,1,2]]</pre>
+<p>Each line is a partition and its new replicas. The plan is random, so yours is different. The tool looks only at the count of replicas, not at their size. For large clusters, use a tool such as Cruise Control.</p>
+<h2 class="step" id="step-5"><span class="n">5</span>Move with a speed limit</h2>
+<figure><div class="scroll"><svg viewBox="0 0 660 266" width="660" role="img" aria-label="Moving a replica: the new broker is added, copies the data with a limit, joins the ISR, and only then the old replica is removed."><defs><marker id="a10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="context-stroke"/></marker></defs><line x1="100" y1="42" x2="100" y2="258" class="life"/><line x1="330" y1="42" x2="330" y2="258" class="life"/><line x1="560" y1="42" x2="560" y2="258" class="life"/><rect x="488.0" y="82" width="144.0" height="23" rx="5" class="box "/><text x="560.0" y="98" text-anchor="middle" class="m ">added as 4th replica</text><line x1="100" y1="132" x2="557" y2="132" class="ln " marker-end="url(#a10)"/><text x="330.0" y="125" text-anchor="middle" class="m ">copy the log, max 5 MB/s</text><rect x="520.0" y="152" width="80.0" height="23" rx="5" class="box "/><text x="560.0" y="168" text-anchor="middle" class="m ">in the ISR</text><rect x="254.8" y="188" width="150.4" height="23" rx="5" class="box "/><text x="330.0" y="204" text-anchor="middle" class="m ">removed, data deleted</text><line x1="4" y1="236" x2="656" y2="236" class="gapline"/><rect x="215.4" y="223" width="229.2" height="24" rx="5" class="notebox "/><text x="330.0" y="240" text-anchor="middle" class="m ">--verify removes the speed limit</text><rect x="32.0" y="12" width="136" height="30" rx="5" class="node n1"/><text x="100" y="32" text-anchor="middle" class="b">kafka-1</text><rect x="262.0" y="12" width="136" height="30" rx="5" class="node n2"/><text x="330" y="32" text-anchor="middle" class="b">kafka-2 (old)</text><rect x="492.0" y="12" width="136" height="30" rx="5" class="node "/><text x="560" y="32" text-anchor="middle" class="b">kafka-4 (new)</text></svg></div><figcaption>Kafka adds first and removes last. The partition never has fewer than 3 replicas during the move.</figcaption></figure>
+<p>Without <code>--throttle</code>, the copy uses the full network and the clients get slow.</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k reassign-partitions --execute --throttle 5000000 \
+  --reassignment-json-file /dev/stdin &lt; .state/plan.json</code></pre></div>
+<pre class="out">Warning: You must run --verify periodically, until the reassignment completes, to ensure the throttle is removed.
+The inter-broker throttle limit was set to 5000000 B/s
+Successfully started partition reassignments for orders-0,orders-1,orders-2,orders-3,orders-4,orders-5</pre>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k topics --describe --topic orders</code></pre></div>
+<pre class="out">  Topic: orders  Partition: 0  Leader: 1  Replicas: 2,3,4,1  Isr: 1,2,3  Adding Replicas: 4  Removing Replicas: 1
+  Topic: orders  Partition: 1  Leader: 2  Replicas: 3,4,1,2  Isr: 1,2,3  Adding Replicas: 4  Removing Replicas: 2
+  Topic: orders  Partition: 2  Leader: 3  Replicas: 4,1,2,3  Isr: 1,2,3  Adding Replicas: 4  Removing Replicas: 3
+  Topic: orders  Partition: 3  Leader: 1  Replicas: 1,2,3  Isr: 1,2,3
+  Topic: orders  Partition: 4  Leader: 2  Replicas: 3,4,1,2  Isr: 1,2,3  Adding Replicas: 4  Removing Replicas: 2
+  Topic: orders  Partition: 5  Leader: 3  Replicas: 4,1,2,3  Isr: 1,2,3  Adding Replicas: 4  Removing Replicas: 3</pre>
+<p><code>Adding Replicas</code> and <code>Removing Replicas</code> show the move. Now verify:</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k reassign-partitions --verify \
+  --reassignment-json-file /dev/stdin &lt; .state/plan.json</code></pre></div>
+<p>Repeat it until each line says <code>completed</code>:</p>
+<p>Wait 26 seconds. Then:</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k reassign-partitions --verify \
+  --reassignment-json-file /dev/stdin &lt; .state/plan.json</code></pre></div>
+<pre class="out">Reassignment of partition orders-4 is completed.
+Reassignment of partition orders-5 is completed.
+
+Clearing broker-level throttles on brokers 1,2,3,4
+Clearing topic-level throttles on topic orders</pre>
+<p><strong>The last <code>--verify</code> is not optional.</strong> It removes the speed limit (“Clearing … throttles”). If you forget it, the limit stays for months and slows the next recovery.</p>
+<p>Stop terminal 2 and read the last line. No order failed:</p>
+<pre class="out">13:08:00  DONE: sent 1317  acked 1317  failed 0  longest time with no ack 1.0 s</pre>
+<div class="work"><b>At work</b><p>In production, use 3 or 5 nodes that are only controllers. In a combined node, a busy broker also slows the controller. Before you remove a broker, move its partitions away first, with the same tool and a plan without that broker. On Amazon MSK, AWS does the rolling restart, but the clients still need replication factor 3 and min ISR 2.</p></div>
+<h2>Clean up</h2>
+<p>Remove everything. The last line is the proof.</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>just down</code></pre></div>
+<pre class="out">Clean: 0 containers, 0 volumes, 0 networks.</pre>
+<h2>Check yourself</h2>
+<div class="quiz" data-answer="0"><p class="q"><b>1.</b> You restart broker 2. It is up again, but some partitions are under-replicated. What now?</p><button type="button">Wait until the replicas are in sync</button><button type="button">Restart broker 3 to save some time</button><button type="button">Lower the min ISR of all the topics</button><p class="why" hidden>With one replica behind, one more stop goes below min ISR 2.</p></div>
+<div class="quiz" data-answer="2"><p class="q"><b>2.</b> You added a broker, but its disk stays empty. Why?</p><button type="button">The controller waits for a new election</button><button type="button">Its replicas need a full restart first</button><button type="button">Kafka does not move existing partitions</button><p class="why" hidden>Only new topics use it. Existing partitions need a reassignment.</p></div>
+<div class="quiz" data-answer="1"><p class="q"><b>3.</b> What happens if you never run --verify after a throttled move?</p><button type="button">The move stops before it is complete</button><button type="button">The speed limit stays on the brokers</button><button type="button">The old replicas are never removed</button><p class="why" hidden>The move completes by itself. Only the limit stays, and it slows each later recovery.</p></div>
+<h2>Say it aloud</h2>
+<p>“How do you upgrade Kafka with no downtime?” One broker at a time, a clean stop, wait until nothing is under-replicated, then the next one. The active controller goes last. Then finalize the feature version.</p>
+<h2>Read the source</h2>
+<p><a href="https://github.com/apache/kafka/blob/4.4.0/docs/operations/basic-kafka-operations.md">Basic Kafka operations</a>. Read “Graceful shutdown”, “Expanding your cluster” and “Safe usage of throttled replication”. For production roles, read “Deploying Considerations” in <a href="https://github.com/apache/kafka/blob/4.4.0/docs/operations/kraft.md">KRaft</a>.</p>
+<p class="sources">Is a step not clear, or is your output different? Ask your teacher (Claude, <code>/teach</code>) and paste the output.</p>
+<nav><a href="../index.html">All lessons</a><a href="../reference/cheatsheet.html">Cheat sheet</a><a class="next" href="0007-game-day.html">Lesson 7: Game day</a></nav>
+</main>
+<script src="../assets/lab.js"></script>
+</body>
+</html>

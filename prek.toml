@@ -115,7 +115,7 @@ id = "ty-check"
 name = "ty check"
 language = "python"
 entry = "ty check"
-additional_dependencies = ["ty==1.4.0", "pytest==9.2.0"]
+additional_dependencies = ["ty==1.4.0", "pytest==9.2.0", "confluent-kafka==2.16.2"]
 types = ["python"]
 exclude = '/tools/'
 

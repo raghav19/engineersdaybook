@@ -1,0 +1,75 @@
+set quiet
+
+image := 'docker.io/apache/kafka:4.4.0'
+
+# List the recipes.
+default:
+    just --list --unsorted
+
+# Remove the old cluster and start a fresh one: 3 nodes, each a broker and a controller.
+up: down
+    podman network create kafka-lab >/dev/null
+    just _node 1 broker,controller
+    just _node 2 broker,controller
+    just _node 3 broker,controller
+    just _wait 3
+    echo "Fresh cluster: 3 brokers, 0 topics."
+
+# Add a broker that is not a controller: `just add-broker 4`.
+add-broker id: (_node id 'broker') (_wait id)
+
+# Break a fresh cluster for the game day of lesson 7: `just incident 1`.
+incident number: up
+    lab/incident.sh {{ number }}
+
+# Remove every container, network, volume and local file of the lab. Then prove it.
+[script('bash')]
+down:
+    set -euo pipefail
+    for id in 1 2 3 4; do
+      podman rm --force --time 0 --ignore "kafka-$id" >/dev/null
+      podman volume rm --force "kafka-lab-$id" >/dev/null 2>&1 || true
+    done
+    podman network rm --force kafka-lab >/dev/null 2>&1 || true
+    rm -rf .state
+    left=$(podman ps --all --filter label=kafka-lab --format '{{{{.Names}}'; podman volume ls --filter name=kafka-lab- --format '{{{{.Name}}')
+    [ -z "$left" ] || { echo "Still there: $left" >&2; exit 1; }
+    echo "Clean: 0 containers, 0 volumes, 0 networks."
+
+# Show the nodes, the active controller and each partition of your topics.
+[script('bash')]
+status:
+    podman ps --all --filter label=kafka-lab --format '{{{{.Names}}  {{{{.Status}}' | sort
+    echo
+    ./k metadata-quorum describe --status | grep -E '^(LeaderId|LeaderEpoch|CurrentVoters|CurrentObservers)' || true
+    echo
+    ./k topics --describe --exclude-internal
+
+[script('bash')]
+_node id roles:
+    set -euo pipefail
+    n=kafka-{{ id }}
+    listeners="INTERNAL://$n:19092,HOST://0.0.0.0:2909{{ id }}"
+    case {{ roles }} in *controller*) listeners="$listeners,CONTROLLER://$n:9093" ;; esac
+    podman run --detach --name "$n" --hostname "$n" --network kafka-lab --label kafka-lab \
+      --publish "127.0.0.1:2909{{ id }}:2909{{ id }}" \
+      --volume "kafka-lab-{{ id }}:/var/lib/kafka/data" \
+      --env-file lab/broker.env \
+      --env KAFKA_NODE_ID={{ id }} \
+      --env KAFKA_PROCESS_ROLES={{ roles }} \
+      --env "KAFKA_LISTENERS=$listeners" \
+      --env "KAFKA_ADVERTISED_LISTENERS=INTERNAL://$n:19092,HOST://localhost:2909{{ id }}" \
+      {{ image }} >/dev/null
+    echo "Started $n ({{ roles }}), port 2909{{ id }} on this machine."
+
+[script('bash')]
+_wait count:
+    for _ in $(seq 60); do
+      up=$(./k broker-api-versions 2>/dev/null | grep -c '(id: ' || true)
+      [ "$up" -lt {{ count }} ] || exit 0
+      running=$(podman ps --filter label=kafka-lab --filter status=running --format '{{{{.Names}}' | wc -l)
+      [ "$running" -ge {{ count }} ] || break # A node stopped. More waiting does not help.
+      sleep 1
+    done
+    echo "The cluster is not ready. Look at: podman ps --all, then podman logs <name>" >&2
+    exit 1

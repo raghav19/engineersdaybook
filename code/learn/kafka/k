@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Runs a Kafka tool in a node that is up: `./k topics --list` is `kafka-topics.sh --bootstrap-server ... --list`.
+set -euo pipefail
+tool=${1:?"Usage: ./k <tool> [arguments]. Example: ./k topics --list"}
+shift
+node=$(podman ps --filter label=kafka-lab --filter status=running --format '{{.Names}}' | sort | head -1)
+[ -n "$node" ] || { echo "No node is up. Run: just up" >&2; exit 1; }
+servers=(--bootstrap-server "kafka-1:19092,kafka-2:19092,kafka-3:19092")
+[ "$tool" != dump-log ] || servers=() # It reads a file, not the cluster.
+exec podman exec --interactive "$node" "/opt/kafka/bin/kafka-$tool.sh" "${servers[@]}" "$@"

@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lost once, shipped twice</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<link rel="stylesheet" href="../assets/lesson.css">
+</head>
+<body>
+<main>
+<nav><a href="../index.html">All lessons</a><a href="../reference/cheatsheet.html">Cheat sheet</a><a class="next" href="0005-topic-design.html">Lesson 5: Design a topic</a></nav>
+<h1>Lost once, shipped twice</h1>
+<p class="meta">Lesson 4 of 7 · Day 1 · about 40 minutes</p>
+<p class="goal">You can cause a lost order and a double order on purpose, and fix both.</p>
+<figure><div class="scroll"><svg viewBox="0 0 660 470" width="660" role="img" aria-label="If the commit is before the work, a crash loses an order. If the commit is after the work, a crash ships an order twice."><defs><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="context-stroke"/></marker></defs><line x1="90" y1="42" x2="90" y2="462" class="life"/><line x1="330" y1="42" x2="330" y2="462" class="life"/><line x1="570" y1="42" x2="570" y2="462" class="life"/><line x1="4" y1="94" x2="656" y2="94" class="gapline"/><rect x="202.2" y="81" width="255.6" height="24" rx="5" class="notebox "/><text x="330.0" y="98" text-anchor="middle" class="m ">Commit BEFORE the work: at most once</text><line x1="90" y1="132" x2="327" y2="132" class="ln " marker-end="url(#a6)"/><text x="210.0" y="125" text-anchor="middle" class="m ">order 6</text><line x1="330" y1="166" x2="93" y2="166" class="ln " marker-end="url(#a6)"/><text x="210.0" y="159" text-anchor="middle" class="m ">commit</text><rect x="300.0" y="186" width="60" height="23" rx="5" class="box bad"/><text x="330.0" y="202" text-anchor="middle" class="m bad">crash</text><line x1="90" y1="236" x2="327" y2="236" class="ln bad" marker-end="url(#a6)"/><text x="210.0" y="229" text-anchor="middle" class="m bad">restart: order 7. Order 6 is lost</text><line x1="4" y1="268" x2="656" y2="268" class="gapline"/><rect x="202.2" y="255" width="255.6" height="24" rx="5" class="notebox "/><text x="330.0" y="272" text-anchor="middle" class="m ">Commit AFTER the work: at least once</text><line x1="90" y1="306" x2="327" y2="306" class="ln " marker-end="url(#a6)"/><text x="210.0" y="299" text-anchor="middle" class="m ">order 26</text><line x1="330" y1="340" x2="567" y2="340" class="ln " marker-end="url(#a6)"/><text x="450.0" y="333" text-anchor="middle" class="m ">ship 26</text><rect x="300.0" y="360" width="60" height="23" rx="5" class="box bad"/><text x="330.0" y="376" text-anchor="middle" class="m bad">crash</text><line x1="90" y1="410" x2="327" y2="410" class="ln " marker-end="url(#a6)"/><text x="210.0" y="403" text-anchor="middle" class="m ">restart: order 26 again</text><line x1="330" y1="444" x2="567" y2="444" class="ln bad" marker-end="url(#a6)"/><text x="450.0" y="437" text-anchor="middle" class="m bad">ship 26 again</text><rect x="22.0" y="12" width="136" height="30" rx="5" class="node "/><text x="90" y="32" text-anchor="middle" class="b">Kafka</text><rect x="262.0" y="12" width="136" height="30" rx="5" class="node "/><text x="330" y="32" text-anchor="middle" class="b">consumer</text><rect x="502.0" y="12" width="136" height="30" rx="5" class="node "/><text x="570" y="32" text-anchor="middle" class="b">warehouse</text></svg></div><figcaption>The order of two steps, commit and work, decides which error you get after a crash. There is no third order.</figcaption></figure>
+<h2>Start a fresh cluster</h2>
+<p>This command removes the old cluster first, so each lesson starts from zero.</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>just up</code></pre></div>
+<pre class="out">Fresh cluster: 3 brokers, 0 topics.</pre>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k topics --create --topic orders \
+  --replica-assignment 1:2:3,2:3:1,3:1:2 \
+  --config min.insync.replicas=2</code></pre></div>
+<p>You need only one terminal. The consumer app writes each shipped order in a file. <code>./orders.py audit</code> compares that file with the topic.</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./orders.py produce --count 20 --rate 50</code></pre></div>
+<pre class="out">13:10:45  DONE: sent 20  acked 20  failed 0  longest time with no ack 1.1 s</pre>
+<h2 class="step" id="step-1"><span class="n">1</span>Lose an order</h2>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./orders.py consume --commit before --crash-at 6</code></pre></div>
+<p class="note">The app crashes at the first order with number 6 or higher. The partitions arrive in any order, so your number can be different.</p>
+<pre class="out">13:10:46  c1 P0 offset 0 shipped order 1 for bob
+13:10:46  CRASH: order 6 is committed, but not shipped</pre>
+<p>Start it again. It waits 10 seconds for the old member to time out, ships the other orders, and stops.</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./orders.py consume --commit before --until-empty</code></pre></div>
+<div class="predict"><b>Predict first.</b> Kafka acked 20 orders. How many are shipped?</div>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./orders.py audit</code></pre></div>
+<pre class="out">acked by Kafka             20
+acked, not in the topic     0
+shipped                    19
+acked, never shipped        1  6
+shipped twice               0</pre>
+<p>One order was never shipped: the one in your <code>CRASH</code> line. It is safe in Kafka, but lost for the business. The committed offset says “done”. This is <strong>at most once</strong>.</p>
+<h2 class="step" id="step-2"><span class="n">2</span>Ship an order twice</h2>
+<p>Now commit after the work. This is the default of the app.</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./orders.py produce --count 20 --rate 50</code></pre></div>
+<pre class="out">13:11:03  DONE: sent 20  acked 20  failed 0  longest time with no ack 1.0 s</pre>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./orders.py consume --crash-at 26</code></pre></div>
+<pre class="out">13:11:03  c1 P2 offset 8 shipped order 26 for carol
+13:11:03  CRASH: order 26 is shipped, but not committed</pre>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./orders.py consume --until-empty</code></pre></div>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./orders.py audit</code></pre></div>
+<pre class="out">shipped twice               1  26</pre>
+<p>This is <strong>at least once</strong>. In a payment system, this is a customer who pays twice.</p>
+<h2 class="step" id="step-3"><span class="n">3</span>Make the duplicate harmless</h2>
+<p>Keep at least once, and let the consumer remember the order IDs that it finished. This is an <em>idempotent consumer</em>.</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./orders.py produce --count 20 --rate 50</code></pre></div>
+<pre class="out">13:11:20  DONE: sent 20  acked 20  failed 0  longest time with no ack 0.5 s</pre>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./orders.py consume --crash-at 46 --skip-duplicates</code></pre></div>
+<pre class="out">13:11:20  CRASH: order 46 is shipped, but not committed</pre>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./orders.py consume --until-empty --skip-duplicates</code></pre></div>
+<pre class="out">13:11:32  c1 P2 offset 15 order 46: shipped before, skipped</pre>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./orders.py audit</code></pre></div>
+<pre class="out">shipped twice               1  26</pre>
+<p>The count did not grow. The only double order is the one from step 2.</p>
+<div class="work"><b>At work</b><p>Write the order ID and the result in <strong>one</strong> database transaction, with a unique key on the ID. If you write them in two steps, a crash between them gives you the same problem again. The lab uses a file, which has this gap.</p></div>
+<h2 class="step" id="step-4"><span class="n">4</span>Survive a bad record</h2>
+<p>One producer sends a value that is not JSON. The consumer cannot read it.</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k topics --create --topic orders-dlq --partitions 3 --replication-factor 3</code></pre></div>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./orders.py produce --count 20 --rate 50 --poison 67</code></pre></div>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./orders.py consume --until-empty</code></pre></div>
+<pre class="out">13:11:38  CRASH: c1 P0 offset 22 is not JSON: Expecting value: line 1 column 1 (char 0)</pre>
+<div class="predict"><b>Predict first.</b> You start the consumer again. Does it get past the bad record?</div>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./orders.py consume --until-empty</code></pre></div>
+<pre class="out">13:11:50  CRASH: c1 P0 offset 22 is not JSON: Expecting value: line 1 column 1 (char 0)</pre>
+<p>No. It never commits that offset, so it reads the record forever, and the good orders behind it wait. Move the bad record to a <em>dead letter topic</em>:</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./orders.py consume --until-empty --dlq orders-dlq</code></pre></div>
+<pre class="out">13:12:02  c1 P0 offset 22 is not JSON. Moved to orders-dlq</pre>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k console-consumer --topic orders-dlq --from-beginning --max-messages 1 \
+  --formatter-property print.headers=true --formatter-property print.key=true</code></pre></div>
+<pre class="out">error:Expecting value: line 1 column 1 (char 0),source:orders-0@22  bob  not json</pre>
+<p>The headers hold the error and the source, so that a person can repair and resend it. The app waits for the ack of the dead letter topic <em>before</em> it commits. If that write fails, the app stops.</p>
+<h2 class="step" id="step-5"><span class="n">5</span>Exactly once inside Kafka</h2>
+<p>The billing app reads an order and writes an invoice to a second topic. It makes two writes: the invoice and the offset. A crash between them writes the invoice twice. A <em>transaction</em> makes both writes one unit.</p>
+<figure><div class="scroll"><svg viewBox="0 0 750 430" width="750" role="img" aria-label="The first invoice is aborted when the app restarts. The reader sees only the committed invoice."><defs><marker id="a7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="context-stroke"/></marker></defs><line x1="90" y1="42" x2="90" y2="162" class="life"/><line x1="280" y1="42" x2="280" y2="422" class="life"/><line x1="470" y1="42" x2="470" y2="422" class="life"/><line x1="660" y1="42" x2="660" y2="422" class="life"/><rect x="60.0" y="82" width="60" height="23" rx="5" class="box "/><text x="90.0" y="98" text-anchor="middle" class="m ">begin</text><line x1="90" y1="132" x2="277" y2="132" class="ln " marker-end="url(#a7)"/><text x="185.0" y="125" text-anchor="middle" class="m ">invoice 86</text><path d="M82 154l16 16m0-16l-16 16" class="cross"/><line x1="4" y1="194" x2="746" y2="194" class="gapline"/><rect x="197.70000000000002" y="181" width="354.59999999999997" height="24" rx="5" class="notebox "/><text x="375.0" y="198" text-anchor="middle" class="m ">the app starts again with the same transactional.id</text><line x1="90" y1="232" x2="277" y2="232" class="ln bad" marker-end="url(#a7)"/><text x="185.0" y="225" text-anchor="middle" class="m bad">abort marker for the old invoice</text><rect x="60.0" y="252" width="60" height="23" rx="5" class="box "/><text x="90.0" y="268" text-anchor="middle" class="m ">begin</text><line x1="90" y1="302" x2="277" y2="302" class="ln " marker-end="url(#a7)"/><text x="185.0" y="295" text-anchor="middle" class="m ">invoice 86</text><line x1="90" y1="336" x2="467" y2="336" class="ln " marker-end="url(#a7)"/><text x="280.0" y="329" text-anchor="middle" class="m ">offset</text><line x1="90" y1="370" x2="277" y2="370" class="ln " marker-end="url(#a7)"/><text x="185.0" y="363" text-anchor="middle" class="m ">commit marker</text><line x1="280" y1="404" x2="657" y2="404" class="ln " marker-end="url(#a7)"/><text x="470.0" y="397" text-anchor="middle" class="m ">invoice 86, one time</text><rect x="22.0" y="12" width="136" height="30" rx="5" class="node "/><text x="90" y="32" text-anchor="middle" class="b">billing app</text><rect x="212.0" y="12" width="136" height="30" rx="5" class="node "/><text x="280" y="32" text-anchor="middle" class="b">topic invoices</text><rect x="402.0" y="12" width="136" height="30" rx="5" class="node "/><text x="470" y="32" text-anchor="middle" class="b">offsets topic</text><rect x="592.0" y="12" width="136" height="30" rx="5" class="node "/><text x="660" y="32" text-anchor="middle" class="b">reader (read_committed)</text></svg></div><figcaption>Both invoices are in the log. The markers tell a <code>read_committed</code> reader which one to skip.</figcaption></figure>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k topics --create --topic invoices --partitions 3 --replication-factor 3
+./k topics --create --topic invoices-tx --partitions 3 --replication-factor 3</code></pre></div>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k topics --create --topic sales --partitions 3 --replication-factor 3
+./orders.py produce --topic sales --count 20 --rate 50</code></pre></div>
+<p>First without a transaction, then with one. Each app crashes one time and starts again.</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./orders.py bill --topic sales --to invoices --group plain --crash-at 86
+./orders.py bill --topic sales --to invoices --group plain</code></pre></div>
+<pre class="out">13:12:10  CRASH: the invoice for order 90 is written, but the offset is not committed
+13:12:25  DONE: billed 18 orders</pre>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./orders.py bill --topic sales --to invoices-tx --group tx --transactional --crash-at 86
+./orders.py bill --topic sales --to invoices-tx --group tx --transactional</code></pre></div>
+<pre class="out">13:12:27  CRASH: the invoice for order 90 is written, but the offset is not committed
+13:12:43  DONE: billed 18 orders</pre>
+<div class="predict"><b>Predict first.</b> 20 orders. How many invoices does a reader see in each topic?</div>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>for topic in invoices invoices-tx; do
+  echo &quot;$topic: $(./k console-consumer --topic $topic --from-beginning \
+    --isolation-level read_committed --timeout-ms 5000 2&gt;/dev/null | wc -l)&quot;
+done</code></pre></div>
+<pre class="out">invoices: 21
+invoices-tx: 20</pre>
+<p>21 without a transaction, 20 with one. A reader with the default <code>read_uncommitted</code> also sees 21 in the second topic. <strong>Both sides must take part.</strong></p>
+<div class="work"><b>At work</b><p>Transactions protect Kafka-to-Kafka work only. To write to a database and to Kafka together, use the <em>outbox</em> pattern. Write the event in a table, in the same database transaction. A connector, for example Debezium, then sends it to Kafka.</p></div>
+<h2>Clean up</h2>
+<p>Remove everything. The last line is the proof.</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>just down</code></pre></div>
+<pre class="out">Clean: 0 containers, 0 volumes, 0 networks.</pre>
+<h2>Check yourself</h2>
+<div class="quiz" data-answer="1"><p class="q"><b>1.</b> An app commits, and then it calls the payment API. It crashes between the two. What happens?</p><button type="button">The payment is made one time</button><button type="button">The payment is never made</button><button type="button">The payment is made two times</button><p class="why" hidden>The offset says “done”, so nobody reads the order again.</p></div>
+<div class="quiz" data-answer="0"><p class="q"><b>2.</b> The producer is idempotent. Which duplicates does it stop?</p><button type="button">Duplicates from its own retries</button><button type="button">Duplicates from a user double click</button><button type="button">Duplicates from a consumer restart</button><p class="why" hidden>The broker drops a repeated sequence number of the same producer. It cannot know about duplicates in your business.</p></div>
+<div class="quiz" data-answer="2"><p class="q"><b>3.</b> A consumer crashes on the same offset again and again. What is the safest fix?</p><button type="button">Reset the group to the latest offset</button><button type="button">Add more members to the same group</button><button type="button">Send the record to a dead letter topic</button><p class="why" hidden>The bad record is kept for repair, and the good records behind it continue. A reset to the latest offset skips good orders too.</p></div>
+<h2>Say it aloud</h2>
+<p>“Is Kafka exactly-once?” Inside Kafka, yes: with transactions and <code>read_committed</code>. For a side effect outside Kafka, such as a payment, no: use at-least-once and an idempotent consumer.</p>
+<h2>Read the source</h2>
+<p><a href="https://github.com/apache/kafka/blob/4.4.0/docs/design/design.md">Kafka design: message delivery semantics</a>. Read “Message Delivery Semantics” and “Using Transactions”. They define the three guarantees and their limits.</p>
+<p class="sources">Is a step not clear, or is your output different? Ask your teacher (Claude, <code>/teach</code>) and paste the output.</p>
+<nav><a href="../index.html">All lessons</a><a href="../reference/cheatsheet.html">Cheat sheet</a><a class="next" href="0005-topic-design.html">Lesson 5: Design a topic</a></nav>
+</main>
+<script src="../assets/lab.js"></script>
+</body>
+</html>

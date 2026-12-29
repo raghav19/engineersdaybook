@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kafka in two days</title>
+<meta name="claude:search" content="A two-day hands-on Kafka course with seven lessons, flow diagrams, commands with real output and quizzes. The reader runs a three-broker cluster with Podman, breaks it, repairs it and prepares interview answers. Also: Kafka lab, Kafka tutorial, Kafka cheat sheet.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<link rel="stylesheet" href="assets/lesson.css">
+</head>
+<body>
+<main>
+<h1>Kafka in two days</h1>
+<p class="goal">Seven hands-on lessons for an engineer who knows the theory and must now run Kafka, defend its settings and explain its failures.</p>
+<figure><div class="scroll"><svg viewBox="0 0 712 170" width="712" role="img" aria-label="Your apps talk to three Kafka nodes in a Podman network."><defs><marker id="a12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="context-stroke"/></marker></defs><rect x="10" y="48" width="130" height="60" rx="5" class="node"/><text x="75" y="74" text-anchor="middle" class="b">orders.py</text><text x="75" y="91" text-anchor="middle" class="s">your apps</text><line x1="140" y1="78" x2="226" y2="78" class="ln " marker-end="url(#a12)" marker-start="url(#a12)"/><text x="183" y="68" text-anchor="middle" class="m">localhost</text><rect x="228" y="10" width="474" height="150" rx="5" class="notebox"/><text x="244" y="30" text-anchor="start" class="s">Podman network kafka-lab</text><rect x="246" y="48" width="134" height="60" rx="5" class="node n1"/><text x="313" y="74" text-anchor="middle" class="b">kafka-1</text><text x="313" y="91" text-anchor="middle" class="s">broker + controller</text><rect x="398" y="48" width="134" height="60" rx="5" class="node n2"/><text x="465" y="74" text-anchor="middle" class="b">kafka-2</text><text x="465" y="91" text-anchor="middle" class="s">broker + controller</text><rect x="550" y="48" width="134" height="60" rx="5" class="node n3"/><text x="617" y="74" text-anchor="middle" class="b">kafka-3</text><text x="617" y="91" text-anchor="middle" class="s">broker + controller</text><text x="465" y="136" text-anchor="middle" class="m">just up creates all of this. just down removes all of this.</text></svg></div><figcaption>The lab. Each node has the same color on all pages.</figcaption></figure>
+<h2>Before you start</h2>
+<p>You need <code>podman</code>, <code>just</code>, <code>uv</code> and <code>jq</code> on the machine, and about 2 GB of free memory. Open a terminal in the folder <code>code/learn/kafka</code> and test the lab:</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>just up
+just status
+just down</code></pre></div>
+<p>Each lesson starts with a fresh cluster and ends with an empty machine.</p>
+<h2>How each lesson works</h2>
+<p>Answer the question in <strong>Predict first</strong> before you run the command. A wrong guess teaches more than a correct copy. All output on these pages is from a real run on Kafka 4.4.0. IDs, times and some leaders are different on your machine. Some long lines and the columns <code>Elr</code> and <code>LastKnownElr</code> are left out.</p>
+<h2>Day 1: how it works and how it fails</h2>
+<ul class="lessons">
+<li><span class="n">1</span><a href="lessons/0001-cluster-and-storage.html">Find any record on disk</a><span class="t">35 min</span><p>Given a key, you can say which partition, which leader, which offset and which file holds the record.</p></li>
+<li><span class="n">2</span><a href="lessons/0002-broker-failure.html">Kill a broker, keep the data</a><span class="t">45 min</span><p>You can say what the clients see, for how long, and which data is safe, when one or two of three brokers fail.</p></li>
+<li><span class="n">3</span><a href="lessons/0003-consumer-groups.html">Consumer groups under stress</a><span class="t">40 min</span><p>You can explain lag, a rebalance and a replay from the output of one command.</p></li>
+<li><span class="n">4</span><a href="lessons/0004-delivery-guarantees.html">Lost once, shipped twice</a><span class="t">40 min</span><p>You can cause a lost order and a double order on purpose, and fix both.</p></li>
+</ul>
+<h2>Day 2: design, operate, explain</h2>
+<ul class="lessons">
+<li><span class="n">5</span><a href="lessons/0005-topic-design.html">Design a topic</a><span class="t">35 min</span><p>Given a workload, you can select the key, the partition count, the retention and the cleanup policy, and defend each number.</p></li>
+<li><span class="n">6</span><a href="lessons/0006-operations.html">Change a live cluster</a><span class="t">35 min</span><p>You can restart every broker and add a new one while clients write, with no failed order.</p></li>
+<li><span class="n">7</span><a href="lessons/0007-game-day.html">Game day</a><span class="t">50 min</span><p>You can solve three incidents from the page to the cause, and tell the story in two minutes.</p></li>
+</ul>
+<h2>Keep these open</h2>
+<ul><li><a href="reference/cheatsheet.html">Cheat sheet</a>: commands, defaults, formulas and words</li><li><a href="reference/interview.html">Interview and resume notes</a>: for the end of day 2</li></ul>
+</main>
+<script src="assets/lab.js"></script>
+</body>
+</html>

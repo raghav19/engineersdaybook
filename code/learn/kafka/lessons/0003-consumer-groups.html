@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Consumer groups under stress</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<link rel="stylesheet" href="../assets/lesson.css">
+</head>
+<body>
+<main>
+<nav><a href="../index.html">All lessons</a><a href="../reference/cheatsheet.html">Cheat sheet</a><a class="next" href="0004-delivery-guarantees.html">Lesson 4: Lost once, shipped twice</a></nav>
+<h1>Consumer groups under stress</h1>
+<p class="meta">Lesson 3 of 7 · Day 1 · about 40 minutes</p>
+<p class="goal">You can explain lag, a rebalance and a replay from the output of one command.</p>
+<figure><div class="scroll"><svg viewBox="0 0 620 364" width="620" role="img" aria-label="Rebalance with the new protocol. The coordinator asks c1 to give back only partition 2, and then gives it to c2."><defs><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="context-stroke"/></marker></defs><line x1="100" y1="42" x2="100" y2="356" class="life"/><line x1="310" y1="42" x2="310" y2="356" class="life"/><line x1="520" y1="42" x2="520" y2="356" class="life"/><line x1="100" y1="96" x2="307" y2="96" class="ln " marker-end="url(#a5)"/><text x="205.0" y="89" text-anchor="middle" class="m ">heartbeat: I own P0, P1, P2</text><line x1="520" y1="130" x2="313" y2="130" class="ln " marker-end="url(#a5)"/><text x="415.0" y="123" text-anchor="middle" class="m ">join</text><rect x="215.6" y="150" width="188.8" height="23" rx="5" class="box "/><text x="310.0" y="166" text-anchor="middle" class="m ">new target: c1 P0 P1, c2 P2</text><line x1="100" y1="200" x2="307" y2="200" class="ln " marker-end="url(#a5)"/><text x="205.0" y="193" text-anchor="middle" class="m ">heartbeat</text><line x1="310" y1="234" x2="103" y2="234" class="ln " marker-end="url(#a5)"/><text x="205.0" y="227" text-anchor="middle" class="m ">give back P2</text><line x1="100" y1="268" x2="307" y2="268" class="ln " marker-end="url(#a5)"/><text x="205.0" y="261" text-anchor="middle" class="m ">commit, then P2 is free</text><line x1="310" y1="302" x2="517" y2="302" class="ln " marker-end="url(#a5)"/><text x="415.0" y="295" text-anchor="middle" class="m ">you own P2</text><line x1="4" y1="334" x2="616" y2="334" class="gapline"/><rect x="172.3" y="321" width="275.4" height="24" rx="5" class="notebox "/><text x="310.0" y="338" text-anchor="middle" class="m ">c1 reads P0 and P1 during the full time</text><rect x="32.0" y="12" width="136" height="30" rx="5" class="node "/><text x="100" y="32" text-anchor="middle" class="b">consumer c1</text><rect x="242.0" y="12" width="136" height="30" rx="5" class="node n3"/><text x="310" y="32" text-anchor="middle" class="b">group coordinator</text><rect x="452.0" y="12" width="136" height="30" rx="5" class="node "/><text x="520" y="32" text-anchor="middle" class="b">consumer c2</text></svg></div><figcaption>A rebalance with the new protocol. The coordinator is a broker. It moves one partition, and the others do not stop.</figcaption></figure>
+<h2>Start a fresh cluster</h2>
+<p>The lab sets the session timeout to 10 seconds, so that you do not wait. The default is 45 seconds.</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>just up</code></pre></div>
+<pre class="out">Fresh cluster: 3 brokers, 0 topics.</pre>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k topics --create --topic orders \
+  --replica-assignment 1:2:3,2:3:1,3:1:2 \
+  --config min.insync.replicas=2</code></pre></div>
+<p>Open two more terminals. Terminal 2 sends orders. Terminal 3 ships them.</p>
+<div class="cmd"><span class="term">Terminal 2</span><pre><code>./orders.py produce --rate 4</code></pre></div>
+<div class="cmd"><span class="term">Terminal 3</span><pre><code>./orders.py consume --name c1</code></pre></div>
+<h2 class="step" id="step-1"><span class="n">1</span>Read the group</h2>
+<p>Wait 6 seconds. Then:</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k consumer-groups --describe --group shipping</code></pre></div>
+<pre class="out">GROUP           TOPIC           PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID            CLIENT-ID
+shipping        orders          0          9               9               0               sE1KI4mI…      c1
+shipping        orders          1          9               9               0               sE1KI4mI…      c1
+shipping        orders          2          9               9               0               sE1KI4mI…      c1</pre>
+<div class="formula">lag = log end offset − committed offset<span>The group reads the next record at the committed offset.</span></div>
+<p>One member owns all three partitions. The offsets are in Kafka, in the topic <code>__consumer_offsets</code>. The leader of its partition for this group is the <em>coordinator</em>:</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k consumer-groups --describe --group shipping --state</code></pre></div>
+<pre class="out">GROUP    COORDINATOR (ID)    ASSIGNMENT-STRATEGY  STATE    #MEMBERS
+shipping    kafka-1:19092  (1)    uniform    Stable    1</pre>
+<h2 class="step" id="step-2"><span class="n">2</span>Add a member that will crash</h2>
+<div class="predict"><b>Predict first.</b> c2 joins. How many partitions does c1 lose? Does c1 stop?</div>
+<div class="cmd"><span class="term">Terminal 4</span><pre><code>./orders.py consume --name c2 --crash-at 60</code></pre></div>
+<p class="note">c2 crashes at order 60: no commit and no goodbye.</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k consumer-groups --describe --group shipping</code></pre></div>
+<pre class="out">GROUP           TOPIC           PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID            CLIENT-ID
+shipping        orders          0          17              17              0               sE1KI4mI…      c1
+shipping        orders          1          16              16              0               sE1KI4mI…      c1
+shipping        orders          2          17              17              0               yeObbOlR…      c2</pre>
+<p>Terminal 3 shows what c1 gave back:</p>
+<pre class="out">13:09:24  c1 gets P0, P1, P2
+13:09:33  c1 gives back P2</pre>
+<h2 class="step" id="step-3"><span class="n">3</span>See the gap after a crash</h2>
+<p>Wait for the crash in terminal 4:</p>
+<pre class="out">13:09:38  CRASH: order 62 is shipped, but not committed</pre>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k consumer-groups --describe --group shipping</code></pre></div>
+<pre class="out">GROUP           TOPIC           PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID            CLIENT-ID
+shipping        orders          0          29              29              0               sE1KI4mI…      c1
+shipping        orders          1          30              30              0               sE1KI4mI…      c1
+shipping        orders          2          20              30              10              yeObbOlR…      c2</pre>
+<p>c2 is dead, but it still owns its partition. The coordinator does not know about the crash yet. Lag grows only there. Run the command again after 10 seconds:</p>
+<p>Wait 9 seconds. Then:</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k consumer-groups --describe --group shipping</code></pre></div>
+<pre class="out">GROUP           TOPIC           PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID            CLIENT-ID
+shipping        orders          0          43              43              0               sE1KI4mI…      c1
+shipping        orders          1          42              42              0               sE1KI4mI…      c1
+shipping        orders          2          43              43              0               sE1KI4mI…      c1</pre>
+<p>c1 has all partitions again and starts at the committed offset. The time until this happens is the session timeout.</p>
+<h2 class="step" id="step-4"><span class="n">4</span>Start more members than partitions</h2>
+<div class="predict"><b>Predict first.</b> One member runs. You add three. What does the fourth member do?</div>
+<div class="cmd"><span class="term">Terminal 4</span><pre><code>printf &#x27;%s\n&#x27; c3 c4 c5 | xargs -P 3 -I{} ./orders.py consume --name {}</code></pre></div>
+<p>Wait 14 seconds. Then:</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k consumer-groups --describe --group shipping --members</code></pre></div>
+<pre class="out">GROUP    CONSUMER-ID    CLIENT-ID    #PARTITIONS
+shipping    WYzzOT0q…    c5    0
+shipping    sE1KI4mI…    c1    1
+shipping    pEoj+9cO…    c3    1
+shipping    4Gy0Z+sL…    c4    1</pre>
+<p>One member has 0 partitions. <strong>The partition count is the limit for parallel work in a group.</strong> The idle member is only a spare.</p>
+<p>Press <kbd>Ctrl</kbd>+<kbd>C</kbd> in terminal 4. The three members leave cleanly.</p>
+<pre class="out">13:10:10  c3 left the group
+13:10:10  c5 left the group
+13:10:10  c4 left the group</pre>
+<p>Terminal 3: compare the two times. c1 has the partitions back in a few seconds, not 10. A clean stop tells the coordinator at once, and c1 gets the news with its next heartbeat.</p>
+<pre class="out">13:10:12  c1 gets P1, P2</pre>
+<h2 class="step" id="step-5"><span class="n">5</span>Replay orders</h2>
+<p>The shipping team had a bug and wants the last orders again. Try it while the group runs:</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k consumer-groups --group shipping --topic orders \
+  --reset-offsets --shift-by -5 --execute</code></pre></div>
+<pre class="out">Error: Assignments can only be reset if the group &#x27;shipping&#x27; is inactive, but the current state is Stable.</pre>
+<p>Kafka refuses. A running member would overwrite the new offsets.</p>
+<p>Press <kbd>Ctrl</kbd>+<kbd>C</kbd> in terminal 3.</p>
+<p>Stop terminal 2 also.</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k consumer-groups --group shipping --topic orders \
+  --reset-offsets --shift-by -5 --dry-run</code></pre></div>
+<pre class="out">GROUP           TOPIC           PARTITION  NEW-OFFSET
+shipping        orders          0          65
+shipping        orders          1          65
+shipping        orders          2          65</pre>
+<p>Always do the dry run first. Then use <code>--execute</code>:</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./k consumer-groups --group shipping --topic orders \
+  --reset-offsets --shift-by -5 --execute</code></pre></div>
+<div class="predict"><b>Predict first.</b> How many orders are shipped again?</div>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>./orders.py consume --until-empty | grep -c shipped</code></pre></div>
+<pre class="out">16</pre>
+<p>5 orders in each of 3 partitions, and any orders that were waiting. A replay means duplicates. Lesson 4 makes them safe.</p>
+<h2 class="step" id="step-6"><span class="n">6</span>Lose the partitions while alive</h2>
+<p>This consumer needs 7 seconds for one order, but it promised to ask for records every 6 seconds.</p>
+<div class="cmd"><span class="term">Terminal 3</span><pre><code>./orders.py consume --group slow --name s1 --work-ms 7000 --max-poll-ms 6000</code></pre></div>
+<p>Watch terminal 3 for 15 seconds:</p>
+<pre class="out">13:10:21  s1 gets P0, P1, P2
+13:10:28  s1 P0 offset 0 shipped order 1 for bob
+13:10:28  s1 error: Application maximum poll interval (6000ms) exceeded by 397ms
+13:10:28  s1 LOST P0, P1, P2
+13:10:28  s1 gets P0, P1, P2
+13:10:35  s1 P0 offset 1 shipped order 6 for alice
+13:10:35  s1 error: Application maximum poll interval (6000ms) exceeded by 1ms</pre>
+<p>The process is healthy and the heartbeats arrive. But no <code>poll()</code> came in time, so the consumer lost its partitions. It never commits, and it ships the same order again and again.</p>
+<p>Press <kbd>Ctrl</kbd>+<kbd>C</kbd> in terminal 3.</p>
+<div class="table"><table><tr><th>Check</th><th>Finds</th><th>Default</th></tr><tr><td>Session timeout</td><td>A dead process or network</td><td>45 s</td></tr><tr><td><code>max.poll.interval.ms</code></td><td>A process that is alive but stuck</td><td>5 min</td></tr></table></div>
+<div class="work"><b>At work</b><p>Alert on lag as <em>time</em> (“the oldest order waits 5 minutes”), not as a count. If lag can grow longer than the retention time, the group loses data. In Kubernetes, limit the replicas of the consumer to the partition count, also in the autoscaler.</p></div>
+<h2>Clean up</h2>
+<p>Remove everything. The last line is the proof.</p>
+<div class="cmd"><span class="term">Terminal 1</span><pre><code>just down</code></pre></div>
+<pre class="out">Clean: 0 containers, 0 volumes, 0 networks.</pre>
+<h2>Check yourself</h2>
+<div class="quiz" data-answer="1"><p class="q"><b>1.</b> Lag grows on one partition and is 0 on the others. What do you check first?</p><button type="button">The size of the full cluster</button><button type="button">The record at the committed offset</button><button type="button">The number of group members</button><p class="why" hidden>One stuck partition is often a bad record, a hot key or a slow member. More members do not help.</p></div>
+<div class="quiz" data-answer="2"><p class="q"><b>2.</b> 6 partitions, 8 members in one group. How many members work?</p><button type="button">All 8 members share work</button><button type="button">Only 2 members do work</button><button type="button">Only 6 members do work</button><p class="why" hidden>One partition has at most one owner in a group.</p></div>
+<div class="quiz" data-answer="0"><p class="q"><b>3.</b> A pod is killed with SIGKILL. When do other members take its partitions?</p><button type="button">After the session timeout ends</button><button type="button">As soon as the pod is gone</button><button type="button">After the next offset commit</button><p class="why" hidden>With no goodbye, only the missing heartbeats show that the member is dead.</p></div>
+<h2>Say it aloud</h2>
+<p>“Lag grows. What do you do?” First ask: all partitions or one? One partition means a hot key, a bad record or a stuck member. All partitions mean too little capacity or a slow dependency.</p>
+<h2>Read the source</h2>
+<p><a href="https://github.com/apache/kafka/blob/4.4.0/docs/operations/consumer-rebalance-protocol.md">Consumer rebalance protocol</a>. A short page on the new protocol (KIP-848), which the lab uses. “Managing consumer groups” in <a href="https://github.com/apache/kafka/blob/4.4.0/docs/operations/basic-kafka-operations.md">Basic Kafka operations</a> explains the reset options.</p>
+<p class="sources">Is a step not clear, or is your output different? Ask your teacher (Claude, <code>/teach</code>) and paste the output.</p>
+<nav><a href="../index.html">All lessons</a><a href="../reference/cheatsheet.html">Cheat sheet</a><a class="next" href="0004-delivery-guarantees.html">Lesson 4: Lost once, shipped twice</a></nav>
+</main>
+<script src="../assets/lab.js"></script>
+</body>
+</html>
