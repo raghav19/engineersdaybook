@@ -5,7 +5,7 @@ include = ["agent/setup.toml", "claude/setup.toml", "proxy/setup.toml", "cluster
 
 # The steps that setup.toml cannot declare. `mise bootstrap` runs them last, in this order.
 [tasks.bootstrap]
-run = [{ task = "agent-clone" }, { task = "image-store" }, { task = "install" }]
+run = [{ task = "agent-clone" }, { task = "image-store" }, { task = "install" }, { task = "proxy" }]
 
 [tasks.agent-clone]
 description = "Make the clone of the agent"
@@ -17,7 +17,7 @@ description = "Make the Podman volume that keeps the images of the cluster"
 run = "podman volume exists k3d-test-store || podman volume create k3d-test-store"
 
 [tasks.install]
-description = "Copy .dev to folders that only root can change, and restart the proxy"
+description = "Copy .dev to folders that only root can change"
 # A copy, because a branch of the agent in your clone must not change the setup.
 # Root, because nono does not stop a chmod by the agent on a file of your user.
 run = '''
@@ -28,5 +28,12 @@ sudo mkdir -p $lib/bin /etc/claude-code
 sudo cp -R {{ config_root }}/* $lib
 for tool in nono iron-proxy bws; do sudo cp "$(mise which $tool)" $lib/bin/; done
 sudo cp $lib/claude/managed-settings.json /etc/claude-code
+'''
+
+[tasks.proxy]
+description = "Apply proxy/agent.yaml and restart the proxy, with no password"
+# Your user owns this copy. nono stops each write of the agent there.
+run = '''
+install -D -m 0600 proxy/agent.yaml ~/.config/dev-agent/agent.yaml
 systemctl --user restart dev.mise.agent-proxy
 '''
