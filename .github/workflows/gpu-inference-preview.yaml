@@ -42,11 +42,11 @@ jobs:
       - name: "Set up: the base of the pull request"
         run: echo "BASE=$(git rev-parse HEAD^1)" >> "$GITHUB_ENV"
 
-      # mise reads ~/.config/mise/conf.d, as the image reads /etc/mise/conf.d.
-      - name: "Set up: the tool lists of the sandbox"
+      # mise reads mise.toml and ~/.config/mise/conf.d.
+      - name: "Set up: the tools of gpu-inference"
         run: |
           mkdir -p ~/.config/mise/conf.d
-          cp .devcontainer/agent/tools/dev.toml .devcontainer/agent/tools/infra.toml .devcontainer/agent/tools/runtimes.toml ~/.config/mise/conf.d/
+          cp code/gpu-inference/mise.toml ~/.config/mise/conf.d/gpu-inference.toml
 
       # v5.2.1. Only the tools that spec-validate.sh runs.
       - name: "Set up: tools"

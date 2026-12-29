@@ -1,5 +1,5 @@
-# Runs the prek hooks of prek.toml on the files that a pull request changes, the same hooks as on each commit in the sandbox.
-# The tools come from the tool lists of the sandbox image, so CI and the sandbox use the same versions.
+# Runs the prek hooks of prek.toml on the files that a pull request changes, the same hooks as on each commit.
+# The tools come from mise.toml and code/gpu-inference/mise.toml, so CI and a commit use the same versions.
 name: checks
 
 on:
@@ -29,17 +29,17 @@ jobs:
       - name: "Set up: the base of the pull request"
         run: echo "BASE=$(git rev-parse HEAD^1)" >> "$GITHUB_ENV"
 
-      # mise reads ~/.config/mise/conf.d, as the image reads /etc/mise/conf.d.
-      - name: "Set up: the tool lists of the sandbox"
+      # mise reads mise.toml and ~/.config/mise/conf.d.
+      - name: "Set up: the tools of gpu-inference"
         run: |
           mkdir -p ~/.config/mise/conf.d
-          cp .devcontainer/agent/tools/dev.toml .devcontainer/agent/tools/infra.toml .devcontainer/agent/tools/runtimes.toml ~/.config/mise/conf.d/
+          cp code/gpu-inference/mise.toml ~/.config/mise/conf.d/gpu-inference.toml
 
       # v5.2.1. Only the tools that the prek hooks run.
       - name: "Set up: tools"
         uses: jdx/mise-action@fc42bcc7ddbf51124c30f95a877a0c5168a3bfde
         with:
-          install_args: prek gitleaks yamlfmt jactionlint shellcheck lychee ruff ty jq terraform tflint trivy yq uv python just kustomize github:fluxcd/flux-schema
+          install_args: prek gitleaks yamlfmt jactionlint shellcheck lychee ruff ty jq terraform tflint trivy yq uv just kustomize github:fluxcd/flux-schema
 
       # GITHUB_TOKEN lifts the GitHub API limit of tflint --init (60 requests an hour without a token).
       - name: prek
