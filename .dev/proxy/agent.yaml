@@ -129,21 +129,9 @@ transforms:
         - iam.amazonaws.com
         - "*.s3.amazonaws.com"
         - "*.s3.us-east-1.amazonaws.com"
-        - api.ecr.us-east-1.amazonaws.com
-        - api.pricing.us-east-1.amazonaws.com
-        - autoscaling.us-east-1.amazonaws.com
         - ec2.us-east-1.amazonaws.com
         - eks.us-east-1.amazonaws.com
-        - elasticloadbalancing.us-east-1.amazonaws.com
-        - events.us-east-1.amazonaws.com
-        - kms.us-east-1.amazonaws.com
-        - logs.us-east-1.amazonaws.com
-        - monitoring.us-east-1.amazonaws.com
-        - servicequotas.us-east-1.amazonaws.com
-        - sqs.us-east-1.amazonaws.com
-        - ssm.us-east-1.amazonaws.com
         - sts.us-east-1.amazonaws.com
-        - tagging.us-east-1.amazonaws.com
       # ghcr.io: reads only.
       # The proxy decides at CONNECT, before any path. Each host needs a CONNECT rule.
       rules:

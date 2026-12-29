@@ -20,16 +20,8 @@ fi
 
 printf %s "${CLAUDE_CODE_OAUTH_TOKEN:?Bitwarden has no such secret}" >CLAUDE_CODE_OAUTH_TOKEN
 
-# The role of aws_auth in agent.yaml. The AWS SDK in the proxy takes the role and renews it. Without these secrets, only AWS calls fail.
-cat >aws-config <<EOF
-[default]
-region = us-east-1
-role_arn = ${AGENT_AWS_ROLE_ARN:-}
-source_profile = key
-[profile key]
-aws_access_key_id = ${AGENT_AWS_ACCESS_KEY_ID:-}
-aws_secret_access_key = ${AGENT_AWS_SECRET_ACCESS_KEY:-}
-EOF
+# The AWS SDK in the proxy takes the role in this file and renews it. Without the secret, only AWS calls fail.
+printf %s "${AGENT_AWS_CONFIG:-}" >aws-config
 
 # The token of the GitHub App engineersdaybook-agent lives 1 hour. After a failure, the old token stays.
 renew() { "$lib/proxy/github-app-token.sh" >GH_TOKEN.new && mv GH_TOKEN.new GH_TOKEN; }

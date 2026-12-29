@@ -51,12 +51,17 @@ Only the agent gets the servers in `mcp.json`, and it gets no others. `managed-s
 
 ## AWS
 
-The agent can read AWS in `us-east-1`, with the role `sandbox-readonly`. The proxy signs each request and renews the role. Without these three secrets in Bitwarden, only the AWS calls fail:
+The agent can read S3, IAM, EC2 and EKS in `us-east-1`, with the role `sandbox-readonly`. The proxy signs each request and renews the role. The secret `AGENT_AWS_CONFIG` in Bitwarden has the key of an IAM user that can only take the role. Without it, only the AWS calls fail:
 
-| Secret | Value |
-|---|---|
-| `AGENT_AWS_ACCESS_KEY_ID`, `AGENT_AWS_SECRET_ACCESS_KEY` | the key of an IAM user that can only take the role |
-| `AGENT_AWS_ROLE_ARN` | the ARN of the role |
+```ini
+[default]
+region = us-east-1
+role_arn = <the ARN of the role>
+source_profile = key
+[profile key]
+aws_access_key_id = <the ID of the key>
+aws_secret_access_key = <the secret key>
+```
 
 - **Trap:** the role has `ReadOnlyAccess`. The agent can read each S3 object in the account, also a Terraform state.
 - **To add a service,** add its host to `proxy/agent.yaml`.
