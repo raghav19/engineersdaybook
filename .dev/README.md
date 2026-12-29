@@ -1,0 +1,72 @@
+# The agent on the host
+
+Claude runs on your machine, in nono, in its own clone. iron-proxy is its only way out. This folder is the whole setup. You edit it here, and one command applies it. Only root can change the copy that runs.
+
+```text
+.dev/
+├── mise.toml       # the overview: it includes the setup.toml of each folder, and has the order of the steps
+├── agent/          # the sandbox: what the agent can open
+├── claude/         # how Claude starts, its rules and its MCP servers
+├── claude-hooks/   # commit-on-stop: commits the work at the end of each turn
+├── git/config      # the bot name of the agent, and prek at each commit
+├── proxy/          # the allowed hosts and the tokens
+└── cluster/        # the disposable k3d cluster
+```
+
+## Install
+
+```bash
+mise trust .dev && mise -C .dev bootstrap
+```
+
+`mise.toml` declares the setup, and this command applies it. It asks for your `sudo` password. It needs the Bitwarden token in `~/.config/credstore.encrypted/bws-token`. Add `--dry-run` to see the changes first.
+
+Then open a new shell.
+
+## Daily use
+
+1. Start Herdr, go to a project in your clone, for example `code/gpu-inference`, and type `claude`. It starts in the same folder of `~/agents/engineersdaybook`.
+2. Get its work with `git fetch` and `git switch <branch>` in your clone, or read the PR.
+
+Each project has a `mise.toml` with all its tools. The agent has its own copy of the tools. In its first session in a project, type `! mise install`.
+
+**Traps:**
+
+- Do not run `git`, and do not open an editor, in `~/agents`. The agent can write a git config there that starts a program as your user.
+- Read a changed `mise.toml` before you run `mise trust`.
+- Code of the agent that you pull and run has your full access. Read the diff first.
+
+## Change a setting
+
+Edit the file here, then run `mise -C .dev bootstrap` again.
+
+| To | Edit |
+|---|---|
+| allow a host | `proxy/agent.yaml` |
+| add an MCP server | `claude/mcp.json` |
+| change a rule | `claude/managed-settings.json` |
+| let the agent open a folder | `agent/nono.json` |
+
+Only the agent gets the servers in `mcp.json`, and it gets no others. `managed-settings.json` applies to each Claude Code session on this machine, also to your own.
+
+## The test cluster
+
+k3d runs k3s in rootless Podman. In `.dev/`, where mise points k3d to Podman:
+
+```bash
+k3d cluster create -c cluster/k3d.yaml    # the context is k3d-test
+k3d cluster delete test
+```
+
+- **Web UIs:** make an Ingress for the host `<name>.localhost`, and open `http://<name>.localhost:8080`.
+- **A local image:** `podman save <image> | podman exec -i k3d-test-server-0 ctr -n k8s.io images import -`. `k3d image import` does not work with a rootless socket.
+- **The agent** has no access to the cluster, the web UIs or Podman.
+- **Trap:** Podman permits 2048 processes in a container. For a large stack, set `pids_limit` in `~/.config/containers/containers.conf`.
+
+## Uninstall
+
+```bash
+mise -C .dev bootstrap services remove agent-proxy
+sudo rm -r /usr/local/lib/dev-agent /etc/claude-code
+rm ~/.config/mise/conf.d/dev-agent.toml
+```

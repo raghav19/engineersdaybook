@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "github": {
+      "type": "http",
+      "url": "https://api.githubcopilot.com/mcp/",
+      "headers": {
+        "Authorization": "Bearer sandbox-placeholder-GH_TOKEN",
+        "X-MCP-Toolsets": "actions,context,dependabot,issues,pull_requests,repos"
+      }
+    },
+    "terraform": {
+      "type": "stdio",
+      "command": "terraform-mcp-server",
+      "args": ["stdio", "--toolsets=registry"]
+    }
+  }
+}

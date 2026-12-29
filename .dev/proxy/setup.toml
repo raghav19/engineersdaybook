@@ -1,0 +1,14 @@
+# iron-proxy, the only way out for the agent. It runs as your user. ../mise.toml includes it.
+[tools]
+"github:ironsh/iron-proxy" = "0.66.1"
+bitwarden-secrets-manager = "2.1"
+
+[bootstrap.packages]
+"pacman:jq" = "latest"
+
+[bootstrap.linux.systemd.units.agent-proxy]
+description = "Egress proxy of the agent"
+exec_start = "/usr/local/lib/dev-agent/proxy/start.sh"
+restart = "on-failure"
+restart_sec = "10"
+no_new_privileges = true

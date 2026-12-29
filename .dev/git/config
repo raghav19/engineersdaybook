@@ -1,0 +1,15 @@
+# The git config of the agent. GIT_CONFIG_GLOBAL in ../agent/nono.json points here.
+# The bot user of the GitHub App engineersdaybook-agent.
+[user]
+	name = engineersdaybook-agent[bot]
+	email = 368294065+engineersdaybook-agent[bot]@users.noreply.github.com
+# Runs the checks of prek.toml at each commit. Without a prek.toml, git refuses the commit.
+[hook "checks"]
+	event = pre-commit
+	command = prek hook-impl --hook-type=pre-commit --
+# Sends the placeholder. The proxy swaps it for the real token.
+[credential "https://github.com"]
+	helper = "!f() { echo username=x-access-token; echo \"password=$GH_TOKEN\"; }; f"
+# Without it, git cannot log in to the proxy of nono.
+[http]
+	proxyAuthMethod = basic

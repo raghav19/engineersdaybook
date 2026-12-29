@@ -1,0 +1,9 @@
+# The sandbox of the agent: nono and its folders. ../mise.toml includes it.
+[tools]
+"github:nolabs-ai/nono" = { version = "0.84", asset_pattern = "nono-v*-x86_64-unknown-linux-musl.tar.gz" }
+
+# The home and the temporary folder of the agent.
+# Trap: with one path outside your home here, mise makes all of these as root.
+[bootstrap.directories]
+"~/agents/home/.claude" = {}
+"~/agents/tmp" = {}
