@@ -1,5 +1,5 @@
 # The policy of the proxy: the hosts of the agent and its tokens. Docs: https://github.com/ironsh/iron-proxy
-# An unlisted host gets 403. After an edit, run `mise -C .dev bootstrap`.
+# An unlisted host gets 403. After an edit, run `mise -C .dev run proxy`.
 # The agent holds placeholders (../agent/nono.json). The proxy swaps each for the real token.
 # iron-proxy requires the DNS, HTTP and HTTPS listeners. They stay on the loopback.
 dns:
@@ -39,6 +39,7 @@ transforms:
         - console.anthropic.com
         - platform.claude.com
         - code.claude.com
+        - "*.frame.claudeusercontent.com"
         # GitHub is in rules below.
         # MCP servers
         - mcp.draw.io
