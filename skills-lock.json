@@ -23,7 +23,7 @@
       "source": "aws/agent-toolkit-for-aws",
       "sourceType": "github",
       "skillPath": "skills/core-skills/aws-ai-ml/SKILL.md",
-      "computedHash": "9df7f124f2ba4788a3933edafd3b52b6d81e633828c08e11ef510af5e4f813f0"
+      "computedHash": "5787a98ad7f606a25213860a584dd9a54b970343780a792f4c221fc99cc16f4d"
     },
     "aws-amplify": {
       "source": "aws/agent-toolkit-for-aws",
@@ -35,7 +35,7 @@
       "source": "aws/agent-toolkit-for-aws",
       "sourceType": "github",
       "skillPath": "skills/core-skills/aws-app-monetization/SKILL.md",
-      "computedHash": "792b7be04af61afa5593fa9f9159bdc4c45347669b8d0eaa6ce3bacc82cd77a7"
+      "computedHash": "8cfb4637b6837e109d31eb4f95aed1fb9095fe0fcd679e28945adcd00fe2e18d"
     },
     "aws-auth": {
       "source": "aws/agent-toolkit-for-aws",
@@ -191,7 +191,7 @@
       "source": "mattpocock/skills",
       "sourceType": "github",
       "skillPath": "skills/engineering/domain-modeling/SKILL.md",
-      "computedHash": "5eee729e76933b1d8c6d6fcab9a9fd5f9a78b7187c5e29adb7787a0ce38f03a4"
+      "computedHash": "ca1009324ead283f7fcfe12404c1ca19f4e078f9b8c2d8e4baf5a6004a3b2217"
     },
     "estimating-aws-workload-costs": {
       "source": "aws/agent-toolkit-for-aws",
@@ -245,7 +245,7 @@
       "source": "mattpocock/skills",
       "sourceType": "github",
       "skillPath": "skills/engineering/implement/SKILL.md",
-      "computedHash": "c9f6ff7c12ab33b1a4bde76b2e63fb8a57e18c4d4859387752415b15c6116910"
+      "computedHash": "08525892e17942ac9bcdc357fff5e213e6def4982505ef769b42b59d98ca4def"
     },
     "implement-spec": {
       "source": "mattpocock/skills",
@@ -257,13 +257,13 @@
       "source": "mattpocock/skills",
       "sourceType": "github",
       "skillPath": "skills/engineering/improve-codebase-architecture/SKILL.md",
-      "computedHash": "1ac5b135905bc07e321c91befe1067a7bf258627c4b446c366a2c456d1de236f"
+      "computedHash": "842724ad80b26177f5f13178d515d26e81c1a336728ff604c54e70215a69d853"
     },
     "kami": {
       "source": "tw93/kami",
       "sourceType": "github",
       "skillPath": "skills/kami/SKILL.md",
-      "computedHash": "c49f08b716cf25c0c300d6fce5df8e1f5e2c2eaaffa077a9cdf954acfdf86399"
+      "computedHash": "7dd2212f31629e72e4363614a7e0db7440df0555d68db31cf856358fe031df5e"
     },
     "launch-with-aws": {
       "source": "aws/agent-toolkit-for-aws",
