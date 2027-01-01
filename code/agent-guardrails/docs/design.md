@@ -17,14 +17,25 @@ A hidden instruction in the content can then make the agent read the private dat
 | Part | Guardrail | What stays |
 |---|---|---|
 | **Private data: cut** | nono shows Claude only the folder of its session. Claude holds no real credential. The GitHub token works for this public repo only. | The content of the session folder |
-| **Untrusted content: mitigated** | **Where from:** only the endpoints and tools on the list. nono stops each direct web call, and the settings turn off the web search of Claude, which runs at Anthropic. **Who from:** the gateway sets the [lockdown mode](https://github.com/github/github-mcp-server/blob/v2.4.2/README.md#lockdown-mode) of the GitHub MCP server. It hides public content from people without push access. | Lockdown mode is a filter, and GitHub says that it is not a security boundary. A file that a collaborator merged can also have a hidden instruction. |
+| **Untrusted content: mitigated** | **Where from:** only the endpoints and tools on the list. nono stops each direct web call, and the settings turn off the web search of Claude, which runs at Anthropic. **Who from:** only collaborators can open an issue or a pull request in the repo. The gateway also sets the [lockdown mode](https://github.com/github/github-mcp-server/blob/v2.4.2/README.md#lockdown-mode) of the GitHub MCP server. It hides public content from people without push access. | Lockdown mode is a filter, and GitHub says that it is not a security boundary. A file that a collaborator merged can also have a hidden instruction. |
 | **A way out: mitigated** | The gateway is the only way out. It allows only listed tools, and writes only to one repo. Each call is in the log. | A comment or a pull request in this repo is public |
 
 Three rules follow:
 
 - **Keep private repos out of the GitHub token** while a listed tool can write to a public repo. With a private repo in the token, all three parts come back.
-- **A trusted endpoint is not trusted content.** `github.com` is on the list, but a stranger can write an issue there. The list limits where Claude reads, and lockdown mode limits who wrote it.
+- **A trusted endpoint is not trusted content.** `github.com` is on the list, but a stranger can write an issue there. The list limits where Claude reads. The settings of the repo and lockdown mode limit who wrote it.
 - **The gateway decides, not Claude.** Claude, the laptop and the request cannot add a right. Access is a file in Git, and the merge of a pull request is the approval.
+
+### Who can write to GitHub
+
+A bad write can come from two sides. The gateway sees only the second one.
+
+| Who writes | What stops a bad write |
+|---|---|
+| **A stranger**, directly on github.com | The settings of the repo: only collaborators can open [issues](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/disabling-issues) and [pull requests](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/disabling-pull-requests). A comment of a stranger can still come, and lockdown mode hides it from Claude. |
+| **Claude**, after a hidden instruction | **The gateway:** only listed write tools, only in this repo, and no text with a secret. **The GitHub token:** this repo only, with no right to change workflows, settings or secrets. **You:** nothing goes to `main` without your merge. |
+
+The gateway and the token are two locks. If a rule of the gateway has an error, GitHub still refuses the write.
 
 ## The picture
 
