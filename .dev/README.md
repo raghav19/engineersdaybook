@@ -10,7 +10,7 @@ Claude runs on your machine, in nono, in its own clone. iron-proxy is its only w
 ├── claude-hooks/   # commit-on-stop: commits the work at the end of each turn
 ├── git/config      # the bot name of the agent, and prek at each commit
 ├── proxy/          # the allowed hosts and the tokens
-└── cluster/        # the disposable k3d cluster
+└── podman/         # rootless Podman, for the containers and clusters of the projects
 ```
 
 ## Install
@@ -69,15 +69,11 @@ aws_secret_access_key = <the secret key>
 
 ## The test cluster
 
-k3d runs k3s in rootless Podman. In `.dev/`, where mise points k3d to Podman:
+Each project that needs a cluster has its own `k3d.yaml` in `code/<project>/`. You create the cluster, and k3d runs k3s in rootless Podman. This setup installs only Podman.
 
-```bash
-k3d cluster create -c cluster/k3d.yaml    # the context is k3d-test
-k3d cluster delete test
-```
-
-- **Web UIs:** make an Ingress for the host `<name>.localhost`, and open `http://<name>.localhost:8080`.
-- **A local image:** `podman save <image> | podman exec -i k3d-test-server-0 ctr -n k8s.io images import -`. `k3d image import` does not work with a rootless socket.
+- **A new `k3d.yaml`:** start from [the last version of `.dev/cluster/k3d.yaml`](https://github.com/raghav19/engineersdaybook/blob/08177729388bbb2aa167afa46ca94203d3dc9c55/.dev/cluster/k3d.yaml). Its comments have the traps of rootless Podman. k3d also needs the variables `DOCKER_HOST` and `DOCKER_SOCK` from the [`setup.toml` of that folder](https://github.com/raghav19/engineersdaybook/blob/08177729388bbb2aa167afa46ca94203d3dc9c55/.dev/cluster/setup.toml).
+- **Web UIs:** make an Ingress for the host `<name>.localhost`, and open `http://<name>.localhost:<web port>`.
+- **A local image:** `podman save <image> | podman exec -i <node> ctr -n k8s.io images import -`. `k3d image import` does not work with a rootless socket.
 - **The agent** has no access to the cluster, the web UIs or Podman.
 - **Trap:** Podman permits 2048 processes in a container. For a large stack, set `pids_limit` in `~/.config/containers/containers.conf`.
 
