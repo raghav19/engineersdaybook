@@ -1,11 +1,8 @@
-# The Kubernetes hooks of code/agent-guardrails/. prek finds this file from the repo root (workspace mode).
-# Each hook runs in code/agent-guardrails/, so the paths are relative to it.
-# The root prek.toml holds the hooks of the whole repo: yamlfmt, check-yaml, end-of-file-fixer, gitleaks and detect-private-key.
+# Checks for the Kubernetes manifests. The root prek.toml has the checks for all files.
 
 [[repos]]
 repo = "builtin"
 
-# The real credentials go from Bitwarden to the cluster. No Secret object goes into Git. A nested `kind: Secret` (indented) is not an object.
 [[repos.hooks]]
 id = "deny-pattern"
 alias = "k8s-no-secret"
@@ -16,7 +13,6 @@ files = '\.ya?ml$'
 [[repos]]
 repo = "local"
 
-# Checks each changed manifest against the schemas of Kubernetes, Flux and agentgateway.
 [[repos.hooks]]
 id = "flux-schema-check"
 name = "kubernetes manifests match the schemas"
@@ -28,9 +24,7 @@ args = [
 ]
 files = '^platform/.*\.ya?ml$'
 
-# Scans the manifests for security gaps. trivy takes one target, not a list of files.
-# An accepted finding goes in .trivyignore.yaml, with its path and its reason.
-# Docs: https://github.com/aquasecurity/trivy/blob/v0.77.0/docs/guide/configuration/filtering.md
+# Accepted findings go in .trivyignore.yaml.
 [[repos.hooks]]
 id = "trivy-check"
 name = "kubernetes manifests pass trivy"

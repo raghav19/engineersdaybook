@@ -1,3 +1,2 @@
-# Findings that trivy does not report. The trivy-check hook of prek.toml reads this file.
-# Each entry names its file and its reason, so the same finding in another file still fails.
+# Each accepted finding has its file and its reason.
 misconfigurations: []
