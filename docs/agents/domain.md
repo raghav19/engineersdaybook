@@ -9,7 +9,9 @@ How the engineering skills should consume this repo's domain documentation when 
 
 There is no root-level `CONTEXT.md` or `CONTEXT-MAP.md` in this repo, and none is expected: each folder under `code/` is an independent project with no shared domain across them. Don't look for, or suggest creating, root-level domain docs.
 
-If a project's `CONTEXT.md` or `docs/adr/` don't exist yet, **proceed silently**. Don't flag their absence; don't suggest creating them upfront. The `/domain-modeling` skill creates them lazily when terms or decisions actually get resolved.
+If a project has no `CONTEXT.md` yet, **proceed silently**. The `/domain-modeling` skill creates it when a term gets resolved.
+
+If a project has no `docs/adr/` yet, continue to explore. Before its first build PR, write the ADRs: step 2 of [delivery-flow.md](delivery-flow.md).
 
 ## File structure
 
