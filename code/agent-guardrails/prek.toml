@@ -34,7 +34,7 @@ args = [
   "--misconfig-scanners=kubernetes",
   "--exit-code=1",
   "--ignorefile=.trivyignore.yaml",
-  "--skip-check-update",
+  "--checks-bundle-repository=ghcr.io/aquasecurity/trivy-checks:2",
   "--skip-version-check",
   "--disable-telemetry",
   "--quiet",
