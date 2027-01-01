@@ -15,7 +15,7 @@ A fixed rule in the access log policy of agentgateway decides what goes in the l
 - **Only listed facts:** the person, the tool, the path, the status and the reason of a refusal.
 - **Never** a header, a body, the arguments of a tool or its result.
 - **Without** the error text of the server and the session ID of MCP.
-- **Text that looks like a token becomes `<token>`** in each field that the caller writes: the path, the method, and the names of the tool, the resource and the prompt.
+- **Text that looks like a token becomes `<token>`** in each field that the caller writes. These are the path, the method, the tool, the resource and the prompt.
 - **The log level stays `info`.** The rule covers only the access log, and the level `trace` writes tokens in other lines.
 
 A hook refuses a manifest that adds a header, a raw token or the arguments to the log, or that changes the log level. A test sends fake tokens and looks for them in the log of each part. It must pass before the mode `compliance`.
