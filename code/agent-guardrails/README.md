@@ -2,6 +2,8 @@
 
 The guardrails around an AI agent: the sandbox, the identity, the access to tools, the credentials and the log.
 
+They target the lethal trifecta: private data, untrusted content and a way out, all in one agent.
+
 Claude Code reaches each MCP server and the Claude API only through one gateway. The gateway knows the person, allows only the tools of that person, and holds the real credentials.
 
 **Status: in progress.** Only the design exists. Nothing ran on a cluster yet.

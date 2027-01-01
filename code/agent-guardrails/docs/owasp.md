@@ -2,6 +2,8 @@
 
 This page compares the [design](design.md) with two OWASP lists. It shows which risks the design solves, which it mitigates, and which stay open.
 
+The design starts from the [lethal trifecta](design.md#the-idea). In the two lists, it is the attack behind MCP06, MCP10, ASI01 and ASI02.
+
 **The project is not built yet.** Each row says what the design does when its PR of [#878](https://github.com/raghav19/engineersdaybook/issues/878) is done. The tests of PR 9 must prove it.
 
 - **Solved:** the guardrail stops the risk in this setup.
