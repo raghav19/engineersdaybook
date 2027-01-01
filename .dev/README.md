@@ -10,7 +10,7 @@ Claude runs on your machine, in nono, in its own clone. iron-proxy is its only w
 ├── claude-hooks/   # commit-on-stop: commits the work at the end of each turn
 ├── git/config      # the bot name of the agent, and prek at each commit
 ├── proxy/          # the allowed hosts and the tokens
-└── cluster/        # the disposable k3d cluster
+└── podman/         # rootless Podman, for the containers and clusters of the projects
 ```
 
 ## Install
@@ -66,20 +66,6 @@ aws_secret_access_key = <the secret key>
 - **Trap:** the role has `ReadOnlyAccess`. The agent can read each S3 object in the account, also a Terraform state.
 - **To add a service,** add its host to `proxy/agent.yaml`.
 - **A change in AWS** is your work, with your own profile.
-
-## The test cluster
-
-k3d runs k3s in rootless Podman. In `.dev/`, where mise points k3d to Podman:
-
-```bash
-k3d cluster create -c cluster/k3d.yaml    # the context is k3d-test
-k3d cluster delete test
-```
-
-- **Web UIs:** make an Ingress for the host `<name>.localhost`, and open `http://<name>.localhost:8080`.
-- **A local image:** `podman save <image> | podman exec -i k3d-test-server-0 ctr -n k8s.io images import -`. `k3d image import` does not work with a rootless socket.
-- **The agent** has no access to the cluster, the web UIs or Podman.
-- **Trap:** Podman permits 2048 processes in a container. For a large stack, set `pids_limit` in `~/.config/containers/containers.conf`.
 
 ## Uninstall
 

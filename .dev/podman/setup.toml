@@ -1,0 +1,10 @@
+# Rootless Podman, for the containers and the k3d clusters of the projects. ../mise.toml includes it.
+# Podman needs parts of the system, so it comes from pacman.
+[bootstrap.packages]
+"pacman:podman" = "latest"
+"pacman:crun" = "latest"
+
+[bootstrap.services."podman.socket"]
+scope = "user"
+state = "running"
+enabled = true
