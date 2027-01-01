@@ -79,9 +79,12 @@ sets:
 
 | What | Lives |
 |---|---|
-| Login token | 15 minutes. The laptop renews it with the refresh token. |
+| Login token | 15 minutes. Each tool call uses the same token until it expires. |
+| Refresh token | One working day, 12 hours. The laptop uses it to get a new login token, with no browser. After that, the person signs in again. |
 | Access rule | Until a merge changes it |
 | GitHub token and Claude token in the cluster | Long. Short-lived tokens come later. |
+
+Dex sets the times of the login, and not GitHub. At each renewal, Dex asks GitHub for the user again. So the renewal fails when the person revokes the app in GitHub.
 
 ## Tools
 
