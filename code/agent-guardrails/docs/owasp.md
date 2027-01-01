@@ -1,14 +1,14 @@
 # The guardrails against the OWASP lists
 
-This page compares the [design](design.md) with two OWASP lists. It shows which risks the design resolves, which it mitigates, and which stay open.
+This page compares the [design](design.md) with two OWASP lists. It shows which risks the design solves, which it mitigates, and which stay open.
 
 **The project is not built yet.** Each row says what the design does when its PR of [#878](https://github.com/raghav19/engineersdaybook/issues/878) is done. The tests of PR 9 must prove it.
 
-- **Resolved:** the guardrail stops the risk in this setup.
+- **Solved:** the guardrail stops the risk in this setup.
 - **Mitigated:** the guardrail makes the risk or its damage smaller, but a part stays. The last column names that part.
 - **Open:** the design has no guardrail for it.
 
-Most rows are **mitigated**. No product or design removes a risk such as prompt injection today, so the page says what stays.
+Most rows are **mitigated**. No product or design stops prompt injection fully today, so the page says what stays.
 
 ## OWASP MCP Top 10 (2025, beta)
 
@@ -17,14 +17,14 @@ Source: [OWASP/www-project-mcp-top-10](https://github.com/OWASP/www-project-mcp-
 | Risk | Status | Guardrail | Residual risk |
 |---|---|---|---|
 | **MCP01** Token Mismanagement & Secret Exposure | Mitigated | The real credentials are only in the cluster. Claude holds a placeholder. The gateway hides secrets in results. | The tokens live long. Short-lived tokens come later. |
-| **MCP02** Privilege Escalation via Scope Creep | Resolved | An allow list for each GitHub ID. Each change is a pull request. The GitHub token works for one repo only. | All sessions of a person have the same rights. |
+| **MCP02** Privilege Escalation via Scope Creep | Solved | An allow list for each GitHub ID. Each change is a pull request. The GitHub token works for one repo only. | All sessions of a person have the same rights. |
 | **MCP03** Tool Poisoning | Mitigated | Only registered servers and listed tools. The gateway checks arguments and results. | A server can change a tool and keep its name. A hash of the description comes with the first small vendor. |
 | **MCP04** Software Supply Chain Attacks & Dependency Tampering | Mitigated | Pinned images and charts. A bad package on the laptop stays in nono. | The vendor can change the code of a hosted server. |
 | **MCP05** Command Injection & Execution | Mitigated | Each command of Claude runs in nono. The gateway checks the arguments of each tool call. | A command can still change each file in the folder of its session. |
 | **MCP06** Intent Flow Subversion | Mitigated | The damage has a limit: listed tools, one repo, and your review of each pull request. | No part detects the hidden instruction. |
-| **MCP07** Insufficient Authentication & Authorization | Resolved for people | A GitHub login and a signed token on each call. The GitHub ID decides. | The gateway does not know that the caller is Claude. Attestation comes later. |
+| **MCP07** Insufficient Authentication & Authorization | Solved for people | A GitHub login and a signed token on each call. The GitHub ID decides. | The gateway does not know that the caller is Claude. Attestation comes later. |
 | **MCP08** Lack of Audit and Telemetry | Mitigated | The gateway logs the person, the tool, and allow or deny. Kubernetes logs who reads or changes a Secret. | The logs stay in the cluster. There is no alert and no protection against a change of the log. |
-| **MCP09** Shadow MCP Servers | Resolved | nono lets Claude reach only the gateway. The gateway has only registered servers. | A local server can run in the sandbox, but it gets no other network. |
+| **MCP09** Shadow MCP Servers | Solved | nono lets Claude reach only the gateway. The gateway has only registered servers. | A local server can run in the sandbox, but it gets no other network. |
 | **MCP10** Context Injection & Over-Sharing | Mitigated | Each session has its own folder. The gateway hides secrets in results. | Claude sees all other data that a listed tool returns. |
 
 ## OWASP Top 10 for Agentic Applications (2026)
