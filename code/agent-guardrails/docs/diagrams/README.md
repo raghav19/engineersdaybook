@@ -8,4 +8,4 @@
 | `onboarding` | The flow of the admin: a new user gets access |
 | `session` | The flow of the user: the sign-in, the renewal of the ID token and each tool call |
 
-The logos come from the CNCF artwork repo, Simple Icons, and the repos of agentgateway and nono. They belong to their owners.
+The logos come from the CNCF artwork repo, Simple Icons, and the repos of agentgateway, nono and OpenBao. They belong to their owners.
