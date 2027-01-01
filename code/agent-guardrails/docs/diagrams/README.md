@@ -4,7 +4,7 @@
 
 | Page | Shows |
 |---|---|
-| `system` | The main parts, without steps |
+| `system` | The main parts, and the order of the steps from the access of a person to the log of a call |
 | `onboarding` | The flow of the admin: a new user gets tools, an identity, and a permission set in OpenBao |
 | `session` | The flow of the user: the sign-in, each tool call and the attestation of nono |
 
