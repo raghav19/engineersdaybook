@@ -7,5 +7,6 @@ Claude Code reaches each MCP server and the Claude API only through one gateway.
 **Status: in progress.** Only the design exists. Nothing ran on a cluster yet.
 
 - [Design](docs/design.md): the flows, the decisions and what comes later
+- [The guardrails against the OWASP lists](docs/owasp.md): what the design solves, what it reduces and what stays open
 - [Diagrams](docs/diagrams/README.md)
 - Plan and state of the work: [#878](https://github.com/raghav19/engineersdaybook/issues/878)

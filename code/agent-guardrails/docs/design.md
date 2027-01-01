@@ -79,6 +79,8 @@ sets:
 
 ## Limits
 
+[The guardrails against the OWASP lists](owasp.md) has each risk of the two lists. The most important limits:
+
 - A hidden instruction can still make Claude use an allowed tool in a bad way. The gateway checks the repo in the arguments, and the GitHub token works for one repo only. You review each pull request.
 - A hosted MCP server can change what a tool does and keep its name. For a server of a small vendor, store a hash of the tool description in Git. As an alternative, run the server from a pinned image.
 - All people share one GitHub token. Before a second person joins, each person needs their own GitHub credential.

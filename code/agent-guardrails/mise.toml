@@ -1,0 +1,3 @@
+# The tools that only this project needs. The rest comes from ../../mise.toml. Run `mise install` in this folder.
+[tools]
+trivy = "0.77"
