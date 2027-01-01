@@ -40,7 +40,7 @@ Source: the titles in [GenAI-Security-Project/GenAI-LLM-Top10](https://github.co
 | **ASI03** Identity & Privilege Abuse | Mitigated | Claude cannot read the SVID or a real credential. Its login token does not open the gateway without the SVID. | Your other programs can start Claude and give it work. GitHub shows the same bot for each person. |
 | **ASI04** Agentic Supply Chain Vulnerabilities | Mitigated | The same as MCP04. | The same as MCP04. |
 | **ASI05** Unexpected Code Execution (RCE) | Mitigated | nono limits the files and the network of each command. | An escape from nono lands in the agent user, which can get an SVID. The sandbox and the laptop share one kernel. |
-| **ASI06** Memory & Context Poisoning | Open | Each session has its own folder. | No part checks the memory files that Claude keeps between sessions. |
+| **ASI06** Memory & Context Poisoning | Mitigated | Each session has its own folder. At each start, you [approve what changed](design.md#you-approve-what-claude-remembers) in the memory of Claude. | A person can approve a wrong memory. A session can also change the memory that it reads itself. |
 | **ASI07** Insecure Inter-Agent Communication | Does not apply | One agent, and no agent calls another agent. | Agents in pods will need it: the gateway and mTLS between them. |
 | **ASI08** Cascading Failures | Mitigated | One agent, one repo, a limit of calls for each person, and no merge without you. | The limit counts calls. A few bad calls are still possible. |
 | **ASI09** Human-Agent Trust Exploitation | Mitigated | You review each pull request, and CI checks it. The log shows what Claude did. | A person can approve a bad pull request. |
@@ -48,5 +48,4 @@ Source: the titles in [GenAI-Security-Project/GenAI-LLM-Top10](https://github.co
 
 ## What to do next about the gaps
 
-1. **The memory of Claude** between sessions (ASI06). The proposal is in the [open questions](design.md#open-questions).
-2. **An alert** for many refused calls, and a central storage where nobody can change a log (MCP08, ASI10).
+No row is open. The next step is an alert for many refused calls, and a central storage where nobody can change a log (MCP08, ASI10).
