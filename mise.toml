@@ -13,7 +13,6 @@ flux2 = "2.10"
 uv = "0.14"
 ty = "1"
 sofka = "0.44"
-"github:dgunzy/flux9s" = { version = "1.5", asset_pattern = "flux9s-linux-x86_64-musl.tar.gz" }
 qwen-code = "0.32"  # Qwen Code, the command qwen. It runs on node, which the host provides
 # The recipe diagram-png in the justfile needs it.
 resvg = "0.51"
@@ -49,6 +48,5 @@ flate completion bash > "$dir/flate"
 flux-schema completion bash > "$dir/flux-schema"
 uv generate-shell-completion bash > "$dir/uv"
 sofka completion bash > "$dir/sofka"
-flux9s completions bash > "$dir/flux9s"
 echo complete -C aws_completer aws > "$dir/aws"
 """
