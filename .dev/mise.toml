@@ -1,20 +1,16 @@
 # The host setup of the agent. Apply it, also after each edit: `mise -C .dev bootstrap`
 # Each folder declares its own programs, files and services in setup.toml.
 # Keys: https://mise.jdx.dev/bootstrap.html
-include = ["agent/setup.toml", "claude/setup.toml", "proxy/setup.toml", "cluster/setup.toml"]
+include = ["agent/setup.toml", "claude/setup.toml", "proxy/setup.toml", "podman/setup.toml"]
 
 # The steps that setup.toml cannot declare. `mise bootstrap` runs them last, in this order.
 [tasks.bootstrap]
-run = [{ task = "agent-clone" }, { task = "image-store" }, { task = "install" }, { task = "proxy" }]
+run = [{ task = "agent-clone" }, { task = "install" }, { task = "proxy" }]
 
 [tasks.agent-clone]
 description = "Make the clone of the agent"
 # Trap: [bootstrap.repos] runs git in this clone at each run, and the agent can write its git config.
 run = "[ -d ~/agents/engineersdaybook ] || git clone https://github.com/raghav19/engineersdaybook ~/agents/engineersdaybook"
-
-[tasks.image-store]
-description = "Make the Podman volume that keeps the images of the cluster"
-run = "podman volume exists k3d-test-store || podman volume create k3d-test-store"
 
 [tasks.install]
 description = "Copy .dev to folders that only root can change"
