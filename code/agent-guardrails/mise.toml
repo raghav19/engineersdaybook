@@ -1,3 +1,6 @@
-# The tools that only this project needs. The rest comes from ../../mise.toml. Run `mise install` in this folder.
+# The tools that only this project needs. Run `mise install` in this folder.
+# ../../mise.toml gives the rest, for example flux-schema, kustomize, kubectl, helm, flux2, just, bitwarden-secrets-manager, prek, yamlfmt and gitleaks.
 [tools]
-trivy = "0.77"
+k3d = "5.9" # makes the cluster on rootless Podman
+flux-operator = "0.66" # renders the gateway rules from access.yaml without a cluster
+trivy = "0.77" # scans the manifests: prek.toml

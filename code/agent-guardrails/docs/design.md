@@ -66,6 +66,22 @@ sets:
 | Access rule | Until a merge changes it |
 | GitHub token and Claude token in the cluster | Long. Short-lived tokens come later. |
 
+## Tools
+
+`mise install` in this folder gets each tool. The folder has its own [`mise.toml`](../mise.toml), and the one in the root of the repo gives the rest.
+
+| Tool | Job |
+|---|---|
+| `k3d` | Makes the cluster on rootless Podman |
+| `just` | `cluster-up`, `cluster-down` and `check` |
+| `kubectl`, `flux` | Read the state of the cluster |
+| `flux-operator` | Renders the gateway rules from `access.yaml` without a cluster |
+| `flux-schema`, `kustomize`, `trivy` | Check the manifests at each commit |
+| `yamlfmt`, `gitleaks`, `prek` | Check the format and look for tokens at each commit |
+| `bws` | Reads the real credentials from Bitwarden for the cluster |
+
+`nono` and Podman come from the setup in `.dev/`.
+
 ## Why the design looks like this
 
 - **The rules are in the gateway and not in the token.** A signed token stays valid until it expires. A rule changes at once.
