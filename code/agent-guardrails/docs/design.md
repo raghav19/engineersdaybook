@@ -71,7 +71,7 @@ sets:
 
 ![The user signs in with GitHub through Dex, then each tool call goes through nono and the gateway](diagrams/session.png)
 
-- The person starts Claude and signs in with GitHub. There is no list of tools to pick.
+- The person signs in with GitHub one time in 30 days. All sessions use this login. There is no list of tools to pick.
 - The login token says only who the person is. The rules in the gateway say which tools they can use.
 - nono adds the login token outside the sandbox, so Claude cannot read it.
 - All sessions of a person have the same rights. Each session gets its own folder.
@@ -80,10 +80,12 @@ sets:
 
 | What | Lives |
 |---|---|
-| Login token | 15 minutes. Each tool call uses the same token until it expires. |
-| Refresh token | One working day, 12 hours. The laptop uses it to get a new login token, with no browser. After that, the person signs in again. |
+| Sign-in with GitHub | 30 days, or 7 days without use. Then the person signs in again in the browser. |
+| Login token | 15 minutes. The laptop renews it in the background, and the person sees nothing. |
 | Access rule | Until a merge changes it |
 | GitHub token and Claude token in the cluster | Long. Short-lived tokens come later. |
+
+Claude Code uses the same pattern for its own login: a long sign-in and a renewal in the background. The long sign-in adds little risk, because a removal in `access.yaml` stops the person at once.
 
 Dex sets the times of the login, and not GitHub. At each renewal, Dex asks GitHub for the user again. So the renewal fails when the person revokes the app in GitHub.
 
