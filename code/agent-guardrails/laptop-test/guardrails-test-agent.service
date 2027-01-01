@@ -1,0 +1,9 @@
+# check.py adds a drop-in that changes the rights, to find the smallest ones that work.
+[Unit]
+Description=Laptop test: SPIRE agent
+After=guardrails-test-server.service
+
+[Service]
+User=guardrails-test
+ExecStart=/usr/local/lib/guardrails-test/bin/spire-agent run -config /etc/guardrails-test/agent.conf
+RuntimeDirectory=guardrails-test-agent

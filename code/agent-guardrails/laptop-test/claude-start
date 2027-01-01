@@ -1,0 +1,8 @@
+#!/bin/sh
+# The only program that the sudo rule permits. It runs as the agent user.
+set -eu
+mkdir -p "$HOME/box/home" "$HOME/box/tmp" "$HOME/box/session"
+cd "$HOME/box/session"
+exec /usr/local/lib/guardrails-test/bin/nono run --silent --no-rollback \
+    --profile /usr/local/lib/guardrails-test/nono.json \
+    -- /usr/bin/claude "$@"

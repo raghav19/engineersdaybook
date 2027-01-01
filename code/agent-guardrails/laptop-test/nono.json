@@ -1,0 +1,46 @@
+{
+  "meta": {
+    "name": "guardrails-test",
+    "description": "Claude as the agent user. nono adds the SVID to each call to the gateway."
+  },
+  "workdir": { "access": "readwrite" },
+  "filesystem": {
+    "allow": ["$HOME/box"],
+    "read": ["/usr/lib/claude-code"]
+  },
+  "network": {
+    "allow_domain": ["api.anthropic.com", "claude.ai", "platform.claude.com", "console.anthropic.com"],
+    "credentials": ["gateway"],
+    "custom_credentials": {
+      "gateway": {
+        "upstream": "http://127.0.0.1:18443",
+        "spiffe": {
+          "type": "jwt",
+          "workload_api_socket": "/run/guardrails-test-agent/api.sock",
+          "audience": ["agent-guardrails"],
+          "inject_header": "X-Agent-SVID"
+        }
+      }
+    }
+  },
+  "environment": {
+    "allow_vars": ["PATH", "USER", "TERM", "COLORTERM", "LANG"],
+    "set_vars": {
+      "HOME": "$HOME/box/home",
+      "TMPDIR": "$HOME/box/tmp",
+      "CLAUDE_CODE_TMPDIR": "$HOME/box/tmp",
+      "CLAUDE_CONFIG_DIR": "$HOME/box/home/.claude",
+      "SHELL": "/bin/bash"
+    }
+  },
+  "linux": {
+    "af_unix_mediation": "pathname",
+    "isolate": {
+      "network": true,
+      "loopback": true,
+      "mounts": true,
+      "extra_masks": ["/run/guardrails-test-agent"]
+    }
+  },
+  "security": { "signal_mode": "allow_same_sandbox" }
+}

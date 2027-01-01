@@ -1,0 +1,21 @@
+{
+  "meta": {
+    "name": "guardrails-test-other",
+    "description": "The profile of an attacker: the same SVID request, and no mask. Only the Linux user can stop it."
+  },
+  "workdir": { "access": "readwrite" },
+  "network": {
+    "credentials": ["gateway"],
+    "custom_credentials": {
+      "gateway": {
+        "upstream": "http://127.0.0.1:18443",
+        "spiffe": {
+          "type": "jwt",
+          "workload_api_socket": "/run/guardrails-test-agent/api.sock",
+          "audience": ["agent-guardrails"],
+          "inject_header": "X-Agent-SVID"
+        }
+      }
+    }
+  }
+}

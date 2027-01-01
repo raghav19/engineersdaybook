@@ -1,0 +1,7 @@
+[Unit]
+Description=Laptop test: OpenBao with an unseal key from the TPM
+
+[Service]
+User=guardrails-test
+LoadCredentialEncrypted=unseal:/etc/guardrails-test/unseal.cred
+ExecStart=/usr/local/lib/guardrails-test/bin/bao server -config /etc/guardrails-test/bao.hcl

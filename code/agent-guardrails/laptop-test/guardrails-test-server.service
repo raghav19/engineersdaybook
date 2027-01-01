@@ -1,0 +1,8 @@
+[Unit]
+Description=Laptop test: SPIRE server
+
+[Service]
+User=guardrails-test
+ExecStart=/usr/local/lib/guardrails-test/bin/spire-server run -config /etc/guardrails-test/server.conf
+RuntimeDirectory=guardrails-test-server
+RuntimeDirectoryMode=0700
