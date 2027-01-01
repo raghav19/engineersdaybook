@@ -96,7 +96,7 @@ sets:
 Vault  ──▶  External Secrets Operator  ──▶  Kubernetes Secret  ──▶  agentgateway  ──▶  GitHub
 ```
 
-- **The vault holds the real credentials:** the GitHub access token, the Claude token and the secret of the GitHub app for Dex. The vault is Bitwarden first, and OpenBao later.
+- **The vault holds the real credentials:** the GitHub access token, the Claude token and the secret of the GitHub app for Dex. The vault of the design is OpenBao, as in the picture. Until it runs, Bitwarden is the vault.
 - **ESO copies them.** It reads the vault again at an interval, so a new value in the vault comes to the cluster with no manual step.
 - **The gateway swaps them.** It replaces the ID token in the call with the real credential.
 - **Git has only the name of each credential,** in an `ExternalSecret`.
