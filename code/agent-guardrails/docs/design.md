@@ -12,7 +12,9 @@ The guardrails around Claude Code: a sandbox on the laptop, a login, and one gat
 
 ## The picture
 
-![The system: Claude in nono on the laptop, agentgateway and Dex in k3d, and the hosted services](diagrams/system.svg)
+![The system: Claude in nono on the laptop, agentgateway and Dex in Kubernetes, and the hosted services](diagrams/system.svg)
+
+The letters name the flow, and the numbers are the same in each picture. **A** is the admin who gives access. **S** is the sign-in of the user. **W** is the work of the user.
 
 ## The parts
 
@@ -21,7 +23,7 @@ The guardrails around Claude Code: a sandbox on the laptop, a login, and one gat
 - **Launcher:** starts the login, then starts nono. Root owns the launcher and the nono profile, so Claude cannot change them.
 - **nono:** the sandbox of Claude. Its proxy is the only way out, and it goes only to the gateway.
 
-**In the k3d cluster**
+**In Kubernetes** (a k3d cluster on the laptop)
 
 - **agentgateway:** checks each call, puts in the real credential and writes the log.
 - **Dex:** lets a person sign in with GitHub. It signs the login token, which is a JWT.
@@ -31,7 +33,7 @@ The guardrails around Claude Code: a sandbox on the laptop, a login, and one gat
 
 ## Flow 1: the admin gives access
 
-![The admin adds a GitHub ID to access.yaml, merges the pull request, and Flux Operator updates the gateway](diagrams/admin-onboarding.svg)
+![A new user gives a GitHub name, the admin merges the entry in access.yaml, and Flux Operator updates the gateway](diagrams/onboarding.svg)
 
 `access.yaml` is the only file that an admin edits:
 
@@ -49,9 +51,9 @@ sets:
 - The rules are an allow list. The gateway refuses a tool that is in no set, also a new tool of the MCP server.
 - After Flux applies a removal, the next call fails. An old login token does not help.
 
-## Flow 2: a person uses Claude
+## Flow 2: a user signs in and works
 
-![The login with GitHub through Dex, one tool call through the gateway, and the refused calls](diagrams/user-session.svg)
+![The user signs in with GitHub through Dex, then each tool call goes through nono and the gateway](diagrams/session.svg)
 
 - The person starts Claude and signs in with GitHub. There is no list of tools to pick.
 - The login token says only who the person is. The rules in the gateway say which tools they can use.

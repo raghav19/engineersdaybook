@@ -5,5 +5,7 @@
 | Page | Shows |
 |---|---|
 | `system` | The parts on the laptop, in the cluster and outside |
-| `admin-onboarding` | How a person gets access, and how the admin changes or removes it |
-| `user-session` | The login, one tool call, and the refused calls |
+| `onboarding` | The flow of the admin: a new user gets access (A1 to A7) |
+| `session` | The flow of the user: the sign-in (S1 to S6) and each tool call (W1 to W6) |
+
+The logos come from the CNCF artwork repo, Simple Icons, and the repos of agentgateway and nono. They belong to their owners.
