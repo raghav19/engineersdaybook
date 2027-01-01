@@ -30,4 +30,5 @@ until renew; do sleep 10; done
 while sleep 1800; do until renew; do sleep 60; done; done &
 
 # env -i: no secret of Bitwarden is in the environment of the proxy.
-exec env -i AWS_CONFIG_FILE="$PWD/aws-config" "$lib/bin/iron-proxy" -config agent.yaml
+# http2client=0: with HTTP/2, one dead connection blocks each Claude session.
+exec env -i GODEBUG=http2client=0 AWS_CONFIG_FILE="$PWD/aws-config" "$lib/bin/iron-proxy" -config agent.yaml
