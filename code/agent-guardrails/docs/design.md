@@ -1,6 +1,6 @@
 # Design of agent-guardrails
 
-The guardrails around Claude Code: a sandbox on the laptop, a login, and one gateway to the hosted services that it uses.
+The guardrails around Claude Code: a sandbox, a login, a proof of the program, and one gateway to the hosted services.
 
 ## The idea
 
@@ -47,22 +47,25 @@ This picture shows only the main parts. The steps are in the two flows below.
 
 **On the laptop**
 
-- **Start script:** runs when you type `claude`. It opens the sign-in when that is necessary, then it starts nono with Claude. Root owns the script and the nono profile, so Claude cannot change them.
-- **Token helper:** a small command that nono runs outside the sandbox. It gives nono a valid ID token, and gets a new one from Dex before the old one expires.
-- **nono:** the sandbox of Claude. Its proxy is the only way out, and it goes only to the gateway.
+- **Agent user:** a Linux user for Claude only, for example `agent-583231`. The number is the GitHub ID of the person. No person logs in as this user.
+- **Start script:** runs when you type `claude`. A `sudo` rule changes to the agent user with no password. The script opens the sign-in when that is necessary, then it starts nono with Claude.
+- **nono:** the sandbox of Claude. Its proxy is the only way out. It goes only to the gateway and to Dex, and it adds the SVID to each call.
+- **SPIRE agent:** checks which program asks for an SVID. It runs as a system service.
 
 **In Kubernetes** (a k3d cluster on the laptop)
 
 - **agentgateway:** checks each call, puts in the real credential and writes the log.
-- **Dex:** lets a person sign in with GitHub. It signs the ID token, which is a JWT.
-- **Flux Operator:** applies Git to the cluster, and makes the gateway rules from `access.yaml`.
+- **Dex:** lets a person sign in with GitHub. It signs the login token, which is a JWT.
+- **SPIRE server:** knows each laptop and its agent, and signs the SVIDs.
+- **cert-manager:** signs the certificate of each laptop.
+- **Flux Operator:** applies Git to the cluster. From `access.yaml`, it makes the gateway rules and the SPIRE entries.
 - **External Secrets Operator (ESO):** copies the real credentials from a vault to Kubernetes Secrets.
 
 **Outside:** the GitHub MCP server, the Claude API and the GitHub login. Each other hosted MCP server also gets a route through the gateway.
 
 ## Flow 1: the admin gives access
 
-![A new user gives a GitHub name, the admin merges the entry in access.yaml, and Flux Operator updates the gateway](diagrams/onboarding.png)
+![A new user gives a GitHub name, the admin merges the entry in access.yaml, and Flux Operator updates the gateway and the SPIRE server](diagrams/onboarding.png)
 
 `access.yaml` is the only file that an admin edits:
 
@@ -78,17 +81,99 @@ sets:
 
 - A template of the Flux Operator makes one rule for each person and tool set. A `ResourceSet` holds the template.
 - The rules are an allow list. The gateway refuses a tool that is in no set, also a new tool of the MCP server.
-- After Flux applies a removal, the next call fails. An old ID token does not help.
+- After Flux applies a removal, the next call fails. An old login token or SVID does not help.
+- The admin finds the ID with `curl -s https://api.github.com/users/octocat | jq .id`, and asks the person if the name is correct.
+
+The same template makes two SPIRE entries for each person. They are the registration:
+
+```yaml
+# The laptop: its certificate has the GitHub ID
+parentID: spiffe://agents.engineersdaybook.io/spire/server
+spiffeID: spiffe://agents.engineersdaybook.io/laptop/583231
+selectors:
+  - x509pop:san:github-id:583231
+---
+# The agent: nono, as the agent user, on this laptop only
+parentID: spiffe://agents.engineersdaybook.io/laptop/583231
+spiffeID: spiffe://agents.engineersdaybook.io/user/583231/agent/claude
+selectors:
+  - unix:user:agent-583231
+  - unix:path:/usr/local/lib/agent-guardrails/bin/nono
+  - unix:sha256:<the SHA-256 of this nono version>
+```
+
+### The laptop gets its certificate
+
+This occurs one time for each laptop, during the install.
+
+1. The install runs as root. It makes the private key `node.key` and a signing request with the GitHub ID. The key stays on the laptop.
+2. The admin compares the ID in the request with the person. Then cert-manager signs the request.
+3. The install stores the certificate and the public bundle of the SPIRE server, and starts the SPIRE agent.
+
+The check in step 2 is important, because the laptop writes the request. All later steps trust this signature.
 
 ## Flow 2: a user signs in and works
 
-![The user signs in with GitHub through Dex, the token helper renews the ID token, and each tool call goes through the gateway](diagrams/session.png)
+![The user signs in with GitHub through Dex, nono gets an SVID from SPIRE, and each tool call goes through the gateway with both](diagrams/session.png)
 
 - The person signs in with GitHub one time in 30 days. All sessions use this login. There is no list of tools to pick.
-- The ID token says only who the person is. The rules in the gateway say which tools they can use.
-- The token helper renews the ID token with the refresh token (R1 to R4). The refresh token goes only to Dex. Dex gives a new one at each renewal, and the old one stops.
-- nono adds the ID token outside the sandbox, so Claude cannot read it.
+- The login token says only who the person is. The rules in the gateway say which tools they can use.
+- Claude Code does the login, which is the standard login of MCP. It keeps the login token and renews it with the refresh token.
+- nono adds the SVID outside the sandbox, so Claude cannot read it. The login token alone does not open the gateway.
 - All sessions of a person have the same rights. Each session gets its own folder.
+
+## Flow 3: nono proves which program it is
+
+The login proves the person. It does not prove the program, because each program of the person can send the same login token. Workload attestation with SPIRE closes this gap.
+
+**First, the laptop proves itself.** The SPIRE agent does this when it starts, and again at each renewal of its own SVID.
+
+1. The SPIRE agent sends the certificate of the laptop to the SPIRE server.
+2. The server checks the signature of cert-manager, and sends a random number.
+3. The SPIRE agent signs the number with `node.key`. The server checks it with the public key in the certificate. So a copy of the certificate is not sufficient.
+4. The SPIRE agent gets the entries of this laptop, and looks for changes every 5 seconds.
+
+**Then, nono proves itself** (S1 to S3 in the picture).
+
+1. nono connects to the Unix socket of the SPIRE agent. It does not say who it is.
+2. The kernel gives the PID of the caller to the SPIRE agent.
+3. The SPIRE agent reads the user of this PID, and the program file through `/proc/<PID>/exe`. It calculates the SHA-256 of the file.
+4. All selectors of the entry must match. Then the SPIRE server signs the SVID.
+
+| Who asks | User | Result |
+|---|---|---|
+| nono, from the start script | `agent-583231` | SVID |
+| Another program of the person | `octocat` | No SVID |
+| The same nono, started by the person with a different profile | `octocat` | No SVID |
+| Claude, or a command of Claude | `agent-583231` | No SVID, because nono hides the socket |
+
+**The gateway checks both tokens on each call:**
+
+1. Is the SVID valid? The signature is from the SPIRE server.
+2. Is the login token valid? The signature is from Dex.
+3. Do both have the same GitHub ID?
+4. Is the tool in a set of this person?
+
+The gateway uses HTTPS, also on the loopback. On a plain HTTP route with an SVID, nono removes the login token.
+
+The route to the Claude API checks only the SVID, because the login of MCP does not apply there. The SVID also has the GitHub ID.
+
+### Who owns the files
+
+The hash covers only the program file of nono. It does not cover the profile. So root owns each file that decides how Claude starts, and also the folders of these files. The agent user can only read them.
+
+| Root owns | The agent user owns |
+|---|---|
+| nono and its profile | Its home folder |
+| The start script and the `sudo` rule | The folders of the sessions |
+| The settings and the MCP list of Claude | The login token |
+| The config of the SPIRE agent and `node.key` | |
+
+Nothing of Claude runs as root. The `sudo` rule permits one script, and only as the agent user:
+
+```text
+octocat ALL=(agent-583231) NOPASSWD: /usr/local/lib/agent-guardrails/claude-start
+```
 
 ## Where the real credentials come from
 
@@ -98,26 +183,30 @@ Vault  ──▶  External Secrets Operator  ──▶  Kubernetes Secret  ─�
 
 - **The vault holds the real credentials:** the GitHub access token, the Claude token and the secret of the GitHub app for Dex. The vault of the design is OpenBao, as in the picture. Until it runs, Bitwarden is the vault.
 - **ESO copies them.** It reads the vault again at an interval, so a new value in the vault comes to the cluster with no manual step.
-- **The gateway swaps them.** It replaces the ID token in the call with the real credential.
+- **The gateway swaps them.** It removes the login token and the SVID from the call, and adds the real credential.
 - **Git has only the name of each credential,** in an `ExternalSecret`.
 - **One secret stays manual:** the token with which ESO opens the vault. `cluster-up` puts it in the cluster.
 
 ## The names
 
-These are the standard names of OAuth 2.0 and OpenID Connect (OIDC).
+These are the standard names of OAuth 2.0 and SPIFFE. "Login token" is the name of this page for the access token that Dex makes.
 
 | Name | What it is | Who reads it |
 |---|---|---|
-| **ID token** | A signed JWT that says who the person is. Dex makes it. | The gateway, at each call |
-| **Refresh token** | A random text that gets a new ID token. It says nothing about the person. | Only Dex |
-| **Access token** | Gives access to an API. Here, it is the GitHub token in the cluster. | GitHub |
+| **Login token** | A signed JWT that says who the person is. Dex makes it. | The gateway, at each call |
+| **Refresh token** | A random text that gets a new login token. It says nothing about the person. | Only Dex |
+| **SVID** | A signed JWT that says which program calls. SPIRE makes it. | The gateway, at each call |
+| **Selector** | A fact about a laptop or a process that SPIRE checks | The SPIRE server and the SPIRE agent |
+| **GitHub token** | Gives access to the API of GitHub. It is only in the cluster. | GitHub |
 
 ## Lifetimes
 
 | What | Lives |
 |---|---|
 | Sign-in with GitHub | 30 days, or 7 days without use. Then the person signs in again in the browser. |
-| ID token | 15 minutes. The laptop renews it in the background, and the person sees nothing. |
+| Login token | 15 minutes. Claude Code renews it in the background, and the person sees nothing. |
+| SVID of nono | A few minutes. nono gets a new one, and the person sees nothing. |
+| Certificate of the laptop | 90 days. The admin signs a new one before the end. Without it, Claude gets no SVID. |
 | Access rule | Until a merge changes it |
 | GitHub token and Claude token in the cluster | Long. Short-lived tokens come later. |
 
@@ -139,7 +228,7 @@ Dex sets the times of the login, and not GitHub. At each renewal, Dex asks GitHu
 | `yamlfmt`, `gitleaks`, `prek` | Check the format and look for tokens at each commit |
 | `bws` | Gives ESO its Bitwarden token at `cluster-up` |
 
-`nono` and Podman come from the setup in `.dev/`.
+Podman comes from the setup in `.dev/`. The install of this project copies one fixed version of nono to `/usr/local/lib/agent-guardrails/`.
 
 ## Why the design looks like this
 
@@ -147,7 +236,11 @@ Dex sets the times of the login, and not GitHub. At each renewal, Dex asks GitHu
 - **The GitHub ID decides and not the name.** A GitHub name can change, and another person can take the old name.
 - **Dex and not Keycloak.** The token needs only the identity. Dex needs no database. Keycloak fits when many people need groups or an admin page.
 - **One tool list for reads and writes.** Agents do both. Merge, delete and the creation of a repo are in no set.
-- **Claude runs as your Linux user.** The GitHub login says who calls, and nono keeps Claude out of your files. A separate Linux user adds a second wall, but also a second home, clone and set of tools.
+- **Two proofs on each call.** The login proves the person, and the SVID proves the program. One of them alone does not open the gateway.
+- **Claude runs as its own Linux user.** SPIRE needs a fact that no other program of the person has. This user is also a second wall: an escape from nono does not land in the files of the person.
+- **The user and the hash, not only one of them.** Each program of the person can start the same nono with its own profile. Only the `sudo` rule can start it as the agent user.
+- **nono asks for the SVID, and not Claude.** Claude can obey a hidden instruction, so it must not hold the proof.
+- **The gateway checks the login, and not only the start script.** Then the login does not depend on trust in the laptop.
 - **All sessions of a person have the same rights.** Agents with other rights can run as pods with their own service account.
 - **nono and not a microVM.** Claude works on the code of its owner. A microVM does not change the risk of a bad tool call.
 - **The login comes before the first credential.** Without it, each program on the laptop could use the GitHub token of the gateway.
@@ -156,17 +249,21 @@ Dex sets the times of the login, and not GitHub. At each renewal, Dex asks GitHu
 
 [The guardrails against the OWASP lists](owasp.md) has each risk of the two lists. The most important limits:
 
-- An escape from nono lands in your Linux user, with your files and the ID token. Another program of yours can also read that token.
+- An escape from nono lands in the agent user. It can then read the login token and get an SVID, but not your files.
+- Another program of yours can type `claude` and give it work. It gets Claude in the sandbox, and no token.
+- Attestation proves which program calls. It does not prove that Claude does the correct work.
+- A person with root on the laptop can change each part there, and copy `node.key`.
 - A hidden instruction can still make Claude use an allowed tool in a bad way. The gateway checks the repo in the arguments, and the GitHub token works for one repo only. You review each pull request.
 - A hosted MCP server can change what a tool does and keep its name. For a server of a small vendor, store a hash of the tool description in Git. As an alternative, run the server from a pinned image.
 - All people share one GitHub token. Before a second person joins, each person needs their own GitHub credential.
-- The hop from the laptop to the gateway is HTTP on the loopback.
+- Each new version of nono has a new hash. The entry must change at the same time, or Claude gets no SVID.
 
 ## Later
 
 These parts are not in the first version:
 
-- **Workload attestation.** SPIRE proves which laptop and which Linux user a call comes from. The trust domain is `agents.engineersdaybook.io`. cert-manager issues the certificate of the laptop. Today the gateway knows the person, but not that the caller is Claude. That proof needs more than the Linux user, because your other programs run as the same user.
+- **`node.key` in a TPM chip.** Then nobody can copy the key to a different machine.
+- **Agents in pods.** SPIRE then checks the namespace, the service account and the image. No laptop certificate is necessary.
 - **OpenBao** in place of Bitwarden. Only the `ClusterSecretStore` of ESO changes. ESO v3 calls its OpenBao provider alpha.
 - **mTLS** from the laptop to the gateway.
 - **Short-lived credentials** for GitHub and the Claude API.
