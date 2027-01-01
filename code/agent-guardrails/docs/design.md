@@ -47,13 +47,14 @@ This picture shows only the main parts. The steps are in the two flows below.
 
 **On the laptop**
 
-- **Launcher:** starts the login, then starts nono. Root owns the launcher and the nono profile, so Claude cannot change them.
+- **Start script:** runs when you type `claude`. It opens the sign-in when that is necessary, then it starts nono with Claude. Root owns the script and the nono profile, so Claude cannot change them.
+- **Token helper:** a small command that nono runs outside the sandbox. It gives nono a valid ID token, and gets a new one from Dex before the old one expires.
 - **nono:** the sandbox of Claude. Its proxy is the only way out, and it goes only to the gateway.
 
 **In Kubernetes** (a k3d cluster on the laptop)
 
 - **agentgateway:** checks each call, puts in the real credential and writes the log.
-- **Dex:** lets a person sign in with GitHub. It signs the login token, which is a JWT.
+- **Dex:** lets a person sign in with GitHub. It signs the ID token, which is a JWT.
 - **Flux Operator:** applies Git to the cluster, and makes the gateway rules from `access.yaml`.
 
 **Outside:** the GitHub MCP server, the Claude API and the GitHub login. Each other hosted MCP server also gets a route through the gateway.
@@ -76,24 +77,34 @@ sets:
 
 - A template of the Flux Operator makes one rule for each person and tool set. A `ResourceSet` holds the template.
 - The rules are an allow list. The gateway refuses a tool that is in no set, also a new tool of the MCP server.
-- After Flux applies a removal, the next call fails. An old login token does not help.
+- After Flux applies a removal, the next call fails. An old ID token does not help.
 
 ## Flow 2: a user signs in and works
 
-![The user signs in with GitHub through Dex, the launcher renews the login token, and each tool call goes through the gateway](diagrams/session.png)
+![The user signs in with GitHub through Dex, the token helper renews the ID token, and each tool call goes through the gateway](diagrams/session.png)
 
 - The person signs in with GitHub one time in 30 days. All sessions use this login. There is no list of tools to pick.
-- The login token says only who the person is. The rules in the gateway say which tools they can use.
-- The launcher renews the login token with the refresh token (R1 to R4). The refresh token goes only to Dex. Dex gives a new one at each renewal, and the old one stops.
-- nono adds the login token outside the sandbox, so Claude cannot read it.
+- The ID token says only who the person is. The rules in the gateway say which tools they can use.
+- The token helper renews the ID token with the refresh token (R1 to R4). The refresh token goes only to Dex. Dex gives a new one at each renewal, and the old one stops.
+- nono adds the ID token outside the sandbox, so Claude cannot read it.
 - All sessions of a person have the same rights. Each session gets its own folder.
+
+## The names
+
+These are the standard names of OAuth 2.0 and OpenID Connect (OIDC).
+
+| Name | What it is | Who reads it |
+|---|---|---|
+| **ID token** | A signed JWT that says who the person is. Dex makes it. | The gateway, at each call |
+| **Refresh token** | A random text that gets a new ID token. It says nothing about the person. | Only Dex |
+| **Access token** | Gives access to an API. Here, it is the GitHub token in the cluster. | GitHub |
 
 ## Lifetimes
 
 | What | Lives |
 |---|---|
 | Sign-in with GitHub | 30 days, or 7 days without use. Then the person signs in again in the browser. |
-| Login token | 15 minutes. The laptop renews it in the background, and the person sees nothing. |
+| ID token | 15 minutes. The laptop renews it in the background, and the person sees nothing. |
 | Access rule | Until a merge changes it |
 | GitHub token and Claude token in the cluster | Long. Short-lived tokens come later. |
 
@@ -132,7 +143,7 @@ Dex sets the times of the login, and not GitHub. At each renewal, Dex asks GitHu
 
 [The guardrails against the OWASP lists](owasp.md) has each risk of the two lists. The most important limits:
 
-- An escape from nono lands in your Linux user, with your files and the login token. Another program of yours can also read that token.
+- An escape from nono lands in your Linux user, with your files and the ID token. Another program of yours can also read that token.
 - A hidden instruction can still make Claude use an allowed tool in a bad way. The gateway checks the repo in the arguments, and the GitHub token works for one repo only. You review each pull request.
 - A hosted MCP server can change what a tool does and keep its name. For a server of a small vendor, store a hash of the tool description in Git. As an alternative, run the server from a pinned image.
 - All people share one GitHub token. Before a second person joins, each person needs their own GitHub credential.
