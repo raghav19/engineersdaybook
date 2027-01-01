@@ -176,6 +176,8 @@ Nothing of Claude runs as root. The `sudo` rule permits one script, and only as 
 octocat ALL=(agent-583231) NOPASSWD: /usr/local/lib/agent-guardrails/claude-start
 ```
 
+**One agent cannot become a different agent.** The install makes one agent user for each person. The account is locked, so no password works. An agent user has no `sudo` rule, and its home folder has the mode `0700`. Two sessions of the same person have the same agent user, so only nono separates them.
+
 ## Where the real credentials come from
 
 ```text
