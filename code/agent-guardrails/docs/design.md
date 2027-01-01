@@ -41,7 +41,18 @@ The gateway and the token are two locks. If a rule of the gateway has an error, 
 
 ![The system: Claude in nono, the SPIRE agent and OpenBao on the laptop, agentgateway, Dex and the SPIRE server in Kubernetes, and the hosted services](diagrams/system.png)
 
-This picture shows only the main parts. Node attestation proves the laptop, and workload attestation proves nono. The steps are in the three flows below.
+Each arrow has its own number, and each color is one part of the work:
+
+| Steps | Color | What occurs | How often | Detail |
+|---|---|---|---|---|
+| 1 to 6 | Orange: access | The admin merges the file of the person. OpenBao gets the GitHub rights and gives a token (2 to 4). Flux makes the rules (5, 6). | At each change. The token comes again every 30 minutes. | [Flow 1](#flow-1-the-admin-gives-access) |
+| 7 to 10 | Green: sign-in | The person signs in with GitHub through Dex. The gateway gets the keys of Dex to check the login token. | One time in 30 days | [Flow 2](#flow-2-a-user-signs-in-and-works) |
+| 11 to 14 | Blue: attestation | The laptop proves itself (11). nono starts with its profile (12), proves itself and gets the SVID (13). The gateway gets the keys of SPIRE to check the SVID (14). | 11: when the SPIRE agent starts. 12: at each start of Claude. 13: every few minutes. | [Flow 3](#flow-3-nono-proves-which-program-it-is) |
+| 15 to 20 | Purple: work | The person gives work to Claude. The gateway checks each call (17) and sends it to the service. The log of the call goes to the audit log, also for a refused call. | At each call | [Flow 2](#flow-2-a-user-signs-in-and-works), [Logs](#logs) |
+
+The numbers go from part to part, and some parts occur at the same time. For example, steps 2 to 4 and steps 5 to 6 both start after the merge. The gateway gets the keys (10, 14) in the background.
+
+The pictures of flow 1 and flow 2 have more detail and their own numbers, with the same colors.
 
 ## The parts
 
@@ -60,7 +71,7 @@ This picture shows only the main parts. Node attestation proves the laptop, and 
 - **Dex:** lets a person sign in with GitHub. It signs the login token, which is a JWT.
 - **SPIRE server:** knows each laptop and its agent, and signs the SVIDs.
 - **cert-manager:** signs the certificate of each laptop.
-- **Fluent Bit:** collects the logs and writes them to a folder on the laptop.
+- **Fluent Bit:** collects the logs and sends them to the audit log in S3.
 - **Flux Operator:** applies Git to the cluster. From the files in `users/`, it makes the gateway rules and the SPIRE entries.
 - **External Secrets Operator (ESO):** gets the GitHub tokens and the other credentials from OpenBao, and writes them to Kubernetes Secrets.
 
@@ -332,8 +343,13 @@ Each decision gets an ADR before the build. These are written:
 
 - [0001: agentgateway is the only way from Claude to the services](adr/0001-agentgateway-is-the-only-way-to-the-services.md)
 - [0002: the credentials stay in OpenBao, outside the cluster](adr/0002-the-credentials-stay-in-openbao-outside-the-cluster.md)
+- [0003: each person signs in with GitHub through Dex, and the gateway checks the login](adr/0003-login-with-github-through-dex-checked-by-the-gateway.md)
+- [0004: the admin gives access with a workflow and a merge](adr/0004-the-admin-gives-access-with-a-workflow-and-a-merge.md)
+- [0005: the gateway has a rate limit for each person](adr/0005-a-rate-limit-for-each-person-in-the-gateway.md)
+- [0006: the audit log is an immutable store, and a rule keeps tokens out of it](adr/0006-the-audit-log-is-an-immutable-store-with-no-token.md)
+- [0007: Claude keeps its memory, and you approve the changes](adr/0007-claude-keeps-its-memory-and-you-approve-the-changes.md)
 
-The list of the other ADRs is in [#878](https://github.com/raghav19/engineersdaybook/issues/878). The ADR for the agent user with SPIRE comes after the test on the laptop, because the result can change it.
+One ADR is missing: the agent user with SPIRE. It comes after the test on the laptop, because the result can change it. The state is in [#878](https://github.com/raghav19/engineersdaybook/issues/878).
 
 - **The rules are in the gateway and not in the token.** A signed token stays valid until it expires. A rule changes at once.
 - **The GitHub ID decides and not the name.** A GitHub name can change, and another person can take the old name.
@@ -367,7 +383,7 @@ The list of the other ADRs is in [#878](https://github.com/raghav19/engineersday
 - GitHub rights are wider than tools. For example, `issues: write` can also close an issue. So the tool list stays necessary.
 - The controller of agentgateway can read each Secret in the cluster. It gets the GitHub tokens, but not the app key.
 - You can approve a wrong memory. It gives Claude no new tool and no token.
-- You can change or delete the audit log on your own laptop. Nothing starts an alert yet.
+- A log is safe only after the upload to S3. Root on the laptop can stop the upload or change a log before it. Nothing starts an alert yet.
 - Your own Linux user is an admin of the cluster. So another program of yours can read a GitHub token, but not the app key.
 - Each new version of nono has a new hash. The entry must change at the same time, or Claude gets no SVID.
 
@@ -375,15 +391,30 @@ The list of the other ADRs is in [#878](https://github.com/raghav19/engineersday
 
 ```text
 agentgateway: person, tool, allow or deny  ──┐
-Kubernetes: who reads or changes a Secret  ──┼──▶  Fluent Bit  ──▶  folder on the laptop
-Dex and SPIRE                              ──┘                      kept for 90 days
+Kubernetes: who reads or changes a Secret  ──┼──▶  Fluent Bit  ──▶  S3 bucket with Object Lock
+Dex, SPIRE and OpenBao                     ──┘                      immutable for 90 days
 ```
 
-- **The folder is the audit trail.** It is outside the cluster, so the logs stay after `cluster-down`. OpenBao runs on the laptop and writes its log there directly.
-- **Claude cannot reach the folder.** It belongs to a different Linux user, and nono hides it.
-- **The logs have no token** and no `Authorization` header.
-- **systemd deletes each file after 90 days.**
-- **Only the target of Fluent Bit changes** when the logs go to a central storage later.
+- **The bucket is the audit trail.** Nobody can change or delete a log for 90 days. During the tests, an admin still can.
+- **Claude cannot reach the bucket.** nono does not permit AWS, and Claude has no credential for it.
+- **A rule in agentgateway keeps tokens out of the log.** It writes only listed facts, with no header, no body and no arguments. In each field that the caller writes, it changes text that looks like a token to `<token>`.
+- **No model decides what goes in the log.** The rule is in Git, and a hook checks it.
+
+A part of the rule. The method, the resource and the prompt have the same filter:
+
+```yaml
+frontend:
+  accessLog:
+    attributes:
+      remove: [mcp.session.id, mcp.error.message, error]
+      add:
+        - name: person
+          expression: jwt.federated_claims.user_id
+        - name: gen_ai.tool.name # replaces the default field
+          expression: mcp.tool.name.regexReplaceAll('(gh[a-z]_|github_pat_|sk-ant-|eyJ)[A-Za-z0-9_.-]+', '<token>')
+```
+
+[ADR 0006](adr/0006-the-audit-log-is-an-immutable-store-with-no-token.md) has the reasons and the test.
 
 ## Later
 
@@ -391,7 +422,7 @@ These parts are not in the first version:
 
 - **`node.key` in a TPM chip.** Then nobody can copy the key to a different machine.
 - **Agents in pods.** SPIRE then checks the namespace, the service account and the image. No laptop certificate is necessary.
-- **A central log storage** where nobody can change a log, and an alert for many refused calls.
+- **An alert** for many refused calls.
 - **mTLS** from the laptop to the gateway.
 - **More services** in `grants`, for example Flux and draw.io. The MCP server of Flux has `cluster-admin` by default, so it needs the read-only mode and a role without Secrets. The hosted server of draw.io gets the content of each diagram, so run its image in the cluster.
 - **A workflow after the merge** in place of the systemd timer. It needs an OpenBao that GitHub Actions can reach, and logs in with the OIDC token of GitHub.
