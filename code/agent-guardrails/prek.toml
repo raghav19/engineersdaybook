@@ -16,15 +16,17 @@ files = '\.ya?ml$'
 [[repos]]
 repo = "local"
 
-# Checks each manifest against the Kubernetes, Flux and agentgateway schemas.
-# kustomize builds a folder, not a file, so the hook checks all folders when one manifest changes. A change of this file runs it too.
+# Checks each changed manifest against the schemas of Kubernetes, Flux and agentgateway.
 [[repos.hooks]]
 id = "flux-schema-check"
 name = "kubernetes manifests match the schemas"
 language = "system"
-entry = "just check"
-files = '^(justfile|prek\.toml|platform/.*\.ya?ml)$'
-pass_filenames = false
+entry = "flux-schema validate"
+args = [
+  "--schema-location=default",
+  "--schema-location=ecosystem",
+]
+files = '^platform/.*\.ya?ml$'
 
 # Scans the manifests for security gaps. trivy takes one target, not a list of files.
 # An accepted finding goes in .trivyignore.yaml, with its path and its reason.
@@ -33,6 +35,16 @@ pass_filenames = false
 id = "trivy-check"
 name = "kubernetes manifests pass trivy"
 language = "system"
-entry = "trivy config --misconfig-scanners=kubernetes --exit-code 1 --ignorefile=.trivyignore.yaml --skip-check-update --skip-version-check --disable-telemetry --quiet ."
+entry = "trivy config"
+args = [
+  "--misconfig-scanners=kubernetes",
+  "--exit-code=1",
+  "--ignorefile=.trivyignore.yaml",
+  "--skip-check-update",
+  "--skip-version-check",
+  "--disable-telemetry",
+  "--quiet",
+  ".",
+]
 files = '^(prek\.toml|\.trivyignore\.yaml|platform/.*\.ya?ml)$'
 pass_filenames = false
