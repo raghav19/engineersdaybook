@@ -328,12 +328,12 @@ PR 4 adds Terraform, which writes the permission sets in OpenBao. Podman comes f
 
 ## Why the design looks like this
 
-The decisions that are hard to change later have an ADR:
+Each decision gets an ADR before the build. These are written:
 
 - [0001: agentgateway is the only way from Claude to the services](adr/0001-agentgateway-is-the-only-way-to-the-services.md)
 - [0002: the credentials stay in OpenBao, outside the cluster](adr/0002-the-credentials-stay-in-openbao-outside-the-cluster.md)
 
-The agent user with SPIRE gets its ADR after the test on the laptop, because the result can change it.
+The list of the other ADRs is in [#878](https://github.com/raghav19/engineersdaybook/issues/878). The ADR for the agent user with SPIRE comes after the test on the laptop, because the result can change it.
 
 - **The rules are in the gateway and not in the token.** A signed token stays valid until it expires. A rule changes at once.
 - **The GitHub ID decides and not the name.** A GitHub name can change, and another person can take the old name.
