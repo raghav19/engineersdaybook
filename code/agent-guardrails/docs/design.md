@@ -80,7 +80,7 @@ sets:
 
 ## Flow 2: a user signs in and works
 
-![The user signs in with GitHub through Dex, the launcher renews the login token every 15 minutes, and each tool call goes through nono and the gateway](diagrams/session.png)
+![The user signs in with GitHub through Dex, the launcher renews the login token, and each tool call goes through the gateway](diagrams/session.png)
 
 - The person signs in with GitHub one time in 30 days. All sessions use this login. There is no list of tools to pick.
 - The login token says only who the person is. The rules in the gateway say which tools they can use.
