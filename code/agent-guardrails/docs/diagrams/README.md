@@ -4,8 +4,8 @@
 
 | Page | Shows |
 |---|---|
-| `system` | The parts on the laptop, in the cluster and outside |
-| `onboarding` | The flow of the admin: a new user gets access (A1 to A7) |
-| `session` | The flow of the user: the sign-in (S1 to S6) and each tool call (W1 to W6) |
+| `system` | The main parts, without steps |
+| `onboarding` | The flow of the admin: a new user gets access |
+| `session` | The flow of the user: the sign-in and each tool call |
 
 The logos come from the CNCF artwork repo, Simple Icons, and the repos of agentgateway and nono. They belong to their owners.

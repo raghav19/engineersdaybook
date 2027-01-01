@@ -29,7 +29,7 @@ Two rules follow:
 
 ![The system: Claude in nono on the laptop, agentgateway and Dex in Kubernetes, and the hosted services](diagrams/system.svg)
 
-The letters name the flow, and the numbers are the same in each picture. **A** is the admin who gives access. **S** is the sign-in of the user. **W** is the work of the user.
+This picture shows only the main parts. The steps are in the two flows below.
 
 ## The parts
 
