@@ -22,6 +22,7 @@ sudo -vp "Your password, to copy the setup to $lib and /etc/claude-code: "
 sudo rm -rf $lib
 sudo mkdir -p $lib/bin /etc/claude-code
 sudo cp -R {{ config_root }}/* $lib
+sudo cp -R ~/.local/share/dev-agent/plugins $lib/claude
 for tool in nono iron-proxy bws; do sudo cp "$(mise which $tool)" $lib/bin/; done
 sudo cp $lib/claude/managed-settings.json /etc/claude-code
 '''

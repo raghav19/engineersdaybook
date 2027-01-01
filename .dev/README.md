@@ -6,7 +6,7 @@ Claude runs on your machine, in nono, in its own clone. iron-proxy is its only w
 .dev/
 ├── mise.toml       # the overview: it includes the setup.toml of each folder, and has the order of the steps
 ├── agent/          # the sandbox: what the agent can open
-├── claude/         # how Claude starts, its rules and its MCP servers
+├── claude/         # how Claude starts, its rules, its MCP servers and its plugins
 ├── claude-hooks/   # commit-on-stop: commits the work at the end of each turn
 ├── git/config      # the bot name of the agent, and prek at each commit
 ├── proxy/          # the allowed hosts and the tokens
@@ -44,6 +44,7 @@ Edit the file here, then run `mise -C .dev bootstrap` again. For `proxy/agent.ya
 |---|---|
 | allow a host | `proxy/agent.yaml` |
 | add an MCP server | `claude/mcp.json` |
+| add a Claude plugin | `claude/setup.toml` |
 | change a rule | `claude/managed-settings.json` |
 | let the agent open a folder | `agent/nono.json` |
 
@@ -73,4 +74,5 @@ aws_secret_access_key = <the secret key>
 mise -C .dev bootstrap services remove agent-proxy
 sudo rm -r /usr/local/lib/dev-agent /etc/claude-code
 rm ~/.config/mise/conf.d/dev-agent.toml
+rm -rf ~/.local/share/dev-agent
 ```

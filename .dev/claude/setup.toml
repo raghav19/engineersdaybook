@@ -16,3 +16,9 @@ AGENT_RUN = 'cd $AGENT_DIR/$(git rev-parse --show-prefix) && PATH=$AGENT_PATH no
 [shell_alias]
 claude = 'HERDR_AGENT=claude sh -c "$AGENT_RUN" claude'
 """
+
+# The plugins of Claude, each at a fixed commit. The task `install` copies the folder, and ../agent/nono.json loads it.
+# mermaid-render v0.4.0 draws each Mermaid diagram of a reply as text.
+[bootstrap.repos."~/.local/share/dev-agent/plugins/mermaid-render"]
+url = "https://github.com/ejklock/claude-mermaid-render"
+ref = "ece658fe3efbed4b91bc27fb6c37f85eca59b868"
