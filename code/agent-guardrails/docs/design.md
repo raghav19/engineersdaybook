@@ -56,6 +56,7 @@ This picture shows only the main parts. The steps are in the two flows below.
 - **agentgateway:** checks each call, puts in the real credential and writes the log.
 - **Dex:** lets a person sign in with GitHub. It signs the ID token, which is a JWT.
 - **Flux Operator:** applies Git to the cluster, and makes the gateway rules from `access.yaml`.
+- **External Secrets Operator (ESO):** copies the real credentials from a vault to Kubernetes Secrets.
 
 **Outside:** the GitHub MCP server, the Claude API and the GitHub login. Each other hosted MCP server also gets a route through the gateway.
 
@@ -88,6 +89,18 @@ sets:
 - The token helper renews the ID token with the refresh token (R1 to R4). The refresh token goes only to Dex. Dex gives a new one at each renewal, and the old one stops.
 - nono adds the ID token outside the sandbox, so Claude cannot read it.
 - All sessions of a person have the same rights. Each session gets its own folder.
+
+## Where the real credentials come from
+
+```text
+Vault  ──▶  External Secrets Operator  ──▶  Kubernetes Secret  ──▶  agentgateway  ──▶  GitHub
+```
+
+- **The vault holds the real credentials:** the GitHub access token, the Claude token and the secret of the GitHub app for Dex. The vault is Bitwarden first, and OpenBao later.
+- **ESO copies them.** It reads the vault again at an interval, so a new value in the vault comes to the cluster with no manual step.
+- **The gateway swaps them.** It replaces the ID token in the call with the real credential.
+- **Git has only the name of each credential,** in an `ExternalSecret`.
+- **One secret stays manual:** the token with which ESO opens the vault. `cluster-up` puts it in the cluster.
 
 ## The names
 
@@ -124,7 +137,7 @@ Dex sets the times of the login, and not GitHub. At each renewal, Dex asks GitHu
 | `flux-operator` | Renders the gateway rules from `access.yaml` without a cluster |
 | `flux-schema`, `kustomize`, `trivy` | Check the manifests at each commit |
 | `yamlfmt`, `gitleaks`, `prek` | Check the format and look for tokens at each commit |
-| `bws` | Reads the real credentials from Bitwarden for the cluster |
+| `bws` | Gives ESO its Bitwarden token at `cluster-up` |
 
 `nono` and Podman come from the setup in `.dev/`.
 
@@ -154,6 +167,7 @@ Dex sets the times of the login, and not GitHub. At each renewal, Dex asks GitHu
 These parts are not in the first version:
 
 - **Workload attestation.** SPIRE proves which laptop and which Linux user a call comes from. The trust domain is `agents.engineersdaybook.io`. cert-manager issues the certificate of the laptop. Today the gateway knows the person, but not that the caller is Claude. That proof needs more than the Linux user, because your other programs run as the same user.
+- **OpenBao** in place of Bitwarden. Only the `ClusterSecretStore` of ESO changes. ESO v3 calls its OpenBao provider alpha.
 - **mTLS** from the laptop to the gateway.
 - **Short-lived credentials** for GitHub and the Claude API.
 - **`git push` and the download sites.** Until then, this Claude does not replace the one in `.dev/`.

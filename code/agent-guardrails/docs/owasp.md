@@ -4,7 +4,7 @@ This page compares the [design](design.md) with two OWASP lists. It shows which 
 
 The design starts from the [lethal trifecta](design.md#the-idea). In the two lists, it is the attack behind MCP06, MCP10, ASI01 and ASI02.
 
-**The project is not built yet.** Each row says what the design does when its PR of [#878](https://github.com/raghav19/engineersdaybook/issues/878) is done. The tests of PR 9 must prove it.
+**The project is not built yet.** Each row says what the design does when its PR of [#878](https://github.com/raghav19/engineersdaybook/issues/878) is done. The tests of PR 10 must prove it.
 
 - **Solved:** the guardrail stops the risk in this setup.
 - **Mitigated:** the guardrail makes the risk or its damage smaller, but a part stays. The last column names that part.
@@ -18,7 +18,7 @@ Source: [OWASP/www-project-mcp-top-10](https://github.com/OWASP/www-project-mcp-
 
 | Risk | Status | Guardrail | Residual risk |
 |---|---|---|---|
-| **MCP01** Token Mismanagement & Secret Exposure | Mitigated | The real credentials are only in the cluster. Claude holds a placeholder. The gateway hides secrets in results. | The tokens live long. Short-lived tokens come later. |
+| **MCP01** Token Mismanagement & Secret Exposure | Mitigated | The real credentials come from a vault and are only in the cluster. Claude holds a placeholder. The gateway hides secrets in results. | The tokens live long. Short-lived tokens come later. |
 | **MCP02** Privilege Escalation via Scope Creep | Solved | An allow list for each GitHub ID. Each change is a pull request. The GitHub token works for one repo only. | All sessions of a person have the same rights. |
 | **MCP03** Tool Poisoning | Mitigated | Only registered servers and listed tools. The gateway checks arguments and results. | A server can change a tool and keep its name. A hash of the description comes with the first small vendor. |
 | **MCP04** Software Supply Chain Attacks & Dependency Tampering | Mitigated | Pinned images and charts. A bad package on the laptop stays in nono. | The vendor can change the code of a hosted server. |
