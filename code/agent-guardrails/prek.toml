@@ -1,0 +1,44 @@
+# Checks for the Kubernetes manifests. The root prek.toml has the checks for all files.
+
+[[repos]]
+repo = "builtin"
+
+[[repos.hooks]]
+id = "deny-pattern"
+alias = "k8s-no-secret"
+name = "kubernetes manifest has no Secret"
+args = ['''^kind:\s*["']?Secret["']?\s*$''']
+files = '\.ya?ml$'
+
+[[repos]]
+repo = "local"
+
+[[repos.hooks]]
+id = "flux-schema-check"
+name = "kubernetes manifests match the schemas"
+language = "system"
+entry = "flux-schema validate"
+args = [
+  "--schema-location=default",
+  "--schema-location=ecosystem",
+]
+files = '^platform/.*\.ya?ml$'
+
+# Accepted findings go in .trivyignore.yaml.
+[[repos.hooks]]
+id = "trivy-check"
+name = "kubernetes manifests pass trivy"
+language = "system"
+entry = "trivy config"
+args = [
+  "--misconfig-scanners=kubernetes",
+  "--exit-code=1",
+  "--ignorefile=.trivyignore.yaml",
+  "--checks-bundle-repository=ghcr.io/aquasecurity/trivy-checks:2",
+  "--skip-version-check",
+  "--disable-telemetry",
+  "--quiet",
+  ".",
+]
+files = '^(prek\.toml|\.trivyignore\.yaml|platform/.*\.ya?ml)$'
+pass_filenames = false
