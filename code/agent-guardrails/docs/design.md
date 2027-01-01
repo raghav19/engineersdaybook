@@ -41,17 +41,16 @@ The gateway and the token are two locks. If a rule of the gateway has an error, 
 
 ![The system: Claude in nono, the SPIRE agent and OpenBao on the laptop, agentgateway, Dex and the SPIRE server in Kubernetes, and the hosted services](diagrams/system.png)
 
-The numbers show the order, from the access of a person to the log of a call. Two arrows with the same number occur at the same time. An arrow with no number is not a step of this order.
+Each arrow has its own number, and each color is one part of the work:
 
 | Steps | Color | What occurs | How often | Detail |
 |---|---|---|---|---|
-| 1 to 4 | Orange | The admin merges the file of the person. The gateway gets the rules and the GitHub token. | At each change. The token comes again every 30 minutes. | [Flow 1](#flow-1-the-admin-gives-access) |
-| 5 | Blue | The laptop proves itself to the SPIRE server (node attestation) | When the SPIRE agent starts, and at each renewal | [Flow 3](#flow-3-nono-proves-which-program-it-is) |
-| 6 to 8 | Green | The person signs in with GitHub | One time in 30 days | [Flow 2](#flow-2-a-user-signs-in-and-works) |
-| 9 | Purple | The person gives work to Claude | At each task | [Flow 2](#flow-2-a-user-signs-in-and-works) |
-| 10 | Blue | nono proves itself and gets the SVID (workload attestation) | Every few minutes | [Flow 3](#flow-3-nono-proves-which-program-it-is) |
-| 11 to 13 | Purple | The call goes to the gateway. The gateway checks it, adds the credential and sends it to the service. | At each call | [Flow 2](#flow-2-a-user-signs-in-and-works) |
-| 14, 15 | Purple | The log of the call goes to the audit log, also for a refused call | At each call | [Logs](#logs) |
+| 1 to 6 | Orange: access | The admin merges the file of the person. OpenBao gets the GitHub rights and gives a token (2 to 4). Flux makes the rules (5, 6). | At each change. The token comes again every 30 minutes. | [Flow 1](#flow-1-the-admin-gives-access) |
+| 7 to 10 | Green: sign-in | The person signs in with GitHub through Dex. The gateway gets the keys of Dex to check the login token. | One time in 30 days | [Flow 2](#flow-2-a-user-signs-in-and-works) |
+| 11 to 14 | Blue: attestation | The laptop proves itself (11). nono starts with its profile (12), proves itself and gets the SVID (13). The gateway gets the keys of SPIRE to check the SVID (14). | 11: when the SPIRE agent starts. 12: at each start of Claude. 13: every few minutes. | [Flow 3](#flow-3-nono-proves-which-program-it-is) |
+| 15 to 20 | Purple: work | The person gives work to Claude. The gateway checks each call (17) and sends it to the service. The log of the call goes to the audit log, also for a refused call. | At each call | [Flow 2](#flow-2-a-user-signs-in-and-works), [Logs](#logs) |
+
+The numbers go from part to part, and some parts occur at the same time. For example, steps 2 to 4 and steps 5 to 6 both start after the merge. The gateway gets the keys (10, 14) in the background.
 
 The pictures of flow 1 and flow 2 have more detail and their own numbers, with the same colors.
 
