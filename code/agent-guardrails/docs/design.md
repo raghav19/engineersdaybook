@@ -39,7 +39,7 @@ The gateway and the token are two locks. If a rule of the gateway has an error, 
 
 ## The picture
 
-![The system: Claude in nono and the SPIRE agent on the laptop, agentgateway, Dex and the SPIRE server in Kubernetes, OpenBao, and the hosted services](diagrams/system.png)
+![The system: Claude in nono, the SPIRE agent and OpenBao on the laptop, agentgateway, Dex and the SPIRE server in Kubernetes, and the hosted services](diagrams/system.png)
 
 This picture shows only the main parts. Node attestation proves the laptop, and workload attestation proves nono. The steps are in the three flows below.
 
