@@ -6,7 +6,8 @@
   "command_args": [
     "--settings", "/usr/local/lib/dev-agent/claude/settings.json",
     "--setting-sources", "project",
-    "--strict-mcp-config", "--mcp-config", "/usr/local/lib/dev-agent/claude/mcp.json"
+    "--strict-mcp-config", "--mcp-config", "/usr/local/lib/dev-agent/claude/mcp.json",
+    "--plugin-dir", "/usr/local/lib/dev-agent/claude/plugins"
   ],
   "workdir": { "access": "readwrite" },
   "filesystem": {
