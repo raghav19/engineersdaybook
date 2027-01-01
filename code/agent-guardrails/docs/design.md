@@ -12,17 +12,18 @@ An agent is dangerous when it has three things at the same time. This is the [le
 
 A hidden instruction in the content can then make the agent read the private data and send it out. [Part 1 of mcp-sandbox](../../mcp-sandbox/part-1-lethal-trifecta/README.md) tried this attack. Claude refused two times, but that was the judgment of the model. A guardrail must also work when the model obeys the attacker.
 
-**The guardrails cut the first part and make the third part small.** The second part stays, because an agent must read issues and pull requests to be useful.
+**The guardrails cut the first part and mitigate the other two.** An agent must read issues and pull requests to be useful, so the second part cannot go to zero.
 
 | Part | Guardrail | What stays |
 |---|---|---|
 | **Private data: cut** | nono shows Claude only the folder of its session. Claude holds no real credential. The GitHub token works for this public repo only. | The content of the session folder |
-| **Untrusted content: stays** | nono stops each direct web call. The settings turn off the web search of Claude, which runs at Anthropic and not in nono. Claude reads only what the listed tools return. | A hidden instruction in an issue or a pull request |
-| **A way out: small** | The gateway is the only way out. It allows only listed tools, and writes only to one repo. Each call is in the log. | A comment or a pull request in this repo is public |
+| **Untrusted content: mitigated** | **Where from:** only the endpoints and tools on the list. nono stops each direct web call, and the settings turn off the web search of Claude, which runs at Anthropic. **Who from:** the gateway sets the [lockdown mode](https://github.com/github/github-mcp-server/blob/v2.4.2/README.md#lockdown-mode) of the GitHub MCP server. It hides public content from people without push access. | Lockdown mode is a filter, and GitHub says that it is not a security boundary. A file that a collaborator merged can also have a hidden instruction. |
+| **A way out: mitigated** | The gateway is the only way out. It allows only listed tools, and writes only to one repo. Each call is in the log. | A comment or a pull request in this repo is public |
 
-Two rules follow:
+Three rules follow:
 
 - **Keep private repos out of the GitHub token** while a listed tool can write to a public repo. With a private repo in the token, all three parts come back.
+- **A trusted endpoint is not trusted content.** `github.com` is on the list, but a stranger can write an issue there. The list limits where Claude reads, and lockdown mode limits who wrote it.
 - **The gateway decides, not Claude.** Claude, the laptop and the request cannot add a right. Access is a file in Git, and the merge of a pull request is the approval.
 
 ## The picture
