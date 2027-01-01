@@ -25,7 +25,7 @@ Source: [OWASP/www-project-mcp-top-10](https://github.com/OWASP/www-project-mcp-
 | **MCP05** Command Injection & Execution | Mitigated | Each command of Claude runs in nono. The gateway checks the arguments of each tool call. | A command can still change each file in the folder of its session. |
 | **MCP06** Intent Flow Subversion | Mitigated | Lockdown mode hides the public content of strangers. The damage has a limit: listed tools, one repo, and your review of each pull request. | Lockdown mode is a filter and not a boundary. No part detects a hidden instruction. |
 | **MCP07** Insufficient Authentication & Authorization | Solved | Two signed tokens on each call: the GitHub login of the person, and the SVID of nono. The GitHub ID must be the same in both. | A person with root on the laptop can change the parts there. |
-| **MCP08** Lack of Audit and Telemetry | Mitigated | The gateway logs the person, the tool, and allow or deny. Kubernetes logs who reads or changes a Secret. | The logs stay in the cluster. There is no alert and no protection against a change of the log. |
+| **MCP08** Lack of Audit and Telemetry | Mitigated | The gateway logs the person, the tool, and allow or deny. Kubernetes logs who reads or changes a Secret. | A [separate design](design.md#logs) covers the audit trail outside the cluster and the alert. Until it is built, the logs stay in the cluster. |
 | **MCP09** Shadow MCP Servers | Solved | nono lets Claude reach only the gateway. The gateway has only registered servers. | A local server can run in the sandbox, but it gets no other network. |
 | **MCP10** Context Injection & Over-Sharing | Mitigated | Each session has its own folder. The gateway hides secrets in results. | Claude sees all other data that a listed tool returns. |
 
@@ -36,20 +36,17 @@ Source: the titles in [GenAI-Security-Project/GenAI-LLM-Top10](https://github.co
 | Risk | Status | Guardrail | Residual risk |
 |---|---|---|---|
 | **ASI01** Agent Goal Hijack | Mitigated | The same as MCP06. The rules are outside Claude, so a new goal gives no new tool. | No part detects the changed goal. |
-| **ASI02** Tool Misuse & Exploitation | Mitigated | No tool to merge, delete or create a repo. The gateway checks the repo in the arguments. | Claude can use a listed tool in a bad way. There is no rate limit yet. |
+| **ASI02** Tool Misuse & Exploitation | Mitigated | No tool to merge, delete or create a repo. The gateway checks the repo in the arguments, and limits the calls of each person. | Claude can use a listed tool in a bad way, below the limit. |
 | **ASI03** Identity & Privilege Abuse | Mitigated | Claude cannot read the SVID or a real credential. Its login token does not open the gateway without the SVID. | Your other programs can start Claude and give it work. GitHub shows the same bot for each person. |
 | **ASI04** Agentic Supply Chain Vulnerabilities | Mitigated | The same as MCP04. | The same as MCP04. |
 | **ASI05** Unexpected Code Execution (RCE) | Mitigated | nono limits the files and the network of each command. | An escape from nono lands in the agent user, which can get an SVID. The sandbox and the laptop share one kernel. |
 | **ASI06** Memory & Context Poisoning | Open | Each session has its own folder. | No part checks the memory files that Claude keeps between sessions. |
 | **ASI07** Insecure Inter-Agent Communication | Does not apply | One agent, and no agent calls another agent. | Agents in pods will need it: the gateway and mTLS between them. |
-| **ASI08** Cascading Failures | Mitigated | One agent, one repo, and no merge without you. | There is no limit on calls or cost yet. |
+| **ASI08** Cascading Failures | Mitigated | One agent, one repo, a limit of calls for each person, and no merge without you. | The limit counts calls. A few bad calls are still possible. |
 | **ASI09** Human-Agent Trust Exploitation | Mitigated | You review each pull request, and CI checks it. The log shows what Claude did. | A person can approve a bad pull request. |
 | **ASI10** Rogue Agents | Mitigated | Delete the file of the person in `users/`, and the next call fails after Flux applies it. nono stops each other way out. | No part detects strange behavior. |
 
 ## What to do next about the gaps
 
-These gaps have no PR in #878 yet:
-
-1. **A rate limit for each person** at the gateway (ASI02, ASI08).
-2. **Clean memory for each session**, so that one session cannot poison the next one (ASI06).
-3. **A copy of the log outside the cluster, and an alert** for many refused calls (MCP08, ASI10).
+1. **The memory of Claude** between sessions (ASI06). The proposal is in the [open questions](design.md#open-questions).
+2. **The audit trail and the alert** (MCP08, ASI10). They come with the separate design for the [logs](design.md#logs).

@@ -193,10 +193,11 @@ The login proves the person. It does not prove the program, because each program
 2. Is the login token valid? The signature is from Dex.
 3. Do both have the same GitHub ID?
 4. Is the tool in the grants of this person?
+5. Is the person below the limit of calls? Each GitHub ID has its own count, so one busy agent does not block the others.
 
 The gateway uses HTTPS, also on the loopback. On a plain HTTP route with an SVID, nono removes the login token.
 
-The route to the Claude API checks only the SVID, because the login of MCP does not apply there. The SVID also has the GitHub ID.
+The route to the Claude API checks only the SVID, because the login of MCP does not apply there. The SVID also has the GitHub ID. This route can also limit the tokens of the model for each person, and so the cost.
 
 ### Who owns the files
 
@@ -332,6 +333,16 @@ PR 4 adds Terraform, which writes the permission sets in OpenBao. Podman comes f
 - Your own Linux user is an admin of the cluster. So another program of yours can read a GitHub token, but not the app key.
 - Each new version of nono has a new hash. The entry must change at the same time, or Claude gets no SVID.
 
+## Logs
+
+The gateway logs each call: the person, the tool, and allow or deny. Kubernetes logs who reads or changes a Secret. OpenBao logs each request for a token.
+
+A separate design covers the log storage. It is the standard path for all app logs and cluster logs: they go to a storage outside the cluster, and stay there as an audit trail for a fixed time. This design needs three things from it:
+
+- Nobody can change or delete a log before its time ends, also not an admin of the cluster.
+- The logs have no token and no `Authorization` header.
+- Many refused calls of one person start an alert.
+
 ## Later
 
 These parts are not in the first version:
@@ -346,6 +357,7 @@ These parts are not in the first version:
 ## Open questions
 
 - **Podman for Claude.** The proposal is no access. The Podman socket gives root in the k3d node, and so each Secret.
+- **The memory of Claude.** Claude needs its memory between sessions, so the design does not delete it. But a hidden instruction can make Claude save a wrong fact, and each later session reads it. The proposal: the start script shows what changed since the last approval, and you approve it.
 - **The credential for the Claude API.** The GitHub plugin does not help there.
 - **The unseal key of OpenBao,** and the login of ESO to OpenBao. That login must live 1 hour or more, because OpenBao revokes the GitHub tokens when the login ends.
 - **OpenBao with the GitHub plugin.** The plugin is made for HashiCorp Vault. This test comes before the build, because a failure changes the design.
