@@ -1,6 +1,6 @@
 # Diagrams
 
-`agent-guardrails.drawio` is the source of each picture. It has one page for each. After an edit, run `just diagram-export` on it from the root of the repo.
+`agent-guardrails.drawio` is the source of each picture. It has one page for each. After an edit, run `just diagram-export` on it from the root of the repo. Git keeps only the PNG of each page, because a PNG looks the same in each viewer.
 
 | Page | Shows |
 |---|---|

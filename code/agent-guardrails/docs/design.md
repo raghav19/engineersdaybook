@@ -28,7 +28,7 @@ Three rules follow:
 
 ## The picture
 
-![The system: Claude in nono on the laptop, agentgateway and Dex in Kubernetes, and the hosted services](diagrams/system.svg)
+![The system: Claude in nono on the laptop, agentgateway and Dex in Kubernetes, and the hosted services](diagrams/system.png)
 
 This picture shows only the main parts. The steps are in the two flows below.
 
@@ -49,7 +49,7 @@ This picture shows only the main parts. The steps are in the two flows below.
 
 ## Flow 1: the admin gives access
 
-![A new user gives a GitHub name, the admin merges the entry in access.yaml, and Flux Operator updates the gateway](diagrams/onboarding.svg)
+![A new user gives a GitHub name, the admin merges the entry in access.yaml, and Flux Operator updates the gateway](diagrams/onboarding.png)
 
 `access.yaml` is the only file that an admin edits:
 
@@ -69,7 +69,7 @@ sets:
 
 ## Flow 2: a user signs in and works
 
-![The user signs in with GitHub through Dex, then each tool call goes through nono and the gateway](diagrams/session.svg)
+![The user signs in with GitHub through Dex, then each tool call goes through nono and the gateway](diagrams/session.png)
 
 - The person starts Claude and signs in with GitHub. There is no list of tools to pick.
 - The login token says only who the person is. The rules in the gateway say which tools they can use.

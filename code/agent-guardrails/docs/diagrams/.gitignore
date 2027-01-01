@@ -1,0 +1,2 @@
+# The pictures are PNG only. draw.io also exports an SVG, but its text and colors change with the viewer.
+*.svg
