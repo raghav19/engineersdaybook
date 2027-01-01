@@ -18,9 +18,8 @@ The guardrails around Claude Code: a sandbox on the laptop, a login, and one gat
 
 **On the laptop**
 
-- **Launcher:** starts the login, then starts nono. Root owns it.
+- **Launcher:** starts the login, then starts nono. Root owns the launcher and the nono profile, so Claude cannot change them.
 - **nono:** the sandbox of Claude. Its proxy is the only way out, and it goes only to the gateway.
-- **`claude-agent`:** the Linux user that runs the launcher, nono and Claude. It cannot open your home folder.
 
 **In the k3d cluster**
 
@@ -73,7 +72,8 @@ sets:
 - **The GitHub ID decides and not the name.** A GitHub name can change, and another person can take the old name.
 - **Dex and not Keycloak.** The token needs only the identity. Dex needs no database. Keycloak fits when many people need groups or an admin page.
 - **One tool list for reads and writes.** Agents do both. Merge, delete and the creation of a repo are in no set.
-- **One Linux user for all sessions.** The sessions have the same rights. Agents with other rights can run as pods with their own service account.
+- **Claude runs as your Linux user.** The GitHub login says who calls, and nono keeps Claude out of your files. A separate Linux user adds a second wall, but also a second home, clone and set of tools.
+- **All sessions of a person have the same rights.** Agents with other rights can run as pods with their own service account.
 - **nono and not a microVM.** Claude works on the code of its owner. A microVM does not change the risk of a bad tool call.
 - **The login comes before the first credential.** Without it, each program on the laptop could use the GitHub token of the gateway.
 
@@ -81,6 +81,7 @@ sets:
 
 [The guardrails against the OWASP lists](owasp.md) has each risk of the two lists. The most important limits:
 
+- An escape from nono lands in your Linux user, with your files and the login token. Another program of yours can also read that token.
 - A hidden instruction can still make Claude use an allowed tool in a bad way. The gateway checks the repo in the arguments, and the GitHub token works for one repo only. You review each pull request.
 - A hosted MCP server can change what a tool does and keep its name. For a server of a small vendor, store a hash of the tool description in Git. As an alternative, run the server from a pinned image.
 - All people share one GitHub token. Before a second person joins, each person needs their own GitHub credential.
@@ -90,7 +91,7 @@ sets:
 
 These parts are not in the first version:
 
-- **Workload attestation.** SPIRE proves that a call comes from `claude-agent`. The trust domain is `agents.engineersdaybook.io`. cert-manager issues the certificate of the laptop. Today the gateway knows the person, but not that the caller is Claude.
+- **Workload attestation.** SPIRE proves which laptop and which Linux user a call comes from. The trust domain is `agents.engineersdaybook.io`. cert-manager issues the certificate of the laptop. Today the gateway knows the person, but not that the caller is Claude. That proof needs more than the Linux user, because your other programs run as the same user.
 - **mTLS** from the laptop to the gateway.
 - **Short-lived credentials** for GitHub and the Claude API.
 - **`git push` and the download sites.** Until then, this Claude does not replace the one in `.dev/`.

@@ -33,9 +33,9 @@ Source: the titles in [GenAI-Security-Project/GenAI-LLM-Top10](https://github.co
 |---|---|---|---|
 | **ASI01** Agent Goal Hijack | Reduced | The same as MCP06. The rules are outside Claude, so a new goal gives no new tool. | No part detects the changed goal. |
 | **ASI02** Tool Misuse & Exploitation | Reduced | No tool to merge, delete or create a repo. The gateway checks the repo in the arguments. | Claude can use a listed tool in a bad way. There is no rate limit yet. |
-| **ASI03** Identity & Privilege Abuse | Reduced | Claude cannot read the login token or a real credential. It runs as its own Linux user. | All people share one GitHub token. Attestation comes later. |
+| **ASI03** Identity & Privilege Abuse | Reduced | Claude cannot read the login token or a real credential. | Your other programs can read the login token. All people share one GitHub token. Attestation comes later. |
 | **ASI04** Agentic Supply Chain Vulnerabilities | Reduced | The same as MCP04. | The same as MCP04. |
-| **ASI05** Unexpected Code Execution (RCE) | Reduced | nono limits the files and the network of each command. An escape lands in `claude-agent`, which cannot open your home folder. | The sandbox and the laptop share one kernel. |
+| **ASI05** Unexpected Code Execution (RCE) | Reduced | nono limits the files and the network of each command. | An escape from nono lands in your Linux user. The sandbox and the laptop share one kernel. |
 | **ASI06** Memory & Context Poisoning | Open | Each session has its own folder. | No part checks the memory files that Claude keeps between sessions. |
 | **ASI07** Insecure Inter-Agent Communication | Does not apply | One agent, and no agent calls another agent. | Agents in pods will need it: the gateway and mTLS between them. |
 | **ASI08** Cascading Failures | Reduced | One agent, one repo, and no merge without you. | There is no limit on calls or cost yet. |
