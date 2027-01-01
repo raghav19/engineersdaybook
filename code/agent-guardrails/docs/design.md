@@ -132,7 +132,7 @@ Dex sets the times of the login, and not GitHub. At each renewal, Dex asks GitHu
 | Tool | Job |
 |---|---|
 | `k3d` | Makes the cluster on rootless Podman |
-| `just` | `cluster-up`, `cluster-down` and `check` |
+| `just` | `cluster-up` and `cluster-down` |
 | `kubectl`, `flux` | Read the state of the cluster |
 | `flux-operator` | Renders the gateway rules from `access.yaml` without a cluster |
 | `flux-schema`, `kustomize`, `trivy` | Check the manifests at each commit |
