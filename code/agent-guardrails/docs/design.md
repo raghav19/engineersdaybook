@@ -80,10 +80,11 @@ sets:
 
 ## Flow 2: a user signs in and works
 
-![The user signs in with GitHub through Dex, then each tool call goes through nono and the gateway](diagrams/session.png)
+![The user signs in with GitHub through Dex, the launcher renews the login token every 15 minutes, and each tool call goes through nono and the gateway](diagrams/session.png)
 
 - The person signs in with GitHub one time in 30 days. All sessions use this login. There is no list of tools to pick.
 - The login token says only who the person is. The rules in the gateway say which tools they can use.
+- The launcher renews the login token with the refresh token (R1 to R4). The refresh token goes only to Dex. Dex gives a new one at each renewal, and the old one stops.
 - nono adds the login token outside the sandbox, so Claude cannot read it.
 - All sessions of a person have the same rights. Each session gets its own folder.
 

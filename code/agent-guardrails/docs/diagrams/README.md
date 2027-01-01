@@ -6,6 +6,6 @@
 |---|---|
 | `system` | The main parts, without steps |
 | `onboarding` | The flow of the admin: a new user gets access |
-| `session` | The flow of the user: the sign-in and each tool call |
+| `session` | The flow of the user: the sign-in, the renewal of the login token and each tool call |
 
 The logos come from the CNCF artwork repo, Simple Icons, and the repos of agentgateway and nono. They belong to their owners.
