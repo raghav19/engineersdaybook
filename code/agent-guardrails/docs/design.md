@@ -333,7 +333,7 @@ Each decision gets an ADR before the build. These are written:
 - [0001: agentgateway is the only way from Claude to the services](adr/0001-agentgateway-is-the-only-way-to-the-services.md)
 - [0002: the credentials stay in OpenBao, outside the cluster](adr/0002-the-credentials-stay-in-openbao-outside-the-cluster.md)
 - [0003: each person signs in with GitHub through Dex, and the gateway checks the login](adr/0003-login-with-github-through-dex-checked-by-the-gateway.md)
-- [0004: each person has one file in Git, and the merge gives the access](adr/0004-one-file-for-each-person-and-the-merge-gives-the-access.md)
+- [0004: the admin gives access with a workflow and a merge](adr/0004-the-admin-gives-access-with-a-workflow-and-a-merge.md)
 - [0005: the gateway has a rate limit for each person](adr/0005-a-rate-limit-for-each-person-in-the-gateway.md)
 - [0006: the audit log is a folder on the laptop, for 90 days](adr/0006-the-audit-log-is-a-folder-on-the-laptop.md)
 - [0007: Claude keeps its memory, and you approve the changes](adr/0007-claude-keeps-its-memory-and-you-approve-the-changes.md)
