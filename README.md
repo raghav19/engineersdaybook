@@ -13,7 +13,7 @@ The Status column shows how far each project has come. **Done** means the projec
 | [mcp-sandbox, part 1](code/mcp-sandbox/part-1-lethal-trifecta/README.md) | Done | Tests the "lethal trifecta" against real GitHub infrastructure. The agent recognized the injected instruction twice and refused. |
 | [mcp-sandbox, part 2](code/mcp-sandbox/part-2-sandboxing-local-mcp/README.md) | Done | Seals a local MCP server in rootless Docker. An egress proxy logs each outbound attempt. |
 | [mcp-sandbox, part 3](code/mcp-sandbox/part-3-mcp-guardrails/README.md) | **In progress** | Puts one gateway in front of three MCP servers. It checks identity, arguments and results against the OWASP MCP Top 10. Not finished: access logs and traces (MCP08) are not wired, and the guardrail suite is still being built. |
-| [agent-gateway](code/agent-gateway/README.md) | **In progress** | Puts one gateway between Claude Code and the services that it uses. A person signs in with GitHub, and a file in Git gives them their tools. The gateway holds the real credentials. Not finished: only the design exists. |
+| [agent-guardrails](code/agent-guardrails/README.md) | **In progress** | Puts one gateway between Claude Code and the services that it uses. A person signs in with GitHub, and a file in Git gives them their tools. The gateway holds the real credentials. Not finished: only the design exists. |
 | [rootless-docker](code/rootless-docker/README.md) | Done | Moves the Docker daemon to a non-root user. Three container-escape CVEs show where this blocks the escape. |
 
 ## Zero trust

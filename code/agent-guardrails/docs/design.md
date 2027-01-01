@@ -1,6 +1,6 @@
-# Design of agent-gateway
+# Design of agent-guardrails
 
-One gateway between Claude Code on the laptop and the hosted services that it uses.
+The guardrails around Claude Code: a sandbox on the laptop, a login, and one gateway to the hosted services that it uses.
 
 ## The idea
 

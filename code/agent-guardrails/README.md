@@ -1,4 +1,6 @@
-# agent-gateway
+# agent-guardrails
+
+The guardrails around an AI agent: the sandbox, the identity, the access to tools, the credentials and the log.
 
 Claude Code reaches each MCP server and the Claude API only through one gateway. The gateway knows the person, allows only the tools of that person, and holds the real credentials.
 
