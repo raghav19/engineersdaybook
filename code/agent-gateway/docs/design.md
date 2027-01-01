@@ -1,0 +1,94 @@
+# Design of agent-gateway
+
+One gateway between Claude Code on the laptop and the hosted services that it uses.
+
+## The idea
+
+- An agent does broad work, so it needs tools that read and tools that write.
+- Claude reads text from strangers, for example an issue. A hidden instruction in that text can make Claude call a tool. So a rule inside Claude is not sufficient.
+- The gateway decides each call. Claude, the laptop and the request cannot add a right.
+- Access is a file in Git. The merge of a pull request is the approval.
+- Claude holds no real credential. It sends a placeholder.
+
+## The picture
+
+![The system: Claude in nono on the laptop, agentgateway and Dex in k3d, and the hosted services](diagrams/system.svg)
+
+## The parts
+
+**On the laptop**
+
+- **Launcher:** starts the login, then starts nono. Root owns it.
+- **nono:** the sandbox of Claude. Its proxy is the only way out, and it goes only to the gateway.
+- **`claude-agent`:** the Linux user that runs the launcher, nono and Claude. It cannot open your home folder.
+
+**In the k3d cluster**
+
+- **agentgateway:** checks each call, puts in the real credential and writes the log.
+- **Dex:** lets a person sign in with GitHub. It signs the login token, which is a JWT.
+- **Flux Operator:** applies Git to the cluster, and makes the gateway rules from `access.yaml`.
+
+**Outside:** the GitHub MCP server, the Claude API and the GitHub login. Each other hosted MCP server also gets a route through the gateway.
+
+## Flow 1: the admin gives access
+
+![The admin adds a GitHub ID to access.yaml, merges the pull request, and Flux Operator updates the gateway](diagrams/admin-onboarding.svg)
+
+`access.yaml` is the only file that an admin edits:
+
+```yaml
+users:
+  - name: octocat # a label for the reader
+    githubId: "583231" # this decides
+    sets: [issues, pull-requests]
+sets:
+  issues: [issue_read, list_issues, add_issue_comment]
+  pull-requests: [pull_request_read, create_pull_request]
+```
+
+- A template of the Flux Operator makes one rule for each person and tool set. A `ResourceSet` holds the template.
+- The rules are an allow list. The gateway refuses a tool that is in no set, also a new tool of the MCP server.
+- After Flux applies a removal, the next call fails. An old login token does not help.
+
+## Flow 2: a person uses Claude
+
+![The login with GitHub through Dex, one tool call through the gateway, and the refused calls](diagrams/user-session.svg)
+
+- The person starts Claude and signs in with GitHub. There is no list of tools to pick.
+- The login token says only who the person is. The rules in the gateway say which tools they can use.
+- nono adds the login token outside the sandbox, so Claude cannot read it.
+- All sessions of a person have the same rights. Each session gets its own folder.
+
+## Lifetimes
+
+| What | Lives |
+|---|---|
+| Login token | 15 minutes. The laptop renews it with the refresh token. |
+| Access rule | Until a merge changes it |
+| GitHub token and Claude token in the cluster | Long. Short-lived tokens come later. |
+
+## Why the design looks like this
+
+- **The rules are in the gateway and not in the token.** A signed token stays valid until it expires. A rule changes at once.
+- **The GitHub ID decides and not the name.** A GitHub name can change, and another person can take the old name.
+- **Dex and not Keycloak.** The token needs only the identity. Dex needs no database. Keycloak fits when many people need groups or an admin page.
+- **One tool list for reads and writes.** Agents do both. Merge, delete and the creation of a repo are in no set.
+- **One Linux user for all sessions.** The sessions have the same rights. Agents with other rights can run as pods with their own service account.
+- **nono and not a microVM.** Claude works on the code of its owner. A microVM does not change the risk of a bad tool call.
+- **The login comes before the first credential.** Without it, each program on the laptop could use the GitHub token of the gateway.
+
+## Limits
+
+- A hidden instruction can still make Claude use an allowed tool in a bad way. The gateway checks the repo in the arguments, and the GitHub token works for one repo only. You review each pull request.
+- A hosted MCP server can change what a tool does and keep its name. For a server of a small vendor, store a hash of the tool description in Git. As an alternative, run the server from a pinned image.
+- All people share one GitHub token. Before a second person joins, each person needs their own GitHub credential.
+- The hop from the laptop to the gateway is HTTP on the loopback.
+
+## Later
+
+These parts are not in the first version:
+
+- **Workload attestation.** SPIRE proves that a call comes from `claude-agent`. The trust domain is `agents.engineersdaybook.io`. cert-manager issues the certificate of the laptop. Today the gateway knows the person, but not that the caller is Claude.
+- **mTLS** from the laptop to the gateway.
+- **Short-lived credentials** for GitHub and the Claude API.
+- **`git push` and the download sites.** Until then, this Claude does not replace the one in `.dev/`.
