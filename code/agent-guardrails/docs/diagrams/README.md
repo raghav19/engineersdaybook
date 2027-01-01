@@ -5,7 +5,7 @@
 | Page | Shows |
 |---|---|
 | `system` | The main parts, without steps |
-| `onboarding` | The flow of the admin: a new user gets access |
-| `session` | The flow of the user: the sign-in, the renewal of the ID token and each tool call |
+| `onboarding` | The flow of the admin: a new user gets access and an identity |
+| `session` | The flow of the user: the sign-in, each tool call and the attestation of nono |
 
 The logos come from the CNCF artwork repo, Simple Icons, and the repos of agentgateway, nono and OpenBao. They belong to their owners.

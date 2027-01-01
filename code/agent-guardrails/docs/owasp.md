@@ -24,7 +24,7 @@ Source: [OWASP/www-project-mcp-top-10](https://github.com/OWASP/www-project-mcp-
 | **MCP04** Software Supply Chain Attacks & Dependency Tampering | Mitigated | Pinned images and charts. A bad package on the laptop stays in nono. | The vendor can change the code of a hosted server. |
 | **MCP05** Command Injection & Execution | Mitigated | Each command of Claude runs in nono. The gateway checks the arguments of each tool call. | A command can still change each file in the folder of its session. |
 | **MCP06** Intent Flow Subversion | Mitigated | Lockdown mode hides the public content of strangers. The damage has a limit: listed tools, one repo, and your review of each pull request. | Lockdown mode is a filter and not a boundary. No part detects a hidden instruction. |
-| **MCP07** Insufficient Authentication & Authorization | Solved for people | A GitHub login and a signed token on each call. The GitHub ID decides. | The gateway does not know that the caller is Claude. Attestation comes later. |
+| **MCP07** Insufficient Authentication & Authorization | Solved | Two signed tokens on each call: the GitHub login of the person, and the SVID of nono. The GitHub ID must be the same in both. | A person with root on the laptop can change the parts there. |
 | **MCP08** Lack of Audit and Telemetry | Mitigated | The gateway logs the person, the tool, and allow or deny. Kubernetes logs who reads or changes a Secret. | The logs stay in the cluster. There is no alert and no protection against a change of the log. |
 | **MCP09** Shadow MCP Servers | Solved | nono lets Claude reach only the gateway. The gateway has only registered servers. | A local server can run in the sandbox, but it gets no other network. |
 | **MCP10** Context Injection & Over-Sharing | Mitigated | Each session has its own folder. The gateway hides secrets in results. | Claude sees all other data that a listed tool returns. |
@@ -37,9 +37,9 @@ Source: the titles in [GenAI-Security-Project/GenAI-LLM-Top10](https://github.co
 |---|---|---|---|
 | **ASI01** Agent Goal Hijack | Mitigated | The same as MCP06. The rules are outside Claude, so a new goal gives no new tool. | No part detects the changed goal. |
 | **ASI02** Tool Misuse & Exploitation | Mitigated | No tool to merge, delete or create a repo. The gateway checks the repo in the arguments. | Claude can use a listed tool in a bad way. There is no rate limit yet. |
-| **ASI03** Identity & Privilege Abuse | Mitigated | Claude cannot read the ID token or a real credential. | Your other programs can read the ID token. All people share one GitHub token. Attestation comes later. |
+| **ASI03** Identity & Privilege Abuse | Mitigated | Claude cannot read the SVID or a real credential. Its login token does not open the gateway without the SVID. | Your other programs can start Claude and give it work. All people share one GitHub token. |
 | **ASI04** Agentic Supply Chain Vulnerabilities | Mitigated | The same as MCP04. | The same as MCP04. |
-| **ASI05** Unexpected Code Execution (RCE) | Mitigated | nono limits the files and the network of each command. | An escape from nono lands in your Linux user. The sandbox and the laptop share one kernel. |
+| **ASI05** Unexpected Code Execution (RCE) | Mitigated | nono limits the files and the network of each command. | An escape from nono lands in the agent user, which can get an SVID. The sandbox and the laptop share one kernel. |
 | **ASI06** Memory & Context Poisoning | Open | Each session has its own folder. | No part checks the memory files that Claude keeps between sessions. |
 | **ASI07** Insecure Inter-Agent Communication | Does not apply | One agent, and no agent calls another agent. | Agents in pods will need it: the gateway and mTLS between them. |
 | **ASI08** Cascading Failures | Mitigated | One agent, one repo, and no merge without you. | There is no limit on calls or cost yet. |
