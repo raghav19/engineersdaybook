@@ -16,7 +16,7 @@ A hidden instruction in the content can then make the agent read the private dat
 
 | Part | Guardrail | What stays |
 |---|---|---|
-| **Private data: cut** | nono shows Claude only the folder of its session. Claude holds no real credential. The GitHub token works for this public repo only. | The content of the session folder |
+| **Private data: cut** | nono shows Claude only the folder of its session. Claude holds no credential of a service. The GitHub token works for this public repo only. | The content of the session folder, and the login of Claude itself |
 | **Untrusted content: mitigated** | **Where from:** only the endpoints and tools on the list. nono stops each direct web call, and the settings turn off the web search of Claude, which runs at Anthropic. **Who from:** only collaborators can open an issue or a pull request in the repo. The gateway also sets the [lockdown mode](https://github.com/github/github-mcp-server/blob/v2.4.2/README.md#lockdown-mode) of the GitHub MCP server. It hides public content from people without push access. | Lockdown mode is a filter, and GitHub says that it is not a security boundary. A file that a collaborator merged can also have a hidden instruction. |
 | **A way out: mitigated** | The gateway is the only way out. It allows only listed tools, and writes only to one repo. Each call is in the log. | A comment or a pull request in this repo is public |
 
@@ -49,7 +49,7 @@ This picture shows only the main parts. Node attestation proves the laptop, and 
 
 - **Agent user:** a Linux user for Claude only, for example `agent-583231`. The number is the GitHub ID of the person. No person logs in as this user.
 - **Start script:** runs when you type `claude`. A `sudo` rule changes to the agent user with no password. The script shows the changes in the memory of Claude, opens the sign-in when that is necessary, and starts nono with Claude.
-- **nono:** the sandbox. Claude Code runs inside it. The proxy of nono is the only way out. It goes only to the gateway and to Dex, and it adds the SVID to each call.
+- **nono:** the sandbox. Claude Code runs inside it. The proxy of nono is the only way out. It goes only to the gateway, to Dex and to the login hosts of Claude. It adds the SVID to each call to the gateway.
 - **nono profile:** the rules of the sandbox. They say which folders Claude can open, which hosts it can reach, and where nono gets the SVID. Only root can change this file.
 - **SPIRE agent:** checks which program asks for an SVID. It runs as a system service.
 - **OpenBao:** the vault. It keeps the real credentials, and makes the GitHub tokens that live 1 hour.
@@ -121,7 +121,7 @@ create_pull_request: { pull_requests: write, contents: read }
 - **Each run applies the full folder.** A run that did not occur repairs itself at the next one.
 - **Flux does not write the permission sets.** If it did, the cluster could give itself more rights.
 - **The service on the laptop gets only data from Git.** The Terraform code and the map come from the install, so a merge cannot run new code on the laptop. Its login to OpenBao can write only permission sets.
-- **A tool that is not in the map fails in CI.** A permission set without rights gives *all* rights of the GitHub App.
+- **A tool that is not in the map fails in CI.** The plugin refuses an empty list of rights. But it accepts a permission set with no `permissions` field, and that gives *all* rights of the GitHub App. CI also checks for this case.
 
 ### The SPIRE entries
 
@@ -200,7 +200,9 @@ The login proves the person. It does not prove the program, because each program
 | nono, from the start script | `agent-583231` | SVID |
 | Another program of the person | `octocat` | No SVID |
 | The same nono, started by the person with a different profile | `octocat` | No SVID |
-| Claude, or a command of Claude | `agent-583231` | No SVID, because nono hides the socket |
+| Claude, or a command of Claude | `agent-583231` | No SVID, because nono puts an empty folder over the socket |
+
+The empty folder is the mount mask of nono (`extra_masks`). The normal socket check of nono is not sufficient, because [a program can win a race against it](../../../docs/research/nono-docker-socket-block.md).
 
 **The gateway checks both tokens on each call:**
 
@@ -235,7 +237,7 @@ octocat ALL=(agent-583231) NOPASSWD: /usr/local/lib/agent-guardrails/claude-star
 
 ## Where the real credentials come from
 
-The agent never holds a real credential. The gateway adds it after the check. This is the proxy gateway model of [CB4A](https://agentgateway.dev/blog/2026-07-27-credential-injection-ai-agent-egress-cb4a/), an IETF draft for credential brokering.
+The agent never holds the credential of a service. The gateway adds it after the check. This is the proxy gateway model of [CB4A](https://agentgateway.dev/blog/2026-07-27-credential-injection-ai-agent-egress-cb4a/), an IETF draft for credential brokering.
 
 ```text
 OpenBao  ──▶  External Secrets Operator  ──▶  Kubernetes Secret  ──▶  agentgateway  ──▶  GitHub
@@ -243,12 +245,23 @@ keeps the     asks every 30 minutes           token of 583231,        adds the t
 app key                                       1 hour valid            to the call
 ```
 
-- **OpenBao runs on the laptop, outside the cluster,** as a system service with its own Linux user. It holds the private key of the GitHub App, the Claude token and the secret of the GitHub app for Dex.
+- **OpenBao runs on the laptop, outside the cluster,** as a system service with its own Linux user. It holds the private key of the GitHub App and the secret of the GitHub app for Dex.
+- **OpenBao opens itself at the start.** systemd decrypts the unseal key with the TPM chip of the laptop, and gives it only to this service.
 - **The app key never goes to the cluster.** The plugin [`vault-plugin-secrets-github`](https://github.com/martinbaillie/vault-plugin-secrets-github) signs with it in OpenBao, and does not return it.
 - **Each person has their own GitHub token.** ESO asks for `github/token/583231` and writes the result to the Secret `github-token-583231`. OpenBao reads the permission set at each request, so a new token always has the current rights.
 - **The GitHub App is the upper limit.** This project has its own app, for this repo only, with no right for workflows, administration or secrets. A token can have less than the app, and never more.
 - **ESO cannot choose the rights.** Its OpenBao policy permits only the token of a permission set.
 - **The gateway swaps the credentials.** It removes the login token and the SVID from the call, and adds the token of the person. The GitHub ID in the SVID selects the route, and the route has the token.
+
+### The login of Claude
+
+Each person signs in with the normal login of Claude Code. Claude Code keeps this login in the home folder of the agent user and renews it. It is the one real credential that Claude can read.
+
+- **It gives no access to GitHub** or to another service.
+- **The gateway blocks text that looks like this login** in the arguments of each tool call. So Claude cannot write it in a public comment in plain text.
+- **You can end it** in the settings of your Claude account.
+
+### When a right changes
 
 | Change | In the gateway | In the GitHub token |
 |---|---|---|
@@ -260,7 +273,7 @@ app key                                       1 hour valid            to the cal
 
 | Way to the token | What stops it |
 |---|---|
-| Ask OpenBao | nono permits only the gateway and Dex. OpenBao also needs a login. |
+| Ask OpenBao | nono permits only the gateway, Dex and the login hosts of Claude. OpenBao also needs a login. |
 | Read the files of OpenBao | They belong to a different Linux user, and nono hides them |
 | Read the Secret | nono does not permit the Kubernetes API. An agent with read access to the cluster must have no right to Secrets. |
 | Send the token to a different server | The address is in Git. Claude cannot set it in a call. |
@@ -292,7 +305,7 @@ These are the standard names of OAuth 2.0 and SPIFFE. "Login token" is the name 
 | Access rule | Until a merge changes it |
 | GitHub token | 1 hour. ESO gets a new one every 30 minutes. |
 | App key in OpenBao | Until you delete it in GitHub |
-| Claude token | Long. See [Open questions](#open-questions). |
+| Login of Claude | Claude Code renews it. It ends when you sign out or end it in your Claude account. |
 
 Claude Code uses the same pattern for its own login: a long sign-in and a renewal in the background. The long sign-in adds little risk, because a removal of the file in `users/` stops the person at once.
 
@@ -315,6 +328,13 @@ PR 4 adds Terraform, which writes the permission sets in OpenBao. Podman comes f
 
 ## Why the design looks like this
 
+Each decision gets an ADR before the build. These are written:
+
+- [0001: agentgateway is the only way from Claude to the services](adr/0001-agentgateway-is-the-only-way-to-the-services.md)
+- [0002: the credentials stay in OpenBao, outside the cluster](adr/0002-the-credentials-stay-in-openbao-outside-the-cluster.md)
+
+The list of the other ADRs is in [#878](https://github.com/raghav19/engineersdaybook/issues/878). The ADR for the agent user with SPIRE comes after the test on the laptop, because the result can change it.
+
 - **The rules are in the gateway and not in the token.** A signed token stays valid until it expires. A rule changes at once.
 - **The GitHub ID decides and not the name.** A GitHub name can change, and another person can take the old name.
 - **Dex and not Keycloak.** The token needs only the identity. Dex needs no database. Keycloak fits when many people need groups or an admin page.
@@ -329,6 +349,7 @@ PR 4 adds Terraform, which writes the permission sets in OpenBao. Podman comes f
 - **One app, and one token for each person.** The rights are explicit for each person. One app for each person needs a new app and a new key by hand.
 - **The app key is in OpenBao and not in a Secret.** The controller of agentgateway can read the Secrets of all namespaces, and its Helm chart has no setting for that.
 - **Only tools in the file of a person.** The GitHub rights come from the tools, so the two cannot disagree.
+- **No Podman for Claude.** The Podman socket gives root in the k3d node, and so each Secret. With its own Podman, a container would run outside nono and have direct access to the internet. CI can build an image, or you run the command.
 - **nono and not a microVM.** Claude works on the code of its owner. A microVM does not change the risk of a bad tool call.
 - **The login comes before the first credential.** Without it, each program on the laptop could use the GitHub token of the gateway.
 
@@ -378,7 +399,5 @@ These parts are not in the first version:
 
 ## Open questions
 
-- **Podman for Claude.** The proposal is no access. The Podman socket gives root in the k3d node, and so each Secret.
-- **The credential for the Claude API.** The GitHub plugin does not help there.
-- **The unseal key of OpenBao,** and the login of ESO to OpenBao. That login must live 1 hour or more, because OpenBao revokes the GitHub tokens when the login ends.
-- **OpenBao with the GitHub plugin.** The plugin is made for HashiCorp Vault. This test comes before the build, because a failure changes the design.
+- **The login of ESO to OpenBao.** It must live 1 hour or more, because OpenBao revokes the GitHub tokens when the login ends.
+- **The agent user with the terminal, Herdr and the login of Claude.** The test on the laptop comes before the build, because a failure changes the design.
