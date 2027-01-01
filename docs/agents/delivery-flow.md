@@ -5,21 +5,23 @@ Keep each issue, ADR and PR body short. Put the detail in the handoff and in `do
 | Step | When | Output |
 |---|---|---|
 | 1. Decide | There is a choice to make | A tracking issue: the goal, the decisions, the list of PRs |
-| 2. Record | An ADR or a `spec.yaml` changes | One PR: the ADR, and the spec if the project has one |
-| 3. Build | Step 2 is merged, or not needed | Small PRs: the code, and `design.md` if the design changed |
+| 2. Record | After each step 1 | One PR: an ADR for each decision of the issue, and the spec if the project has one |
+| 3. Build | Step 2 is merged, or the path has no step 2 | Small PRs: the code, and `design.md` if the design changed |
 | 4. Hand off | A PR opens, or the session ends | A comment on the tracking issue |
 
 ## Which path
 
-Say which path you take, in one line. Create the issue when the owner agrees on the goal. With no issue, the PR body is the handoff.
+Say which path you take and its next step, in one line. Do each step of the path, in this order, each time. Create the issue when the owner agrees on the goal. With no issue, the PR body is the handoff.
 
 | Work | Issue? | Path |
 |---|---|---|
 | Bug, clear cause | No | Failing test → fix → PR |
 | Bug, unclear cause or for later | Yes | Issue with the symptom → find the cause → failing test → fix → PR |
 | Small improvement | No | PR |
-| Improvement with a choice to make | Yes | Issue → ADR or spec PR, if needed → build PRs |
-| New project | Yes | Issue → `design.md` PR → ADR or spec PR, if needed → build PRs |
+| Improvement with a choice to make | Yes | Issue → ADR PR → build PRs |
+| New project | Yes | Issue → `design.md` PR → ADR PR → build PRs |
+
+The ADR PR is step 2. → done: each decision in the issue has a merged ADR. A throwaway test can run before the ADR of a decision that its result can change. The build waits for that ADR too.
 
 ## What goes where
 
@@ -31,6 +33,7 @@ Say which path you take, in one line. Create the issue when the owner agrees on 
 ## PRs of an issue
 
 - List them in merge order, each with `Needs: <items>` or `Needs: none`. Add the PR number when you open it.
+- Put the ADR PR in the list, and name it in the `Needs` of each build PR.
 - An approved issue is the go for all its PRs. Ask only about a decision or a blocker.
 - Create each branch from `origin/main` after its needs merge. Give each ready PR its own subagent and worktree.
 - Check files (specs, tests, hooks, workflows) go in their own PR, before the code. CI checks this.
