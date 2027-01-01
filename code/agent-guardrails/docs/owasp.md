@@ -18,8 +18,8 @@ Source: [OWASP/www-project-mcp-top-10](https://github.com/OWASP/www-project-mcp-
 
 | Risk | Status | Guardrail | Residual risk |
 |---|---|---|---|
-| **MCP01** Token Mismanagement & Secret Exposure | Mitigated | The real credentials come from a vault and are only in the cluster. Claude holds a placeholder. The gateway hides secrets in results. | The tokens live long. Short-lived tokens come later. |
-| **MCP02** Privilege Escalation via Scope Creep | Solved | An allow list for each GitHub ID. Each change is a pull request. The GitHub token works for one repo only. | All sessions of a person have the same rights. |
+| **MCP01** Token Mismanagement & Secret Exposure | Mitigated | Claude holds no real credential. The app key stays in OpenBao, outside the cluster. The GitHub token lives 1 hour. The gateway hides secrets in results. | The app key and the Claude token live long. |
+| **MCP02** Privilege Escalation via Scope Creep | Solved | An allow list for each GitHub ID. Each change is a pull request. The GitHub token works for one repo only, and has only the rights that the tools of the person need. | All sessions of a person have the same rights. |
 | **MCP03** Tool Poisoning | Mitigated | Only registered servers and listed tools. The gateway checks arguments and results. | A server can change a tool and keep its name. A hash of the description comes with the first small vendor. |
 | **MCP04** Software Supply Chain Attacks & Dependency Tampering | Mitigated | Pinned images and charts. A bad package on the laptop stays in nono. | The vendor can change the code of a hosted server. |
 | **MCP05** Command Injection & Execution | Mitigated | Each command of Claude runs in nono. The gateway checks the arguments of each tool call. | A command can still change each file in the folder of its session. |
@@ -37,14 +37,14 @@ Source: the titles in [GenAI-Security-Project/GenAI-LLM-Top10](https://github.co
 |---|---|---|---|
 | **ASI01** Agent Goal Hijack | Mitigated | The same as MCP06. The rules are outside Claude, so a new goal gives no new tool. | No part detects the changed goal. |
 | **ASI02** Tool Misuse & Exploitation | Mitigated | No tool to merge, delete or create a repo. The gateway checks the repo in the arguments. | Claude can use a listed tool in a bad way. There is no rate limit yet. |
-| **ASI03** Identity & Privilege Abuse | Mitigated | Claude cannot read the SVID or a real credential. Its login token does not open the gateway without the SVID. | Your other programs can start Claude and give it work. All people share one GitHub token. |
+| **ASI03** Identity & Privilege Abuse | Mitigated | Claude cannot read the SVID or a real credential. Its login token does not open the gateway without the SVID. | Your other programs can start Claude and give it work. GitHub shows the same bot for each person. |
 | **ASI04** Agentic Supply Chain Vulnerabilities | Mitigated | The same as MCP04. | The same as MCP04. |
 | **ASI05** Unexpected Code Execution (RCE) | Mitigated | nono limits the files and the network of each command. | An escape from nono lands in the agent user, which can get an SVID. The sandbox and the laptop share one kernel. |
 | **ASI06** Memory & Context Poisoning | Open | Each session has its own folder. | No part checks the memory files that Claude keeps between sessions. |
 | **ASI07** Insecure Inter-Agent Communication | Does not apply | One agent, and no agent calls another agent. | Agents in pods will need it: the gateway and mTLS between them. |
 | **ASI08** Cascading Failures | Mitigated | One agent, one repo, and no merge without you. | There is no limit on calls or cost yet. |
 | **ASI09** Human-Agent Trust Exploitation | Mitigated | You review each pull request, and CI checks it. The log shows what Claude did. | A person can approve a bad pull request. |
-| **ASI10** Rogue Agents | Mitigated | Delete the person in `access.yaml`, and the next call fails after Flux applies it. nono stops each other way out. | No part detects strange behavior. |
+| **ASI10** Rogue Agents | Mitigated | Delete the file of the person in `users/`, and the next call fails after Flux applies it. nono stops each other way out. | No part detects strange behavior. |
 
 ## What to do next about the gaps
 

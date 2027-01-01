@@ -2,5 +2,5 @@
 # ../../mise.toml gives the rest, for example flux-schema, kustomize, kubectl, helm, flux2, just, bitwarden-secrets-manager, prek, yamlfmt and gitleaks.
 [tools]
 k3d = "5.9" # makes the cluster on rootless Podman
-flux-operator = "0.66" # renders the gateway rules from access.yaml without a cluster
+flux-operator = "0.66" # renders the gateway rules from users/ without a cluster
 trivy = "0.77" # scans the manifests: prek.toml
