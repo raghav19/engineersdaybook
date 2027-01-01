@@ -18,7 +18,7 @@ Source: [OWASP/www-project-mcp-top-10](https://github.com/OWASP/www-project-mcp-
 
 | Risk | Status | Guardrail | Residual risk |
 |---|---|---|---|
-| **MCP01** Token Mismanagement & Secret Exposure | Mitigated | Claude holds no real credential. The app key stays in OpenBao, outside the cluster. The GitHub token lives 1 hour. The gateway hides secrets in results. | The app key and the Claude token live long. |
+| **MCP01** Token Mismanagement & Secret Exposure | Mitigated | Claude holds no credential of a service. The app key stays in OpenBao, outside the cluster. The GitHub token lives 1 hour. The gateway hides secrets in results. | The app key lives long. Claude can read its own Claude login. |
 | **MCP02** Privilege Escalation via Scope Creep | Solved | An allow list for each GitHub ID. Each change is a pull request. The GitHub token works for one repo only, and has only the rights that the tools of the person need. | All sessions of a person have the same rights. |
 | **MCP03** Tool Poisoning | Mitigated | Only registered servers and listed tools. The gateway checks arguments and results. | A server can change a tool and keep its name. A hash of the description comes with the first small vendor. |
 | **MCP04** Software Supply Chain Attacks & Dependency Tampering | Mitigated | Pinned images and charts. A bad package on the laptop stays in nono. | The vendor can change the code of a hosted server. |
@@ -37,7 +37,7 @@ Source: the titles in [GenAI-Security-Project/GenAI-LLM-Top10](https://github.co
 |---|---|---|---|
 | **ASI01** Agent Goal Hijack | Mitigated | The same as MCP06. The rules are outside Claude, so a new goal gives no new tool. | No part detects the changed goal. |
 | **ASI02** Tool Misuse & Exploitation | Mitigated | No tool to merge, delete or create a repo. The gateway checks the repo in the arguments, and limits the calls of each person. | Claude can use a listed tool in a bad way, below the limit. |
-| **ASI03** Identity & Privilege Abuse | Mitigated | Claude cannot read the SVID or a real credential. Its login token does not open the gateway without the SVID. | Your other programs can start Claude and give it work. GitHub shows the same bot for each person. |
+| **ASI03** Identity & Privilege Abuse | Mitigated | Claude cannot read the SVID or the credential of a service. Its login token does not open the gateway without the SVID. | Your other programs can start Claude and give it work. GitHub shows the same bot for each person. |
 | **ASI04** Agentic Supply Chain Vulnerabilities | Mitigated | The same as MCP04. | The same as MCP04. |
 | **ASI05** Unexpected Code Execution (RCE) | Mitigated | nono limits the files and the network of each command. | An escape from nono lands in the agent user, which can get an SVID. The sandbox and the laptop share one kernel. |
 | **ASI06** Memory & Context Poisoning | Mitigated | Each session has its own folder. At each start, you [approve what changed](design.md#you-approve-what-claude-remembers) in the memory of Claude. | A person can approve a wrong memory. A session can also change the memory that it reads itself. |
