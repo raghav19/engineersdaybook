@@ -49,7 +49,8 @@ This picture shows only the main parts. Node attestation proves the laptop, and 
 
 - **Agent user:** a Linux user for Claude only, for example `agent-583231`. The number is the GitHub ID of the person. No person logs in as this user.
 - **Start script:** runs when you type `claude`. A `sudo` rule changes to the agent user with no password. The script opens the sign-in when that is necessary, then it starts nono with Claude.
-- **nono:** the sandbox of Claude. Its proxy is the only way out. It goes only to the gateway and to Dex, and it adds the SVID to each call.
+- **nono:** the sandbox. Claude Code runs inside it. The proxy of nono is the only way out. It goes only to the gateway and to Dex, and it adds the SVID to each call.
+- **nono profile:** the rules of the sandbox. They say which folders Claude can open, which hosts it can reach, and where nono gets the SVID. Only root can change this file.
 - **SPIRE agent:** checks which program asks for an SVID. It runs as a system service.
 
 **In Kubernetes** (a k3d cluster on the laptop)
