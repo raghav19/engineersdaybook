@@ -60,6 +60,7 @@ This picture shows only the main parts. Node attestation proves the laptop, and 
 - **Dex:** lets a person sign in with GitHub. It signs the login token, which is a JWT.
 - **SPIRE server:** knows each laptop and its agent, and signs the SVIDs.
 - **cert-manager:** signs the certificate of each laptop.
+- **Fluent Bit:** collects the logs and writes them to a folder on the laptop.
 - **Flux Operator:** applies Git to the cluster. From the files in `users/`, it makes the gateway rules and the SPIRE entries.
 - **External Secrets Operator (ESO):** gets the GitHub tokens and the other credentials from OpenBao, and writes them to Kubernetes Secrets.
 
@@ -330,18 +331,23 @@ PR 4 adds Terraform, which writes the permission sets in OpenBao. Podman comes f
 - GitHub shows the same bot for each person. Only the log of the gateway shows which person it was.
 - GitHub rights are wider than tools. For example, `issues: write` can also close an issue. So the tool list stays necessary.
 - The controller of agentgateway can read each Secret in the cluster. It gets the GitHub tokens, but not the app key.
+- You can change or delete the audit log on your own laptop. Nothing starts an alert yet.
 - Your own Linux user is an admin of the cluster. So another program of yours can read a GitHub token, but not the app key.
 - Each new version of nono has a new hash. The entry must change at the same time, or Claude gets no SVID.
 
 ## Logs
 
-The gateway logs each call: the person, the tool, and allow or deny. Kubernetes logs who reads or changes a Secret. OpenBao logs each request for a token.
+```text
+agentgateway: person, tool, allow or deny  ──┐
+Kubernetes: who reads or changes a Secret  ──┼──▶  Fluent Bit  ──▶  folder on the laptop
+Dex and SPIRE                              ──┘                      kept for 90 days
+```
 
-A separate design covers the log storage. It is the standard path for all app logs and cluster logs: they go to a storage outside the cluster, and stay there as an audit trail for a fixed time. This design needs three things from it:
-
-- Nobody can change or delete a log before its time ends, also not an admin of the cluster.
-- The logs have no token and no `Authorization` header.
-- Many refused calls of one person start an alert.
+- **The folder is the audit trail.** It is outside the cluster, so the logs stay after `cluster-down`. OpenBao runs on the laptop and writes its log there directly.
+- **Claude cannot reach the folder.** It belongs to a different Linux user, and nono hides it.
+- **The logs have no token** and no `Authorization` header.
+- **systemd deletes each file after 90 days.**
+- **Only the target of Fluent Bit changes** when the logs go to a central storage later.
 
 ## Later
 
@@ -349,6 +355,7 @@ These parts are not in the first version:
 
 - **`node.key` in a TPM chip.** Then nobody can copy the key to a different machine.
 - **Agents in pods.** SPIRE then checks the namespace, the service account and the image. No laptop certificate is necessary.
+- **A central log storage** where nobody can change a log, and an alert for many refused calls.
 - **mTLS** from the laptop to the gateway.
 - **More services** in `grants`, for example Flux and draw.io. The MCP server of Flux has `cluster-admin` by default, so it needs the read-only mode and a role without Secrets. The hosted server of draw.io gets the content of each diagram, so run its image in the cluster.
 - **A workflow after the merge** in place of the systemd timer. It needs an OpenBao that GitHub Actions can reach, and logs in with the OIDC token of GitHub.

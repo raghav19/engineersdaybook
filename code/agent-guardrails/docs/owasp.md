@@ -25,7 +25,7 @@ Source: [OWASP/www-project-mcp-top-10](https://github.com/OWASP/www-project-mcp-
 | **MCP05** Command Injection & Execution | Mitigated | Each command of Claude runs in nono. The gateway checks the arguments of each tool call. | A command can still change each file in the folder of its session. |
 | **MCP06** Intent Flow Subversion | Mitigated | Lockdown mode hides the public content of strangers. The damage has a limit: listed tools, one repo, and your review of each pull request. | Lockdown mode is a filter and not a boundary. No part detects a hidden instruction. |
 | **MCP07** Insufficient Authentication & Authorization | Solved | Two signed tokens on each call: the GitHub login of the person, and the SVID of nono. The GitHub ID must be the same in both. | A person with root on the laptop can change the parts there. |
-| **MCP08** Lack of Audit and Telemetry | Mitigated | The gateway logs the person, the tool, and allow or deny. Kubernetes logs who reads or changes a Secret. | A [separate design](design.md#logs) covers the audit trail outside the cluster and the alert. Until it is built, the logs stay in the cluster. |
+| **MCP08** Lack of Audit and Telemetry | Mitigated | The gateway logs the person, the tool, and allow or deny. Kubernetes logs who reads or changes a Secret. The [audit trail](design.md#logs) is outside the cluster for 90 days, and Claude cannot reach it. | The owner of the laptop can change the log. There is no alert yet. |
 | **MCP09** Shadow MCP Servers | Solved | nono lets Claude reach only the gateway. The gateway has only registered servers. | A local server can run in the sandbox, but it gets no other network. |
 | **MCP10** Context Injection & Over-Sharing | Mitigated | Each session has its own folder. The gateway hides secrets in results. | Claude sees all other data that a listed tool returns. |
 
@@ -49,4 +49,4 @@ Source: the titles in [GenAI-Security-Project/GenAI-LLM-Top10](https://github.co
 ## What to do next about the gaps
 
 1. **The memory of Claude** between sessions (ASI06). The proposal is in the [open questions](design.md#open-questions).
-2. **The audit trail and the alert** (MCP08, ASI10). They come with the separate design for the [logs](design.md#logs).
+2. **An alert** for many refused calls, and a central storage where nobody can change a log (MCP08, ASI10).
