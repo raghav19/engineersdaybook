@@ -1,0 +1,38 @@
+# The Kubernetes hooks of code/agent-guardrails/. prek finds this file from the repo root (workspace mode).
+# Each hook runs in code/agent-guardrails/, so the paths are relative to it.
+# The root prek.toml holds the hooks of the whole repo: yamlfmt, check-yaml, end-of-file-fixer, gitleaks and detect-private-key.
+
+[[repos]]
+repo = "builtin"
+
+# The real credentials go from Bitwarden to the cluster. No Secret object goes into Git. A nested `kind: Secret` (indented) is not an object.
+[[repos.hooks]]
+id = "deny-pattern"
+alias = "k8s-no-secret"
+name = "kubernetes manifest has no Secret"
+args = ['''^kind:\s*["']?Secret["']?\s*$''']
+files = '\.ya?ml$'
+
+[[repos]]
+repo = "local"
+
+# Checks each manifest against the Kubernetes, Flux and agentgateway schemas.
+# kustomize builds a folder, not a file, so the hook checks all folders when one manifest changes. A change of this file runs it too.
+[[repos.hooks]]
+id = "flux-schema-check"
+name = "kubernetes manifests match the schemas"
+language = "system"
+entry = "just check"
+files = '^(justfile|prek\.toml|platform/.*\.ya?ml)$'
+pass_filenames = false
+
+# Scans the manifests for security gaps. trivy takes one target, not a list of files.
+# An accepted finding goes in .trivyignore.yaml, with its path and its reason.
+# Docs: https://github.com/aquasecurity/trivy/blob/v0.77.0/docs/guide/configuration/filtering.md
+[[repos.hooks]]
+id = "trivy-check"
+name = "kubernetes manifests pass trivy"
+language = "system"
+entry = "trivy config --misconfig-scanners=kubernetes --exit-code 1 --ignorefile=.trivyignore.yaml --skip-check-update --skip-version-check --disable-telemetry --quiet ."
+files = '^(prek\.toml|\.trivyignore\.yaml|platform/.*\.ya?ml)$'
+pass_filenames = false

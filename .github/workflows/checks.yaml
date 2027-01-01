@@ -66,8 +66,9 @@ jobs:
             '*.trivyignore'
             '*.trivyignore.yaml'
             .gitleaks.toml
-            # The hook flux-schema-check runs its recipe "check".
+            # The hook flux-schema-check runs the recipe "check" of each.
             code/agent-ops/justfile
+            code/agent-guardrails/justfile
             spec.yaml
             '*/spec.yaml'
             '*/modules/*/variables.tf'
